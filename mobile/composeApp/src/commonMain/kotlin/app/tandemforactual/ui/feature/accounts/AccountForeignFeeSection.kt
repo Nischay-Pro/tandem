@@ -150,7 +150,7 @@ private fun ForeignFeeSheet(
     var choosingCategory by remember { mutableStateOf(false) }
     TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = onDismiss, leadingIcon = Lucide.Coins) },
+            header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = onDismiss) },
             actions = {
                 TandemActionButton(stringResource(Res.string.foreign_fee_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                     if (account != null) form.toFee(account.id, state)?.let(onSave)

@@ -158,7 +158,7 @@ internal fun WebDavBackupDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.backup_webdav_upload), onClose = onDismiss, leadingIcon = Lucide.Cloud)
+                TandemModalHeader(stringResource(Res.string.backup_webdav_upload), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

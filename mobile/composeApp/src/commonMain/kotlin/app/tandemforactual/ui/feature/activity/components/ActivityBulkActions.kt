@@ -182,7 +182,6 @@ private fun ActivityBulkReconciledDialog(
             header = {
                 TandemModalHeader(
                     stringResource(Res.string.activity_bulk_reconciled_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = dismiss,
                 )
             },

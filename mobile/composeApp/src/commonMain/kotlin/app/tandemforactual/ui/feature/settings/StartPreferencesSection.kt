@@ -144,9 +144,7 @@ internal fun ChoiceRow(
             header = {
                 TandemModalHeader(
                     title = title,
-                    titleSize = TandemTypography.cardTitle,
                     onClose = { expanded = false },
-                    leadingIcon = icon,
                 )
             },
         ) {

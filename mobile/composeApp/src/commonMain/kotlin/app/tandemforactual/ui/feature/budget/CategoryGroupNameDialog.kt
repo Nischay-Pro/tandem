@@ -51,7 +51,6 @@ internal fun CategoryGroupNameDialog(
     placeholder: String = stringResource(Res.string.budget_group_name_placeholder),
     nameLabel: String = stringResource(Res.string.budget_name),
     description: String? = null,
-    leadingIcon: ImageVector? = null,
     isIncome: Boolean? = null,
     onIncomeChange: ((Boolean) -> Unit)? = null,
     saveLabel: String = stringResource(Res.string.budget_save),
@@ -74,7 +73,6 @@ internal fun CategoryGroupNameDialog(
                     title = title,
                     enabled = !busy,
                     onClose = { if (!busy) onDismiss() },
-                    leadingIcon = leadingIcon,
                 )
             },
             actions = { CategoryGroupNameActions(saveLabel, canSave, busy, onDismiss, onSave, onDelete) },

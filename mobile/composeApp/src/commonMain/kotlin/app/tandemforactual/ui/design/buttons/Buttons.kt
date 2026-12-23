@@ -131,8 +131,6 @@ internal fun TandemModalHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    titleSize: TextUnit = TandemTypography.sectionTitle,
-    leadingIcon: ImageVector? = null,
 ) {
     val palette = tandemPalette
     Row(
@@ -140,14 +138,11 @@ internal fun TandemModalHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        if (leadingIcon != null) {
-            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
-        }
         Text(
             title,
             modifier = Modifier.weight(1f).semantics { heading() },
             color = palette.text,
-            fontSize = titleSize,
+            fontSize = TandemTypography.sectionTitle,
             fontWeight = FontWeight.Bold,
             fontFamily = tandemAlloFamily(),
         )

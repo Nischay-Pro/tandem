@@ -89,7 +89,6 @@ internal fun OrderMappingSheet(
                 TandemModalHeader(
                     stringResource(Res.string.retail_orders_mapping_title),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.FileSpreadsheet,
                 )
             },
             actions = {

@@ -70,7 +70,6 @@ internal fun ExchangeRateDialog(
                 TandemModalHeader(
                     stringResource(Res.string.currency_rate_title, currency.orEmpty(), budgetCurrency),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.ArrowLeftRight,
                 )
             },
             actions = {

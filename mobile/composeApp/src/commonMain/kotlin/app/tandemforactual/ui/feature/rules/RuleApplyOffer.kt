@@ -158,7 +158,6 @@ private fun ApplyRuleDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.rules_apply_matches_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismiss,
                 )
             },

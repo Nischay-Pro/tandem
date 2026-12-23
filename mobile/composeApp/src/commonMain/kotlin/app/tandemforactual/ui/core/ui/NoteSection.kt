@@ -207,7 +207,7 @@ private fun NoteEditSheet(
     TandemTaskSheet(visible = draft.editing, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             maxWidth = 520.dp,
-            header = { TandemModalHeader(editor.title, close, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
+            header = { TandemModalHeader(editor.title, close, enabled = !busy) },
             actions = {
                 NoteEditActions(busy, canSave = !editor.readOnly && !busy && !draft.matches(note), onCancel = close) {
                     if (replacesNewer) confirming = true else save()

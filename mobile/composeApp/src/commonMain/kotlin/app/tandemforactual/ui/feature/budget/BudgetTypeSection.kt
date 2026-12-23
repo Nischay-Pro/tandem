@@ -75,7 +75,6 @@ internal fun BudgetTypeSection(
                         stringResource(
                             if (tracking) Res.string.budget_type_switch_to_envelope else Res.string.budget_type_switch_to_tracking,
                         ),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = { confirming = false },
                 )
             },

@@ -88,7 +88,7 @@ internal fun AccountBalanceDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.accounts_update_balance), onClose = onDismiss, leadingIcon = Lucide.Scale)
+                TandemModalHeader(stringResource(Res.string.accounts_update_balance), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

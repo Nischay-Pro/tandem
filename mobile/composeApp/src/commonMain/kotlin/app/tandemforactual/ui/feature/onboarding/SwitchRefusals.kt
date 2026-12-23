@@ -76,7 +76,7 @@ private fun RefusalDialog(
 ) {
     TandemChoiceDialog(visible = true, onDismissRequest = onDismiss) {
         SheetCard(
-            header = { TandemModalHeader(title = title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
+            header = { TandemModalHeader(title = title, onClose = onDismiss) },
             actions = {
                 Column(Modifier.fillMaxWidth()) {
                     if (openLabel == null) {

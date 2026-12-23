@@ -135,7 +135,6 @@
     <string name="icon_picker_title">%1$s 的图标</string>
     <string name="icon_picker_try_another">换个关键词试试。</string>
     <string name="language_change">切换语言</string>
-    <string name="language_close">关闭</string>
     <string name="language_device_detail">跟随当前设备的系统语言</string>
     <string name="mode_advanced">高级</string>
     <string name="mode_advanced_detail">信息更紧凑，账户、报表与进阶工具一触即达。</string>

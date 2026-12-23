@@ -128,8 +128,6 @@ internal fun CoinPicker(
                 TandemModalHeader(
                     stringResource(Res.string.crypto_picker_title),
                     onClose = onDismiss,
-                    titleSize = TandemTypography.cardTitle,
-                    leadingIcon = Lucide.Bitcoin,
                 )
             },
         ) {
@@ -245,7 +243,7 @@ internal fun LinkedAccountDialog(
         SheetCard(
             scrollBody = false,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(stringResource(Res.string.crypto_sheet_account), onClose = onDismiss, leadingIcon = Lucide.Link) },
+            header = { TandemModalHeader(stringResource(Res.string.crypto_sheet_account), onClose = onDismiss) },
         ) {
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 ListRow(

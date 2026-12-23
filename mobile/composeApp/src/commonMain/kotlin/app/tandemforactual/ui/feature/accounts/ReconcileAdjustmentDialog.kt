@@ -100,7 +100,6 @@ private fun ReconcileAdjustmentDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.accounts_reconcile_adjustment_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },

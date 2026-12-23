@@ -61,7 +61,6 @@ internal fun BankBrowserLinkSheet(
                 stringResource(Res.string.bank_link_with, active.displayName),
                 onClose = onDismiss,
                 modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
-                leadingIcon = Lucide.Landmark,
             )
             error?.let { LinkErrorMessage(it) { error = null } }
             val reduceMotion = tandemReduceMotion

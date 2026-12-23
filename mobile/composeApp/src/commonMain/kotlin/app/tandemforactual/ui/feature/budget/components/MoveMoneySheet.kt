@@ -118,7 +118,6 @@ internal fun MoveMoneySheet(
                 maxWidth = 480.dp,
                 header = {
                     BudgetSheetTitle(
-                        Lucide.ArrowLeftRight,
                         stringResource(Res.string.budget_move_money),
                         mobileSession,
                     ) { sheets.showMoveMoneyDialog = false }

@@ -60,7 +60,7 @@ internal fun WhereUsedSheet(
         SheetCard(
             maxWidth = 480.dp,
             header = {
-                TandemModalHeader(title = stringResource(Res.string.usage_where_used), onClose = onDismiss, leadingIcon = Lucide.Link)
+                TandemModalHeader(title = stringResource(Res.string.usage_where_used), onClose = onDismiss)
             },
         ) {
             WhereUsedBody(target.name, usage, target.subject, target.formatBalance, links)

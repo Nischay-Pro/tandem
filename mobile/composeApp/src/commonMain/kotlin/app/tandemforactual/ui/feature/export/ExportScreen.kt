@@ -121,7 +121,7 @@ private fun ExportCsvDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDone) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.export_csv_title), onClose = onDone, leadingIcon = Lucide.FileSpreadsheet)
+                TandemModalHeader(stringResource(Res.string.export_csv_title), onClose = onDone)
             },
             actions = {
                 TandemActionButton(

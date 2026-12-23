@@ -42,7 +42,7 @@ internal fun BackupPassphraseDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.backup_open_title), onClose = onDismiss, leadingIcon = Lucide.KeyRound)
+                TandemModalHeader(stringResource(Res.string.backup_open_title), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

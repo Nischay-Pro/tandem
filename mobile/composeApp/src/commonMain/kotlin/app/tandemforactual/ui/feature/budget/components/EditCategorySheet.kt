@@ -114,7 +114,6 @@ internal fun EditCategorySheet(
                         title = stringResource(Res.string.budget_edit_category),
                         onClose = close,
                         enabled = !mobileSession.isPerformingBudgetAction,
-                        leadingIcon = Lucide.Pencil,
                     )
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),

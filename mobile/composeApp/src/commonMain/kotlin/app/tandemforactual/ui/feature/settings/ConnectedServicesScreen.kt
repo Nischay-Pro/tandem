@@ -84,7 +84,6 @@ private fun ConnectedServicesSheet(
                 TandemModalHeader(
                     stringResource(Res.string.about_services),
                     onClose = onDismiss,
-                    titleSize = TandemTypography.cardTitle,
                 )
             },
         ) {

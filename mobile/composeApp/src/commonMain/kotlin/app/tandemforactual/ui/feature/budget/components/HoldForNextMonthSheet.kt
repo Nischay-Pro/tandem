@@ -108,7 +108,6 @@ internal fun HoldForNextMonthSheet(
                     title = stringResource(holdTitle(figures)),
                     onClose = ::closeHoldDialog,
                     enabled = !mobileSession.isPerformingBudgetAction,
-                    leadingIcon = Lucide.CalendarDays,
                 )
             },
             actions = {

@@ -235,16 +235,6 @@ private fun ActivityBulkPicker.title() =
         ActivityBulkPicker.REMOVE_TAG -> Res.string.activity_bulk_remove_tag
     }
 
-private fun ActivityBulkPicker.icon() =
-    when (this) {
-        ActivityBulkPicker.CATEGORY -> ConceptIcons.category
-        ActivityBulkPicker.PAYEE -> ConceptIcons.payee
-        ActivityBulkPicker.ACCOUNT -> ConceptIcons.account
-        ActivityBulkPicker.SCHEDULE -> Lucide.CalendarClock
-        ActivityBulkPicker.ADD_TAG -> Lucide.Hash
-        ActivityBulkPicker.REMOVE_TAG -> Lucide.Eraser
-    }
-
 /** A searchable list of [options] for [picker]; adding a tag also offers the typed one when it is new. */
 @Composable
 internal fun ActivityBulkPickerSheet(
@@ -265,7 +255,7 @@ internal fun ActivityBulkPickerSheet(
             scrollBody = false,
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(stringResource(current.title()), onClose = onDismiss, leadingIcon = current.icon()) },
+            header = { TandemModalHeader(stringResource(current.title()), onClose = onDismiss) },
         ) {
             if (current != ActivityBulkPicker.REMOVE_TAG) {
                 TextFieldCard(

@@ -341,7 +341,7 @@ private fun ManageBankLinkDialog(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(managed?.name.orEmpty(), onClose = onDismiss, leadingIcon = Lucide.Landmark)
+                TandemModalHeader(managed?.name.orEmpty(), onClose = onDismiss)
             },
         ) {
             managed?.failure?.let {

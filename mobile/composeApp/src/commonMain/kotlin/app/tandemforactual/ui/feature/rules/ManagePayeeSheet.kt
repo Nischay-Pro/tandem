@@ -190,15 +190,6 @@ private fun ManagePayeeSheetHeader(
             },
         onClose = onClose,
         enabled = enabled,
-        leadingIcon =
-            when (mode) {
-                RENAME_ACTION -> Lucide.Pencil
-                "usage" -> Lucide.Link
-                DEFAULT_CATEGORY_ACTION -> ConceptIcons.category
-                MERGE_ACTION, "confirm-merge" -> Lucide.Merge
-                DELETE_ACTION -> Lucide.Trash2
-                else -> ConceptIcons.payee
-            },
     )
 }
 

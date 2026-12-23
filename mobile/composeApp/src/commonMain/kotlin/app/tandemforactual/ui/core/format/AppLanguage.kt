@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.ENGLISH_LANGUAGE_CODE
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
@@ -154,18 +155,7 @@ private fun LanguagePickerContent(
         maxWidth = 460.dp,
         spacing = TandemSpacing.small,
         header = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.Languages, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
-                Text(
-                    stringResource(Res.string.settings_language),
-                    modifier = Modifier.weight(1f),
-                    color = palette.text,
-                    fontSize = TandemTypography.sectionTitle,
-                    fontFamily = tandemAlloFamily(),
-                    fontWeight = FontWeight.Bold,
-                )
-                TandemIconButton(Lucide.X, stringResource(Res.string.language_close), sizeDp = 40, modalClose = true, onClick = onDismiss)
-            }
+            TandemModalHeader(stringResource(Res.string.settings_language), onClose = onDismiss)
         },
     ) {
         ChoiceRow(

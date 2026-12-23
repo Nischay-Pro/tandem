@@ -88,7 +88,7 @@ internal fun AutoAssignSheet(
         SheetCard(
             maxWidth = 460.dp,
             header = {
-                TandemModalHeader(stringResource(Res.string.auto_assign_title), onClose = onDismiss, leadingIcon = Lucide.Sparkles)
+                TandemModalHeader(stringResource(Res.string.auto_assign_title), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

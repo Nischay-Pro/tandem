@@ -97,7 +97,6 @@ internal fun AssignedAmountSheet(
                 maxWidth = 460.dp,
                 header = {
                     BudgetSheetTitle(
-                        Lucide.WalletCards,
                         stringResource(Res.string.budget_title_amount, title),
                         mobileSession,
                     ) { sheets.showAssignedAmountDialog = false }
@@ -236,7 +235,6 @@ private fun ToBudgetLeft(
 /** Icon, title and close button shared by the category detail money sheets. */
 @Composable
 internal fun BudgetSheetTitle(
-    icon: ImageVector,
     title: String,
     mobileSession: TandemMobileSession,
     onClose: () -> Unit,
@@ -245,6 +243,5 @@ internal fun BudgetSheetTitle(
         title = title,
         onClose = onClose,
         enabled = !mobileSession.isPerformingBudgetAction,
-        leadingIcon = icon,
     )
 }

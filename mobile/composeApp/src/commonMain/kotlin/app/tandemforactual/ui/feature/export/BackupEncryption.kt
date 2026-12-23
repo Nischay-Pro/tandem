@@ -182,7 +182,6 @@ internal fun PassphraseSetupDialog(
                 TandemModalHeader(
                     stringResource(if (changing) Res.string.backup_change_passphrase else Res.string.backup_encrypt),
                     onClose = { onClose(null) },
-                    leadingIcon = Lucide.KeyRound,
                 )
             },
             actions = {

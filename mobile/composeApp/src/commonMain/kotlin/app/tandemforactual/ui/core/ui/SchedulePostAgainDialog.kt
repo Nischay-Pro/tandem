@@ -37,7 +37,6 @@ internal fun SchedulePostAgainDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.schedule_post_again_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },

@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -167,36 +168,7 @@ private fun AddAccountSheetHeader(
     enabled: Boolean,
     onClose: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(tandemPalette.accentSurface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Lucide.WalletCards,
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.large),
-                tint = tandemPalette.accent,
-            )
-        }
-        Text(
-            stringResource(Res.string.accounts_add_account),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            containerColor = tandemPalette.raised,
-            enabled = enabled,
-            onClick = onClose,
-        )
-    }
+    TandemModalHeader(stringResource(Res.string.accounts_add_account), onClose = onClose, enabled = enabled)
 }
 
 /** Row with a dropdown for choosing the new account's group. */

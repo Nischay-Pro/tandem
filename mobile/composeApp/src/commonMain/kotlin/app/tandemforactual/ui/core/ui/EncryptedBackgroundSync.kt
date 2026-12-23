@@ -132,7 +132,7 @@ private fun AllowLockedAccessDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(copy.question), onClose = onDismiss, leadingIcon = Lucide.ShieldAlert)
+                TandemModalHeader(stringResource(copy.question), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

@@ -68,7 +68,6 @@ internal fun CopyLastMonthSheet(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.budget_copy_last_month),
-                    leadingIcon = Lucide.Copy,
                     enabled = !mobileSession.isPerformingBudgetAction,
                     onClose = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
                 )

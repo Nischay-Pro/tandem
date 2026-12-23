@@ -56,7 +56,6 @@ internal fun AccountPickerDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.transactions_choose_account),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = dismiss,
                 )
             },

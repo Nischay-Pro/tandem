@@ -175,7 +175,6 @@ private fun UpcomingLengthDialog(
                 TandemModalHeader(
                     stringResource(Res.string.schedules_upcoming_length_change),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.CalendarClock,
                 )
             },
             actions = { LengthActions(canSave = chosen != null && chosen != current, onDismiss) { chosen?.let(onSave) } },

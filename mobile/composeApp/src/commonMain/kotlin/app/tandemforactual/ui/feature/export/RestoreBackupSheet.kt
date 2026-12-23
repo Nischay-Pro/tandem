@@ -78,7 +78,6 @@ internal fun RestoreBackupSheet(
                     stringResource(Res.string.backup_restore_title),
                     onClose = flow::cancelRestore,
                     enabled = !flow.uploading,
-                    leadingIcon = Lucide.ArchiveRestore,
                 )
             },
             actions = {

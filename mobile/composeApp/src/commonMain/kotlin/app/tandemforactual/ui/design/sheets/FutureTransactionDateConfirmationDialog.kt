@@ -30,7 +30,6 @@ internal fun FutureTransactionDateConfirmationDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.future_date_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },

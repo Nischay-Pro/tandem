@@ -94,7 +94,7 @@ internal fun ForeignFeeDialogs(save: ForeignFeeSave) {
     val dismiss = { save.cancel() }
     TandemChoiceDialog(visible = choice.asking, onDismissRequest = dismiss) {
         SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = dismiss, leadingIcon = Lucide.Coins) },
+            header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = dismiss) },
             actions = {
                 TandemActionButton(
                     stringResource(Res.string.foreign_fee_ask_separate),
@@ -134,7 +134,7 @@ private fun ForeignFeeCategoryDialog(save: ForeignFeeSave) {
     TandemChoiceDialog(visible = save.choice.pickingCategory, onDismissRequest = close) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.foreign_fee_category_title), onClose = close, leadingIcon = Lucide.Coins)
+                TandemModalHeader(stringResource(Res.string.foreign_fee_category_title), onClose = close)
             },
         ) {
             Text(

@@ -64,7 +64,6 @@ internal fun CreateCategoryGroupDialog(
         placeholder = stringResource(Res.string.budget_group_placeholder),
         nameLabel = stringResource(Res.string.budget_group_name),
         description = stringResource(Res.string.budget_group_description),
-        leadingIcon = Lucide.FolderPlus,
         isIncome = isIncome,
         onIncomeChange = onIncomeChange,
         saveLabel = stringResource(Res.string.budget_create_group),

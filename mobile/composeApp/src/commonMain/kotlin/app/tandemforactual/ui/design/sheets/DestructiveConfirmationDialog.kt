@@ -42,7 +42,6 @@ internal fun DestructiveConfirmationDialog(
             header = {
                 TandemModalHeader(
                     title = title,
-                    titleSize = TandemTypography.cardTitle,
                     enabled = dismissEnabled,
                     onClose = dismiss,
                 )

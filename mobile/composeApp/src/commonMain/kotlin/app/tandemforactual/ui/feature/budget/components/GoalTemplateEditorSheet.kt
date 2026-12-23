@@ -114,7 +114,7 @@ internal fun GoalTemplateEditorSheet(
         SheetCard(
             modifier = Modifier.heightIn(max = 720.dp),
             maxWidth = 560.dp,
-            header = { BudgetSheetTitle(Lucide.Wand, stringResource(Res.string.budget_add_template), mobileSession, close) },
+            header = { BudgetSheetTitle(stringResource(Res.string.budget_add_template), mobileSession, close) },
             actions = {
                 ActionButtonRow {
                     TandemActionButton(

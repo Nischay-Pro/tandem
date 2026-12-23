@@ -29,7 +29,6 @@ internal fun ReconciledEditConfirmationDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.reconciled_edit_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },

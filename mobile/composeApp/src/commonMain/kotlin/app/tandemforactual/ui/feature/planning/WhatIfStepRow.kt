@@ -120,7 +120,6 @@ internal fun WhatIfAmountDialog(
                         if (increase == true) Res.string.planning_what_if_custom_increase else Res.string.planning_what_if_custom_decrease,
                     ),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.SlidersHorizontal,
                 )
             },
             actions = {

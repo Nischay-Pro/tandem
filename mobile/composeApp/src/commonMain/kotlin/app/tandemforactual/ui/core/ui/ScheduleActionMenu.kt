@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.state.paymentsIn
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -89,31 +90,8 @@ internal fun ScheduleSheetHeader(
     editing: Boolean,
     onClose: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(
-            if (editing) Lucide.Pencil else Lucide.CalendarDays,
-            contentDescription = null,
-            modifier = Modifier.size(TandemIconSize.large),
-            tint = tandemPalette.accent,
-        )
-        Text(
-            if (editing) stringResource(Res.string.schedule_menu_edit) else title,
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            containerColor = tandemPalette.raised,
-            enabled = !mobileSession.isPerformingBudgetAction,
-            onClick = onClose,
-        )
-    }
+    val name = if (editing) stringResource(Res.string.schedule_menu_edit) else title
+    TandemModalHeader(name, onClose = onClose, enabled = !mobileSession.isPerformingBudgetAction)
 }
 
 /** Points to the delete alert while it is open over the sheet. */

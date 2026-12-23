@@ -199,7 +199,6 @@ private class DatePickerMonth(
 private fun DatePickerHeader(onDismiss: () -> Unit) {
     TandemModalHeader(
         title = stringResource(Res.string.date_picker_choose_date),
-        titleSize = TandemTypography.cardTitle,
         onClose = onDismiss,
     )
 }

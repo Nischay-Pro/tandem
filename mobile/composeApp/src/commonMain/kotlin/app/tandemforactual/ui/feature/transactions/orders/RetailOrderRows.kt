@@ -196,7 +196,6 @@ internal fun OrderItemsSheet(
                 TandemModalHeader(
                     stringResource(Res.string.retail_orders_items_title),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.PackageCheck,
                 )
             },
             actions = {

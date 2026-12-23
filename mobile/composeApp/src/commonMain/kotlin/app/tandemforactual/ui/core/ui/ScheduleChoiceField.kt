@@ -88,7 +88,7 @@ internal fun ChoiceSearchDialog(
             maxWidth = 420.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(title = title, titleSize = TandemTypography.cardTitle, onClose = close)
+                TandemModalHeader(title = title, onClose = close)
             },
         ) {
             if (options.size > PICKER_SEARCH_THRESHOLD) {

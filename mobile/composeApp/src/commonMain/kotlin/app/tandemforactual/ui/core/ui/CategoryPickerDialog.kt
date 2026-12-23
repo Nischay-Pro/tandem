@@ -46,7 +46,7 @@ internal fun CategoryPickerDialog(
             scrollBody = false,
             modifier = Modifier.heightIn(max = PICKER_DIALOG_MAX_HEIGHT),
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title = content.title, titleSize = TandemTypography.cardTitle, onClose = onDismiss) },
+            header = { TandemModalHeader(title = content.title, onClose = onDismiss) },
         ) {
             if (content.values.size > PICKER_SEARCH_THRESHOLD) {
                 SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {

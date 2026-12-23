@@ -160,7 +160,6 @@ private fun NotificationCaptureDisclosure(
                 TandemModalHeader(
                     stringResource(Res.string.notification_capture_disclosure_title),
                     onClose = onClose,
-                    leadingIcon = Lucide.Bell,
                 )
             },
             actions = {

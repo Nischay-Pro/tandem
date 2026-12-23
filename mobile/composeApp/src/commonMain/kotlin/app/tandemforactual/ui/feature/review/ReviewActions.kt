@@ -93,7 +93,7 @@ internal fun ReviewCategoryPicker(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(stringResource(Res.string.review_choose_category), onClose = onDismiss, leadingIcon = Lucide.Tags)
+                TandemModalHeader(stringResource(Res.string.review_choose_category), onClose = onDismiss)
             },
         ) {
             TextFieldCard(

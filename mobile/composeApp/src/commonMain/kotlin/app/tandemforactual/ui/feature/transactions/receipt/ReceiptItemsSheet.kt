@@ -118,7 +118,6 @@ internal fun ReceiptItemsSheet(
                 TandemModalHeader(
                     stringResource(Res.string.transactions_receipt_items_split),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.ReceiptText,
                 )
             },
             actions = {

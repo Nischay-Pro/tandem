@@ -55,7 +55,6 @@ internal fun EditCategoryGroupDialog(
                 mobileSession.feedback::retryBudgetAction
             },
         placeholder = group.name,
-        leadingIcon = Lucide.Pencil,
         onDismiss = { screen.showGroupDialog = false },
         onSave = {
             scope.launch {
@@ -111,7 +110,6 @@ internal fun AddCategoryDialog(
                 mobileSession.feedback::retryBudgetAction
             },
         placeholder = stringResource(Res.string.budget_category_placeholder),
-        leadingIcon = Lucide.Tag,
         onDismiss = { screen.showCreateCategoryDialog = false },
         nameError =
             nameClash(screen.newCategoryName, categoriesInGroup(group.id, listOf(group), mobileSession.categoryRecords))

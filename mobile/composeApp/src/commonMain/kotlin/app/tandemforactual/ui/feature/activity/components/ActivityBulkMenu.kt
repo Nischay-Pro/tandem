@@ -151,7 +151,7 @@ internal fun ActivityBulkMenu(
             scrollBody = false,
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title, onClose = onDismiss, leadingIcon = Lucide.Pencil) },
+            header = { TandemModalHeader(title, onClose = onDismiss) },
         ) {
             ListRow(
                 stringResource(Res.string.activity_bulk_selected_total),

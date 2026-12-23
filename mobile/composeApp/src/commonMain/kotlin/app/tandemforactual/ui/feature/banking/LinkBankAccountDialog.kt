@@ -59,7 +59,6 @@ internal fun LinkBankAccountDialog(
                 TandemModalHeader(
                     stringResource(Res.string.bank_link_account_title, target?.second?.name.orEmpty()),
                     onClose = onDismiss,
-                    leadingIcon = Lucide.Landmark,
                 )
             },
         ) {

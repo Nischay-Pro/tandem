@@ -133,7 +133,6 @@
     <string name="icon_picker_title">Pictogram voor %1$s</string>
     <string name="icon_picker_try_another">Probeer een ander woord.</string>
     <string name="language_change">Taal wijzigen</string>
-    <string name="language_close">Sluiten</string>
     <string name="language_device_detail">Volgt de taal die op dit apparaat is ingesteld</string>
     <string name="mode_advanced">Uitgebreid</string>
     <string name="mode_advanced_detail">Compactere schermen met rekeningen, rapporten en meer hulpmiddelen binnen één tik.</string>

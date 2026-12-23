@@ -84,7 +84,6 @@ internal fun SimpleFinSetupSheet(
                 TandemModalHeader(
                     stringResource(Res.string.bank_simplefin_title),
                     onClose = guardedDismiss,
-                    leadingIcon = Lucide.KeyRound,
                 )
             },
             actions = {

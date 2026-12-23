@@ -38,7 +38,7 @@ internal fun RenameDeviceDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader(stringResource(Res.string.household_rename_title), onClose = onDismiss, leadingIcon = Lucide.Smartphone)
+                TandemModalHeader(stringResource(Res.string.household_rename_title), onClose = onDismiss)
             },
             actions = {
                 TandemActionButton(

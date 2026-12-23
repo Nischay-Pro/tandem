@@ -32,7 +32,6 @@ internal fun AmountConfirmationDialog(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.confirm_amount_title),
-                    titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },

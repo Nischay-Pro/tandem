@@ -80,7 +80,7 @@ internal fun RuleChoiceField(
             maxWidth = 420.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(title = chooseTitle, titleSize = TandemTypography.cardTitle, onClose = close)
+                TandemModalHeader(title = chooseTitle, onClose = close)
             },
             actions = {
                 if (multiple) {

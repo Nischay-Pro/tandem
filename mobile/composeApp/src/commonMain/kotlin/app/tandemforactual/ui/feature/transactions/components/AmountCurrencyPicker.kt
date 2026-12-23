@@ -102,8 +102,6 @@ internal fun AmountCurrencyPicker(
                 TandemModalHeader(
                     stringResource(Res.string.transactions_fx_choose_currency),
                     onClose = dismiss,
-                    titleSize = TandemTypography.cardTitle,
-                    leadingIcon = Lucide.Coins,
                 )
             },
         ) {

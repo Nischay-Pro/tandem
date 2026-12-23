@@ -73,6 +73,5 @@ private fun ScheduleCreateHeader(
             ),
         onClose = onClose,
         enabled = !mobileSession.isPerformingBudgetAction,
-        leadingIcon = Lucide.CalendarPlus,
     )
 }
