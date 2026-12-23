@@ -283,7 +283,7 @@ private fun ShellRoutePage(
                 LocalBottomBarSpace provides barSpace,
             ) {
                 ShellScreen(ctx, visibleEntry)
-                RouteFloatingActions(ctx, actions, routeScrollState, routeLazyListState)
+                RouteFloatingActions(ctx, visibleRoute, actions, routeScrollState, routeLazyListState)
             }
         }
         if (includeChrome && visibleRoute.isTab(ctx.state.interfaceMode) && !chrome.useRail) {
@@ -362,6 +362,7 @@ private fun routeFloatingActions(
 @Composable
 private fun BoxScope.RouteFloatingActions(
     ctx: ShellContext,
+    route: AppRoute,
     shown: FloatingActionsShown,
     routeScrollState: ScrollState,
     routeLazyListState: LazyListState,
@@ -398,7 +399,7 @@ private fun BoxScope.RouteFloatingActions(
             }
         val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
         AnimatedVisibility(
-            visible = !addOverPageFoot && !selecting,
+            visible = !hidesAddOverPageFoot(route, addOverPageFoot) && !selecting,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

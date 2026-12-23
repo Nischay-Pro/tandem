@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
@@ -102,7 +103,7 @@ internal fun rememberNewTransactionSave(
 @Composable
 internal fun ReturnToAmountAfterAddAnother(
     state: AppState,
-    amountEntry: TransactionAmountEntryState,
+    amountEntry: AmountEntryState,
 ) {
     val scroll = LocalRouteScrollState.current
     val focusManager = LocalFocusManager.current

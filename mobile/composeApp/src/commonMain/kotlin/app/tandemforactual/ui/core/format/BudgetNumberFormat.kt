@@ -48,7 +48,7 @@ internal fun formatGroupedNumber(
     return if (hundredths < 0) "-$number" else number
 }
 
-private fun groupDigits(
+internal fun groupDigits(
     whole: String,
     separators: DecimalSeparators,
 ): String {
