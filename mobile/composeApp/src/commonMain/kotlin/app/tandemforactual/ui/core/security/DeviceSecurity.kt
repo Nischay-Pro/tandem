@@ -74,12 +74,13 @@ interface DeviceAuthenticator : PasswordCheckStore {
 
     fun hasStoredSecret(id: String): Boolean = false
 
+    /** Saves [secret] behind a biometric check; the result tells a dismissed prompt from a save that failed. */
     fun storeSecret(
         id: String,
         secret: String,
         title: String,
-        onResult: (Boolean) -> Unit,
-    ) = onResult(false)
+        onResult: (DeviceAuthResult) -> Unit,
+    ) = onResult(DeviceAuthResult.UNAVAILABLE)
 
     fun readSecret(
         id: String,

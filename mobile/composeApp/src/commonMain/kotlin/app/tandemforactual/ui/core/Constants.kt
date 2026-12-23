@@ -111,7 +111,12 @@ internal const val UNDO_NOTICE_MILLIS = 2_500L
 
 internal const val PANE_DIVIDER_TAG = "pane-divider"
 
-internal const val UNDO_ACTION_NOTICE_MILLIS = 3 * MILLIS_PER_SECOND
+internal const val UNDO_ACTION_NOTICE_MILLIS = 8 * MILLIS_PER_SECOND
+
+/** How long Undo waits for a delete that is being sent, and how often it looks again. */
+internal const val UNDO_SEND_WAIT_MILLIS = 10 * MILLIS_PER_SECOND
+
+internal const val UNDO_SEND_POLL_MILLIS = 250L
 
 /** The least time a plain notice stays while a screen reader is on. */
 internal const val SCREEN_READER_NOTICE_MILLIS = 5 * MILLIS_PER_SECOND

@@ -11,6 +11,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.loadMissingNames
 import app.tandemforactual.ui.core.format.uiText
@@ -31,7 +32,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.forSearch
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
+import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.feature.activity.activityCategoryGroups
 import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
@@ -115,9 +118,14 @@ private suspend fun indexRecords(sources: ActivitySearchSources): List<ActivityS
             counted = searchCounting(sources.transactions, recordSet, sources.countingOptions),
             offBudgetAccounts = offBudgetAccountIds(sources.accounts),
             categoryTransfers = sources.categoryTransfers,
+            transferPayees = transferPayeeIds(sources.payees),
         )
     }
 }
+
+/** The payees that move money to another account of the budget: Actual's own test for a transfer. */
+internal fun transferPayeeIds(payees: List<BudgetRecordEntity>): Set<String> =
+    payees.filter { it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) != null }.mapTo(mutableSetOf()) { it.recordId }
 
 private fun namesById(records: List<BudgetRecordEntity>): Map<String, String> =
     records

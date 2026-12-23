@@ -67,13 +67,16 @@ class AndroidDeviceAuthenticator(
         id: String,
         secret: String,
         title: String,
-        onResult: (Boolean) -> Unit,
+        onResult: (DeviceAuthResult) -> Unit,
     ) {
         val cipher =
             cipherOrNull(::deleteAllSecrets) { Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, secretKey()) } }
-                ?: return onResult(false)
-        prompt(activity.cryptoPromptInfo(title), BiometricPrompt.CryptoObject(cipher)) { result ->
-            val authorized = result?.cryptoObject?.cipher ?: return@prompt onResult(false)
+                ?: return onResult(DeviceAuthResult.UNAVAILABLE)
+        var failure = DeviceAuthResult.CANCELLED
+        prompt(activity.cryptoPromptInfo(title), BiometricPrompt.CryptoObject(cipher), onError = {
+            failure = biometricPromptFailure(it)
+        }) { result ->
+            val authorized = result?.cryptoObject?.cipher ?: return@prompt onResult(failure)
             val stored =
                 runCatching {
                     val encrypted = authorized.doFinal(secret.encodeToByteArray())
@@ -82,7 +85,7 @@ class AndroidDeviceAuthenticator(
                         putString(ivKey(id), encode(authorized.iv))
                     }
                 }.isSuccess
-            onResult(stored)
+            onResult(if (stored) DeviceAuthResult.SUCCESS else DeviceAuthResult.UNAVAILABLE)
         }
     }
 

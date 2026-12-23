@@ -276,4 +276,23 @@ class ActualChangeHistoryTest {
         )
         assertEquals(2, ActualChangeHistory(ticks).undo(edit).reverted)
     }
+
+    @Test
+    fun aRowIsRestoredOnlyWhenItsDeleteIsTakenBack() {
+        fun tombstone(
+            before: Double?,
+            after: Double,
+        ) = RowChange(
+            "transactions",
+            "t",
+            listOf(FieldChange("tombstone", before?.let { CrdtValue.Number(it) }, CrdtValue.Number(after), "ts")),
+        )
+
+        assertTrue(tombstone(1.0, 0.0).restored)
+        assertFalse(tombstone(0.0, 1.0).restored)
+        assertFalse(tombstone(null, 0.0).restored)
+        assertFalse(
+            RowChange("transactions", "t", listOf(FieldChange("notes", CrdtValue.Number(1.0), CrdtValue.Number(0.0), "ts"))).restored,
+        )
+    }
 }

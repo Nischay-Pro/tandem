@@ -65,17 +65,26 @@ internal suspend fun restoreSplitChildOverlays(
     dao.find(budgetId, recordType, recordId)?.let { settleSplitOf(dao, it) }
 }
 
-/** Drops synthetic local-only split children once the parent write is committed to the server. */
+/**
+ * Settles a split's parts once its write is committed: local-only parts go, and a part that exists in Actual drops its
+ * overlay for what the committed split holds for it (or what was last read when it doesn't list it), so a later change
+ * to it from another device is not hidden behind the overlay. A part the edit removed stays hidden until its delete arrives.
+ */
 internal suspend fun clearSyntheticSplitChildren(
     dao: BudgetRecordDao,
     budgetId: String,
     recordType: String,
     recordId: String,
+    committedJson: String? = null,
 ) {
     if (recordType != TRANSACTION_RECORD_TYPE) return
+    val committed = committedJson?.let(::parseSubtransactions).orEmpty().associateBy { it.stringField("id") }
     for (child in dao.findSplitChildren(budgetId, recordId)) {
         if (child.remoteJson == null) {
             dao.deleteLocalOverlay(budgetId, recordType, child.recordId)
+        } else if (!child.localDeleted) {
+            val fresh = committed[child.recordId]?.let { child.copy(remoteJson = it.toString()) } ?: child
+            dao.put(fresh.restoredFromRemote())
         }
     }
 }
@@ -140,7 +149,7 @@ private fun buildOptimisticChild(
 ): BudgetRecordEntity {
     val accountId = line.stringField("account", "accountId") ?: parent.accountId
     val categoryId = line.stringField("category", "categoryId")
-    val payeeId = line.stringField("payee", "payeeId") ?: parent.payeeId
+    val payeeId = line.stringField("payee", "payeeId") ?: existing?.payeeId ?: parent.payeeId
     val amountMinor = line.longField("amount", "amountMinor")
     val notes = line.stringField("notes")
     val childJson =
