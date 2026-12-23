@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.session.EncryptedBudgetVault
+import app.tandemforactual.ui.core.session.LockedVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.newDatabase
@@ -23,6 +25,7 @@ import java.time.Duration
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -162,7 +165,14 @@ class LockOnReturnTest {
     fun theNextLockForgetsWhatWasTypedAndOpened() {
         val main = newDatabase()
         val saved = newDatabase()
-        val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
+        var keyForgotten = false
+        val vault =
+            object : EncryptedBudgetVault by LockedVault {
+                override fun forgetKey(budgetId: String) {
+                    keyForgotten = true
+                }
+            }
+        val session = TandemMobileSession(TandemApiClient(), main, { 1_000L }, budgetVault = vault)
         val lock = AppLockState { clock }
         val form = EncryptedBudgetUnlockForm(hasStoredPassword = false, rememberWithBiometrics = false, error = null)
         composeTestRule.setContent { DropUnlockAtLock(session, "budget", lock, form, EncryptedBudgetUnlockProgress()) }
@@ -176,7 +186,8 @@ class LockOnReturnTest {
             lock.onForegroundChanged(foreground = true, AppLockDelay.ONE_MINUTE.millis)
         }
 
-        composeTestRule.waitUntil(5_000) { composeTestRule.runOnIdle { session.boundEncryptedBudgetId == null } }
+        composeTestRule.waitUntil(5_000) { composeTestRule.runOnIdle { keyForgotten } }
+        assertNull(session.boundEncryptedBudgetId)
         assertEquals("", form.password)
         runBlocking { session.stopWork() }
         main.close()
