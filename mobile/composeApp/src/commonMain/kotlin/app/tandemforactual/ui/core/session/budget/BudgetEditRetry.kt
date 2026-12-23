@@ -19,9 +19,11 @@ import app.tandemforactual.ui.core.session.budgetMutationRequiresActualCheck
 import app.tandemforactual.ui.core.session.budgetMutationRetryNeedsNewKey
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.enqueue
+import app.tandemforactual.ui.core.session.enqueueChosen
 import app.tandemforactual.ui.core.session.parseQueuePayload
 import app.tandemforactual.ui.core.session.replaceOperationId
 import app.tandemforactual.ui.core.session.resumeAfterConnection
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.budgetMonthCategoryCarryover
 import app.tandemforactual.ui.core.state.stringValue
@@ -30,8 +32,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
 
 internal fun BudgetEditQueue.retryBudgetMutation(operationId: String) {
-    if (isCorrectingBudgetMutation) return
-    host.sessionScope.launch { retryBudgetMutationNow(operationId) }
+    if (isCorrectingBudgetMutation || operationId in retryingOperationIds) return
+    retryingOperationIds += operationId
+    host.sessionScope.launch {
+        try {
+            retryBudgetMutationNow(operationId)
+        } finally {
+            retryingOperationIds -= operationId
+        }
+    }
 }
 
 private suspend fun BudgetEditQueue.retryBudgetMutationNow(operationId: String) {
@@ -148,32 +157,33 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     }
 }
 
+/**
+ * Sending a refused edit again is a new decision, so it counts as made now. One a newer change stopped is queued without a
+ * connection too: when it's sent, it's compared again.
+ */
 private suspend fun BudgetEditQueue.requeueWithNewKey(
     operation: OutboxOperationEntity,
     request: QueuedBudgetReorder,
 ): Boolean {
     if (operation.status !in setOf(CONFLICT_STATUS, REJECTED_STATUS)) return false
     val refreshed =
-        host.synchronize(
-            operation.budgetId,
-            request.encryptionPassword,
-            retryQueuedBudgetMutations = false,
-        )
-    if (refreshed == null) return false
+        operation.waitsForNewerChoice() ||
+            host.synchronize(operation.budgetId, request.encryptionPassword, retryQueuedBudgetMutations = false) != null
+    if (!refreshed) return false
     val replacementOperationId = Uuid.random().toString()
     val replacement =
         budgetMutationRequestForRetry(
             request,
             operation.lastErrorCode,
             replacementOperationId,
-        ) ?: return false
+        )?.copy(editedAtEpochMs = host.nowEpochMillis()) ?: return false
     budgetQueuePersistenceMutex.withLock {
         val current = budgetReorderQueueState
         val nextQueue =
             if (current.moves.any { it.operationId == operation.operationId }) {
                 current.replaceOperationId(operation.operationId, replacementOperationId)
             } else {
-                current.enqueue(replacement)
+                current.enqueueChosen(operation.operationId, replacement)
             }
         persistBudgetReorderQueueNow(nextQueue, setOf(operation.operationId))
         budgetReorderQueueState = nextQueue

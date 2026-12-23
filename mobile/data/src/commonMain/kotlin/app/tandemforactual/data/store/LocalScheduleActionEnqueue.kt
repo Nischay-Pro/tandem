@@ -10,7 +10,7 @@ suspend fun LocalBudgetRepository.enqueueScheduleAction(item: LocalScheduleActio
         requireIdentifier(item.budgetId, "budgetId")
         requireIdentifier(item.scheduleId, "scheduleId")
         requireIdentifier(item.action, "action")
-        val active = activeScheduleActions(item)
+        val active = withoutAnsweredChoices(activeScheduleActions(item), item)
         val existing = active.firstOrNull { it.action == item.action && it.patchJson == item.payloadJson }
         if (existing != null && existing.status in setOf("queued", "sending")) {
             existing

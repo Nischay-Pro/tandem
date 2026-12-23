@@ -12,6 +12,7 @@ import app.tandemforactual.data.actual.ActualSyncResult
 import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.EditOnce
+import app.tandemforactual.data.actual.MessageArrivals
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.planning.PlanningKeys
@@ -82,6 +83,7 @@ class ActualDirectBudget private constructor(
     }
 
     private val store = ActualMessageStore(db)
+    private val arrivals = MessageArrivals(db)
     internal val clock = store.loadClock()
     internal val cacheGeneration = "actual:${clock.clock.timestamp.node}"
     private val syncEngine =
@@ -93,7 +95,8 @@ class ActualDirectBudget private constructor(
             cipher = key,
             guard =
                 object : ActualStoreGuard {
-                    override suspend fun <T> locked(block: suspend () -> T): T = this@ActualDirectBudget.locked(block)
+                    override suspend fun <T> locked(block: suspend () -> T): T =
+                        this@ActualDirectBudget.locked { block().also { arrivals.note(now()) } }
                 },
             now = now,
         )
@@ -138,6 +141,7 @@ class ActualDirectBudget private constructor(
      * Applies a budget edit against freshly synced state, then uploads it, as the gateway's maintenance routes did. An
      * edit sent again with [once]'s operation id returns its first outcome without editing again. When the budget was
      * replaced on the server, an edit with an operation id fails even once applied here, since Actual never gets it.
+     * Inside [madeAt], it's rolled back when it would replace what another device changed since the edit was made.
      */
     suspend fun <T> edit(
         today: String,
@@ -153,7 +157,8 @@ class ActualDirectBudget private constructor(
             }
             synchronize()
             runSchedules(today)
-            val result = editLog.applyOnce(once) { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
+            val made = currentCoroutineContext()[EditMadeAt]?.let { arrivals.momentOf(it.epochMillis) }
+            val result = editLog.applyOnce(once, made) { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
             runSchedulesLocally(today)
             syncWhenPossible(failIfReplaced = once != null)
             result

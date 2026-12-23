@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.START_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -69,7 +70,7 @@ internal fun liveScheduleSummaries(
             queuedScheduleSummary(action, payees, accounts, unnamed)?.let { projectedSchedules[action.recordId] = it }
         }
     pendingActions
-        .filter { it.action == EDIT_ACTION && it.recordId in projectedSchedules }
+        .filter { it.action == EDIT_ACTION && it.recordId in projectedSchedules && !it.waitsForNewerChoice() }
         .sortedWith(compareBy(OutboxOperationEntity::createdAtEpochMs, OutboxOperationEntity::operationId))
         .forEach { action ->
             val fields =
@@ -140,7 +141,8 @@ private fun baseScheduleSummary(
     )
 }
 
-private fun LiveScheduleSummary.withQueuedEdit(
+/** This schedule as an edit queued with [fields] leaves it. */
+internal fun LiveScheduleSummary.withQueuedEdit(
     fields: JsonObject,
     accounts: Map<String, String>,
 ): LiveScheduleSummary {

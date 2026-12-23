@@ -33,7 +33,7 @@ If the month has no budget yet, Budget shows **No plan for this month**. Sync a 
 
 Use **Add group** at the bottom to create a category group, and **Add transaction** for a new transaction. Once you scroll, both shrink to their icons. On a narrow screen or with large text, **Add group** shows only its icon.
 
-A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it.
+A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it. Undoing a change that hasn't synced yet takes it back without sending anything.
 
 In [read-only mode](../security/app-lock.md#lock-editing-read-only-mode), you can look at everything but can't change amounts.
 

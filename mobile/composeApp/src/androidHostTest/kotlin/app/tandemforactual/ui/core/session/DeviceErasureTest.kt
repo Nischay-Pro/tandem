@@ -387,6 +387,7 @@ class DeviceErasureTest {
         automationBudgets = "budget-1"
         notificationCaptureEnabled = true
         notificationCaptureApps = "account-1"
+        biometricBudgetIds = setOf("budget-1")
         exchangeRateFetching =
             ExchangeRateFetching(
                 enabled = true,
@@ -513,7 +514,7 @@ class DeviceErasureTest {
                 "trustedCertificates",
                 "uncategorizedAlerts",
                 "unlockFailureCount",
-                "unlockRetryAtEpochMillis",
+                "unlockWait",
                 "upcomingBillAlerts",
                 "workspace",
             )

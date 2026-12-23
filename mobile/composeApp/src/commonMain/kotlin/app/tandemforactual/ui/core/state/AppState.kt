@@ -12,6 +12,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
+import app.tandemforactual.ui.core.BIOMETRIC_BUDGETS_KEY
 import app.tandemforactual.ui.core.BIOMETRIC_LOCK_ENABLED_KEY
 import app.tandemforactual.ui.core.BUDGET_CATEGORY_STYLE_KEY
 import app.tandemforactual.ui.core.CACHED_BUDGET_CATALOG_KEY
@@ -39,10 +40,12 @@ import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.PickedStatementFile
+import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
+import kotlin.time.Clock
 
 internal fun AppState.restorePendingBudgetSelectionOrigin(): Boolean {
     val origin = pendingBudgetSelectionOrigin ?: return false
@@ -114,7 +117,8 @@ private fun AppState.restoreDeviceHistory(saved: Map<String, String>) {
     localServerUrl = saved.restoredString("localServerUrl", localServerUrl)
     lastTransactionAccountId = saved.restoredString(LAST_TRANSACTION_ACCOUNT_ID_KEY, lastTransactionAccountId)
     recentServerUrls = saved.restoredString("recentServerUrls", recentServerUrls)
-    unlockRetryAtEpochMillis = saved["unlockRetryAtEpochMillis"]?.toLongOrNull()?.coerceAtLeast(0L) ?: unlockRetryAtEpochMillis
+    unlockWait =
+        restoredUnlockWait(saved, unlockFailureCount, { Clock.System.now().toEpochMilliseconds() }, ::elapsedMillisSinceBoot) ?: unlockWait
 }
 
 internal class AppState :
@@ -330,7 +334,12 @@ internal class AppState :
     /** Editing is locked, by the user or by an Actual server Tandem no longer supports. */
     val readOnlyMode get() = lockEditing || actualUnsupported
     var hasDismissedBudgetHint by mutableStateOf(false)
+
+    /** Whether the whole app is locked behind the device's biometrics or screen lock. */
     var biometricLockEnabled by mutableStateOf(false)
+
+    /** Encrypted budgets whose own password is kept behind biometrics; separate from the app lock. */
+    var biometricBudgetIds by mutableStateOf<Set<String>>(emptySet())
     var appLockDelay by mutableStateOf(AppLockDelay.ONE_MINUTE)
     var rememberBudgetPasswordWithBiometrics by mutableStateOf(false)
     var reduceMotionOverride by mutableStateOf<Boolean?>(null)
@@ -380,7 +389,7 @@ internal class AppState :
     var pendingSetupAfterUnlock by mutableStateOf(false)
     var unlockFailureCount by mutableStateOf(0)
     var localServerUrl by mutableStateOf("")
-    var unlockRetryAtEpochMillis by mutableStateOf(0L)
+    var unlockWait by mutableStateOf(UnlockWait())
     var settingsStorageError by mutableStateOf<String?>(null)
     var settingsStorageRetry by mutableStateOf(0)
     var settingsStorageReady by mutableStateOf(false)
@@ -471,6 +480,7 @@ internal class AppState :
                 ACTUAL_UNSUPPORTED_KEY to actualUnsupported.toString(),
                 "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
                 BIOMETRIC_LOCK_ENABLED_KEY to biometricLockEnabled.toString(),
+                BIOMETRIC_BUDGETS_KEY to encodeBiometricBudgets(biometricBudgetIds),
                 "appLockDelay" to appLockDelay.name,
             ) + budgetSessionSettings() + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
@@ -483,7 +493,7 @@ internal class AppState :
                 "localServerUrl" to localServerUrl,
                 LAST_TRANSACTION_ACCOUNT_ID_KEY to lastTransactionAccountId,
                 "recentServerUrls" to recentServerUrls,
-                "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
+                UnlockWait.PREFERENCE to unlockWait.encode(),
             ) + notificationPreferences() + reportPreferences()
 
     private fun restoreConnections(saved: Map<String, String>) {
@@ -529,6 +539,7 @@ internal class AppState :
         restoreEditingLock(saved)
         hasDismissedBudgetHint = saved.restoredBoolean("hasDismissedBudgetHint", hasDismissedBudgetHint)
         biometricLockEnabled = saved.restoredBoolean(BIOMETRIC_LOCK_ENABLED_KEY, biometricLockEnabled)
+        biometricBudgetIds = restoredBiometricBudgets(saved)
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
         restoreBudgetSession(saved)
         reduceMotionOverride =

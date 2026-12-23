@@ -26,6 +26,8 @@ import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
 import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.session.budgetMutationCanRetry
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
+import app.tandemforactual.ui.core.session.heldMoves
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -41,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_category_name
 import app.tandemforactual.ui.generated.resources.sync_mutation_check_actual
 import app.tandemforactual.ui.generated.resources.sync_mutation_correct_name
 import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
+import app.tandemforactual.ui.generated.resources.sync_mutation_held
 import app.tandemforactual.ui.generated.resources.sync_mutation_refresh_budget
 import app.tandemforactual.ui.generated.resources.sync_mutation_save_correction
 import app.tandemforactual.ui.generated.resources.sync_mutation_saving_correction
@@ -115,35 +118,19 @@ internal fun BudgetMutationActions(
         }
 
         REJECTED_STATUS -> {
-            val isRejectedCategoryRename = operation.action == BudgetReorderKind.RENAME_CATEGORY.name
-            if (isRejectedCategoryRename && mutation != null) {
+            if (operation.waitsForNewerChoice()) {
+                val answering = operation.operationId in mobileSession.budgetQueue.retryingOperationIds
+                NewerChangeChoice(
+                    useEnabled = retryEnabled,
+                    keepEnabled = !state.readOnlyMode,
+                    answering = answering,
+                    onUse = { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) },
+                    onKeep = onDiscard,
+                )
+            } else if (operation.action == BudgetReorderKind.RENAME_CATEGORY.name && mutation != null) {
                 CategoryRenameCorrection(operation, mutation, itemName, state, mobileSession, navigation, scope, onDiscard)
-            } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
-                PrimaryButton(
-                    stringResource(Res.string.sync_try_again),
-                    enabled = retryEnabled,
-                ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
-                SecondaryButton(
-                    stringResource(Res.string.sync_mutation_discard_confirm),
-                    enabled = !state.readOnlyMode,
-                    onClick = onDiscard,
-                )
             } else {
-                PrimaryButton(
-                    stringResource(
-                        if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
-                            Res.string.sync_mutation_refresh_budget
-                        } else {
-                            Res.string.sync_mutation_check_actual
-                        },
-                    ),
-                    enabled = retryEnabled,
-                ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
-                SecondaryButton(
-                    stringResource(Res.string.sync_mutation_discard_confirm),
-                    enabled = !state.readOnlyMode,
-                    onClick = onDiscard,
-                )
+                RejectedMutationActions(operation, retryEnabled, state.readOnlyMode, mobileSession, onDiscard)
             }
         }
 
@@ -157,6 +144,28 @@ internal fun BudgetMutationActions(
     }
 }
 
+/** Send a rejected change again, refresh or check Actual first when that's needed, or discard it. */
+@Composable
+private fun RejectedMutationActions(
+    operation: OutboxOperationEntity,
+    retryEnabled: Boolean,
+    readOnly: Boolean,
+    mobileSession: TandemMobileSession,
+    onDiscard: () -> Unit,
+) {
+    PrimaryButton(
+        stringResource(
+            when {
+                budgetMutationCanRetry(operation.lastErrorCode) -> Res.string.sync_try_again
+                budgetMutationNeedsRefresh(operation.lastErrorCode) -> Res.string.sync_mutation_refresh_budget
+                else -> Res.string.sync_mutation_check_actual
+            },
+        ),
+        enabled = retryEnabled,
+    ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
+    SecondaryButton(stringResource(Res.string.sync_mutation_discard_confirm), enabled = !readOnly, onClick = onDiscard)
+}
+
 /** Discard for a change waiting to sync, with why it's turned off when it is. */
 @Composable
 private fun WaitingMutationActions(
@@ -166,6 +175,12 @@ private fun WaitingMutationActions(
     onDiscard: () -> Unit,
 ) {
     val offReason = discardOffReason(operation, state, mobileSession)
+    if (mobileSession.budgetQueue.budgetReorderQueue
+            .heldMoves()
+            .any { it.operationId == operation.operationId }
+    ) {
+        InlineMessage(stringResource(Res.string.sync_mutation_held), InlineMessageKind.INFO)
+    }
     offReason?.let { InlineMessage(stringResource(it), InlineMessageKind.INFO) }
     SecondaryButton(
         stringResource(Res.string.sync_mutation_discard_confirm),

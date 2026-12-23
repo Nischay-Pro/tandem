@@ -5,6 +5,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.security.BiometricKind
@@ -18,6 +19,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,12 +30,35 @@ class SecurityScreenLockTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private val secrets = mutableMapOf<String, String>()
+    private var turnedOn = 0
+
     private fun show(
         state: AppState,
         result: DeviceAuthResult,
     ) {
         val authenticator =
             object : DeviceAuthenticator {
+                override fun canStoreSecrets() = true
+
+                override fun hasStoredSecret(id: String) = id in secrets
+
+                override fun storeSecret(
+                    id: String,
+                    secret: String,
+                    title: String,
+                    onResult: (Boolean) -> Unit,
+                ) {
+                    secrets[id] = secret
+                    onResult(true)
+                }
+
+                override fun deleteSecret(id: String) {
+                    secrets -= id
+                }
+
+                override fun deleteAllSecrets() = secrets.clear()
+
                 override fun isAvailable() = true
 
                 override fun biometricKind() = BiometricKind.FINGERPRINT
@@ -46,7 +71,7 @@ class SecurityScreenLockTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 CompositionLocalProvider(LocalDeviceAuthenticator provides authenticator) {
-                    SecurityScreen(state, TandemMobileSession(TandemApiClient(), null, { 0L }))
+                    SecurityScreen(state, TandemMobileSession(TandemApiClient(), null, { 0L })) { turnedOn++ }
                 }
             }
         }
@@ -57,12 +82,51 @@ class SecurityScreenLockTest {
         val state = AppState()
         show(state, DeviceAuthResult.NOT_RECOGNIZED)
 
-        composeTestRule.onNodeWithText("Unlock with your fingerprint").assertExists()
+        composeTestRule.onNodeWithText("Asks for your fingerprint, face or screen lock when you open Tandem").assertExists()
         composeTestRule.onNodeWithText("Biometric unlock").performClick()
 
         composeTestRule.onNodeWithText("Didn’t recognize you. Try again.").assertExists()
         assertFalse(state.biometricLockEnabled)
         composeTestRule.onNodeWithText("Lock after").assertDoesNotExist()
+    }
+
+    @Test
+    fun theAppLockAndABudgetsBiometricsNeverSwitchEachOther() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "b1"
+                selectedBudget = "Home"
+                selectedBudgetEncrypted = true
+                encryptedPassword = "secret"
+            }
+        secrets["budget-password:b2"] = "other"
+        show(state, DeviceAuthResult.SUCCESS)
+        val budgetChoice = composeTestRule.onNodeWithText("Use biometrics to unlock this budget")
+        composeTestRule.onNodeWithText("Lock after").assertExists()
+
+        budgetChoice.performScrollTo().performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(setOf("budget-password:b1", "budget-password:b2"), secrets.keys)
+            assertEquals(setOf("b1"), state.biometricBudgetIds)
+            assertFalse(state.biometricLockEnabled)
+        }
+
+        composeTestRule.onNodeWithText("Biometric unlock").performScrollTo().performClick()
+        composeTestRule.runOnIdle {
+            assertTrue(state.biometricLockEnabled)
+            assertEquals(1, turnedOn)
+        }
+        composeTestRule.onNodeWithText("Biometric unlock").performScrollTo().performClick()
+        composeTestRule.runOnIdle {
+            assertFalse(state.biometricLockEnabled)
+            assertEquals(setOf("budget-password:b1", "budget-password:b2"), secrets.keys, "turning the app lock off keeps saved passwords")
+        }
+
+        budgetChoice.performScrollTo().performClick()
+        composeTestRule.runOnIdle {
+            assertEquals(setOf("budget-password:b2"), secrets.keys)
+            assertEquals(emptySet(), state.biometricBudgetIds)
+        }
     }
 
     @Test

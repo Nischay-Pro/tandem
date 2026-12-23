@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.actual.CATEGORY_RESTORE_CHANGED
+import app.tandemforactual.data.actual.CHANGED_ON_ANOTHER_DEVICE
 import app.tandemforactual.data.actual.MOVE_CATEGORY_MISSING
 import app.tandemforactual.data.actual.MOVE_OVER_LIMIT
 import app.tandemforactual.data.actual.MOVE_SOURCE_SHORT
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.generated.resources.session_move_over_limit
 import app.tandemforactual.ui.generated.resources.session_move_source_short
 import app.tandemforactual.ui.generated.resources.session_move_type_mismatch
 import app.tandemforactual.ui.generated.resources.session_move_under_limit
+import app.tandemforactual.ui.generated.resources.session_mutation_changed_elsewhere
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,6 +66,7 @@ class MoveMoneyRefusalsTest {
             MOVE_TYPE_MISMATCH to Res.string.session_move_type_mismatch,
             MOVE_OVER_LIMIT to Res.string.session_move_over_limit,
             MOVE_UNDER_LIMIT to Res.string.session_move_under_limit,
+            CHANGED_ON_ANOTHER_DEVICE to Res.string.session_mutation_changed_elsewhere,
         ).forEach { (code, message) ->
             assertEquals(uiText(message), budgetMutationFailureMessage(code))
             assertEquals(uiText(message), queuedMutationFailureMessage(BudgetReorderKind.MOVE_BUDGET_MONEY, code))

@@ -8,6 +8,7 @@ import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.ACTUAL_UNSUPPORTED_KEY
+import app.tandemforactual.ui.core.BIOMETRIC_BUDGETS_KEY
 import app.tandemforactual.ui.core.PINNED_CATEGORY_IDS_KEY
 import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
 import app.tandemforactual.ui.core.READ_ONLY_MODE_KEY
@@ -125,7 +126,10 @@ private suspend fun CoroutineScope.persistAppSettings(
     state.selectedMonth = currentMonthLabel()
     state.reportsMonthId = state.monthStart.monthOf(platformTodayIsoDate())
     state.settingsStorageReady = true
-    saveAppSettingsChanges(store, state, if (localChanges.isEmpty()) state.persistentSettings() else emptyMap())
+    // Which budgets open with biometrics is written once even unchanged, so it's never worked out from the app lock again.
+    val settings = state.persistentSettings()
+    val written = if (BIOMETRIC_BUDGETS_KEY in storedPreferences) settings else settings - BIOMETRIC_BUDGETS_KEY
+    saveAppSettingsChanges(store, state, if (localChanges.isEmpty()) written else emptyMap())
 }
 
 /** Settings that change what a paired watch may show, so a change sends it a fresh summary or clears it. */

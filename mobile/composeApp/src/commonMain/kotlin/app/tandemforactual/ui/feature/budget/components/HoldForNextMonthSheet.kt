@@ -17,10 +17,12 @@ import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.disableAutoHold
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
+import app.tandemforactual.ui.core.session.budget.undoEdit
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
@@ -306,17 +308,23 @@ private fun changeHold(
             state.privacyModeEnabled -> uiText(Res.string.budget_undo_held_hidden)
             else -> uiText(Res.string.budget_undo_held, state.formatCurrency(heldMinor))
         }
+    val edit = EditIdentity()
+    val password = target.encryptionPassword
     scope.launch {
         val changed =
             if (heldMinor == 0L) {
-                mobileSession.budgetEdits.resetBudgetHold(target.budgetId, target.month, target.encryptionPassword)
+                mobileSession.budgetEdits.resetBudgetHold(target.budgetId, target.month, password, edit)
             } else {
-                mobileSession.budgetEdits.holdBudgetForNextMonth(target.budgetId, target.month, heldMinor, target.encryptionPassword)
+                mobileSession.budgetEdits.holdBudgetForNextMonth(target.budgetId, target.month, heldMinor, password, edit)
             }
         haptics.performResult(changed)
         if (changed) {
             onDone()
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.restoreHeldAmount(target, previousMinor) }
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) {
+                mobileSession.budgetQueue.undoEdit(target.budgetId, edit.operationId) {
+                    mobileSession.restoreHeldAmount(target, previousMinor, it.undoes)
+                }
+            }
         }
     }
 }
