@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.data.planning.PlanningFolder
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.localBudgetIds
@@ -12,10 +13,12 @@ import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.session.planning.planningExchangeLock
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.clearErasedBudgets
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sign_in_erase_unfinished
 import app.tandemforactual.ui.generated.resources.session_sign_out_erase_unfinished
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -33,11 +36,17 @@ import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.yield
 import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DeviceErasureTest {
+    /** A test that hangs fails here, with where it's stuck, instead of holding up the whole run. */
+    @get:Rule
+    val limit: Timeout = Timeout.seconds(60)
+
     private class FakeErasure(
         var works: Boolean = true,
         private val copies: Set<String> = emptySet(),
@@ -163,25 +172,30 @@ class DeviceErasureTest {
             assertFalse(erasure.pending)
         }
 
-    /** A planning folder that answers only once [answer] is given. */
+    /** A planning folder that keeps its files, and lists them only once [answer] is given. */
     private class SlowFolder : PlanningFolder {
         val asked = CompletableDeferred<Unit>()
         val answer = CompletableDeferred<Unit>()
+        private val files = ConcurrentHashMap<String, ByteArray>()
 
         override suspend fun list(): List<String> {
             asked.complete(Unit)
             answer.await()
-            return emptyList()
+            return files.keys.toList()
         }
 
-        override suspend fun read(name: String): ByteArray? = null
+        override suspend fun read(name: String): ByteArray? = files[name]
 
         override suspend fun write(
             name: String,
             bytes: ByteArray,
-        ) = Unit
+        ) {
+            files[name] = bytes
+        }
 
-        override suspend fun delete(name: String) = Unit
+        override suspend fun delete(name: String) {
+            files.remove(name)
+        }
     }
 
     @Test
@@ -338,32 +352,138 @@ class DeviceErasureTest {
             assertEquals(emptyList(), copy.removed + copy.retired)
         }
 
+    /** Every setting an erase forgets, each with a value of the last person's. */
+    private fun AppState.useABudget() {
+        selectedBudget = "Household"
+        selectedBudgetId = "budget-1"
+        selectedBudgetEncrypted = true
+        cachedBudgetCatalogJson = "budget-1"
+        accountPhotos = mapOf("account-1" to "photo")
+        defaultTransactionAccountId = "account-1"
+        lastTransactionAccountId = "account-1"
+        walletCardAccounts = "account-1"
+        pinnedCategoryIds = "category-1"
+        categoryIconOverrides = "category-1"
+        collapsedBudgetSections = "category-1"
+        experienceSettingsJson = "budget-1"
+        backupLogJson = "budget-1"
+        budgetTemplatesJson = "budget-1"
+        statementCsvMappingsJson = "account-1"
+        reportsBudgetId = "budget-1"
+        reportsMonthId = "2020-01"
+        selectedReportKindName = ReportKind.NET_WORTH.name
+        reportsViews = "budget-1:TABLE"
+        encryptedWidgetAmounts = true
+        watchSettings = WatchSettings(listOf("category-1"), false, false, false, true, false)
+        automaticBackup =
+            AutomaticBackupSettings(true, 48, SyncNetwork.ANY, 3, "folder-1", "folder-1", "https://folder-1.example", "folder-1")
+        planningSyncBackend = PlanningSyncBackend.FOLDER
+        planningSyncFolder = "folder-1"
+        planningSyncFolderLabel = "folder-1"
+        automationWritesEnabled = true
+        automationReadsEnabled = true
+        automationReviewFirst = true
+        automationBudgets = "budget-1"
+        notificationCaptureEnabled = true
+        notificationCaptureApps = "account-1"
+    }
+
     @Test
     fun erasedSettingsNameNoBudgetAccountOrCategory() {
         val state = AppState()
-        val before = state.persistentSettings()
-        state.selectedBudgetId = "budget-1"
-        state.accountPhotos = mapOf("account-1" to "photo")
-        state.defaultTransactionAccountId = "account-1"
-        state.lastTransactionAccountId = "account-1"
-        state.pinnedCategoryIds = "category-1"
-        state.watchSettings = state.watchSettings.pinning("category-1", true)
-        state.reportsViews = "budget-1:TABLE"
-        state.walletCardAccounts = "account-1"
-        state.backupLogJson = "budget-1"
-        state.automaticBackup = AutomaticBackupSettings(enabled = true, folder = "folder-1", webDavUrl = "https://folder-1.example")
-        state.planningSyncBackend = PlanningSyncBackend.FOLDER
-        state.planningSyncFolder = "folder-1"
-        state.planningSyncFolderLabel = "folder-1"
-        state.automationWritesEnabled = true
-        state.automationReadsEnabled = true
-        state.notificationCaptureEnabled = true
+        val fresh = state.persistentSettings()
+        state.useABudget()
+        val used = state.persistentSettings()
+        val undecided = used.keys.filter { used[it] == fresh[it] } - SETTINGS_KEPT
+        assertEquals(emptyList(), undecided, "forget it in clearErasedBudgets and set it in useABudget, or add it to SETTINGS_KEPT")
 
         state.clearErasedBudgets()
 
-        val names = listOf("budget-1", "account-1", "category-1", "folder-1")
-        val named = state.persistentSettings().filterValues { value -> names.any { it in value } }
-        assertEquals(emptyMap(), named)
-        assertEquals(before, state.persistentSettings(), "nothing acts on the next person's budgets")
+        val names = listOf("Household", "budget-1", "account-1", "category-1", "folder-1")
+        val erased = state.persistentSettings()
+        assertEquals(emptyMap(), erased.filterValues { value -> names.any { it in value } })
+        val changed = (erased.keys + fresh.keys).filter { erased[it] != fresh[it] }
+        assertEquals(emptyList(), changed, "nothing acts on the next person's budgets")
+    }
+
+    private companion object {
+        /** What stays, as Sign out and erase data says: settings that say nothing of a budget, and server addresses. */
+        val SETTINGS_KEPT: Set<String> =
+            setOf(
+                "accent",
+                "actualUnsupported",
+                "appIconBadge",
+                "appLanguage",
+                "appLockDelay",
+                "backgroundStyle",
+                "backgroundSyncEnabled",
+                "backgroundSyncStopped",
+                "balanceAfterSaveEnabled",
+                "bankIconsEnabled",
+                "bankSyncAlerts",
+                "billLeadDays",
+                "biometricLockEnabled",
+                "budgetCategoryStyle",
+                "budgetGroupTotals",
+                "budgetHideSpentCategories",
+                "budgetStatusColors",
+                "cardDueAlerts",
+                "colorVision",
+                "conflictReviewAlerts",
+                "cryptoPricesEnabled",
+                "dismissedActualVersions",
+                "encryptedAlertDetails",
+                "exchangeRatesChecked",
+                "exchangeRatesEnabled",
+                "exchangeRatesError",
+                "exchangeRatesFetchedOn",
+                "exchangeRatesServer",
+                "extensionSyncAnswered",
+                "hasCompletedSyncOnboarding",
+                "hasDismissedBudgetHint",
+                "hideAmountsGesture",
+                "hideAmountsShake",
+                "highContrast",
+                "homeLayout",
+                "interfaceMode",
+                "investmentPricesEnabled",
+                "keepCategoryOverRules",
+                "largeTransactionAlerts",
+                "largeTransactionMinor",
+                "listPaneFraction",
+                "localServerUrl",
+                "menuPins",
+                "monthStartDay",
+                "monthStartPreviousWorkingDay",
+                "otherDeviceChangeAlerts",
+                "overspendingAlerts",
+                "permissionsReviewed",
+                "priceRiseAlerts",
+                "privacyMaskNames",
+                "privacyModeEnabled",
+                "quietHours",
+                "readOnlyMode",
+                "receiptPhotoAlerts",
+                "recentServerUrls",
+                "reduceMotionMode",
+                "rejectedEditAlerts",
+                "reportsNetWorthRange",
+                "reportsPeriodMode",
+                "reportsRangeMonths",
+                "reportsRangePreset",
+                "serverUrl",
+                "startPage",
+                "syncNetwork",
+                "syncOnOpen",
+                "syncReminders",
+                "theme",
+                "timeSensitiveBillAlerts",
+                "trustedCertificates",
+                "uncategorizedAlerts",
+                "unlockFailureCount",
+                "unlockRetryAtEpochMillis",
+                "upcomingBillAlerts",
+                "workspace",
+            )
     }
 }

@@ -20,7 +20,7 @@ internal fun AppState.clearErasedBudgets() {
     automationReadsEnabled = false
     automationReviewFirst = false
     automationWritesEnabled = false
-    backupLogJson = ""
+    backupLogJson = EMPTY_JSON_OBJECT
     defaultTransactionAccountId = ""
     encryptedPassword = ""
     encryptedWidgetAmounts = false

@@ -9,8 +9,14 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
+import org.junit.Rule
+import org.junit.rules.Timeout
 
 class BudgetErasuresTest : BudgetSyncCoordinatorFixtures() {
+    /** A test that hangs fails here, with where it's stuck, instead of holding up the whole run. */
+    @get:Rule
+    val limit: Timeout = Timeout.seconds(60)
+
     /** Records which budgets a sync tied to this server. */
     private class ClaimingLock :
         WriteLock,

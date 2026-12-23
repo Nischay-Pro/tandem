@@ -8,8 +8,14 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import org.junit.Rule
+import org.junit.rules.Timeout
 
 class BudgetErasureTest {
+    /** A test that hangs fails here, with where it's stuck, instead of holding up the whole run. */
+    @get:Rule
+    val limit: Timeout = Timeout.seconds(60)
+
     private val server = FakeActualServer()
     private val files = TempBudgetFiles()
 

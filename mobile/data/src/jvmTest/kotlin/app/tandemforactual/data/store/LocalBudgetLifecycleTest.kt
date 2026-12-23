@@ -15,10 +15,16 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
+import org.junit.Rule
+import org.junit.rules.Timeout
 
 private const val SECRET_PAYEE = "Quietly Erased Bakery"
 
 class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
+    /** A test that hangs fails here, with where it's stuck, instead of holding up the whole run. */
+    @get:Rule
+    val limit: Timeout = Timeout.seconds(60)
+
     @Test
     fun localBudgetDataGuardDetectsCachedSnapshotState() =
         runBlocking {
