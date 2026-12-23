@@ -7,6 +7,7 @@ import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.transactions.messageToShow
 import app.tandemforactual.ui.core.session.transactions.revertDeleteSets
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
