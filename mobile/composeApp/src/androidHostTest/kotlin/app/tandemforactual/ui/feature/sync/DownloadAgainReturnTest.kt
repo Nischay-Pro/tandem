@@ -1,11 +1,11 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isDialog
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
@@ -62,8 +62,8 @@ class DownloadAgainReturnTest {
             }
         }
 
-        composeTestRule.onNodeWithText("Download again").performClick()
-        val confirm = hasText("Download again") and hasAnyAncestor(isDialog()) and isEnabled()
+        composeTestRule.onNode(hasText("Download again") and hasClickAction()).performClick()
+        val confirm = hasText("Download again") and hasClickAction() and hasAnyAncestor(isDialog()) and isEnabled()
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNode(confirm).performClick()
         composeTestRule.waitUntil(5_000) { opened != null }
