@@ -19,9 +19,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
-import app.tandemforactual.ui.feature.transactions.components.pendingExpression
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount
@@ -42,10 +40,10 @@ class AmountKeypadKeysTest {
     @Test
     fun hardwareKeysEnterDigitsTheDecimalSeparatorAndFinish() {
         val state = AppState()
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TransactionAmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
+                AmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
             }
         }
         val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG)
@@ -75,11 +73,11 @@ class AmountKeypadKeysTest {
     @Test
     fun longPressingDeleteClearsTheAmountAndAnyPendingSum() {
         val state = AppState()
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = false) {}
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TransactionAmountKeypad(actions)
+                AmountKeypad(actions)
             }
         }
         actions.onDigit(4)
@@ -97,10 +95,10 @@ class AmountKeypadKeysTest {
     @Test
     fun hardwareOperatorKeysRunTheCalculator() {
         val state = AppState()
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TransactionAmountKeypad(entry.keypadActions(state, editing = false) {})
+                AmountKeypad(entry.keypadActions(state, editing = false) {})
             }
         }
 
@@ -120,7 +118,7 @@ class AmountKeypadKeysTest {
     @Test
     fun decimalSeparatorTurnsTypedDigitsIntoWholeUnitsAndBackspaceUndoesIt() {
         val state = AppState()
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = false) {}
 
         actions.onDigit(4)
@@ -148,7 +146,7 @@ class AmountKeypadKeysTest {
             )
         val state = AppState().apply { budgetDisplaySettings = threeDecimal }
         state.transactionAmount = state.formatAmount(0)
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = false) {}
 
         actions.onDigit(4)
@@ -168,7 +166,7 @@ class AmountKeypadKeysTest {
                 selectedTransactionAmountMinor = -450L
                 transactionAmount = formatAmount(450L)
             }
-        val editEntry = TransactionAmountEntryState(keypadVisible = true)
+        val editEntry = AmountEntryState(keypadVisible = true)
         val editActions = editEntry.keypadActions(editState, editing = true) {}
 
         editActions.onOperator("÷")
@@ -196,7 +194,7 @@ class AmountKeypadKeysTest {
                 selectedTransactionAmountMinor = -MAX_TRANSACTION_AMOUNT_MINOR_UNITS
                 transactionAmount = formatAmount(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
             }
-        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val entry = AmountEntryState(keypadVisible = true)
         val actions = entry.keypadActions(state, editing = true) {}
 
         actions.onDigit(1)
@@ -211,7 +209,7 @@ class AmountKeypadKeysTest {
                 selectedTransactionAmountMinor = -500L
                 transactionAmount = formatAmount(500L)
             }
-        val calcEntry = TransactionAmountEntryState(keypadVisible = true)
+        val calcEntry = AmountEntryState(keypadVisible = true)
         val calcActions = calcEntry.keypadActions(calcState, editing = true) {}
 
         calcActions.onOperator("÷")

@@ -1272,13 +1272,10 @@
     <string name="budget_hold_amount">Hold amount</string>
     <string name="budget_hold_automatic_detail">Income categories set to hold their money are holding it for next month, so you can’t hold more by hand.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>
-    <string name="budget_hold_divide_by_zero">Can’t divide by zero.</string>
-    <string name="budget_hold_largest_amount">Largest amount is %1$s.</string>
     <string name="budget_hold_next_month">Hold for next month</string>
     <string name="budget_hold_overbudgeted">This month is overbudgeted. Move money back before holding it for next month.</string>
     <string name="budget_hold_overbudgeted_release">This month is overbudgeted by %1$s. Release the hold to cover it.</string>
     <string name="budget_hold_release_all">Release all</string>
-    <string name="budget_hold_too_large">Amount is too large.</string>
     <string name="budget_holding">Holding…</string>
     <string name="budget_icon">Icon</string>
     <string name="budget_icon_automatic">Automatic</string>

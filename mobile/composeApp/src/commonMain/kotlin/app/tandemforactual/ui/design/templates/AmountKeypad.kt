@@ -48,7 +48,7 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
-internal fun TransactionAmountKeypad(
+internal fun AmountKeypad(
     actions: AmountKeypadActions,
     modifier: Modifier = Modifier,
     height: Dp = AMOUNT_KEYPAD_HEIGHT,
@@ -70,7 +70,7 @@ internal fun TransactionAmountKeypad(
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val sidePadding =
                 ((maxWidth - KEYPAD_NARROW_WIDTH) / 4 + TandemSpacing.small).coerceIn(TandemSpacing.small, TandemSpacing.large)
-            val rows = keypadLayoutFor(maxWidth - sidePadding * 2, hasDecimal = actions.onDecimal != null)
+            val rows = keypadLayoutFor(maxWidth - sidePadding * 2, hasDecimal = actions.onDecimal != null, calculator = actions.calculates)
             val endPadding = ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
             val rowHeight = maxOf(MIN_TOUCH_TARGET, (maxHeight - endPadding * 2) / rows.size)
             Column(
@@ -121,6 +121,16 @@ private val keypadLayouts =
         ),
     )
 
+/** The plain number pad, with no sum keys: three columns at every width. */
+private val plainKeypadLayout =
+    listOf(
+        listOf("7", "8", "9"),
+        listOf("4", "5", "6"),
+        listOf("1", "2", "3"),
+        listOf(DECIMAL_KEY, "0", DELETE_KEY),
+        listOf(DONE_KEY, DONE_KEY, DONE_KEY),
+    )
+
 /** One key on the grid and how many cells it spans. */
 internal data class KeypadCell(
     val key: String,
@@ -134,8 +144,14 @@ internal data class KeypadCell(
 internal fun keypadLayoutFor(
     width: Dp,
     hasDecimal: Boolean = true,
+    calculator: Boolean = true,
 ): List<List<KeypadCell>> {
-    val layout = keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
+    val layout =
+        if (calculator) {
+            keypadLayouts.firstOrNull { width / it.first().size >= MIN_TOUCH_TARGET } ?: keypadLayouts.last()
+        } else {
+            plainKeypadLayout
+        }
     return layout.map { row ->
         val keys = if (hasDecimal) row else row.withoutDecimalKey()
         keys.fold(emptyList<KeypadCell>()) { cells, key ->
@@ -274,10 +290,11 @@ private val amountKeypadKeyCharacters: Map<Key, Char> =
             Key.NumPadEquals to '=',
         )
 
-private fun handleAmountKeypadCharacter(
+internal fun handleAmountKeypadCharacter(
     character: Char,
     actions: AmountKeypadActions,
 ): Boolean {
+    if (!actions.calculates && character in "+-−*×/÷=") return false
     when (character) {
         in '0'..'9' -> actions.onDigit(character - '0')
         '.', ',' -> actions.onDecimal?.invoke() ?: return false

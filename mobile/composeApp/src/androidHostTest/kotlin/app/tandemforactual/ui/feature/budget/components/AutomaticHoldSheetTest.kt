@@ -10,6 +10,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.presentBudgetAssignment
+import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -66,11 +67,7 @@ class AutomaticHoldSheetTest {
                 mutableStateOf(true),
                 mutableStateOf(true),
                 mutableStateOf(0L),
-                mutableStateOf(false),
-                mutableStateOf(null),
-                mutableStateOf(null),
-                mutableStateOf(false),
-                mutableStateOf(null),
+                AmountEntryState(keypadVisible = false),
             )
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {

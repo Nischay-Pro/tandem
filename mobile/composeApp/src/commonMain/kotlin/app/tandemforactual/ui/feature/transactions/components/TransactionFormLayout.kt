@@ -30,8 +30,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
+import app.tandemforactual.ui.design.templates.AmountEntryState
+import app.tandemforactual.ui.design.templates.AmountKeypad
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
-import app.tandemforactual.ui.design.templates.TransactionAmountKeypad
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -91,7 +92,7 @@ internal fun TransactionFormFrame(content: @Composable (TransactionFormLayout) -
 @Composable
 internal fun CollapseKeypadWhenShort(
     layout: TransactionFormLayout,
-    entry: TransactionAmountEntryState,
+    entry: AmountEntryState,
 ) {
     LaunchedEffect(layout.keypadStartsClosed) {
         if (layout.keypadStartsClosed) entry.keypadVisible = false
@@ -145,7 +146,7 @@ internal fun TransactionFormKeypad(
     modifier: Modifier,
     fractionDigits: Int,
 ) {
-    TransactionAmountKeypad(
+    AmountKeypad(
         actions = if (fractionDigits > 0) actions else actions.withoutDecimal(),
         modifier = modifier.reservesNoticeSpace(),
         height = layout.keypadHeight,

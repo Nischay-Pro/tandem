@@ -11,24 +11,15 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
+import app.tandemforactual.ui.design.templates.AmountTarget
+import app.tandemforactual.ui.design.templates.NumberKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_largest_amount
-
-/**
- * What the keypad types into: how many decimals it has, how to read and write it in units of its last decimal, and its
- * largest amount with the message shown past it.
- */
-internal class AmountTarget(
-    val fractionDigits: Int,
-    val read: () -> Long,
-    val write: (Long) -> Unit,
-    val largestAmount: Long = MAX_TRANSACTION_AMOUNT_MINOR_UNITS,
-    val largestAmountMessage: () -> UiText,
-)
 
 internal fun AppState.amountTarget(editing: Boolean): AmountTarget {
     val digits = amountFractionDigits
     return AmountTarget(
+        NumberKind.MONEY,
         digits,
         read = { typedUnits(currentAmountMagnitude(editing), digits) },
         write = { transactionAmount = formatAmount(transactionAmountInputMagnitude(storedHundredths(it, digits))) },
