@@ -16,6 +16,10 @@ internal suspend fun LocalBudgetRepository.validateWriteBase(
                 "A record with this ID already exists".takeIf { current != null && !current.remoteDeleted && current.remoteJson != null }
             }
 
+            current != null && !current.remoteDeleted && current.remoteJson == null && current.localJson != null -> {
+                throw WaitingPostedBillException()
+            }
+
             current == null || current.remoteDeleted || current.remoteJson == null -> {
                 "A remote base record is required for this write"
             }

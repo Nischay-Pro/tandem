@@ -12,8 +12,8 @@ import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
-import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
@@ -52,7 +52,7 @@ internal suspend fun TransactionController.enqueueBulk(
             },
             { error ->
                 if (error is LocalOperationConflictException) {
-                    host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+                    host.reportTransactionWriteMessage(conflictMessage(error))
                 } else {
                     host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_bulk_change_failed)))
                 }

@@ -58,10 +58,12 @@ internal suspend fun LocalBudgetRepository.withoutAnsweredChoices(
     return active - answered.toSet()
 }
 
-private suspend fun LocalBudgetRepository.supersedeScheduleAction(operation: OutboxOperationEntity) =
+private suspend fun LocalBudgetRepository.supersedeScheduleAction(operation: OutboxOperationEntity) {
     database.outboxDao().put(
         operation.copy(status = LocalWriteStatus.SUPERSEDED.name.lowercase(), lastErrorCode = null, updatedAtEpochMs = now()),
     )
+    reconcilePostedBills(operation.budgetId)
+}
 
 private fun OutboxOperationEntity.isAfter(other: OutboxOperationEntity): Boolean =
     createdAtEpochMs > other.createdAtEpochMs || (createdAtEpochMs == other.createdAtEpochMs && operationId > other.operationId)

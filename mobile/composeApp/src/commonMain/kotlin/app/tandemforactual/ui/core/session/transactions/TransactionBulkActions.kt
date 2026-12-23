@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.postedBillWaitingMessage
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_approved
 import app.tandemforactual.ui.generated.resources.session_bulk_category_cleared
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.generated.resources.session_bulk_merge_not_two
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_split
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_sync_first
 import app.tandemforactual.ui.generated.resources.session_bulk_merged
+import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
 import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_moved
 import app.tandemforactual.ui.generated.resources.session_bulk_payee_cleared
@@ -74,7 +76,13 @@ internal suspend fun TransactionController.applyBulkEdits(
     val now = host.nowEpochMillis()
     val writes = plan.changes.mapNotNull { (target, fields) -> selection.updateWrite(budgetId, target.id, fields, now) }
     val unchanged = plan.skipped + plan.changes.size - writes.size
-    return enqueueBulk(budgetId, writes, bulkMessage(verb, writes.size, unchanged))
+    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaitingBills()
+    return enqueueBulk(budgetId, writes, bulkMessage(verb, writes.size, unchanged, selection.postedBills.size))
+}
+
+private fun TransactionController.refuseWaitingBills(): Boolean {
+    host.reportTransactionWriteMessage(postedBillWaitingMessage())
+    return false
 }
 
 /** Copies the selected transactions, each split whole and each transfer once, as one action. */
@@ -92,7 +100,12 @@ internal suspend fun TransactionController.duplicateTransactions(
             val patch = bulkDuplicatePatch(source.body)
             BulkWrite(selection.bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, duplicateOptimistic(id, patch), now))
         }
-    return enqueueBulk(budgetId, writes, bulkMessage(uiText(Res.string.session_bulk_duplicated), writes.size, waiting.size))
+    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaitingBills()
+    return enqueueBulk(
+        budgetId,
+        writes,
+        bulkMessage(uiText(Res.string.session_bulk_duplicated), writes.size, waiting.size, selection.postedBills.size),
+    )
 }
 
 private fun duplicateOptimistic(
@@ -123,6 +136,7 @@ internal suspend fun TransactionController.mergeTransactions(
 ): Boolean {
     if (!canWriteBulk()) return false
     val selection = readBulkSelection(budgetId, ids) ?: return false
+    if (selection.postedBills.isNotEmpty()) return refuseWaitingBills()
     val planned = planBulkMerge(selection.targets)
     val plan = planned.first
     if (plan == null) {
@@ -199,11 +213,19 @@ internal fun bulkMessage(
     verb: UiText,
     changed: Int,
     unchanged: Int,
+    leftOut: Int = 0,
 ): UiText {
     val count = pluralUiText(Res.plurals.session_bulk_transaction_count, changed, formatInteger(changed))
-    return if (unchanged > 0) {
-        uiText(Res.string.session_bulk_message_unchanged, verb, count, formatInteger(unchanged))
+    val message =
+        if (unchanged > 0) {
+            uiText(Res.string.session_bulk_message_unchanged, verb, count, formatInteger(unchanged))
+        } else {
+            uiText(Res.string.session_dot_pair, verb, count)
+        }
+    return if (leftOut > 0) {
+        val left = pluralUiText(Res.plurals.session_bulk_transaction_count, leftOut, formatInteger(leftOut))
+        uiText(Res.string.session_bulk_message_left_out, message, left)
     } else {
-        uiText(Res.string.session_dot_pair, verb, count)
+        message
     }
 }
