@@ -25,10 +25,12 @@ import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
+import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.editedCreatePatch
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
+import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.recordBody
@@ -93,7 +95,9 @@ internal suspend fun TransactionController.updateSplit(
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
     if (current == null || baseJson == null || current.isStaleEditBase(editingLocalCreate, revision)) {
-        host.reportTransactionWriteMessage(uiText(Res.string.session_split_stale))
+        host.reportTransactionWriteMessage(
+            localRepository.staleOrPostedBillMessage(budgetId, edit.parentId, uiText(Res.string.session_split_stale)),
+        )
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
@@ -164,7 +168,7 @@ private suspend fun TransactionController.saveSplitEdit(
         },
         { error ->
             if (error is LocalOperationConflictException) {
-                host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+                host.reportTransactionWriteMessage(conflictMessage(error))
             } else {
                 host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_split_save_failed)))
             }

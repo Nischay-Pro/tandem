@@ -48,6 +48,7 @@ suspend fun LocalBudgetRepository.applyChangePage(page: BudgetChangePage): Chang
                 lastErrorCode = null,
             ),
         )
+        reconcilePostedBills(page.budgetId)
         ChangePageResult.APPLIED
     }
 }
