@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -80,15 +81,59 @@ class BudgetChangeTest {
         assertEquals("", state.actualPassword)
     }
 
+    private val household = BudgetCatalogItem("household", "Household", false)
+    private val privateBudget = BudgetCatalogItem("private", "Private", false)
+
     @Test
-    fun anUnsavedTransactionIsFoundBeforeTheOpenBudgetChanges() {
+    fun anIdleAppOrAViewedTransactionNeverAsks() {
         val state = AppState().apply { selectedBudgetId = "household" }
-        assertFalse(state.hasUnsavedTransactionDraft())
+        assertFalse(state.askToDiscardDraft(privateBudget, emptyList()))
 
+        state.selectedTransactionRecordId = "txn"
+        state.selectedTransactionAmountMinor = 500L
+        assertFalse(state.askToDiscardDraft(privateBudget, listOf(AppRoute.HOME, AppRoute.TRANSACTION_DETAIL)))
+        assertNull(state.budgetAwaitingDiscard)
+    }
+
+    @Test
+    fun aNewFormLeftUntouchedNeverAsks() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "household"
+                newTransactionInitialAccountId = "checking"
+                newTransactionAccountId = "checking"
+                newTransactionInitialAccountName = "Checking"
+                transactionAccount = "Checking"
+                newTransactionInitialDate = "2026-12-23"
+                transactionDate = "2026-12-23"
+            }
+
+        assertFalse(state.askToDiscardDraft(privateBudget, listOf(AppRoute.HOME, AppRoute.NEW_TRANSACTION)))
+    }
+
+    @Test
+    fun aTypedNoteAsksOnceAndKeepingChangesNothing() {
+        val state = AppState().apply { selectedBudgetId = "household" }
         state.transactionNotes = "lunch"
-        assertTrue(state.hasUnsavedTransactionDraft())
+        val routes = listOf(AppRoute.HOME, AppRoute.NEW_TRANSACTION)
 
-        state.selectedBudgetId = "private"
-        assertFalse(state.hasUnsavedTransactionDraft())
+        assertTrue(state.askToDiscardDraft(privateBudget, routes))
+        assertEquals(privateBudget, state.budgetAwaitingDiscard)
+        state.budgetAwaitingDiscard = null
+
+        assertEquals("household", state.selectedBudgetId)
+        assertEquals("lunch", state.transactionNotes)
+        assertFalse(state.askToDiscardDraft(household, routes))
+    }
+
+    @Test
+    fun discardingTheDraftDropsItWhenTheBudgetChanges() {
+        val state = AppState().apply { selectedBudgetId = "household" }
+        state.transactionNotes = "lunch"
+        state.askToDiscardDraft(privateBudget, listOf(AppRoute.NEW_TRANSACTION))
+
+        state.selectedBudgetId = checkNotNull(state.budgetAwaitingDiscard).budgetId
+
+        assertEquals("", state.transactionNotes)
     }
 }

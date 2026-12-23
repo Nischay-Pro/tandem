@@ -121,7 +121,7 @@ internal class SignInActions(
             navigation.reset(AppRoute.BUDGET_CHOOSER)
             return
         }
-        if (!discardConfirmed && state.askToDiscardDraft(selected)) return
+        if (!discardConfirmed && state.askToDiscardDraft(selected, shell.backStack.map { it.route })) return
         val previousSelection =
             state.pendingBudgetSelectionOrigin ?: BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,
@@ -190,7 +190,7 @@ internal class SignInActions(
         selected: BudgetCatalogItem,
         discardConfirmed: Boolean = false,
     ) {
-        if (!discardConfirmed && state.askToDiscardDraft(selected)) return
+        if (!discardConfirmed && state.askToDiscardDraft(selected, shell.backStack.map { it.route })) return
         state.pendingBudgetSelectionOrigin =
             BudgetSelectionSnapshot(
                 budgetId = state.selectedBudgetId,

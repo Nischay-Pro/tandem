@@ -94,14 +94,17 @@ internal fun AppState.switchBudgetId(value: String) {
     onBudgetChange?.invoke()
 }
 
-/** Whether a transaction being added or edited has changes nobody saved. */
-internal fun AppState.hasUnsavedTransactionDraft(): Boolean =
-    listOf(AppRoute.NEW_TRANSACTION, AppRoute.EDIT_TRANSACTION).any { transactionFormHasUnsavedChanges(this, it) }
+/** Whether a form for adding or editing a transaction is among [openRoutes] with changes nobody saved. */
+internal fun AppState.hasUnsavedTransactionDraft(openRoutes: List<AppRoute>): Boolean =
+    openRoutes.any { (it == AppRoute.NEW_TRANSACTION || it == AppRoute.EDIT_TRANSACTION) && transactionFormHasUnsavedChanges(this, it) }
 
 /** Holds a switch to [selected] for the person's answer when it would drop an unsaved transaction. */
-internal fun AppState.askToDiscardDraft(selected: BudgetCatalogItem): Boolean {
+internal fun AppState.askToDiscardDraft(
+    selected: BudgetCatalogItem,
+    openRoutes: List<AppRoute>,
+): Boolean {
     val switching = selectedBudgetId.isNotBlank() && selectedBudgetId != selected.budgetId
-    if (!switching || !hasUnsavedTransactionDraft()) return false
+    if (!switching || !hasUnsavedTransactionDraft(openRoutes)) return false
     budgetAwaitingDiscard = selected
     return true
 }
