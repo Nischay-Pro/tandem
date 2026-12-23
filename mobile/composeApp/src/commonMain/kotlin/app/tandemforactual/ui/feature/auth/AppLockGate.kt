@@ -89,7 +89,7 @@ internal fun AppLockGate(
     onUnlocked: () -> Unit = {},
     backTargetRoute: AppRoute? = null,
     backProgress: Float = 0f,
-    startupLoaded: Boolean = true,
+    startupLoaded: Boolean,
 ) {
     ForgetBudgetPasswordWhenLocked(state, mobileSession, authenticator, lockState)
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)

@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 
 /** Locks as the app returns after longer than the chosen delay, before a frame can show what was open. */
 @Composable
@@ -109,7 +110,7 @@ internal fun holdsServerOrBudget(
         session.isCredentialStored ||
         session.savedServers.isNotEmpty() ||
         session.cachedBudgets.isNotEmpty() ||
-        state.cachedBudgetCatalogJson.isNotBlank()
+        state.cachedBudgetCatalogJson.holdsBudgets()
 
 /** Whether a lock screen covers [route], so nothing behind it may be drawn, read aloud, focused or opened. */
 internal fun appContentLocked(
@@ -139,3 +140,6 @@ private val ENCRYPTED_UNLOCK_EXEMPT_ROUTES =
         AppRoute.BUDGET_UNLOCK,
         AppRoute.FIRST_SYNC,
     )
+
+/** Whether the saved catalog of budget copies lists one, or can't be read, so the lock stays on. */
+private fun String.holdsBudgets(): Boolean = isNotBlank() && (decodeCachedBudgetCatalog(this).isNotEmpty() || trim() != "[]")

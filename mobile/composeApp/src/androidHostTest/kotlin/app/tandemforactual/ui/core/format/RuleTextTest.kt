@@ -203,6 +203,9 @@ class RuleTextTest {
                     usd,
                 )
             assertEquals("Payee is empty · Payee is not empty", emptyPayee.conditions.load())
+            val unknownSchedule =
+                ruleText(rule("""{"conditions":[{"field":"schedule","op":"is","value":"gone"}]}"""), emptyMap(), usd)
+            assertEquals("Schedule is", unknownSchedule.conditions.load())
             assertEquals("is off budget", ruleOperatorLabel("offBudget").load())
         }
 

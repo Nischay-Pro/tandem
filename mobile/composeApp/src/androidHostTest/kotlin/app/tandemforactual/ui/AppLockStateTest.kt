@@ -150,8 +150,12 @@ class AppLockStateTest {
         session.cachedBudgets = listOf(BudgetCatalogItem("copy", "Copy", false))
         assertTrue(holdsServerOrBudget(state, session, startupLoaded = true), "a copy on the device is listed by the chooser")
         session.cachedBudgets = emptyList()
-        state.cachedBudgetCatalogJson = "[{}]"
+        state.cachedBudgetCatalogJson = "[]"
+        assertFalse(holdsServerOrBudget(state, session, startupLoaded = true), "the last copy was removed")
+        state.cachedBudgetCatalogJson = """[{"budgetId":"copy","name":"Copy","isEncrypted":false}]"""
         assertTrue(holdsServerOrBudget(state, session, startupLoaded = true))
+        state.cachedBudgetCatalogJson = "not json"
+        assertTrue(holdsServerOrBudget(state, session, startupLoaded = true), "an unreadable list keeps the lock on")
     }
 
     @Test

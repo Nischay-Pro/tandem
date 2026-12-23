@@ -67,6 +67,7 @@ class LockRejectionTest {
                         lockState = AppLockState(),
                         appInForeground = true,
                         onChooseBudget = {},
+                        startupLoaded = true,
                     )
                 }
             }

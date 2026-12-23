@@ -13,6 +13,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 
 /**
  * A bill posted while offline counts as the transaction Actual will add: dated as the post dates it, in the category
@@ -346,6 +347,48 @@ class WaitingPostedBillsTest {
         }
 
     @Test
+    fun aChangeMadeElsewhereToTheScheduleShowsAgainWhileASkipWaits() =
+        posting { repository ->
+            repository.post("op-1", "x", "m1", action = "skip", fields = null)
+            repository.syncSchedule(
+                "m1",
+                """"name":"Rent"""" to """"name":"Flat"""",
+                """"next_date":"2026-11-25"""" to """"next_date":"2026-12-25"""",
+            )
+
+            assertEquals("Flat", repository.scheduleBody("m1")["name"]?.jsonPrimitive?.content)
+            assertEquals("2027-01-25", repository.nextDate("m1"))
+        }
+
+    @Test
+    fun aChangeMadeElsewhereToTheScheduleShowsAgainWhileAPostWaits() =
+        posting { repository ->
+            repository.post("op-1", "bill-1", "m1")
+            repository.syncSchedule("m1", """"amount":-90000""" to """"amount":-95000""")
+
+            assertEquals(
+                -95_000L,
+                repository
+                    .findRecords(BUDGET, "transaction")
+                    .first {
+                        it.recordId == "bill-1"
+                    }.body()!!["amount"]
+                    ?.jsonPrimitive
+                    ?.long,
+            )
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+        }
+
+    @Test
+    fun aDuePostFollowedByASkipMovesTheDateOnce() =
+        posting { repository ->
+            localToday = "2026-11-25"
+            repository.post("op-1", "bill-1", "m1")
+            repository.post("op-2", "x", "m1", action = "skip", fields = null)
+            assertEquals("2026-12-25", repository.nextDate("m1"))
+        }
+
+    @Test
     fun aCommittedSkipHoldsUntilTheNextSyncAndAnUncertainOneDoesNotCount() =
         posting { repository ->
             repository.post("op-1", "x", "m1", action = "skip", fields = null)
@@ -434,6 +477,21 @@ class WaitingPostedBillsTest {
 
     private suspend fun LocalBudgetRepository.dueKeys(day: String) =
         dueSchedules(this, BUDGET, day, day).map { it.key }.filter { it.startsWith("m1@") }
+
+    private suspend fun LocalBudgetRepository.syncSchedule(
+        id: String,
+        vararg changes: Pair<String, String>,
+    ) {
+        clock = 9L
+        val changed = storedRecord("schedule", id, changes.fold(MONTHLY) { json, (from, to) -> json.replace(from, to) })
+        applyFullSnapshot(
+            budgetId = BUDGET,
+            generation = "g",
+            cursor = "2",
+            expectedCheckpoint = BudgetSyncCheckpoint("g", "1"),
+            records = RECORDS.filterNot { it.recordId == id } + changed,
+        )
+    }
 
     private suspend fun LocalBudgetRepository.nextDate(id: String) = scheduleBody(id)["next_date"]?.jsonPrimitive?.content
 

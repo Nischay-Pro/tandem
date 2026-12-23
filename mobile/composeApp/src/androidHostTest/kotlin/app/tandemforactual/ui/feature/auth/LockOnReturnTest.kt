@@ -146,7 +146,8 @@ class LockOnReturnTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 key(shown) {
-                    AppLockGate(state, session, AppRoute.BUDGET, prompts[shown], locks[shown], appInForeground = true, onChooseBudget = {})
+                    AppLockGate(state, session, AppRoute.BUDGET, prompts[shown], locks[shown], appInForeground = true, onChooseBudget = {
+                    }, startupLoaded = true)
                 }
             }
         }

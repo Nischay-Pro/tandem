@@ -181,7 +181,8 @@ class ReplacedVaultUnlockTest {
         state.encryptedPassword = SEALED_COPY_PASSWORD
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                AppLockGate(state, session, AppRoute.BUDGET, null, lockState, appInForeground = true, onChooseBudget = {}, vault = vault)
+                AppLockGate(state, session, AppRoute.BUDGET, null, lockState, appInForeground = true, onChooseBudget = {
+                }, vault = vault, startupLoaded = true)
             }
         }
         composeTestRule.runOnIdle {

@@ -23,24 +23,29 @@ internal suspend fun LocalBudgetRepository.reconcilePostedBills(budgetId: String
     val syncedAt = database.budgetSyncStateDao().find(budgetId)?.lastSyncedAtEpochMs
     val plans = postedBillPlans(budgetId, syncedAt)
     val moves = scheduleMoves(budgetId, syncedAt, Day.parse(today()), plans.keys)
-    val wanted = HashSet<String>()
-    plans.forEach { (operationId, plan) ->
-        plan.transactions.forEach {
-            wanted +=
-                overlayKey(TRANSACTION_RECORD_TYPE, it.field("id"), operationId)
-        }
-    }
-    moves.forEach { (id, move) -> wanted += overlayKey(SCHEDULE_RECORD_TYPE, id, move.operationId) }
-    val (live, stale) = marked.partition { overlayKey(it.recordType, it.recordId, it.postedBy()) in wanted }
+    val wanted =
+        plans.flatMap { (operationId, plan) -> plan.transactions.map { WantedOverlay(TRANSACTION_RECORD_TYPE, operationId, it) } } +
+            moves.map { (id, move) -> WantedOverlay(SCHEDULE_RECORD_TYPE, move.operationId, move.body, id) }
+    val byKey = wanted.associateBy(WantedOverlay::key)
+    val (live, stale) = marked.partition { row -> byKey[overlayKey(row.recordType, row.recordId, row.postedBy())]?.isShownBy(row) == true }
     stale.forEach { dropOverlay(dao, it) }
     val kept = live.mapTo(HashSet()) { overlayKey(it.recordType, it.recordId, it.postedBy()) }
-    plans.forEach { (operationId, plan) ->
-        plan.transactions.filter { overlayKey(TRANSACTION_RECORD_TYPE, it.field("id"), operationId) !in kept }.forEach {
-            showOverlay(dao, budgetId, operationId, TRANSACTION_RECORD_TYPE, it)
-        }
-    }
-    moves.filter { (id, move) -> overlayKey(SCHEDULE_RECORD_TYPE, id, move.operationId) !in kept }.forEach { (_, move) ->
-        showOverlay(dao, budgetId, move.operationId, SCHEDULE_RECORD_TYPE, move.body)
+    wanted.filter { it.key !in kept }.forEach { showOverlay(dao, budgetId, it.operationId, it.type, it.body) }
+}
+
+/** An overlay [body] this device should show for [type] and [id], on behalf of the operation [operationId]. */
+private class WantedOverlay(
+    val type: String,
+    val operationId: String,
+    val body: JsonObject,
+    val id: String? = body.field("id"),
+) {
+    val key = overlayKey(type, id, operationId)
+
+    /** Whether [row] holds every value wanted, so a change made elsewhere to the record is shown again. */
+    fun isShownBy(row: BudgetRecordEntity): Boolean {
+        val shown = row.localJson?.let(::parseObject) ?: return false
+        return body.all { (name, value) -> shown[name] == value }
     }
 }
 
