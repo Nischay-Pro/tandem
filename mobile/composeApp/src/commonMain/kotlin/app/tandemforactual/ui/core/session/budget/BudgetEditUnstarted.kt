@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
@@ -42,6 +43,10 @@ internal suspend fun BudgetEditQueue.settleUnstartedHead(request: QueuedBudgetRe
         repository != null && stored == null -> {
             updateBudgetReorderQueue { it.failHeadAfterSend(request, queuedMutationFailureMessage(request.kind, null), false) }
             persistCurrentBudgetReorderQueue()
+        }
+
+        stored?.status == SENDING_STATUS -> {
+            repository.recoverInterruptedBudgetMutations { appliedOnDevice(it) }
         }
 
         else -> {

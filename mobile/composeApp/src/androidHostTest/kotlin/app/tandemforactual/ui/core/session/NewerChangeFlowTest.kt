@@ -157,7 +157,7 @@ class NewerChangeFlowTest {
     @Test
     fun anEditBehindAFinishedCreateGetsTheIdActualGave() =
         withBudget {
-            tablet.createBudgetCategory("budget-1", group, "Gym", null, "gym")
+            val gym = tablet.createBudgetCategory("budget-1", group, "Gym", null, "gym")
             val local = session.budgetQueue.enqueueBudgetCategoryCreate("budget-1", group, "Gym", listOf(food, rent), null)
             val create = head().operationId
             assertTrue(session.budgetEdits.setBudgetCategoryNote("budget-1", checkNotNull(local), "Leg day", null))
@@ -167,6 +167,8 @@ class NewerChangeFlowTest {
                     .operationId
             finish(create)
             send { status(note) == "committed" && queueEmpty() }
+            assertTrue(gym in server.noteRows())
+            assertTrue(server.noteRows().none { it.startsWith("local-category") })
         }
 
     @Test
@@ -205,6 +207,40 @@ class NewerChangeFlowTest {
             val stored = server.messageCount()
             send { status(first) == "committed" && queueEmpty() }
             assertEquals(stored, server.messageCount())
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Next", null)
+            val next = head().operationId
+            send { status(next) == "committed" && queueEmpty() }
+            assertEquals(120L, assigned(food))
+        }
+
+    @Test
+    fun aRowLeftSendingByAnotherSenderWhileTheLoopRunsIsRecovered() =
+        withBudget {
+            val first = assign(food, 120)
+            val request = head()
+            val queue = session.budgetQueue
+            time = maxOf(time, start + 4 * HOUR)
+            queue.isCorrectingBudgetMutation = true
+            runBlocking {
+                val loop = launch(Dispatchers.Default) { queue.processQueuedBudgetReorders() }
+                val other = launch(Dispatchers.Default) { session.withNothingSending { queue.sendHeadIfStillFirst(request) } }
+                server.whenApplied = {
+                    server.whenApplied = null
+                    other.cancel()
+                }
+                other.join()
+                assertEquals("sending", status(first))
+                val stored = server.messageCount()
+                queue.isCorrectingBudgetMutation = false
+                withTimeout(WAIT_MILLIS) {
+                    while (status(first) != "committed" || !queueEmpty()) {
+                        Snapshot.sendApplyNotifications()
+                        delay(20)
+                    }
+                }
+                assertEquals(stored, server.messageCount())
+                loop.cancelAndJoin()
+            }
             session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Next", null)
             val next = head().operationId
             send { status(next) == "committed" && queueEmpty() }
@@ -451,6 +487,13 @@ class NewerChangeFlowTest {
 
         @Synchronized
         fun messageCount() = messages.size
+
+        @Synchronized
+        fun noteRows() =
+            messages.values
+                .map { SyncProtocol.decodeMessage(it.content) }
+                .filter { it.dataset == "notes" }
+                .map { it.row }
 
         private val archive = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
         private val messages = linkedMapOf<String, MessageEnvelope>()
