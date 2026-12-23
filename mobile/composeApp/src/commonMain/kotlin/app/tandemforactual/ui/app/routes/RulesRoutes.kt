@@ -64,6 +64,7 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 paneNavigation,
                                 merchantIconMatcher,
                                 onActivitySelectionTotalChanged,
+                                liveAccounts,
                                 autoFocusSearch = false,
                             )
                         },

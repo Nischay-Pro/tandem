@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
@@ -163,6 +164,7 @@ internal class BudgetActionRunner(
         encryptionPassword: String?,
         failureMessage: UiText,
         messageOwner: AppRouteEntry? = currentBudgetActionMessageOwner,
+        offlineMessage: UiText? = null,
         action: suspend () -> Unit,
     ): Boolean {
         val recorder = currentCoroutineContext()[BudgetActionOutcomeRecorder]
@@ -175,7 +177,7 @@ internal class BudgetActionRunner(
             )
         }
         return !isPerformingBudgetAction &&
-            sendUnlessRefused(budgetId, encryptionPassword, failureMessage, messageOwner, action) { recorder?.outcome = it }
+            sendUnlessRefused(budgetId, encryptionPassword, failureMessage, messageOwner, offlineMessage, action) { recorder?.outcome = it }
     }
 
     private suspend fun sendUnlessRefused(
@@ -183,6 +185,7 @@ internal class BudgetActionRunner(
         encryptionPassword: String?,
         failureMessage: UiText,
         messageOwner: AppRouteEntry?,
+        offlineMessage: UiText?,
         action: suspend () -> Unit,
         record: (BudgetActionOutcome) -> Unit,
     ): Boolean {
@@ -191,7 +194,7 @@ internal class BudgetActionRunner(
         if (refusedBeforeSending(budgetId, messageOwner)) return false
         isPerformingBudgetAction = true
         return try {
-            Attempt(budgetId, encryptionPassword, failureMessage, messageOwner, action, record).run()
+            Attempt(budgetId, encryptionPassword, failureMessage, messageOwner, offlineMessage, action, record).run()
         } finally {
             isPerformingBudgetAction = false
         }
@@ -272,6 +275,7 @@ internal class BudgetActionRunner(
         val encryptionPassword: String?,
         val failureMessage: UiText,
         val messageOwner: AppRouteEntry?,
+        val offlineMessage: UiText?,
         val action: suspend () -> Unit,
         val record: (BudgetActionOutcome) -> Unit,
     ) {
@@ -315,14 +319,16 @@ internal class BudgetActionRunner(
             )
             // A change held back because someone else is signed in never reached the server, so it says nothing about it.
             if (error.errorCode != IDENTITY_MISMATCH_ERROR_CODE) host.markServerReachable(error.httpStatus != null && !shouldRetry)
-            reportFailure(Failure(error.userFacingMessage(failureMessage), shouldRetry, showRejection = error.httpStatus != null))
+            val unreachable = error.errorCode == ADDRESS_UNREACHABLE_ERROR_CODE || error.errorCode == NETWORK_ERROR_CODE
+            val message = offlineMessage.takeIf { unreachable } ?: error.userFacingMessage(failureMessage)
+            reportFailure(Failure(message, shouldRetry, showRejection = error.httpStatus != null))
             return false
         }
 
         private fun notSent(): Boolean {
             host.markServerReachable(false)
             record(NOT_SENT.copy(appliedButRefreshFailed = actionApplied, errorCode = NETWORK_ERROR_CODE))
-            reportFailure(Failure(failureMessage, canRetry = true))
+            reportFailure(Failure(offlineMessage ?: failureMessage, canRetry = true))
             return false
         }
 
@@ -346,7 +352,16 @@ internal class BudgetActionRunner(
                         failure.message,
                         ownerRoute = messageOwner,
                         actionLabel = uiText(Res.string.sync_try_again),
-                        retryAction = { performBudgetAction(budgetId, encryptionPassword, failureMessage, messageOwner, action) },
+                        retryAction = {
+                            performBudgetAction(
+                                budgetId,
+                                encryptionPassword,
+                                failureMessage,
+                                messageOwner,
+                                offlineMessage,
+                                action,
+                            )
+                        },
                     )
                 }
 

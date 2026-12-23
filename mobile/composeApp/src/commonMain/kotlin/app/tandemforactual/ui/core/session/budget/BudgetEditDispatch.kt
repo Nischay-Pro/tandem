@@ -208,7 +208,7 @@ private suspend fun BudgetEditQueue.sendQueued(
     request: QueuedBudgetReorder,
     failure: StringResource,
     action: suspend () -> Unit,
-): Boolean = host.feedback.performBudgetAction(request.budgetId, request.encryptionPassword, uiText(failure), null, action)
+): Boolean = host.feedback.performBudgetAction(request.budgetId, request.encryptionPassword, uiText(failure), null, action = action)
 
 /** Actual's "Apply budget templates", worked out again from the budget as it is when the edit is sent. */
 private suspend fun BudgetEditQueue.sendGoalTemplates(request: QueuedBudgetReorder): Boolean {

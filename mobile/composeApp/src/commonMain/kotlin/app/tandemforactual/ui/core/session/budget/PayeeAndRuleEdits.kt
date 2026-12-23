@@ -37,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.session_payee_name_required
 import app.tandemforactual.ui.generated.resources.session_payee_name_too_long
 import app.tandemforactual.ui.generated.resources.session_rule_add_failed
 import app.tandemforactual.ui.generated.resources.session_rule_delete_failed
+import app.tandemforactual.ui.generated.resources.session_rule_needs_connection
 import app.tandemforactual.ui.generated.resources.session_rule_save_failed
 import app.tandemforactual.ui.generated.resources.session_saved_will_sync
 import kotlin.uuid.Uuid
@@ -234,7 +235,12 @@ internal suspend fun BudgetEdits.createBudgetRule(
     rule: JsonObject,
     encryptionPassword: String?,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_add_failed)) {
+    host.feedback.performBudgetAction(
+        budgetId,
+        encryptionPassword,
+        uiText(Res.string.session_rule_add_failed),
+        offlineMessage = uiText(Res.string.session_rule_needs_connection),
+    ) {
         host.apiClient.createBudgetRule(budgetId, rule, encryptionPassword)
     }
 
@@ -244,7 +250,12 @@ internal suspend fun BudgetEdits.editBudgetRule(
     rule: JsonObject,
     encryptionPassword: String?,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_save_failed)) {
+    host.feedback.performBudgetAction(
+        budgetId,
+        encryptionPassword,
+        uiText(Res.string.session_rule_save_failed),
+        offlineMessage = uiText(Res.string.session_rule_needs_connection),
+    ) {
         host.apiClient.manageBudgetRule(budgetId, ruleId, EDIT_ACTION, rule, encryptionPassword)
     }
 
@@ -253,6 +264,11 @@ internal suspend fun BudgetEdits.deleteBudgetRule(
     ruleId: String,
     encryptionPassword: String?,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_delete_failed)) {
+    host.feedback.performBudgetAction(
+        budgetId,
+        encryptionPassword,
+        uiText(Res.string.session_rule_delete_failed),
+        offlineMessage = uiText(Res.string.session_rule_needs_connection),
+    ) {
         host.apiClient.manageBudgetRule(budgetId, ruleId, DELETE_ACTION, null, encryptionPassword)
     }

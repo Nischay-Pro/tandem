@@ -155,6 +155,7 @@ private suspend fun ScheduleActionController.saveScheduleAction(
             val operation = localRepository.enqueueScheduleAction(item)
             if (!encryptionPassword.isNullOrBlank()) host.scheduleActionEncryptionPasswords[budgetId] = encryptionPassword
             refreshScheduleActionQueue(budgetId)
+            host.loadLocalRecords(budgetId)
             host.reportBudgetActionMessage(null)
             scheduleActionRetrySignal += 1
             operation.status in setOf(QUEUED_STATUS, SENDING_STATUS, COMMITTED_STATUS)

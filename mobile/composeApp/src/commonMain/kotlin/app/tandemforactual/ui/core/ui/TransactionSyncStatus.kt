@@ -23,8 +23,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.CONFLICT_STATUS
+import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -71,17 +73,25 @@ private fun transactionSyncRank(status: String): Int =
         else -> 0
     }
 
-internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity>): Map<String, OutboxOperationEntity> =
-    pendingWrites
-        .filter { it.recordType == TRANSACTION_RECORD && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
-        .groupBy { it.recordId }
-        .mapValues { (_, operations) -> operations.maxBy { transactionSyncRank(it.status) } }
+internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity>): Map<String, OutboxOperationEntity> {
+    val unsent = pendingWrites.filter { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+    val changes =
+        unsent
+            .filter { it.recordType == TRANSACTION_RECORD }
+            .groupBy { it.recordId }
+            .mapValues { (_, operations) -> operations.maxBy { transactionSyncRank(it.status) } }
+    val posts = unsent.filter { it.recordType == SCHEDULE_ACTION_RECORD && it.action == POST_ACTION }.associateBy { it.operationId }
+    return changes + posts
+}
 
 /** The change a row waits on: its own, else for the other side of a waiting transfer the change of the transfer it follows. */
 internal fun transactionSyncOperation(
     syncOperations: Map<String, OutboxOperationEntity>,
     item: TransactionItem,
-): OutboxOperationEntity? = item.recordId?.let { syncOperations[it] ?: item.transferOwnerId?.let(syncOperations::get) }
+): OutboxOperationEntity? =
+    item.recordId?.let {
+        syncOperations[it] ?: item.transferOwnerId?.let(syncOperations::get) ?: item.postedByOperationId?.let(syncOperations::get)
+    }
 
 /** What tapping [item] opens: the transfer a waiting other side follows, since only that one can be changed. */
 internal fun transactionToOpen(

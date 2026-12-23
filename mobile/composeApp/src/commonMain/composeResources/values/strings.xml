@@ -5246,6 +5246,7 @@
     <string name="session_reorder_show_controls">Show reorder controls for %1$s</string>
     <string name="session_rule_add_failed">Couldn’t add this rule. Try again.</string>
     <string name="session_rule_delete_failed">Couldn’t delete this rule. Try again.</string>
+    <string name="session_rule_needs_connection">Rules need a connection.</string>
     <string name="session_rule_save_failed">Couldn’t save this rule. Try again.</string>
     <string name="session_sample_budget_envelope">Sample budget</string>
     <string name="session_sample_budget_tracking">Sample budget (tracking)</string>

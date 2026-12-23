@@ -32,6 +32,8 @@ internal data class TransactionItem(
     val takesCategory: Boolean = !isTransfer,
     /** The transaction a change of this one was shown with, which the other side of a waiting transfer follows. */
     val transferOwnerId: String? = null,
+    /** The post of a bill that creates this transaction while it waits to be sent. */
+    val postedByOperationId: String? = null,
 )
 
 /**

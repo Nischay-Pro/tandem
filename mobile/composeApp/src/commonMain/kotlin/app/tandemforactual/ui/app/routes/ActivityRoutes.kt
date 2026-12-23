@@ -50,6 +50,7 @@ internal val activityScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         navigation,
                         merchantIconMatcher,
                         onActivitySelectionTotalChanged,
+                        liveAccounts,
                         autoFocusSearch = true,
                     )
                 }
