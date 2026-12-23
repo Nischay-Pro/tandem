@@ -248,14 +248,7 @@ private class MonthWalk(
         val synced = month.monthRows(waiting)
         val rows = synced + (waiting.keys - synced.keys).filter { it in pendingRows }.associateWith { pendingRow(it, waiting.getValue(it)) }
         val overspent = previous?.takeIf { envelope }?.let { overspentChange(it) } ?: 0L
-        val income =
-            rows.entries.sumOf { (id, row) ->
-                when {
-                    !row.counted(envelope) -> 0L
-                    id in gone -> -row.activity
-                    else -> row.waiting
-                }
-            }
+        val income = rows.entries.sumOf { (id, row) -> incomeChange(id, row, rows) }
         val monthHomes = categoryHomes(month, pendingCategories, groupIds)
         val edits = monthEdits(monthId, month, queued, monthHomes, carried + overspent + income, reached, waiting)
         val survivors =
@@ -266,6 +259,19 @@ private class MonthWalk(
             rows.values.filterNot { it.income }.sumOf { it.assigned } - survivors.sumOf { edits.merged[it] ?: rows[it]?.assigned ?: 0L }
         val leftovers = survivors.mapNotNull { id -> leftover(id, rows, edits)?.let { id to it } }.toMap()
         return WalkedMonth(rows, edits, leftovers, overspent, income, budgeted)
+    }
+
+    /** What an income category adds to the month's income: where its spending lands once deleted, and whether that place counts. */
+    fun incomeChange(
+        id: String,
+        row: MonthRow,
+        rows: Map<String, MonthRow>,
+    ): Long {
+        if (!row.income) return 0L
+        val before = if (row.counted(envelope)) row.activity else 0L
+        val target = if (id in gone) null else transfers[id] ?: id
+        val counts = target?.let { rows[it]?.counted(envelope) ?: (it in pendingIncome) } == true
+        return (if (counts) row.activity + row.waiting else 0L) - before
     }
 
     fun leftover(

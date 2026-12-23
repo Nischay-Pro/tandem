@@ -45,6 +45,20 @@ class WaitingPendingCategoryTest {
         assertEquals(listOf(-500L, -500L), november.second.numbers("totalSpent", "totalBalance"))
     }
 
+    @Test
+    fun aTrackingMonthKeepsIncomeDeletedIntoANewShownIncomeCategory() {
+        val deleteIntoBonus =
+            edits + QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "salary", "bonus", null, "delete-salary")
+        val (november, _) =
+            queuedMonths(
+                listOf("2026-11" to month("2026-11", false), "2026-12" to month("2026-12", false)),
+                deleteIntoBonus,
+                WaitingActivity(),
+            )
+
+        assertEquals(listOf(1_000L), november.second.numbers("totalIncome"))
+    }
+
     private fun JsonObject.numbers(vararg keys: String): List<Long?> = keys.map { long(it) }
 
     private fun month(
