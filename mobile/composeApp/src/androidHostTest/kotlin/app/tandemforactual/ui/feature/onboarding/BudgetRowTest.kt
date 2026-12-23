@@ -113,7 +113,7 @@ class BudgetRowTest {
         var opened: String? = null
         show { SwitchBudgetScreen(AppState(), session, navigation, {}, { opened = it.name }) { opened = it.name } }
         composeTestRule.runOnIdle {
-            session.serverSwitchError = uiText(Res.string.session_server_switch_blocked_pending)
+            session.serverSwitchError = uiText(Res.string.session_server_switch_blocked_pending, "Shop")
             session.serverSwitchHeldUpBy = "shop"
         }
 
