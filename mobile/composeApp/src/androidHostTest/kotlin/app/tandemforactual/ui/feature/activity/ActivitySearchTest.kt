@@ -4,10 +4,10 @@ import androidx.compose.ui.unit.em
 import app.tandemforactual.data.actual.extractTagsFromText
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.TRANSFER
-import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -271,7 +271,7 @@ class ActivitySearchTest {
                 payees = mapOf("payee-1" to "Home Store"),
                 categories = mapOf("category-1" to "Home Maintenance"),
                 categoryGroups = emptyMap(),
-                missing = MissingNames("No payee", "No account"),
+                missing = testMissingNames(),
                 counted = SearchCounting(emptySet(), emptyMap()),
             )
 
@@ -312,7 +312,8 @@ class ActivitySearchTest {
                 payees = emptyMap(),
                 categories = emptyMap(),
                 categoryGroups = emptyMap(),
-                missing = MissingNames("Sans bénéficiaire", "Sans compte"),
+                missing =
+                    testMissingNames("Sans bénéficiaire", "Sans compte"),
                 counted = SearchCounting(emptySet(), emptyMap()),
             )
 

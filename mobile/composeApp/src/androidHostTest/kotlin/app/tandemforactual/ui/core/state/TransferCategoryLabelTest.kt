@@ -3,7 +3,7 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
-import app.tandemforactual.ui.core.format.MissingNames
+import app.tandemforactual.ui.core.format.testMissingNames
 import app.tandemforactual.ui.core.ui.activityTransactionSubtitle
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -39,7 +39,7 @@ class TransferCategoryLabelTest {
             null,
             "2026-12-21",
             ENGLISH_TRANSACTION_DATE_LABELS,
-            MissingNames("No payee", "No account"),
+            testMissingNames(),
         ).single()
 
     private fun label(

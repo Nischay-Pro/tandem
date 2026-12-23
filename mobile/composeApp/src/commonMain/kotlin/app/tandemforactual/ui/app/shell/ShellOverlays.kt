@@ -59,6 +59,12 @@ internal fun ShellOverlays(
                 ctx.navigator.handleBack()
             }
         }
+        state.budgetAwaitingDiscard?.let { chosen ->
+            DiscardChangesDialog(onKeepEditing = { state.budgetAwaitingDiscard = null }) {
+                state.budgetAwaitingDiscard = null
+                ctx.signInActions.continueSwitch(chosen)
+            }
+        }
         ShellMenu(chrome)
         ShortcutSheet(
             visible = shell.showShortcuts,
