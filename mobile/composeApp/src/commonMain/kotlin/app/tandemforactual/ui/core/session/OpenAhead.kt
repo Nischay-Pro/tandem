@@ -3,8 +3,10 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.openAhead
 import app.tandemforactual.data.store.BudgetSyncSummary
+import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.markSyncFailed
+import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.SERVER_SWITCH_RECHECK_MILLIS
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -42,6 +44,7 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
     sync: suspend () -> BudgetSyncSummary?,
 ): BudgetSyncSummary? {
     val storageBefore = storageChanges.value.storage
+    val erasuresBefore = budgetErasures.value
     val serverBefore = signedInServer()
     var leaving = storageChanges.value.leaving
     var failure = openAhead(budgetId, password)
@@ -54,6 +57,7 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
     // This budget was left while it waited for its key, so there's nothing to sync into.
     if (storageChanges.value.storage != storageBefore) return null
     return withSynchronizationLock {
+        stopIfErasedSince(erasuresBefore)
         when {
             // Signed out or on another server by now, which an opening budget doesn't hold up.
             serverBefore != null && serverBefore != signedInServer() -> {
@@ -61,7 +65,7 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
             }
 
             failure != null -> {
-                failOpening(budgetId, background, failure)
+                failOpening(budgetId, background, failure, erasuresBefore)
             }
 
             else -> {
@@ -98,10 +102,11 @@ internal suspend fun TandemMobileSession.failOpening(
     budgetId: String,
     background: Boolean,
     error: Exception,
+    erasuresBefore: Int,
 ): BudgetSyncSummary? {
     val code = (error as? TandemApiException)?.errorCode ?: SYNC_REQUEST_FAILED_ERROR_CODE
     val opened = storage?.takeIf { it.budgetId == null || it.budgetId == budgetId }
-    expectedResult { opened?.repository?.markSyncFailed(budgetId, code) }
+    expectedResult { opened?.repository?.markSyncFailed(budgetId, code, erasuresBefore) }
     return failSync(budgetId, background, error)
 }
 

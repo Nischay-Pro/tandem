@@ -20,6 +20,8 @@ import app.tandemforactual.data.store.BudgetReadOnlyException
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.budgetErasures
+import app.tandemforactual.data.store.noteBudgetErasure
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.requireWritable
 import app.tandemforactual.data.store.serverReasonFor
@@ -49,6 +51,7 @@ class ActualDirectBudget private constructor(
     downloaded: Boolean,
     key: ActualBudgetKey?,
 ) {
+    private val erasures = budgetErasures.value
     internal val keySecret: ByteArray? = key?.secret
     internal val keyId: String? = key?.keyId
 
@@ -307,6 +310,7 @@ class ActualDirectBudget private constructor(
         return withContext(Dispatchers.IO) {
             processLock.withLock {
                 withContext(ProcessLockHeld()) {
+                    if (erasures != budgetErasures.value) throw ActualServerException("budget-unavailable")
                     store.reload(clock)
                     block()
                 }
@@ -316,6 +320,13 @@ class ActualDirectBudget private constructor(
 }
 
 private val processLock = Mutex()
+
+/** Runs [erase] while no budget is being read or written, after which none opened before can be. */
+internal suspend fun <T> withoutBudgetsInUse(erase: () -> T): T =
+    processLock.withLock {
+        noteBudgetErasure()
+        erase()
+    }
 
 /** The last row of the message log a sync confirmed Actual has, or null when none has since the copy or this check was new. */
 internal fun ActualDatabase.confirmedThrough(): Long? =

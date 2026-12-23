@@ -21,7 +21,7 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 
 ## Pending changes
 
-**Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity.
+**Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity. Every count of waiting changes, in Sync Center, **Local data**, the budget lists and the confirmations before you remove a budget or download it again, counts the edits you made: changing one transaction is one change, however many details it touches.
 
 - Planning changes waiting for [Extension Sync](tandem-extension.md) are listed under **Tandem extension**, each with an **Extension** label. Tap one to open Change history.
 - The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left or the server can't be reached, or **All caught up.** when every change is in Actual.
@@ -57,7 +57,7 @@ If your sign-in expires, waiting changes stay on this device. Sign in to the sam
 
 If the budget itself was reset, replaced or deleted on the server, your waiting changes have nowhere to go. Tandem never sends them to another budget. It keeps them, unsent, in this device's saved copy:
 
-1. **Switch budget**, and the budget list after you sign in, say that some of your changes didn't finish syncing. The copy that holds them keeps the budget's last known name and says **Saved on this device · has changes that didn't sync**.
+1. **Switch budget**, and the budget list after you sign in, say that some of your changes didn't finish syncing. The copy that holds them keeps the budget's last known name and says **Needs review** with an orange dot.
 2. Open that copy, then **Sync Center**. **Pending changes** and **Needs review** list what you changed.
 3. Open the new budget. If a change is missing there, enter it again. A change that was being sent when the budget was replaced may already be in it.
 4. Remove the changes you no longer need from the old copy: open one and tap **Discard change** for a budget change, which also takes everything in a new category group, or **Remove edit** for a transaction or schedule change. Tandem warns you when Actual may already have it.

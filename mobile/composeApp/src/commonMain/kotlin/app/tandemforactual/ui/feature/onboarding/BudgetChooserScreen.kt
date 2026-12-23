@@ -7,10 +7,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -23,8 +21,6 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.budgetChoicesForSelection
-import app.tandemforactual.ui.core.state.cachedBudgetsWithLocalSnapshots
-import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -34,25 +30,19 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_ask_the_budget_owner_to
 import app.tandemforactual.ui.generated.resources.setup_available_budgets
-import app.tandemforactual.ui.generated.resources.setup_available_on_this_server
 import app.tandemforactual.ui.generated.resources.setup_choose_a_budget
 import app.tandemforactual.ui.generated.resources.setup_choose_a_saved_budget
 import app.tandemforactual.ui.generated.resources.setup_choose_a_server_budget_or
 import app.tandemforactual.ui.generated.resources.setup_connect_this_device_to_your
 import app.tandemforactual.ui.generated.resources.setup_continue
-import app.tandemforactual.ui.generated.resources.setup_encrypted_actual_budget
-import app.tandemforactual.ui.generated.resources.setup_encrypted_budget_saved_on_this
 import app.tandemforactual.ui.generated.resources.setup_loading_budgets
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
-import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
-import app.tandemforactual.ui.generated.resources.setup_saved_with_unsent_changes
 import app.tandemforactual.ui.generated.resources.setup_select_the_actual_budget_to
 import app.tandemforactual.ui.generated.resources.setup_select_the_budget_saved_on
 import app.tandemforactual.ui.generated.resources.setup_sign_in
@@ -69,11 +59,10 @@ internal fun BudgetChooserScreen(
     onPrepareBudgetUnlock: (BudgetCatalogItem) -> Unit,
     onOpenSelectedBudget: (BudgetCatalogItem) -> Unit,
 ) {
-    val cachedCatalog = rememberCachedCatalog(state, mobileSession)
+    val cachedCatalog = rememberSavedBudgets(state, mobileSession)
     val selectableBudgets =
         budgetChoicesForSelection(mobileSession.budgets, cachedCatalog, mobileSession.budgetCatalogLoaded)
     val usingCachedCatalog = !mobileSession.budgetCatalogLoaded && cachedCatalog.isNotEmpty()
-    val keepingChanges = rememberBudgetsKeepingChanges(mobileSession)
     val showSavedOnly = usingCachedCatalog || (mobileSession.budgets.isEmpty() && cachedCatalog.isNotEmpty())
     val hasCachedOnlyBudgets = cachedCatalog.any { cached -> mobileSession.budgets.none { it.budgetId == cached.budgetId } }
     var chooserSelectedBudgetId by rememberSaveable(state.selectedBudgetId) { mutableStateOf(state.selectedBudgetId) }
@@ -99,13 +88,11 @@ internal fun BudgetChooserScreen(
         content = {
             SetupStepHeader(step = 3, navigation = navigation)
             BudgetChooserHeadline(showSavedOnly, usingCachedCatalog, hasCachedOnlyBudgets)
-            KeptChangesNotice(keepingChanges)
+            KeptChangesNotice(rememberBudgetsKeepingChanges(mobileSession))
             LabelText(stringResource(Res.string.setup_available_budgets))
             BudgetChoices(
                 mobileSession,
                 selectableBudgets,
-                showSavedOnly,
-                keepingChanges,
                 chooserSelectedBudgetId,
                 onChoose = ::chooseBudget,
                 onRefreshBudgets = onRefreshBudgets,
@@ -144,20 +131,6 @@ private fun needsBudgetPassword(
         isEncrypted = budget?.isEncrypted == true,
         hasUnlockedPassword = budget?.budgetId == state.selectedBudgetId && state.encryptedPassword.isNotBlank(),
     )
-
-@Composable
-private fun rememberCachedCatalog(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-): List<BudgetCatalogItem> {
-    val cachedBudgets by mobileSession.cachedBudgetsState.collectAsState()
-    return remember(state.cachedBudgetCatalogJson, cachedBudgets) {
-        cachedBudgetsWithLocalSnapshots(
-            decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson),
-            cachedBudgets,
-        )
-    }
-}
 
 /** Whether to choose a saved budget or one from the server, and why. */
 @Composable
@@ -200,42 +173,17 @@ private fun BudgetChoiceCard(
 private fun BudgetChoices(
     mobileSession: TandemMobileSession,
     selectableBudgets: List<BudgetCatalogItem>,
-    showSavedOnly: Boolean,
-    keepingChanges: Set<String>,
     chooserSelectedBudgetId: String,
     onChoose: (BudgetCatalogItem) -> Unit,
     onRefreshBudgets: () -> Unit,
     onSignIn: () -> Unit,
     newBudget: @Composable () -> Unit,
 ) {
-    val savedCopyTimes = rememberSavedCopyTimes(mobileSession, selectableBudgets)
+    val states = rememberBudgetRowStates(mobileSession, selectableBudgets)
     when {
-        showSavedOnly -> {
-            BudgetChoiceCard(selectableBudgets) { budget ->
-                ChoiceRow(
-                    budget.name,
-                    savedCopyDetail(
-                        budgetDetail(isOnServer = false, budget.isEncrypted, budget.budgetId in keepingChanges),
-                        savedCopyTimes[budget.budgetId],
-                    ),
-                    selected = chooserSelectedBudgetId == budget.budgetId,
-                ) { onChoose(budget) }
-            }
-        }
-
         selectableBudgets.isNotEmpty() -> {
             BudgetChoiceCard(selectableBudgets) { budget ->
-                val isOnServer = mobileSession.budgets.any { it.budgetId == budget.budgetId }
-                ChoiceRow(
-                    budget.name,
-                    savedCopyDetail(
-                        budgetDetail(isOnServer, budget.isEncrypted, budget.budgetId in keepingChanges),
-                        savedCopyTimes[budget.budgetId],
-                    ),
-                    selected = chooserSelectedBudgetId == budget.budgetId,
-                ) {
-                    onChoose(budget)
-                }
+                BudgetRow(budget, states, chosen = chooserSelectedBudgetId == budget.budgetId) { onChoose(budget) }
             }
         }
 
@@ -252,20 +200,6 @@ private fun BudgetChoices(
         }
     }
 }
-
-@Composable
-private fun budgetDetail(
-    isOnServer: Boolean,
-    isEncrypted: Boolean,
-    keepsChanges: Boolean,
-): String =
-    when {
-        keepsChanges -> stringResource(Res.string.setup_saved_with_unsent_changes)
-        !isOnServer && isEncrypted -> stringResource(Res.string.setup_encrypted_budget_saved_on_this)
-        !isOnServer -> stringResource(Res.string.setup_saved_on_this_device)
-        isEncrypted -> stringResource(Res.string.setup_encrypted_actual_budget)
-        else -> stringResource(Res.string.setup_available_on_this_server)
-    }
 
 /** Why the server offers no budgets, with a way to start one, try again or sign in again. */
 @Composable

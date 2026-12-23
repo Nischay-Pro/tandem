@@ -13,6 +13,7 @@ import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_erase_unfinished
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_check_failed
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
 import app.tandemforactual.ui.generated.resources.session_sign_in_verify_failed
@@ -76,6 +77,7 @@ private suspend fun TandemMobileSession.claimBudgetCache(
     if (serverUrl.isNullOrBlank() || !apiClient.isAuthenticated) {
         return ClaimRefusal.Blocked(Res.string.session_sign_in_verify_failed)
     }
+    if (!finishPendingErase()) return ClaimRefusal.Blocked(Res.string.session_sign_in_erase_unfinished)
     if (!budgetQueue.restoreBudgetReorderQueue()) return ClaimRefusal.Blocked(Res.string.session_sign_in_pending_check_failed)
     val owner = serverIdentity(serverUrl, device.principalId)
     val erase = budgetsToErase(store, owner)

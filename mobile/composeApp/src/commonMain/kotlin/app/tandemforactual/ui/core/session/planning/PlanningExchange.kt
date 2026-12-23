@@ -16,10 +16,6 @@ import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
-import kotlinx.coroutines.sync.Mutex
-
-/** One planning exchange at a time in this process, so the app and background sync never interleave. */
-internal val planningExchangeLock = Mutex()
 
 /**
  * Settles a start over cut short, agrees on the budget's shared planning key, adopts it when another device set it, keeps

@@ -53,6 +53,7 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                         liveBudgetMonth,
                         liveSchedules,
                         onSyncNow,
+                        onOpenSelectedBudget,
                     )
                 }
             },

@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.session.shownStatus
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.headerSyncCaption
 import app.tandemforactual.ui.core.state.isTab
@@ -118,7 +119,7 @@ internal fun ShellFrame(
     }
     TandemSystemBars(isDark)
     TandemBackHandler(
-        enabled = ctx.backStack.size > 1 && !ctx.transactionSheetActive,
+        enabled = backStaysInApp(ctx.backStack, ctx.transactionSheetActive),
         onBack = ctx.navigator::handleCurrentRouteBack,
         onBackProgress = ctx.navigator::updateBackGesture,
     )
@@ -204,6 +205,13 @@ internal fun mainCloudStatus(
     ).offlineWhen(deviceOffline)
 }
 
+/** Switch budget can be the only page, with nothing behind it for a back button to lead to. */
+internal fun headerShowsBack(
+    route: AppRoute,
+    pages: Int,
+    mode: InterfaceMode,
+): Boolean = !route.isTab(mode) && (pages > 1 || route != AppRoute.SWITCH_BUDGET)
+
 /** Whether a short window's header adds transactions from [route], in place of the button that floats over it in taller ones. */
 private fun ShellContext.headerOffersAdd(route: AppRoute): Boolean =
     when {
@@ -236,7 +244,7 @@ internal fun ShellHeader(
         AppHeader(
             route = headerRoute,
             state = state,
-            showBack = !headerRoute.isTab(state.interfaceMode),
+            showBack = headerShowsBack(headerRoute, ctx.backStack.size, state.interfaceMode),
             onBack = ctx.navigator::handleCurrentRouteBack,
             onSync = { navigation.open(AppRoute.SYNC_CENTER) },
             syncStatus = chrome.mainCloudStatus,

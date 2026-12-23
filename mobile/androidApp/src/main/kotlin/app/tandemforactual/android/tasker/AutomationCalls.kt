@@ -47,7 +47,7 @@ import java.time.LocalDate
 
 /** Every automation call opens the budget the same way: Settings → Automation first, then the budget, never a prompt. */
 internal object AutomationCalls {
-    private const val SYNC_WORK = "tandem-automation-sync"
+    internal const val SYNC_WORK = "tandem-automation-sync"
 
     suspend fun preferences(context: Context): Map<String, String> = AppPreferencesStore(TandemProcess.database(context)).read()
 

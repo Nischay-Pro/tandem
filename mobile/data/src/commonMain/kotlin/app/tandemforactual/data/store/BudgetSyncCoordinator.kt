@@ -10,6 +10,15 @@ import kotlinx.coroutines.withContext
 // Serialize recovery and write finalization across those coordinator instances.
 private val processSyncMutex = Mutex()
 
+/** Runs [erase] while nothing syncs, after which a sync that began earlier can't write anything. */
+suspend fun <T> withoutSyncing(erase: suspend () -> T): T {
+    noteBudgetErasure()
+    return processSyncMutex.withLock {
+        noteBudgetErasure()
+        erase()
+    }
+}
+
 private const val MAX_ERROR_CODE_LENGTH = 100
 private const val SYNC_REQUEST_FAILED = "sync-request-failed"
 private const val CANCELLED_SYNC = "sync-cancelled"
@@ -25,17 +34,22 @@ data class BudgetSyncSummary(
     val operationStatusErrorCode: String? = null,
 )
 
-/** Coordinates one local budget with the Tandem snapshot, change feed, and durable write journal. */
+/**
+ * Coordinates one local budget with the Tandem snapshot, change feed, and durable write journal. Work that syncs more than
+ * once passes the [budgetErasures] it started with, so none of its syncs outlives an erase.
+ */
 class BudgetSyncCoordinator(
     private val repository: LocalBudgetRepository,
     private val remote: BudgetSyncRemote,
+    private val erasuresAtStart: Int? = null,
 ) {
     private val reader = BudgetSyncReader(repository, remote)
     private val writes = BudgetWriteSync(repository, remote)
 
     /**
      * Refreshes budget access before syncing writes, or checks one uncertain operation without sending writes. A sync
-     * that doesn't finish is marked failed, whatever stopped it; a remote failure is thrown as the remote's own error.
+     * that doesn't finish is marked failed, whatever stopped it but an erase; a remote failure is thrown as the remote's
+     * own error.
      */
     suspend fun synchronize(
         budgetId: String,
@@ -43,8 +57,10 @@ class BudgetSyncCoordinator(
         sendQueuedWrites: Boolean = true,
         reconcileUncertainOperationId: String? = null,
     ): BudgetSyncSummary {
-        refuseOtherServer(budgetId, claim = true)
+        val began = erasuresAtStart ?: budgetErasures.value
         return processSyncMutex.withLock {
+            stopIfErasedSince(began)
+            refuseOtherServer(budgetId, claim = true)
             var failureCode: String? = if (reconcileUncertainOperationId == null) SYNC_REQUEST_FAILED else null
             try {
                 require(reconcileUncertainOperationId == null || reconcileUncertainOperationId.isNotBlank()) {
@@ -63,7 +79,7 @@ class BudgetSyncCoordinator(
                 failureCode = failureCode?.let { CANCELLED_SYNC }
                 throw error
             } finally {
-                failureCode?.let { recordSyncFailure(budgetId, it) }
+                failureCode?.takeIf { began == budgetErasures.value }?.let { recordSyncFailure(budgetId, it) }
             }
         }
     }

@@ -68,6 +68,7 @@ internal class TandemMobileSession(
     internal val newServerClient: () -> TandemApiClient = { TandemApiClient(writeLock = ReadingOnly) },
     internal val budgetVault: EncryptedBudgetVault? = null,
     internal val serverSwitchWaitMillis: Long = SERVER_SWITCH_WAIT_MILLIS,
+    internal val erasure: DeviceErasure? = null,
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -246,6 +247,10 @@ internal class TandemMobileSession(
         internal set
 
     var serverSwitchError by mutableStateOf<UiText?>(null)
+        internal set
+
+    /** The budget whose unsent changes [serverSwitchError] is about, when there is one. */
+    var serverSwitchHeldUpBy by mutableStateOf<String?>(null)
         internal set
 
     /** Budgets on this device from another server than the signed-in one, which stay out of its list. */

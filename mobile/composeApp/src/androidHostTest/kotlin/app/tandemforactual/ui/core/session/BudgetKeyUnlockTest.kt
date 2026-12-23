@@ -7,6 +7,8 @@ import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetsErasedException
+import app.tandemforactual.data.store.noteBudgetErasure
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.serverIdentity
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
@@ -21,6 +23,7 @@ import io.ktor.http.headersOf
 import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -122,6 +125,28 @@ class BudgetKeyUnlockTest {
                 assertEquals("budget-2", session.boundEncryptedBudgetId)
             }
             other.close()
+        }
+
+    @Test
+    fun anEraseWhileTheKeyIsDerivedStopsTheSyncBeforeItStarts() =
+        unlocking(iterations = 220_000, keyWork = held) { session, vault ->
+            coroutineScope {
+                session.bindEncryptedBudgetDatabase("budget-1", vault.create("budget-1", "budget-secret").database)
+                var synced = false
+                val syncing =
+                    async(Dispatchers.Default) {
+                        session.openThenSynchronize("budget-1", "budget-secret", background = false) {
+                            synced = true
+                            null
+                        }
+                    }
+                deriving.await()
+                noteBudgetErasure()
+                release.countDown()
+
+                assertFailsWith<BudgetsErasedException> { withTimeout(WAIT_MILLIS) { syncing.await() } }
+                assertFalse(synced)
+            }
         }
 
     @Test

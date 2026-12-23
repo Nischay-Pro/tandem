@@ -37,6 +37,7 @@ internal suspend fun TandemMobileSession.switchToSavedServer(
 
 internal fun TandemMobileSession.clearServerSwitchError() {
     serverSwitchError = null
+    serverSwitchHeldUpBy = null
     switchQuestion = null
 }
 
@@ -87,7 +88,10 @@ private suspend fun TandemMobileSession.swapServers(
     val original = savedServers
     val previousSession = apiClient.exportStoredSession()?.takeIf { isAuthenticated }
     val lost = if (previousSession == null) changesLostBySwitching(target, approved) else emptySet()
-    var refusal = pendingWorkBlocker(switchMessages, budgetsFromOtherServers() + lost) ?: keepBothServers(target, previousSession, lost)
+    val ignored = budgetsFromOtherServers() + lost
+    val pendingWork = pendingWorkBlocker(switchMessages, ignored)
+    if (pendingWork != null) serverSwitchHeldUpBy = budgetHoldingWork(ignored)
+    var refusal = pendingWork ?: keepBothServers(target, previousSession, lost)
     if (refusal == null) switchQuestion = questionBeforeSwitch(target, approved, lost)
     if (refusal == null && switchQuestion == null) refusal = signInTo(target, previousSession, checkFirst = approved.isNotEmpty(), lost)
     val switched = refusal == null && switchQuestion == null

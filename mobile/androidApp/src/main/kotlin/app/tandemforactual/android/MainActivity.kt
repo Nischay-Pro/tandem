@@ -189,6 +189,7 @@ class MainActivity : FragmentActivity() {
                     onAppSwitcherPrivacyChanged = ::updateAppSwitcherPrivacy,
                     onSystemAppearanceChanged = ::updateAppNightMode,
                     onBudgetOwnerChanged = { clearShownBudget(applicationContext) },
+                    deviceErasure = remember { AndroidDeviceErasure(applicationContext) },
                 )
             }
         }

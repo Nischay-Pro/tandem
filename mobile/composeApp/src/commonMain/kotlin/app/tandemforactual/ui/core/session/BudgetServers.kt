@@ -6,6 +6,10 @@ import app.tandemforactual.data.store.budgetsOfOtherPeople
 import app.tandemforactual.data.store.claimBudgets
 import app.tandemforactual.data.store.localBudgetIds
 import app.tandemforactual.data.store.ownedByAnotherServer
+import app.tandemforactual.ui.core.CACHED_BUDGET_CATALOG_KEY
+import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Every budget with data on this device, encrypted ones included. */
 internal suspend fun TandemMobileSession.localBudgetIdsOnDevice(): Set<String> =
@@ -14,9 +18,17 @@ internal suspend fun TandemMobileSession.localBudgetIdsOnDevice(): Set<String> =
         setOfNotNull(boundEncryptedBudgetId) +
         budgetQueue.budgetReorderQueue.moves.map { it.budgetId }
 
+/** Encrypted budgets with a copy in the vault, open or locked, found by the names this device remembers. */
+internal suspend fun TandemMobileSession.encryptedCopiesOnDevice(): Set<String> {
+    val vault = budgetVault ?: return emptySet()
+    val remembered = decodeCachedBudgetCatalog(preferencesStore?.read()?.get(CACHED_BUDGET_CATALOG_KEY).orEmpty())
+    val encrypted = (remembered + cachedBudgets + budgets).filter { it.isEncrypted }.mapTo(mutableSetOf()) { it.budgetId }
+    return withContext(Dispatchers.Default) { encrypted.filterTo(mutableSetOf()) { vault.hasStore(it) } }
+}
+
 /** Ties every budget on this device that has no server yet to [owner], so another server never takes it over. */
 internal suspend fun TandemMobileSession.claimLocalBudgets(owner: String) {
-    preferencesStore?.claimBudgets(owner, localBudgetIdsOnDevice())
+    preferencesStore?.claimBudgets(owner, localBudgetIdsOnDevice() + encryptedCopiesOnDevice())
 }
 
 /** The server each budget on this device came from; budgets with none came from the signed-in one. */

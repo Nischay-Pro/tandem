@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.session.SessionWriteLock
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadCachedBudgets
 import app.tandemforactual.ui.core.session.mayShowBudget
+import app.tandemforactual.ui.core.session.removeLeftoverCopies
 import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppStartupDestination
@@ -63,6 +64,7 @@ internal fun rememberShellSession(env: ShellEnvironment): TandemMobileSession {
             writeLock = writeLock,
             savedServerStore = env.savedServerStore,
             budgetVault = env.encryptedBudgetVault,
+            erasure = env.deviceErasure,
             newServerClient = { TandemApiClient(env.allowInsecurePrivateNetwork, today = ::platformTodayIsoDate, writeLock = ReadingOnly) },
         ).apply { planning.keyring = PlanningKeyring(env.planningKeyStore) }
     }
@@ -88,6 +90,7 @@ internal fun StartupEffects(
         try {
             val storedServerUrl = mobileSession.restoreStoredSession()
             if (storedServerUrl != null) state.serverUrl = cleanServerAddress(storedServerUrl)
+            mobileSession.removeLeftoverCopies()
         } finally {
             shell.sessionRestoreComplete = true
         }

@@ -106,6 +106,26 @@ class TandemThemeContrastTest {
     }
 
     @Test
+    fun theDotForSomethingWaitingStandsOutInEveryThemeAndColorVisionMode() {
+        val palettes =
+            ThemeMode.entries.flatMap { mode ->
+                ColorVisionMode.entries.flatMap { vision ->
+                    AccentChoice.entries.flatMap { accent ->
+                        listOf(false, true).map { highContrast ->
+                            "$mode/$vision/$accent/high contrast $highContrast" to
+                                tandemPaletteFor(mode, systemIsDark = false, accent, vision, highContrast)
+                        }
+                    }
+                }
+            }
+        palettes.forEach { (name, palette) ->
+            listOf(palette.background, palette.surface, palette.raised).forEach { behind ->
+                assertTrue(wcagContrastRatio(palette.attention, behind) >= 3f, "the dot is below 3:1 in $name on $behind")
+            }
+        }
+    }
+
+    @Test
     fun statusChipLabelsMeetTextContrastOnTintedSurfaces() {
         everyPalette.forEach { (name, palette) ->
             val statusTones =

@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.deleteBudget
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.emptyLog
 import app.tandemforactual.data.store.forgetBudgetServers
 import app.tandemforactual.data.store.importBudgetWrites
 import app.tandemforactual.data.store.readPendingWrites
@@ -62,6 +63,7 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
         budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
     }
     mainStorage?.repository?.removeBudget(budgetId)
+    mainStorage?.database?.let { database -> expectedResult { database.emptyLog() } }
     apiClient.removeBudget(budgetId)
     vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = false)
