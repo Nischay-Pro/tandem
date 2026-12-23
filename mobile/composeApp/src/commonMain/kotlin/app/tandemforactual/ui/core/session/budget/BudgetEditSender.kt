@@ -4,7 +4,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.madeAt
 import app.tandemforactual.data.store.beginBudgetMutation
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.serverReasonFor
 import app.tandemforactual.ui.core.COMMITTED_STATUS
@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.session.isOrderDraft
 import app.tandemforactual.ui.core.session.isWaitingForPassword
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.resumeAfterConnection
+import app.tandemforactual.ui.core.session.settleFinishedHead
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.session.withSendableBudgetFirst
 import app.tandemforactual.ui.generated.resources.Res
@@ -242,24 +243,27 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
         mutationStarted = host.repository?.beginBudgetMutation(request.operationId) == true
     }
     if (!mutationStarted) {
-        val stored = host.repository?.readPendingWrites(request.budgetId)?.firstOrNull { it.operationId == request.operationId }
-        val stateMessage =
-            when (stored?.status) {
-                UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS -> budgetMutationFailureMessage(stored.lastErrorCode)
-                DISCARDED_STATUS, COMMITTED_STATUS -> uiText(Res.string.session_change_no_longer_pending)
-                else -> null
+        val repository = host.repository
+        val stored = repository?.findWrite(request.operationId)
+        when {
+            stored?.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS) -> {
+                updateBudgetReorderQueue { it.holdForReview(request, budgetMutationFailureMessage(stored?.lastErrorCode)) }
+                persistCurrentBudgetReorderQueue()
             }
-        if (stateMessage != null) {
-            updateBudgetReorderQueue { queue ->
-                if (stored?.status in setOf(UNCERTAIN_STATUS, CONFLICT_STATUS)) {
-                    queue.holdForReview(request, stateMessage)
-                } else {
-                    queue.failHeadAfterSend(request, stateMessage, stored?.status == REJECTED_STATUS)
-                }
+
+            stored?.status == REJECTED_STATUS -> {
+                updateBudgetReorderQueue { it.failHeadAfterSend(request, budgetMutationFailureMessage(stored.lastErrorCode), true) }
+                persistCurrentBudgetReorderQueue()
             }
-            persistCurrentBudgetReorderQueue()
-        } else {
-            delay(BEGIN_MUTATION_RETRY_MILLIS)
+
+            repository != null && stored?.status in setOf(COMMITTED_STATUS, DISCARDED_STATUS, null) -> {
+                updateBudgetReorderQueue { it.settleFinishedHead(request) }
+                persistCurrentBudgetReorderQueue()
+            }
+
+            else -> {
+                delay(BEGIN_MUTATION_RETRY_MILLIS)
+            }
         }
         return false
     }

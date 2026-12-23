@@ -18,15 +18,21 @@ import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
+import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
+import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
+import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
+import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthTarget
 import app.tandemforactual.ui.feature.budget.components.MoneyMove
 import app.tandemforactual.ui.feature.budget.components.applyMoneyMove
@@ -43,9 +49,12 @@ import java.time.YearMonth
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -110,6 +119,80 @@ class NewerChangeFlowTest {
             send { assigned(food) == 120L }
             assertEquals(999L, assigned(rent))
         }
+
+    @Test
+    fun aFinishedEditAtTheHeadIsSkippedQuietlyAndTheNextOneIsSent() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Done already", null)
+            val note = head().operationId
+            assign(food, 120)
+            finish(note)
+            send { assigned(food) == 120L && queueEmpty() }
+            assertTrue(
+                session.budgetQueue.budgetReorderQueue.statuses.values
+                    .none { it.message != null },
+            )
+        }
+
+    @Test
+    fun aSenderCancelledOnceActualHasTheEditStillMovesTheQueueOn() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Sent", null)
+            val request = head()
+            session.budgetQueue.persistCurrentBudgetReorderQueue()
+            assertTrue(repository.beginBudgetMutation(request.operationId))
+            val applied = BudgetActionOutcome(appliedButRefreshFailed = false, shouldRetry = false, httpStatus = null, errorCode = null)
+            CoroutineScope(Dispatchers.Unconfined)
+                .launch(start = CoroutineStart.UNDISPATCHED) {
+                    coroutineContext.job.cancel()
+                    session.budgetQueue.settleAfterSend(request, true, false, applied, null, null, null, null)
+                }.join()
+            assertEquals("committed", status(request.operationId))
+            assertTrue(queueEmpty())
+        }
+
+    @Test
+    fun anEditBehindAFinishedCreateGetsTheIdActualGave() =
+        withBudget {
+            tablet.createBudgetCategory("budget-1", group, "Gym", null, "gym")
+            val local = session.budgetQueue.enqueueBudgetCategoryCreate("budget-1", group, "Gym", listOf(food, rent), null)
+            val create = head().operationId
+            assertTrue(session.budgetEdits.setBudgetCategoryNote("budget-1", checkNotNull(local), "Leg day", null))
+            val note =
+                session.budgetQueue.budgetReorderQueue.moves
+                    .last()
+                    .operationId
+            finish(create)
+            send { status(note) == "committed" && queueEmpty() }
+        }
+
+    @Test
+    fun aQueueStoredWithAFinishedEditStartsWithoutIt() =
+        withBudget {
+            session.budgetEdits.setBudgetCategoryNote("budget-1", rent, "Done already", null)
+            val note = head().operationId
+            assign(food, 120)
+            finish(note)
+            session.budgetQueue.budgetQueueLoaded = false
+            session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            assertEquals(1, session.budgetQueue.budgetReorderQueue.moves.size)
+            send { assigned(food) == 120L && queueEmpty() }
+        }
+
+    private fun Rig.head() =
+        session.budgetQueue.budgetReorderQueue.moves
+            .first()
+
+    private fun Rig.queueEmpty() =
+        session.budgetQueue.budgetReorderQueue.moves
+            .isEmpty()
+
+    private suspend fun Rig.finish(operationId: String) {
+        session.budgetQueue.persistCurrentBudgetReorderQueue()
+        assertTrue(repository.beginBudgetMutation(operationId))
+        repository.completeBudgetMutationAfterConfirmation(operationId)
+    }
 
     @Test
     fun undoingAnEditInReviewKeepsTheNewerAmount() =
@@ -213,6 +296,7 @@ class NewerChangeFlowTest {
         val repository: LocalBudgetRepository,
         val food: String,
         val rent: String,
+        val group: String,
         private val setTime: (Long) -> Unit,
     ) {
         var time = 0L
@@ -304,7 +388,7 @@ class NewerChangeFlowTest {
                 assertTrue(session.isAuthenticated)
                 session.loadBudgets()
                 assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
-                Rig(session, tablet, repository, food, rent) { now = it }.also { it.time = start }.block()
+                Rig(session, tablet, repository, food, rent, group) { now = it }.also { it.time = start }.block()
                 session.stopWork()
             } finally {
                 database.close()
