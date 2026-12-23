@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.platform.LocalWatchLinking
 import app.tandemforactual.ui.core.platform.usesPostQuantumTls
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
@@ -27,6 +28,7 @@ import app.tandemforactual.ui.core.session.PlanLoss
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetsKeptForOthers
 import app.tandemforactual.ui.core.session.eraseLossSummary
+import app.tandemforactual.ui.core.session.finishErasing
 import app.tandemforactual.ui.core.session.hasUnsentChanges
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
 import app.tandemforactual.ui.core.session.planLossForAll
@@ -37,6 +39,7 @@ import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.clearErasedBudgets
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
@@ -71,6 +74,7 @@ import app.tandemforactual.ui.generated.resources.server_disconnected
 import app.tandemforactual.ui.generated.resources.server_erase
 import app.tandemforactual.ui.generated.resources.server_erase_abandoned
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_message
+import app.tandemforactual.ui.generated.resources.server_erase_confirm_message_watches
 import app.tandemforactual.ui.generated.resources.server_erase_confirm_title
 import app.tandemforactual.ui.generated.resources.server_erase_other_people
 import app.tandemforactual.ui.generated.resources.server_erasing
@@ -120,7 +124,9 @@ import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Trash2
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -170,11 +176,14 @@ internal fun ServerDeviceScreen(
         },
         onSignOut = {
             scope.launch {
-                if (mobileSession.signOutAndClearLocalData()) {
-                    eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
-                    state.biometricBudgetIds = emptySet()
-                    state.clearBudgetSession()
-                    navigation.reset(AppRoute.WELCOME)
+                withContext(NonCancellable) {
+                    val signedOut =
+                        mobileSession.signOutAndClearLocalData {
+                            eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
+                            state.clearErasedBudgets()
+                            mobileSession.finishErasing(state.persistentSettings())
+                        }
+                    if (signedOut) navigation.reset(AppRoute.WELCOME)
                 }
             }
         },
@@ -431,7 +440,7 @@ private fun EraseDataConfirmation(
     val ready = check
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.server_erase_confirm_title),
-        message = stringResource(Res.string.server_erase_confirm_message),
+        message = eraseMessage(),
         confirmLabel = stringResource(Res.string.server_erase),
         dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = ready != null && ready.blocker == null && !mobileSession.isSigningOut,
@@ -474,6 +483,13 @@ private fun EraseDataConfirmation(
             onSignOut()
         },
     )
+}
+
+/** What erasing deletes, turns off and leaves; only Android links watches of its own. */
+@Composable
+private fun eraseMessage(): String {
+    val linksWatches = LocalWatchLinking.current?.canLink == true
+    return stringResource(if (linksWatches) Res.string.server_erase_confirm_message_watches else Res.string.server_erase_confirm_message)
 }
 
 private data class EraseCheck(

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.forgetSession
+import app.tandemforactual.api.client.removeBudget
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
 import app.tandemforactual.data.planning.deviceOnlyPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
@@ -35,7 +36,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
-internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
+/** Signs out and erases what this session keeps, then runs [finish] for the rest, all of it as one sign-out under way. */
+internal suspend fun TandemMobileSession.signOutAndClearLocalData(finish: suspend () -> Unit = {}): Boolean {
     if (isSigningOut) return false
     isSigningOut = true
     signOutError = null
@@ -45,10 +47,13 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
         stopOpening(mayBeRefused = true)
         val blocker = signOutBlocker()
         if (blocker != null) signOutError = blocker
-        blocker == null && forgetOtherServers() && signOutAndPurge(progress)
+        val signedOut = blocker == null && forgetOtherServers() && signOutAndPurge(progress)
+        if (signedOut) finish()
+        signedOut
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
+        if (!progress.cacheTablesCleared) erasure?.cancel()
         signOutError =
             if (progress.cacheTablesCleared) {
                 uiText(Res.string.session_sign_out_cache_cleared_unfinished)
@@ -77,10 +82,11 @@ private suspend fun TandemMobileSession.signOutAndPurge(progress: SignOutProgres
             signOutError = uiText(Res.string.session_sign_out_credential_check_failed)
             return false
         }
+    withContext(Dispatchers.Default) { erasure?.begin() }
     val deviceRevoked = revokeDeviceForSignOut()
     val signedOut =
         removeStoredCredential(store, storedCredential) && purgeLocalData(store, storedCredential, progress, deviceRevoked)
-    if (signedOut) clearSignedOutState()
+    if (signedOut) clearSignedOutState() else erasure?.cancel()
     return signedOut
 }
 
@@ -114,6 +120,7 @@ private suspend fun TandemMobileSession.purgeLocalData(
     deviceRevoked: Boolean,
 ): Boolean =
     try {
+        val budgetIds = localBudgetIdsOnDevice() + budgetServerMap().keys
         budgetStorage?.repository?.clearAllLocalData()
         unbindEncryptedBudgetDatabase()
         forgetSealedInboxKeys()
@@ -128,13 +135,20 @@ private suspend fun TandemMobileSession.purgeLocalData(
         }
         planning.keyring.forgetAll()
         preferencesStore?.remove(AppPreferencesStore.BUDGET_SERVERS_KEY)
+        budgetIds.forEach { apiClient.removeBudget(it) }
         true
     } catch (error: CancellationException) {
-        withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked) }
+        withContext(NonCancellable) {
+            if (!progress.cacheTablesCleared || erasure == null) {
+                reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked)
+                erasure?.cancel()
+            }
+        }
         throw error
     } catch (_: Exception) {
-        reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked)
-        false
+        val finishesLater = progress.cacheTablesCleared && erasure != null
+        if (!finishesLater) reportLocalPurgeFailure(store, storedCredential, progress.cacheTablesCleared, deviceRevoked)
+        finishesLater
     }
 
 /** Planning records that exist only on this device, private ones included, so erasing it deletes them for good. */

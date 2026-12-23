@@ -7,7 +7,9 @@ import app.tandemforactual.api.client.storedCopyEncrypted
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
 import kotlinx.coroutines.CancellationException
@@ -141,6 +143,7 @@ private sealed interface BackupPreparation {
         val budget: BackupBudget,
         val password: String?,
         val passphrase: String?,
+        val began: Int,
     ) : BackupPreparation
 
     class Skip(
@@ -153,6 +156,7 @@ private suspend fun prepare(
     selected: BackupBudget,
     platform: AutomaticBackupPlatform,
 ): BackupPreparation {
+    val began = budgetErasures.value
     val copyEncrypted = client.storedCopyEncrypted(selected.id) ?: return BackupPreparation.Skip(BackupProblem.NO_DEVICE_COPY)
     val budget = selected.copy(encrypted = selected.encrypted || copyEncrypted)
     val password =
@@ -165,7 +169,7 @@ private suspend fun prepare(
     return if (AutomaticBackups.needsPassphrase(budget.encrypted, passphrase != null)) {
         BackupPreparation.Skip(BackupProblem.NEEDS_PASSPHRASE)
     } else {
-        BackupPreparation.Ready(budget, password, passphrase)
+        BackupPreparation.Ready(budget, password, passphrase, began)
     }
 }
 
@@ -196,6 +200,7 @@ private suspend fun buildAndDeliver(
 
         else -> {
             platform.progress(PROGRESS_SAVING)
+            stopIfErasedSince(ready.began)
             deliver(settings, ready.budget, built.first, AutomaticBackups.staleSince(built.second, now), platform)
                 .also { platform.progress(PROGRESS_DONE) }
         }

@@ -12,15 +12,20 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.data.store.claimForSync
+import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.session.HttpStatus
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.StartOverMark
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -106,35 +111,64 @@ internal class PlanningController private constructor(
     /**
      * Shares planning records through the backend this device chose: Tandem's extension service when the server runs
      * it, or a shared folder. It never blocks budget sync: any failure leaves the records on this device to try again.
-     * A budget from another server is left alone, so its records never reach this one.
+     * A budget from another server is left alone, so its records never reach this one. Nothing is written once every budget
+     * was erased after this [began].
      */
-    suspend fun sync(budgetId: String) {
+    suspend fun sync(
+        budgetId: String,
+        began: Int = budgetErasures.value,
+    ) {
+        try {
+            syncUnlessErased(budgetId, began)
+        } catch (error: CancellationException) {
+            currentCoroutineContext().ensureActive()
+            if (budgetErasures.value == began) throw error
+        }
+    }
+
+    private suspend fun syncUnlessErased(
+        budgetId: String,
+        began: Int,
+    ) {
         val database = database() ?: return
-        if (!writeLock.claimForSync(budgetId)) return
-        val dao = database.planningRecordDao()
-        syncStatus =
+        var ours = false
+        val outcome =
             planningSyncOutcome {
-                planningExchangeLock.withLock {
-                    route
-                        .run(budgetId) { transport ->
-                            serverBudgetBytes = budgetBytes
-                            val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
-                            withContext(Dispatchers.Default) {
-                                try {
-                                    exchangePlanning(apiClient, keyring, sync, budgetId)
-                                    if (keyring.startOverMark(budgetId) is StartOverMark.Refused) keyring.setStartOverMark(budgetId, null)
-                                } catch (mismatch: PlanningKeyMismatchException) {
-                                    keyring.learnRefusedKey(budgetId, mismatch.keyId)
-                                    keyStatus.couldNotUnwrap(budgetId, mismatch.keyId)
-                                    throw mismatch
-                                }
-                            }
-                        }.also { serverBudgetBytes = budgetBytes }
+                exchangingAlone(began) {
+                    ours = writeLock.claimForSync(budgetId)
+                    ours && exchange(database, budgetId)
                 }
             }
-        if (syncStatus == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
-        LastPlanningSync.save(database, budgetId, syncStatus)
+        if (!ours) return
+        planningExchangeLock.withLock {
+            stopIfErasedSince(began)
+            syncStatus = outcome
+            if (outcome == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
+            LastPlanningSync.save(database, budgetId, outcome)
+        }
     }
+
+    /** Runs one exchange over the chosen backend, holding [planningExchangeLock]; false when sync is off. */
+    private suspend fun exchange(
+        database: TandemDatabase,
+        budgetId: String,
+    ): Boolean =
+        route
+            .run(budgetId) { transport ->
+                serverBudgetBytes = budgetBytes
+                val dao = database.planningRecordDao()
+                val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+                withContext(Dispatchers.Default) {
+                    try {
+                        exchangePlanning(apiClient, keyring, sync, budgetId)
+                        if (keyring.startOverMark(budgetId) is StartOverMark.Refused) keyring.setStartOverMark(budgetId, null)
+                    } catch (mismatch: PlanningKeyMismatchException) {
+                        keyring.learnRefusedKey(budgetId, mismatch.keyId)
+                        keyStatus.couldNotUnwrap(budgetId, mismatch.keyId)
+                        throw mismatch
+                    }
+                }
+            }.also { serverBudgetBytes = budgetBytes }
 
     fun keyFollowsActual(budgetId: String): Boolean = planningKeyFollowsActual(budgetId, budgetsOpenWithActualKey.value)
 
@@ -143,6 +177,7 @@ internal class PlanningController private constructor(
      * keep syncing; the lost one can't read anything synced afterwards.
      */
     suspend fun replacePlanningKey(budgetId: String): PlanningKeyReplacement {
+        val began = budgetErasures.value
         val dao = database()?.planningRecordDao() ?: return PlanningKeyReplacement.BUDGET_NOT_OPEN
         if (writableStore(budgetId) == null) return PlanningKeyReplacement.READ_ONLY
         if (keyFollowsActual(budgetId)) return PlanningKeyReplacement.FOLLOWS_ACTUAL_KEY
@@ -150,7 +185,7 @@ internal class PlanningController private constructor(
             recoverExpected(
                 {
                     var replaced = PlanningKeyReplacement.SYNC_OFF
-                    planningExchangeLock.withLock {
+                    exchangingAlone(began) {
                         route.run(budgetId) { transport ->
                             replaced =
                                 withContext(Dispatchers.Default) {
@@ -162,7 +197,7 @@ internal class PlanningController private constructor(
                     replaced
                 },
             ) { replacementFailure(it) }
-        if (outcome == PlanningKeyReplacement.REPLACED) sync(budgetId)
+        if (outcome == PlanningKeyReplacement.REPLACED) sync(budgetId, began)
         return outcome
     }
 
@@ -175,9 +210,10 @@ internal class PlanningController private constructor(
         budgetId: String,
         key: ByteArray,
     ): RecoveryKeyEntry {
+        val began = budgetErasures.value
         var opens: Boolean? = null
         expectedResult {
-            planningExchangeLock.withLock {
+            exchangingAlone(began) {
                 route.run(budgetId) { transport ->
                     withContext(Dispatchers.Default) {
                         val sync = planningSync(budgetId, transport)
@@ -197,7 +233,7 @@ internal class PlanningController private constructor(
                 false -> RecoveryKeyEntry.WRONG
                 null -> RecoveryKeyEntry.UNCHECKED
             }
-        if (entry == RecoveryKeyEntry.USED) sync(budgetId)
+        if (entry == RecoveryKeyEntry.USED) sync(budgetId, began)
         return entry
     }
 

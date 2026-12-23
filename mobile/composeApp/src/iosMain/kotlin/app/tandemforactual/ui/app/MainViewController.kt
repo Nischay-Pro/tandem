@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.SAVED_SERVERS_KEYCHAIN
 import app.tandemforactual.ui.core.platform.IosCrashReports
 import app.tandemforactual.ui.core.platform.IosDeviceAuthenticator
 import app.tandemforactual.ui.core.platform.IosDeviceCredentialStore
+import app.tandemforactual.ui.core.platform.IosDeviceErasure
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
 import app.tandemforactual.ui.core.platform.IosNotificationPermissionState
 import app.tandemforactual.ui.core.platform.IosPrivacyCover
@@ -140,6 +141,7 @@ private fun createTandemViewController(
                         postLocalAlert = ::postIosLocalAlert,
                         openSignInPage = ::openSignInPageOnIos,
                         onBudgetOwnerChanged = onBudgetOwnerChanged,
+                        deviceErasure = remember { IosDeviceErasure() },
                     )
                 }
             }
