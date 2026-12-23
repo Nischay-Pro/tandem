@@ -32,6 +32,7 @@ class SecurityScreenLockTest {
 
     private val secrets = mutableMapOf<String, String>()
     private var turnedOn = 0
+    private var storeResult = DeviceAuthResult.SUCCESS
 
     private fun show(
         state: AppState,
@@ -47,10 +48,10 @@ class SecurityScreenLockTest {
                     id: String,
                     secret: String,
                     title: String,
-                    onResult: (Boolean) -> Unit,
+                    onResult: (DeviceAuthResult) -> Unit,
                 ) {
-                    secrets[id] = secret
-                    onResult(true)
+                    if (storeResult == DeviceAuthResult.SUCCESS) secrets[id] = secret
+                    onResult(storeResult)
                 }
 
                 override fun deleteSecret(id: String) {
@@ -127,6 +128,41 @@ class SecurityScreenLockTest {
             assertEquals(setOf("budget-password:b2"), secrets.keys)
             assertEquals(emptySet(), state.biometricBudgetIds)
         }
+    }
+
+    @Test
+    fun aBudgetsBiometricsSaysWhySavingFailedButStaysSilentWhenTheCheckIsDismissed() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "b1"
+                selectedBudget = "Home"
+                selectedBudgetEncrypted = true
+                encryptedPassword = "secret"
+            }
+        show(state, DeviceAuthResult.SUCCESS)
+        val budgetChoice = composeTestRule.onNodeWithText("Use biometrics to unlock this budget")
+        val saveFailed = "Couldn’t save the password on this device, so this stays off. Try again."
+
+        storeResult = DeviceAuthResult.UNAVAILABLE
+        budgetChoice.performScrollTo().performClick()
+        composeTestRule.onNodeWithText(saveFailed).assertExists()
+        assertEquals(emptySet(), state.biometricBudgetIds)
+
+        storeResult = DeviceAuthResult.CANCELLED
+        budgetChoice.performScrollTo().performClick()
+        composeTestRule.onNodeWithText(saveFailed).assertDoesNotExist()
+        assertEquals(emptySet(), state.biometricBudgetIds)
+
+        storeResult = DeviceAuthResult.LOCKED_OUT
+        budgetChoice.performScrollTo().performClick()
+        composeTestRule.onNodeWithText("Too many tries. Unlock your device with its screen lock, then try again.").assertExists()
+
+        storeResult = DeviceAuthResult.UNAVAILABLE
+        budgetChoice.performScrollTo().performClick()
+        storeResult = DeviceAuthResult.SUCCESS
+        budgetChoice.performScrollTo().performClick()
+        composeTestRule.onNodeWithText(saveFailed).assertDoesNotExist()
+        composeTestRule.runOnIdle { assertEquals(setOf("b1"), state.biometricBudgetIds) }
     }
 
     @Test

@@ -21,6 +21,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
 import app.tandemforactual.ui.generated.resources.biometric_unlock_budget
 import app.tandemforactual.ui.generated.resources.biometric_unlock_budget_detail
+import app.tandemforactual.ui.generated.resources.budget_locked_save_failed
 import app.tandemforactual.ui.generated.resources.security_biometric_app_detail
 import app.tandemforactual.ui.generated.resources.security_biometric_app_detail_encrypted
 import app.tandemforactual.ui.generated.resources.security_biometric_needs_screen_lock
@@ -89,6 +90,7 @@ internal fun BudgetBiometricsToggle(state: AppState) {
     val secretId = budgetPasswordSecretId(budgetId)
     val canStore = remember(authenticator) { authenticator?.canStoreSecrets() == true }
     var saved by remember(authenticator, secretId) { mutableStateOf(authenticator?.hasStoredSecret(secretId) == true) }
+    var failure by remember(secretId) { mutableStateOf<StringResource?>(null) }
     val prompt = stringResource(Res.string.auth_prompt_use_biometrics_for, state.selectedBudget)
     val subtitle =
         when {
@@ -105,12 +107,14 @@ internal fun BudgetBiometricsToggle(state: AppState) {
         enabled = saved || (canStore && state.encryptedPassword.isNotBlank()),
         leadingIcon = Lucide.KeyRound,
         onChange = { enable ->
+            failure = null
             if (enable) {
-                authenticator?.storeSecret(secretId, unlockSecret(vault, budgetId, state.encryptedPassword), prompt) { stored ->
-                    if (stored) {
+                authenticator?.storeSecret(secretId, unlockSecret(vault, budgetId, state.encryptedPassword), prompt) { result ->
+                    if (result == DeviceAuthResult.SUCCESS) {
                         saved = true
                         state.chooseBiometrics(budgetId, on = true)
                     }
+                    failure = result.saveFailureMessage()
                 }
             } else {
                 authenticator?.deleteSecret(secretId)
@@ -119,4 +123,9 @@ internal fun BudgetBiometricsToggle(state: AppState) {
             }
         },
     )
+    FieldErrorMessage(failure?.let { stringResource(it) })
 }
+
+/** Why the password couldn't be saved behind biometrics, or null when it was saved or the prompt was dismissed. */
+private fun DeviceAuthResult.saveFailureMessage(): StringResource? =
+    if (this == DeviceAuthResult.UNAVAILABLE) Res.string.budget_locked_save_failed else failureMessage()

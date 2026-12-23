@@ -216,6 +216,45 @@ class WaitingPostedBillsTest {
         }
 
     @Test
+    fun aWaitingSplitBillKeepsItsLinesThroughLaterSyncs() =
+        posting(splitRule()) { repository ->
+            repository.post("op-1", "bill-1", "s2")
+            val dao = repository.database.budgetRecordDao()
+
+            suspend fun stored() =
+                repository
+                    .findRecords(BUDGET, "transaction")
+                    .associate { it.recordId to Triple(it.amountMinor, it.categoryId, it.parentId) }
+            val before = stored()
+            assertEquals(setOf("bill-1", "bill-1:split:0", "bill-1:split:1"), before.keys)
+            listOf("bill-1:split:0", "bill-1:split:1").forEach { id ->
+                val line = checkNotNull(dao.find(BUDGET, "transaction", id))
+                assertEquals(null, line.remoteJson)
+                assertEquals("bill-1", line.parentId)
+            }
+            assertEquals(emptyList(), dao.findStrandedSyntheticParts(BUDGET))
+
+            repository.applyChangePage(BudgetChangePage(BUDGET, "g", "1", "2", emptyList()))
+            repository.applyChangePage(BudgetChangePage(BUDGET, "g", "2", "3", emptyList()))
+            assertEquals(before, stored())
+            repository.applyFullSnapshot(budgetId = BUDGET, generation = "g", cursor = "4", expectedCheckpoint = null, records = RECORDS)
+            assertEquals(before.keys, stored().keys)
+        }
+
+    @Test
+    fun linesOfASplitWhoseParentIsSyncedOrGoneAreStrandedAndRemoved() =
+        posting(splitRule()) { repository ->
+            repository.post("op-1", "bill-1", "s2")
+            val dao = repository.database.budgetRecordDao()
+            val parent = checkNotNull(dao.find(BUDGET, "transaction", "bill-1"))
+            dao.put(parent.copy(remoteJson = "{}", remoteRevision = "r"))
+            assertEquals(setOf("bill-1:split:0", "bill-1:split:1"), dao.findStrandedSyntheticParts(BUDGET).map { it.recordId }.toSet())
+
+            dao.put(parent.copy(remoteJson = null, remoteDeleted = true))
+            assertEquals(2, dao.findStrandedSyntheticParts(BUDGET).size)
+        }
+
+    @Test
     fun onlyTransactionsFromAWaitingBillAreReportedAsWaitingBills() =
         posting(
             splitRule(),

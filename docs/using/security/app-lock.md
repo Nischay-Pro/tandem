@@ -25,7 +25,7 @@ To turn it off, switch off **Biometric unlock** and confirm with your biometrics
 
 **Use biometrics to unlock this budget** saves the open budget's encryption password on this device, in the Android Keystore or the iOS Keychain, protected by your biometrics. From then on your fingerprint or face opens that budget instead of the password. It's separate from **Biometric unlock**: neither turns the other on or off, and each encrypted budget has its own choice.
 
-Tick it when you unlock the budget, or turn it on here while the budget is open. Turning it off removes that budget's saved password. If the saved password stops working, for example after the password was changed in Actual or you added a fingerprint to the device, Tandem asks for the password and saves the new one if the box is ticked.
+Tick it when you unlock the budget, or turn it on here while the budget is open. If the password can't be saved, the switch stays off and says **Couldn't save the password on this device, so this stays off. Try again.** Closing the prompt shows no message. Turning it off removes that budget's saved password. If the saved password stops working, for example after the password was changed in Actual or you added a fingerprint to the device, Tandem asks for the password and saves the new one if the box is ticked.
 
 It needs strong biometrics, not only a PIN or a face unlock your device rates as weak. Without them the switch says **Set up fingerprint or secure face unlock on this device first**.
 

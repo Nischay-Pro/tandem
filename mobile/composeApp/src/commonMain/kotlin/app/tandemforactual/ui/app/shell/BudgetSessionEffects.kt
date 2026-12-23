@@ -5,6 +5,7 @@ package app.tandemforactual.ui.app.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.clearBudgetRecordLists
@@ -112,7 +113,7 @@ private fun FirstSyncEffect(ctx: ShellContext) {
                         secretId,
                         unlockSecret(ctx.env.encryptedBudgetVault, state.selectedBudgetId, unlockedPassword),
                         getString(Res.string.auth_prompt_use_biometrics_for, state.selectedBudget),
-                    ) { stored -> if (stored) state.chooseBiometrics(budgetId, on = true) }
+                    ) { if (it == DeviceAuthResult.SUCCESS) state.chooseBiometrics(budgetId, on = true) }
                 } else {
                     deviceAuthenticator?.deleteSecret(secretId)
                     if (deviceAuthenticator?.canStoreSecrets() == true) state.chooseBiometrics(budgetId, on = false)

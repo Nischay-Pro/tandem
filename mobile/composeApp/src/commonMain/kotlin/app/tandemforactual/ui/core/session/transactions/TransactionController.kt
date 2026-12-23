@@ -100,6 +100,17 @@ internal class TransactionController(
         liveNotices.update { (it + notice).takeLast(UNDO_NOTICE_STACK_LIMIT) }
     }
 
+    /** The notices whose Undo is working, so a second tap does nothing and the countdown waits. */
+    internal val undoing = UndoingNotices()
+
+    /** Keeps the notice, now for [transactionIds] only, so Undo can be tried again for what is left. */
+    internal fun keepUndoNotice(
+        id: Long,
+        transactionIds: Set<String>,
+    ) {
+        liveNotices.update { notices -> notices.map { if (it.id == id) it.copy(transactionIds = transactionIds) else it } }
+    }
+
     private val liveNotices = MutableStateFlow<List<UndoNotice>>(emptyList())
 
     /** The live notices, oldest first, for the shell to collect. */
