@@ -32,7 +32,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     signInQuestion = null
     ownerMutex.withLock { authenticatedDevice = device }
     val store = preferencesStore
-    val refusal = store?.let { claimBudgetCache(it, device, approved) }
+    val refusal = store?.let { claimBudgetCache(it, device, previousSession, approved) }
     if (refusal != null) {
         refuseSignIn(refusal, previousSession)
     } else {
@@ -69,6 +69,7 @@ private suspend fun TandemMobileSession.refuseSignIn(
 private suspend fun TandemMobileSession.claimBudgetCache(
     store: AppPreferencesStore,
     device: AuthenticatedDevice,
+    previousSession: String?,
     approved: Set<String>,
 ): ClaimRefusal? {
     val serverUrl = apiClient.currentServerUrl
@@ -77,8 +78,11 @@ private suspend fun TandemMobileSession.claimBudgetCache(
     }
     if (!budgetQueue.restoreBudgetReorderQueue()) return ClaimRefusal.Blocked(Res.string.session_sign_in_pending_check_failed)
     val owner = serverIdentity(serverUrl, device.principalId)
-    val erase = budgetsToErase(store, owner) ?: return ClaimRefusal.Blocked(Res.string.session_sign_in_pending_other_account)
-    plansAtRisk(store, erase, owner, serverUrl, approved)?.let { return ClaimRefusal.NeedsAnswer(it) }
+    val erase = budgetsToErase(store, owner)
+    val lost =
+        lostChanges(store, erase, previousSession, approved)
+            ?: return ClaimRefusal.Blocked(Res.string.session_sign_in_pending_other_account)
+    plansAtRisk(store, erase, owner, serverUrl, approved, lost)?.let { return ClaimRefusal.NeedsAnswer(it) }
     removeSampleBudgets()
     eraseBudgets(store, erase)
     val previous = ownerMutex.withLock { store.activeServer().also { store.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, owner) } }
@@ -98,24 +102,22 @@ internal suspend fun TandemMobileSession.closeBudgetsOfPreviousOwner() {
 
 /**
  * Budgets from a server that is neither [owner]'s nor saved, as signing in to another server always erased. Another
- * person's budgets on a kept server stay, hidden until they sign in again. Null when one to erase has changes its server
- * doesn't have yet. None while the saved servers can't be read.
+ * person's budgets on a kept server stay, hidden until they sign in again. None while the saved servers can't be read.
+ * [lostChanges] says whether they may go yet.
  */
 internal suspend fun TandemMobileSession.budgetsToErase(
     store: AppPreferencesStore,
     owner: String,
-): Set<String>? {
+): Set<String> {
     val previous = store.activeServer()
     previous?.let { claimLocalBudgets(it) }
     if (!savedServersReadable) return emptySet()
     val kept = savedServers.mapTo(mutableSetOf()) { it.owner } + owner
     val servers = budgetServerMap()
-    val erase =
-        (localBudgetIdsOnDevice() + servers.keys).filterTo(mutableSetOf()) { budgetId ->
-            val server = servers[budgetId] ?: previous
-            server == null || kept.none { sameActualServer(it, server) }
-        }
-    return erase.takeUnless { hasUnsentChanges(it) }
+    return (localBudgetIdsOnDevice() + servers.keys).filterTo(mutableSetOf()) { budgetId ->
+        val server = servers[budgetId] ?: previous
+        server == null || kept.none { sameActualServer(it, server) }
+    }
 }
 
 /** Erases [erase] here, encrypted copies included. */
@@ -137,12 +139,17 @@ internal suspend fun TandemMobileSession.eraseBudgets(
     clearCachedBudgetPresentation()
 }
 
+/** The budgets among [budgetIds] with changes their server lacks, waiting to be sent or already applied to their copy here. */
+internal suspend fun TandemMobileSession.budgetsWithUnsentChanges(budgetIds: Set<String>): Set<String> {
+    val waiting =
+        budgetQueue.budgetReorderQueue.moves.map { it.budgetId } +
+            listOfNotNull(mainStorage?.repository, repository).flatMap { it.budgetsWithUnresolvedWrites() } +
+            vaultsWithUnsentEdits()
+    return (budgetIds intersect waiting.toSet()) + changedCopies(budgetIds).waiting
+}
+
 internal suspend fun TandemMobileSession.hasUnsentChanges(budgetIds: Set<String>): Boolean =
-    budgetQueue.budgetReorderQueue.moves.any { it.budgetId in budgetIds } ||
-        listOfNotNull(mainStorage?.repository, repository).any { repository ->
-            repository.budgetsWithUnresolvedWrites().any { it in budgetIds }
-        } ||
-        vaultsWithUnsentEdits().any { it in budgetIds }
+    budgetsWithUnsentChanges(budgetIds).isNotEmpty()
 
 /** A sign-in that worked answers every earlier "sign in again", so those go until a sync says otherwise. */
 internal fun TandemMobileSession.clearSignInFailures() {

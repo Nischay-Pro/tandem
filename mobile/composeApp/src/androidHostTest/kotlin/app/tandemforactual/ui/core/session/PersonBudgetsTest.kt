@@ -134,6 +134,23 @@ class PersonBudgetsTest {
         }
 
     @Test
+    fun anUnnamedSharedBudgetIsTakenOverOnlyWhenItsCopySurelyHoldsNothing() =
+        runBlocking {
+            val cantTell = listOf(ChangedCopy(exact = false), ChangedCopy(readable = false))
+            for (copy in cantTell + ChangedCopy(changes = 0)) {
+                val rig = PeopleRig(budgetFiles = copy)
+                rig.server.access = mapOf("budget-1" to setOf(ANA, BEN))
+                rig.saveBudget(anyone, withPendingWrite = false)
+
+                rig.signIn(BEN)
+
+                val held = copy in cantTell
+                assertEquals(if (held) anyone else ownerOf(BEN), rig.savedOwner())
+                assertEquals(if (held) listOf(true) else emptyList(), rig.session.heldBudgets.map { it.ownerUnknown })
+            }
+        }
+
+    @Test
     fun anUnnamedSharedBudgetWithNothingWaitingIsTakenOver() =
         runBlocking {
             val rig = PeopleRig()

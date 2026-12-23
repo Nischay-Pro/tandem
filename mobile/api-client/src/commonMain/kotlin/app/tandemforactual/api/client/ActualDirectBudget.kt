@@ -170,7 +170,7 @@ class ActualDirectBudget private constructor(
      */
     internal suspend fun unsentChanges(): Int =
         locked {
-            db.loggedAfter(confirmedThrough() ?: 0L, deviceNode)
+            db.loggedAfter(db.confirmedThrough() ?: 0L, deviceNode)
         }
 
     /**
@@ -318,8 +318,8 @@ class ActualDirectBudget private constructor(
 private val processLock = Mutex()
 
 /** The last row of the message log a sync confirmed Actual has, or null when none has since the copy or this check was new. */
-internal fun ActualDirectBudget.confirmedThrough(): Long? =
-    db.first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long?
+internal fun ActualDatabase.confirmedThrough(): Long? =
+    if (hasConfirmedColumn()) first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long? else null
 
 internal class DirectProjection(
     val snapshot: RemoteBudgetSnapshot,

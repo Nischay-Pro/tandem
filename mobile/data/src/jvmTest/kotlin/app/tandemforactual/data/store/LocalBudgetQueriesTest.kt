@@ -78,8 +78,8 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
                         cleared("future-spend", "2099-12-31", -500L, """"cleared":true"""),
                         cleared("atm-in", "2026-12-05", 6_000L, """"cleared":false,"transferId":"atm-out""""),
                         cleared("split", "2026-12-06", -900L, """"cleared":true,"isParent":true"""),
-                        cleared("split-a", "2026-12-06", -400L, """"cleared":true,"isChild":true"""),
-                        cleared("split-b", "2026-12-06", -500L, """"cleared":true,"isChild":true"""),
+                        cleared("split-a", "2026-12-06", -400L, """"cleared":true,"isChild":true,"parentId":"split""""),
+                        cleared("split-b", "2026-12-06", -500L, """"cleared":true,"isChild":true,"parentId":"split""""),
                     ),
                 )
 

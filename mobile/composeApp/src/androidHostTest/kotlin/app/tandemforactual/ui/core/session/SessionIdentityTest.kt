@@ -172,7 +172,7 @@ class SessionIdentityTest {
                 val oldSession = storedSession("https://old.example.test", "principal-old")
                 val credentialStore = memoryCredentialStore(oldSession)
                 val apiClient = TandemApiClient()
-                val session = TandemMobileSession(apiClient, database, { 1_000L }, credentialStore)
+                val session = TandemMobileSession(apiClient, database, { 1_000L }, credentialStore, newServerClient = ::oldServerClient)
 
                 session.restoreStoredSession()
                 val newDevice = apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-new"))
@@ -201,7 +201,7 @@ class SessionIdentityTest {
                 seedCachedBudget(repository, preferences, withPendingWrite = true)
                 val oldSession = storedSession("https://old.example.test", "principal-old")
                 val apiClient = TandemApiClient()
-                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                val session = TandemMobileSession(apiClient, database, { 1_000L }, newServerClient = ::oldServerClient)
                 session.restoreStoredSession()
                 session.bindEncryptedBudgetDatabase("budget-2", vault)
                 val newDevice = apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-new"))
@@ -230,7 +230,7 @@ class SessionIdentityTest {
                 seedCachedBudget(repository, preferences, withPendingWrite = true)
                 val oldSession = storedSession("https://old.example.test", "principal-old")
                 val apiClient = TandemApiClient()
-                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                val session = TandemMobileSession(apiClient, database, { 1_000L }, newServerClient = ::oldServerClient)
                 session.restoreStoredSession()
                 val newDevice = apiClient.restoreStoredSession(storedSession("https://new.example.test", "principal-old"))
 
@@ -515,4 +515,7 @@ class SessionIdentityTest {
                 database.close()
             }
         }
+
+    /** Reaches the server being left, which still answers and has the budget. */
+    private fun oldServerClient() = TandemApiClient(http = fakeServer(listOf("budget-1")))
 }

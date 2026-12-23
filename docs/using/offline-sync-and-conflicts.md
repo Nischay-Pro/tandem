@@ -140,7 +140,7 @@ A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the 
 - The account no longer exists in Actual, or is closed.
 - The payee or category no longer exists in Actual.
 - The category is hidden in Actual.
-- The edit touched part of a split that Actual manages through the full transaction. Update the full transaction in Actual.
+- The edit touched part of a split that Actual manages through the full transaction. Update the full transaction in Actual. Earlier versions of Tandem sent this when you reconciled an account with a split in it. Remove those edits, then reconcile the account again.
 - A part of a new split pays another account. Tandem can’t add a transfer inside a split, so choose another payee for that part, or add it in Actual.
 
 Edit the transaction again with another account, payee or category. To drop the rejected edit, tap **Remove edit** and confirm. For a new transaction the button is **Remove transaction**, and removing it deletes the only copy.

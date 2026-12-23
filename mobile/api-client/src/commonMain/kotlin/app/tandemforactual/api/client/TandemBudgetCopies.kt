@@ -79,21 +79,6 @@ suspend fun TandemApiClient.budgetEditApplied(
     password: String?,
 ): Boolean = call { budget(budgetId, password, download = false).editApplied(operationId) }
 
-/**
- * How many changes saved in the device's copy haven't reached Actual, after trying to send them when [sendFirst]. Only
- * the copy holds them, so setting it aside leaves them in that backup.
- */
-suspend fun TandemApiClient.unsentBudgetChanges(
-    budgetId: String,
-    password: String?,
-    sendFirst: Boolean = false,
-): Int =
-    call {
-        val budget = budget(budgetId, password, download = false)
-        if (sendFirst) budget.syncWhenPossible()
-        budget.unsentChanges()
-    }
-
 internal suspend fun TandemApiClient.closeBudgets() =
     budgetMutex.withLock {
         openBudgets.values.forEach { runCatching { it.close() } }

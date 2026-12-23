@@ -51,6 +51,10 @@ class AndroidActualBudgetFilesTest {
         files.retire("budget-3", "reset-1")
         assertNull(files.open("budget-3"))
         assertTrue(java.io.File(context.noBackupFilesDir, "actual/backups/budget-3-reset-1.sqlite").isFile)
+        files.setAsideCopies("budget-3").single().run {
+            assertNull(keyInfo)
+            open(null).close()
+        }
         files.retire("missing", "reset-2")
         val orphan = context.noBackupFilesDir.resolve("actual/budget-4.sqlite-journal").apply { writeBytes(byteArrayOf(9, 9, 9)) }
         val installed = files.install("budget-4", sqlite(4))

@@ -68,12 +68,16 @@ class SignInQuestionDialogTest {
             backToList = {},
         )
 
-    private fun askAs(person: String) {
+    private fun askAs(
+        person: String,
+        withPendingWrite: Boolean = false,
+    ) {
         runBlocking {
             rig.signIn(ANA)
-            rig.saveBudget(ownerOf(ANA), withPendingWrite = false)
+            rig.saveBudget(ownerOf(ANA), withPendingWrite)
             PlanningStore(rig.database.planningRecordDao(), "budget-1", PlanningCipher(PlanningCipher.newKey())) { 1L }
                 .put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+            if (withPendingWrite) rig.server.goneHosts += "people.example.test"
             assertFalse(rig.session.signInWithApiKey(NEW_ADDRESS, "token-$person"))
         }
         composeTestRule.setContent {
@@ -100,6 +104,14 @@ class SignInQuestionDialogTest {
         waitFor { rig.session.signInQuestion == null }
         assertEquals(PEOPLE_SERVER, rig.session.apiClient.currentServerUrl)
         assertNull(landedOn)
+    }
+
+    @Test
+    fun changesNothingCanSendAnyMoreAreNamedWithTheWayBack() {
+        askAs(ANA, withPendingWrite = true)
+
+        composeTestRule.onNodeWithText("Home has changes made on this device that never reached Actual", substring = true).assertExists()
+        composeTestRule.onNodeWithText("no longer has the budget: $PEOPLE_SERVER.", substring = true).assertExists()
     }
 
     @Test

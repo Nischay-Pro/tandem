@@ -32,11 +32,12 @@ private suspend fun TandemMobileSession.removeUnderLock(
     val target = savedServers.firstOrNull { sameServer(it.serverUrl, server.serverUrl) }
     val budgetIds = target?.let { budgetsOf(it) }.orEmpty()
     val unsentVaults = vaultsWithUnsentEdits()
+    val unsentCopies = changedCopies(budgetIds).waiting
     val refusal =
         when {
             target == null -> null
 
-            budgetIds.any { unsentChangeCount(it) > 0 || it in unsentVaults } -> Res.string.session_remove_server_blocked
+            budgetIds.any { unsentChangeCount(it) > 0 || it in unsentVaults + unsentCopies } -> Res.string.session_remove_server_blocked
 
             !saveSavedServers(
                 savedServers.filterNot { sameServer(it.serverUrl, target.serverUrl) },

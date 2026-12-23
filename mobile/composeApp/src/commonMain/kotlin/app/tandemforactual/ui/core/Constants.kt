@@ -228,6 +228,9 @@ internal const val SERVER_SWITCH_RECHECK_MILLIS = 100L
 /** How long a server switch waits for a refresh or edit in progress before asking to try again. */
 internal const val SERVER_SWITCH_WAIT_MILLIS = 30_000L
 
+/** How long a sign-in elsewhere waits for the old server to answer before its unsent changes count as lost. */
+internal const val OLD_SERVER_CHECK_MILLIS = 10_000L
+
 internal const val DELETED_RECORD_REVISION = "deleted"
 
 internal const val IMAGE_TYPE = "public.image"
@@ -319,6 +322,7 @@ internal const val REJECTED_EDIT_ALERTS_KEY = "rejectedEditAlerts"
 internal const val RULE_FIELD_KEY = "field"
 internal const val SELECTED_BUDGET_ENCRYPTED_KEY = "selectedBudgetEncrypted"
 internal const val SELECTED_BUDGET_ID_KEY = "selectedBudgetId"
+internal const val CACHED_BUDGET_CATALOG_KEY = "cachedBudgetCatalogJson"
 internal const val SELECTED_BUDGET_KEY = "selectedBudget"
 internal const val SERVER_URL_KEY = "serverUrl"
 internal const val SYNC_NETWORK_KEY = "syncNetwork"
