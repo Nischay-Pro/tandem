@@ -7,6 +7,8 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_saved_budget
 import app.tandemforactual.ui.generated.resources.session_saved_budget_currency
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.getString
 
 /** A budget's copy here from saved [server], which no longer lists it. */
@@ -34,7 +36,11 @@ internal suspend fun TandemMobileSession.unlistedSavedServerCopies(): List<Saved
 internal suspend fun TandemMobileSession.encryptedBudgetsHere(
     known: List<BudgetCatalogItem>,
     vault: EncryptedBudgetVault?,
-): List<BudgetCatalogItem> = known.filter { it.isEncrypted && vault?.hasStore(it.budgetId) == true && mayShowBudget(it.budgetId) }
+): List<BudgetCatalogItem> = known.filter { it.isEncrypted && vault.holdsCopyOf(it.budgetId) && mayShowBudget(it.budgetId) }
+
+/** Whether the vault keeps a copy of [budgetId], read off the main thread as it may load the vault's file. */
+internal suspend fun EncryptedBudgetVault?.holdsCopyOf(budgetId: String): Boolean =
+    this != null && withContext(Dispatchers.Default) { hasStore(budgetId) }
 
 /** A copy here whose own name isn't known, told apart by its currency. */
 internal suspend fun unnamedCopy(
