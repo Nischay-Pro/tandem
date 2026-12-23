@@ -405,41 +405,19 @@ internal class AppState :
     }
 
     fun clearBudgetSession() {
-        paneMemory.clear()
         selectedBudget = ""
-        choosingStatementAccount = false
-        statementPickAccountId = null
         selectedBudgetId = ""
         selectedBudgetEncrypted = false
         cachedBudgetCatalogJson = ""
         budgetDisplaySettings = null
         planningInputsByBudget = emptyMap()
-        reportsBudgetId = ""
-        reportsMonthId = currentMonthId()
-        selectedReportKindName = ReportKind.SPENDING_BY_CATEGORY.name
         budgetTemplatesJson = ""
-        selectedAccountId = ""
-        selectedCategoryGroupId = ""
-        selectedCategoryId = ""
-        selectedMonth = currentMonthLabel()
-        selectedMonthId = currentMonthId()
-        pendingScheduleToOpenId = null
-        pendingScheduleEditId = null
-        pendingScheduleSeed = null
-        categoryEditRequested = false
-        categoryMoveMoneyRequest = null
-        budgetSheetRequest = null
-        clearTransactionSession()
         collapsedBudgetSections = ""
         pinnedCategoryIds = ""
         categoryIconOverrides = ""
-        activitySearchQuery = ""
-        activitySearchFilters = emptyList()
-        rulesReferenceFilter = null
-        activitySearchCache = null
-        activitySearchResultCache = null
-        scrollPositions.clear()
-        lazyScrollPositions.clear()
+        actualPassword = ""
+        encryptedPassword = ""
+        forgetBudgetViews()
     }
 
     fun persistentSettings(): Map<String, String> =

@@ -118,6 +118,7 @@ internal class SignInActions(
         if (switchingBudget) {
             state.budgetDisplaySettings = null
             state.encryptedPassword = ""
+            if (state.selectedBudgetId.isNotBlank()) state.forgetBudgetViews()
         }
         state.selectedBudget = selected.name
         state.selectedBudgetId = selected.budgetId

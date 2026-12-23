@@ -560,7 +560,7 @@ class UnsentTransactionEditTest {
             null,
             TODAY,
             ENGLISH_TRANSACTION_DATE_LABELS,
-            MissingNames("No payee", "No account"),
+            MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
         ).single()
 
     @Test

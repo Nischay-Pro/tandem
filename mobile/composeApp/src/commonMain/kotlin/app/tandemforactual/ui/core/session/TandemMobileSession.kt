@@ -429,6 +429,10 @@ internal class TandemMobileSession(
     var budgetDisplaySettingsBudgetId by mutableStateOf<String?>(null)
         internal set
 
+    /** The budget the record lists below belong to; blank while none has been loaded. */
+    var recordsBudgetId by mutableStateOf("")
+        internal set
+
     var transactionRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set
 

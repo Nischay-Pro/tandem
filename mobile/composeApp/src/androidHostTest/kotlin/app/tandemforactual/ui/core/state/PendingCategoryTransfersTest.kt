@@ -335,7 +335,7 @@ class PendingCategoryTransfersTest {
                 null,
                 "2026-12-21",
                 ENGLISH_TRANSACTION_DATE_LABELS,
-                MissingNames("No payee", "No account"),
+                MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
                 mapOf("utilities" to "coffee"),
             )
 
@@ -367,7 +367,7 @@ class PendingCategoryTransfersTest {
                 payees = emptyMap(),
                 categories = mapOf("coffee" to "Coffee", "utilities" to "Utilities"),
                 categoryGroups = emptyMap(),
-                missing = MissingNames("No payee", "No account"),
+                missing = MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
                 counted = SearchCounting(emptySet(), emptyMap()),
                 categoryTransfers = mapOf("utilities" to "coffee"),
             )

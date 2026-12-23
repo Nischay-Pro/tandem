@@ -65,6 +65,8 @@ internal fun TandemMobileSession.observeClearedAccountBalance(
 
 internal suspend fun TandemMobileSession.observeLocalRecords(budgetId: String) {
     observedBudgetId = budgetId
+    if (recordsBudgetId != budgetId) clearBudgetRecordLists()
+    recordsBudgetId = budgetId
     dropErrorsOfOtherBudgets(budgetId)
     isLoadingAccountRecords = repository != null
     try {

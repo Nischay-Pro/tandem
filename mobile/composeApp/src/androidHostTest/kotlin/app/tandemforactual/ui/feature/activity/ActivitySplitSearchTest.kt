@@ -30,7 +30,7 @@ class ActivitySplitSearchTest {
             payees = mapOf("market" to "Corner Market"),
             categories = mapOf("food" to "Food", "home" to "Home"),
             categoryGroups = emptyMap(),
-            missing = MissingNames("No payee", "No account"),
+            missing = MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
             counted = SearchCounting(emptySet(), emptyMap()),
         )
 

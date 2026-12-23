@@ -18,7 +18,7 @@ class LiveTransactionItemCacheTest {
             merchantIconMatcher = null,
             todayIso = "2026-12-07",
             dateLabels = TransactionDateLabels("Today", "Yesterday", "No date"),
-            missing = MissingNames("No payee", "No account"),
+            missing = MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
         )
 
     @Test

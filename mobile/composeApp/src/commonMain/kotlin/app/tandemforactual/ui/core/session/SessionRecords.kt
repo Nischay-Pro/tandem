@@ -22,7 +22,8 @@ import app.tandemforactual.ui.core.SCHEDULE_RECORD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.budget.payeeRecordsWithPendingCreates
 
-internal fun TandemMobileSession.isObservedBudget(budgetId: String): Boolean = observedBudgetId.isEmpty() || observedBudgetId == budgetId
+internal fun TandemMobileSession.isObservedBudget(budgetId: String): Boolean =
+    if (observedBudgetId.isEmpty()) recordsBudgetId.isEmpty() || recordsBudgetId == budgetId else observedBudgetId == budgetId
 
 /** Only the open budget's password is refused here: the lock screen forgets the saved one of whichever budget is open. */
 internal fun TandemMobileSession.reportPasswordRejection(
@@ -39,6 +40,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
         clearCachedBudgetPresentation()
         return
     }
+    recordsBudgetId = budgetId
     cachedSnapshotBudgetId = budgetId
     hasCachedSnapshot = localRepository.hasCachedSnapshot(budgetId)
     budgetDisplaySettingsBudgetId = budgetId
@@ -70,9 +72,15 @@ internal fun TandemMobileSession.clearCachedBudgetRecords() {
     budgetCatalogVersion += 1
     hasCachedSnapshot = false
     cachedSnapshotBudgetId = ""
+    clearBudgetRecordLists()
+}
+
+/** Forgets every record list of the budget they were loaded for, so nothing of it shows under another budget. */
+internal fun TandemMobileSession.clearBudgetRecordLists() {
+    recordsBudgetId = ""
+    localSyncState = null
     budgetDisplaySettings = null
     budgetDisplaySettingsBudgetId = null
-    localSyncState = null
     transactionRecords = emptyList()
     uncategorizedTransactionRecords = emptyList()
     activity.reset()

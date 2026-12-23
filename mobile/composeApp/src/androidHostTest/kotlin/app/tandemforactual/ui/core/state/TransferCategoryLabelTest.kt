@@ -39,7 +39,7 @@ class TransferCategoryLabelTest {
             null,
             "2026-12-21",
             ENGLISH_TRANSACTION_DATE_LABELS,
-            MissingNames("No payee", "No account"),
+            MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
         ).single()
 
     private fun label(

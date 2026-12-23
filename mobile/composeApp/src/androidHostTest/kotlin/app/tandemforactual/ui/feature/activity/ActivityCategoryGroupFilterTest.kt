@@ -123,7 +123,7 @@ class ActivityCategoryGroupFilterTest {
             payees = mapOf("shop" to "Shop"),
             categories = mapOf("rent" to "Rent", "power" to "Power", "salary" to "Salary", "bonus" to "Bonus"),
             categoryGroups = groups,
-            missing = MissingNames("No payee", "No account"),
+            missing = MissingNames("No payee", "No account", "Deleted payee", "Deleted account", "Deleted category"),
             counted = searchCounting(transactions, recordSet(categoryEntities), CountingOptions()),
         )
 

@@ -16,8 +16,6 @@ import app.tandemforactual.data.store.observeAccountBalances
 import app.tandemforactual.data.store.observeRecord
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
-import app.tandemforactual.ui.core.format.MissingNames
-import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
@@ -213,20 +211,25 @@ private fun LiveTransactionEffects(
                 )
             }
     }
-    LiveActivityTransactionsEffect(ctx, accountRecords, todayIso, dateLabels, missing, categoryTransfers)
+    LiveActivityTransactionsEffect(shell, mobileSession, ctx.state.selectedBudgetId, accountRecords, categoryTransfers)
 }
 
+/** Keeps the live activity list to [budgetId]'s transactions, loading their first page when the list held another budget's. */
 @Composable
-private fun LiveActivityTransactionsEffect(
-    ctx: ShellContext,
+internal fun LiveActivityTransactionsEffect(
+    shell: AppShellState,
+    mobileSession: TandemMobileSession,
+    budgetId: String,
     accountRecords: List<BudgetRecordEntity>,
-    todayIso: String,
-    dateLabels: TransactionDateLabels,
-    missing: MissingNames,
     categoryTransfers: Map<String, String>,
 ) {
-    val shell = ctx.shell
-    val mobileSession = ctx.mobileSession
+    val todayIso = rememberTodayIsoDate()
+    val dateLabels = transactionDateLabels()
+    val missing = missingNames()
+    val pageBudgetId = mobileSession.activity.activityTransactionPageBudgetId
+    LaunchedEffect(budgetId, pageBudgetId) {
+        if (budgetId.isNotBlank()) mobileSession.activity.ensureActivityTransactionsLoaded(budgetId)
+    }
     val activityTransactionRecords = mobileSession.activity.activityTransactionRecords
     val activityTransactionRecordsVersion = mobileSession.activity.activityTransactionRecordsVersion
     val payeeRecords = mobileSession.payeeRecords
@@ -235,6 +238,8 @@ private fun LiveActivityTransactionsEffect(
     val activityItemCache = remember { LiveTransactionItemCache() }
     LaunchedEffect(
         activityTransactionRecordsVersion,
+        budgetId,
+        pageBudgetId,
         accountRecords,
         payeeRecords,
         categoryRecords,
@@ -245,7 +250,7 @@ private fun LiveActivityTransactionsEffect(
         missing,
         categoryTransfers,
     ) {
-        val activityTransactionRecordsSnapshot = activityTransactionRecords.toList()
+        val activityTransactionRecordsSnapshot = activityTransactionRecords.takeIf { pageBudgetId == budgetId }.orEmpty().toList()
         val inputs =
             LiveTransactionInputs(
                 accountRecords,
