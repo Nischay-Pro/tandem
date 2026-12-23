@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
@@ -444,6 +445,43 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
                 repository.enqueueWrite(updateWrite("op-wait", "parent-1", edited, projection))
                 repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c2", "c3", emptyList()))
                 assertEquals(true, dao.find(BUDGET, "transaction", "child-2")?.localJson != null)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aLocalOnlySplitWithoutAWaitingWriteKeepsItsLinesThroughSyncs() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                val dao = database.budgetRecordDao()
+                val local = { id: String, parent: String? ->
+                    BudgetRecordEntity(
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = id,
+                        remoteJson = null,
+                        remoteRevision = null,
+                        localJson = """{"id":"$id"}""",
+                        localDeleted = false,
+                        remoteDeleted = false,
+                        syncGeneration = "",
+                        recordDate = null,
+                        accountId = null,
+                        categoryId = null,
+                        payeeId = null,
+                        amountMinor = -100L,
+                        budgetMonth = null,
+                        parentId = parent,
+                    )
+                }
+                dao.putAll(listOf(local("bill", null), local("bill:split:0", "bill"), local("bill:split:1", "bill")))
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c1", "c2", emptyList()))
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c2", "c3", emptyList()))
+                assertEquals(2, dao.findSplitChildren(BUDGET, "bill").size)
             } finally {
                 database.close()
             }

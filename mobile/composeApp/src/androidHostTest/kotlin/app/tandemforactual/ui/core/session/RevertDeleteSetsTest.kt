@@ -13,6 +13,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import app.tandemforactual.ui.generated.resources.session_undo_open_history
 import app.tandemforactual.ui.generated.resources.session_undo_partial
+import app.tandemforactual.ui.generated.resources.session_undo_partial_history
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import kotlin.test.Test
@@ -129,5 +130,26 @@ class RevertDeleteSetsTest {
         val result = outcome(history, "t1", "t2") { UndoResult(1, 0) }
         assertEquals(uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING, result.message)
         assertEquals(emptySet(), result.unresolved)
+    }
+
+    @Test
+    fun sharedDeletesAreSaidToBeInChangeHistoryWhenACleanSetFailsToo() {
+        val shared = set("shared", delete("t2"), edit("t9"))
+        val history = BudgetChangeHistory("node", listOf(set("a", delete("t1")), set("b", delete("t3")), shared))
+        val partial = outcome(history, "t1", "t2", "t3") { if (it == "b") null else UndoResult(1, 0) }
+        assertEquals(uiText(Res.string.session_undo_partial_history, 1, 2) to InlineMessageKind.WARNING, partial.message)
+        assertEquals(setOf("t3"), partial.unresolved)
+
+        val none = outcome(BudgetChangeHistory("node", listOf(set("b", delete("t3")), shared)), "t2", "t3") { null }
+        assertEquals(uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING, none.message)
+        assertEquals(setOf("t3"), none.unresolved)
+    }
+
+    @Test
+    fun aFailedUndoThatShowedNothingGetsTheFailureMessage() {
+        val result = outcome(BudgetChangeHistory("node", listOf(set("a", delete("t1")))), "t1") { null }
+        assertEquals(null, result.message)
+        assertEquals(failed, result.messageToShow(ownNoticeShown = false))
+        assertEquals(null, result.messageToShow(ownNoticeShown = true))
     }
 }

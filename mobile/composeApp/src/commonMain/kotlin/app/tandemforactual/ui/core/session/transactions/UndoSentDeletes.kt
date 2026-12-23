@@ -20,6 +20,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import app.tandemforactual.ui.generated.resources.session_undo_open_history
 import app.tandemforactual.ui.generated.resources.session_undo_partial
+import app.tandemforactual.ui.generated.resources.session_undo_partial_history
 import app.tandemforactual.ui.generated.resources.session_undo_still_sending
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
@@ -42,11 +43,13 @@ internal suspend fun TransactionController.undoSentDeletes(
     val history = host.insights.loadChangeHistory(budgetId, password)
     val known = undoNotices.mapTo(mutableSetOf()) { it.id }
     val outcome = revertDeleteSets(history, transactionIds) { host.insights.undoChange(budgetId, it, password) }
-    val failedQuietly = outcome.message == null && undoNotices.none { it.id !in known }
-    val message = outcome.message ?: (uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR).takeIf { failedQuietly }
-    message?.let { (text, kind) -> showNotice(text, budgetId, kind) }
+    outcome.messageToShow(undoNotices.any { it.id !in known })?.let { (text, kind) -> showNotice(text, budgetId, kind) }
     return outcome.unresolved
 }
+
+/** The outcome's message, or the failure when a failed undo showed nothing of its own, so a tap never ends without a word. */
+internal fun DeleteUndoOutcome.messageToShow(ownNoticeShown: Boolean): Pair<UiText, InlineMessageKind>? =
+    message ?: (uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR).takeIf { !ownNoticeShown }
 
 /** How reverting the change sets of some deletes went: what to tell the person, if anything, and what is left to undo. */
 internal class DeleteUndoOutcome(
@@ -104,14 +107,18 @@ internal suspend fun revertDeleteSets(
         }
 
         reverted.isEmpty() -> {
-            DeleteUndoOutcome(null, failed)
+            val message = (uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING).takeIf { leftDeleted.isNotEmpty() }
+            DeleteUndoOutcome(message, failed)
         }
 
         failed.isNotEmpty() -> {
-            DeleteUndoOutcome(
-                uiText(Res.string.session_undo_partial, reverted.size, sets.size) to InlineMessageKind.WARNING,
-                failed,
-            )
+            val text =
+                if (leftDeleted.isEmpty()) {
+                    uiText(Res.string.session_undo_partial, reverted.size, sets.size)
+                } else {
+                    uiText(Res.string.session_undo_partial_history, reverted.size, sets.size)
+                }
+            DeleteUndoOutcome(text to InlineMessageKind.WARNING, failed)
         }
 
         leftDeleted.isNotEmpty() -> {

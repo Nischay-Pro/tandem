@@ -215,6 +215,28 @@ class WaitingPostedBillsTest {
         }
 
     @Test
+    fun aWaitingSplitBillKeepsItsLinesThroughLaterSyncs() =
+        posting(splitRule()) { repository ->
+            repository.post("op-1", "bill-1", "s2")
+            val before =
+                repository.findRecords(BUDGET, "transaction").associate {
+                    it.recordId to
+                        Triple(it.amountMinor, it.categoryId, it.parentId)
+                }
+            assertEquals(3, before.size)
+
+            repository.applyChangePage(BudgetChangePage(BUDGET, "g", "1", "2", emptyList()))
+            repository.applyChangePage(BudgetChangePage(BUDGET, "g", "2", "3", emptyList()))
+            assertEquals(
+                before,
+                repository.findRecords(BUDGET, "transaction").associate {
+                    it.recordId to
+                        Triple(it.amountMinor, it.categoryId, it.parentId)
+                },
+            )
+        }
+
+    @Test
     fun onlyTransactionsFromAWaitingBillAreReportedAsWaitingBills() =
         posting(
             splitRule(),
