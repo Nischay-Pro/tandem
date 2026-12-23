@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.budgetMonthCopy
@@ -140,7 +141,7 @@ class NewerChangeFlowTest {
     @Test
     fun anAmountSetAfterADeleteIntoItsCategoryStaysAsSet() =
         withBudget {
-            tablet.setBudgetCategoryAmount("budget-1", food, month.toString(), 100, null, "food")
+            tablet.setBudgetCategoryAmount("budget-1", food, month.toString(), 100, null, "food amount")
             val delete = deleteFoodIntoRent()
             otherDevice(rent, 999)
             send { stopped(delete) }
@@ -154,8 +155,12 @@ class NewerChangeFlowTest {
             )
 
             choose(delete)
-            send { status(later) == "committed" }
-            assertEquals(500L, assigned(rent))
+            send {
+                session.budgetQueue.budgetReorderQueue.moves
+                    .isEmpty()
+            }
+            assertEquals(500L, assigned(rent), "not 600, with the deleted category's 100 added on top")
+            assertEquals(0L, assigned(food))
         }
 
     @Test
@@ -218,7 +223,11 @@ class NewerChangeFlowTest {
 
         suspend fun status(operationId: String) = repository.findWrite(operationId)?.status
 
-        suspend fun stopped(operationId: String) = repository.findWrite(operationId)?.waitsForNewerChoice() == true
+        /** Whether the refusal is stored and the queue has settled it, so stopping the sender can't cut that short. */
+        suspend fun stopped(operationId: String) =
+            repository.findWrite(operationId)?.waitsForNewerChoice() == true &&
+                session.budgetQueue.budgetReorderQueue.awaitingChoice
+                    .any { it.operationId == operationId }
 
         suspend fun choose(operationId: String) {
             time += HOUR / 2
@@ -259,7 +268,13 @@ class NewerChangeFlowTest {
         runBlocking {
             time = maxOf(time, start + 4 * HOUR)
             val sender = launch(Dispatchers.Default) { session.budgetQueue.processQueuedBudgetReorders() }
-            withTimeout(WAIT_MILLIS) { while (!done()) delay(50) }
+            withTimeout(WAIT_MILLIS) {
+                while (!done()) {
+                    // Compose does this in the app, and the sender waits on it.
+                    Snapshot.sendApplyNotifications()
+                    delay(50)
+                }
+            }
             sender.cancelAndJoin()
         }
 
