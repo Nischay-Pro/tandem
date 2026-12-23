@@ -68,6 +68,22 @@ class PersonSignOutTest {
         }
 
     @Test
+    fun signingOutOnThisDeviceOnlyShowsProgressUntilItIsDone() =
+        runBlocking {
+            val rig = PeopleRig()
+            rig.signIn(ANA)
+            rig.saveBudget(ownerOf(ANA), withPendingWrite = true)
+            var busyWhileWorking = false
+            rig.session.onOwnerChanged = { busyWhileWorking = rig.session.isRevokingDevice }
+
+            rig.session.forgetDeviceLocally()
+
+            assertTrue(busyWhileWorking)
+            assertFalse(rig.session.isRevokingDevice)
+            assertFalse(rig.session.isAuthenticated)
+        }
+
+    @Test
     fun signingOutOfAPasswordServerLeavesItsBudgetsOpen() =
         runBlocking {
             val rig = PeopleRig()
