@@ -20,7 +20,7 @@ if [ "${1:-}" = "--edge" ]; then
   docker image inspect --format 'Testing {{index .RepoDigests 0}}, built {{.Created}}' "$actual_image"
 fi
 container="tandem-actual-compat-$$"
-port="${ACTUAL_COMPAT_HOST_PORT:-55006}"
+port="${ACTUAL_COMPAT_HOST_PORT:-27006}"
 openid_containers=()
 openid_urls=()
 for i in "${!openid_images[@]}"; do
@@ -66,20 +66,48 @@ cleanup() {
 }
 trap cleanup EXIT
 
-docker run --detach --name "$container" --publish "127.0.0.1:$port:5006" "$actual_image" >/dev/null
-for i in "${!openid_containers[@]}"; do
-  docker run --detach --name "${openid_containers[$i]}" --network host \
-    --env ACTUAL_HOSTNAME=127.0.0.1 --env ACTUAL_PORT="${openid_urls[$i]##*:}" "${openid_images[$i]}" >/dev/null
-done
-for i in "${!twin_containers[@]}"; do
-  docker run --detach --name "${twin_containers[$i]}" --publish "127.0.0.1:${twin_urls[$((i + 1))]##*:}:5006" \
-    "${openid_images[$((i + 1))]}" >/dev/null
-done
-for url in "${twin_urls[@]}" "${openid_urls[@]}"; do
-  for _ in $(seq 1 60); do
-    curl --silent --fail "$url/" >/dev/null && break
-    sleep 2
+start_main() {
+  docker run --detach --name "$container" --publish "127.0.0.1:$port:5006" "$actual_image" >/dev/null
+}
+start_openid() {
+  docker run --detach --name "${openid_containers[$1]}" --network host \
+    --env ACTUAL_HOSTNAME=127.0.0.1 --env ACTUAL_PORT="${openid_urls[$1]##*:}" "${openid_images[$1]}" >/dev/null
+}
+start_twin() {
+  docker run --detach --name "${twin_containers[$1]}" --publish "127.0.0.1:${twin_urls[$(($1 + 1))]##*:}:5006" \
+    "${openid_images[$(($1 + 1))]}" >/dev/null
+}
+
+# Waits for a server to answer. One that exited on its own, as Actual does when its port is taken, is started again once.
+wait_for_server() {
+  local url="$1" name="$2" attempt
+  shift 2
+  for attempt in 1 2; do
+    for _ in $(seq 1 60); do
+      curl --silent --fail "$url/" >/dev/null && return 0
+      [ "$(docker inspect --format '{{.State.Running}}' "$name")" = true ] || break
+      sleep 2
+    done
+    if [ "$attempt" = 1 ] && [ "$(docker inspect --format '{{.State.Running}}' "$name")" != true ]; then
+      echo "Actual server $name at $url exited, starting it again" >&2
+      docker rm --force "$name" >/dev/null
+      "$@"
+    fi
   done
+  echo "Actual server $name at $url did not come up" >&2
+  return 1
+}
+
+start_main
+for i in "${!openid_containers[@]}"; do start_openid "$i"; done
+for i in "${!twin_containers[@]}"; do start_twin "$i"; done
+servers=("${twin_urls[0]}|$container|start_main")
+for i in "${!twin_containers[@]}"; do servers+=("${twin_urls[$((i + 1))]}|${twin_containers[$i]}|start_twin $i"); done
+for i in "${!openid_containers[@]}"; do servers+=("${openid_urls[$i]}|${openid_containers[$i]}|start_openid $i"); done
+for server in "${servers[@]}"; do
+  IFS='|' read -r url name restart <<<"$server"
+  read -ra command <<<"$restart"
+  wait_for_server "$url" "$name" "${command[@]}"
   curl --silent --fail --header "Content-Type: application/json" \
     --data "{\"password\":\"$password\"}" "$url/account/bootstrap" >/dev/null
 done
