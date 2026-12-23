@@ -73,7 +73,6 @@
     <string name="connections_bank_logos_short">Loghi delle banche</string>
     <string name="connections_bank_logos_subtitle">Dal sito web di ogni banca</string>
     <string name="connections_exchange_rates">Scarica tassi di cambio</string>
-    <string name="connections_exchange_rates_detail">Tandem scarica i tassi di cambio giornalieri per le valute del budget da Frankfurter, un servizio gratuito e open source. Vengono inviati solo i codici valuta e le date.</string>
     <string name="connections_exchange_rates_shared_limit">Vengono inviati solo i codici valuta e le date</string>
     <string name="connections_exchange_rates_shared_source">Tassi di cambio giornalieri da Frankfurter, un servizio gratuito e open source</string>
     <string name="connections_exchange_rates_short">Tassi di cambio</string>
@@ -141,7 +140,6 @@
     <string name="mode_advanced_short">Compatto e dettagliato</string>
     <string name="mode_detail">Entrambe usano lo stesso budget e gli stessi dati. Puoi cambiare in qualsiasi momento in Impostazioni.</string>
     <string name="mode_minimal">Essenziale</string>
-    <string name="mode_minimal_detail">Una Home pulita, poche azioni principali e indicazioni chiare. Tutte le funzioni di budget restano disponibili.</string>
     <string name="mode_minimal_short">Pulita e ordinata</string>
     <string name="mode_title">Quanti dettagli vuoi vedere?</string>
     <string name="module_accounts">Conti</string>
@@ -269,7 +267,6 @@
     <string name="setup_opening_sign_in">Apertura accesso</string>
     <string name="setup_opening_your_budget">Apertura del budget</string>
     <string name="setup_optional">FACOLTATIVO</string>
-    <string name="setup_password_saved_with_biometrics">Non è la password di accesso ad Actual. Tandem la salva su questo dispositivo, protetta con biometria.</string>
     <string name="setup_preparing_your_offline_copy">Preparazione della copia offline.</string>
     <string name="setup_progress_step">Configurazione. Passaggio %1$d di 4: %2$s.</string>
     <string name="setup_secure_connection">Connessione sicura</string>
@@ -325,7 +322,6 @@
     <string name="watch_bill_on_glance">Prossima scadenza nel riepilogo</string>
     <string name="watch_bill_on_glance_detail">Mostra la prossima scadenza sotto quanto resta da spendere, oltre che nella pagina delle scadenze.</string>
     <string name="watch_categories_on_glance">Categorie nel riepilogo</string>
-    <string name="watch_detail">Lo smartwatch mostra quanto resta da spendere e le prossime scadenze, e aggiunge transazioni tramite Tandem su questo dispositivo. Non effettua l’accesso e non conserva copie del budget.</string>
     <string name="watch_per_day_first">Importo giornaliero in evidenza</string>
     <string name="watch_pinned">Categorie fissate</string>
     <string name="watch_pinned_empty">Apri il budget una volta per scegliere le categorie.</string>

@@ -36,8 +36,7 @@ class AgeOfMoneyCardTest {
     val composeTestRule = createComposeRule()
 
     private val help =
-        "How long money sits before you spend it. Tandem spends your oldest income first and averages the age of the money " +
-            "behind your last 10 payments."
+        "How long money sits before you spend it. Oldest income is spent first, averaged over your last 10 payments."
 
     private val age =
         AgeOfMoney(
