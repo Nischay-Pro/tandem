@@ -10,14 +10,11 @@ internal suspend fun LocalBudgetRepository.validateWriteBase(
     request: LocalWriteRequest,
     current: BudgetRecordEntity?,
 ) {
+    refuseWaitingRecord(request, current)
     val problem =
         when {
             request.action == LocalWriteAction.CREATE -> {
                 "A record with this ID already exists".takeIf { current != null && !current.remoteDeleted && current.remoteJson != null }
-            }
-
-            current != null && !current.remoteDeleted && current.remoteJson == null && current.localJson != null -> {
-                throw WaitingPostedBillException()
             }
 
             current == null || current.remoteDeleted || current.remoteJson == null -> {
@@ -33,6 +30,16 @@ internal suspend fun LocalBudgetRepository.validateWriteBase(
             }
         }
     if (problem != null) throw InvalidLocalWriteException(problem)
+}
+
+/** Refuses a change to a transaction that only exists as part of a waiting change: a posted bill's, or a transfer's other side. */
+private suspend fun LocalBudgetRepository.refuseWaitingRecord(
+    request: LocalWriteRequest,
+    current: BudgetRecordEntity?,
+) {
+    if (request.action == LocalWriteAction.CREATE || current == null) return
+    waitingTransferSideOf(current)?.let { throw it }
+    if (!current.remoteDeleted && current.remoteJson == null && current.localJson != null) throw WaitingPostedBillException()
 }
 
 internal fun LocalBudgetRepository.validateWriteRequest(request: LocalWriteRequest) {

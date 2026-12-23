@@ -112,6 +112,7 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
             operation.recordType,
             operation.recordId,
         )
+        if (operation.recordType == TRANSACTION_RECORD_TYPE) settleTransferSides(operation.budgetId, operation.recordId)
         val updated =
             operation.copy(
                 status = LocalWriteStatus.COMMITTED.name.lowercase(),
@@ -165,6 +166,7 @@ internal suspend fun LocalBudgetRepository.restoreRemoteOverlay(operation: Outbo
     }
     restoreSplitChildOverlays(records, operation.budgetId, operation.recordType, operation.recordId)
     restoreTransferPartner(operation)
+    restoreTransferSides(operation)
 }
 
 private fun LocalBudgetRepository.requireInFlight(operation: OutboxOperationEntity) {

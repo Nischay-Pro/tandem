@@ -8,7 +8,7 @@ import app.tandemforactual.data.queued.parseObject
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
-private const val POSTED_BILL_FIELD = "postedBillOperation"
+internal const val POSTED_BILL_FIELD = "postedBillOperation"
 private const val SCHEDULE_RECORD_TYPE = "schedule"
 
 /**

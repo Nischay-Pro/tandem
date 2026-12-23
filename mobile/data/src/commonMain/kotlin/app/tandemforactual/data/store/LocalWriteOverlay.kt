@@ -59,6 +59,7 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
     dao.put(updated)
     applySplitChildOverlays(dao, updated, request)
     hideTransferPartner(request)
+    if (request.recordType == TRANSACTION_RECORD_TYPE) mirrorTransferSides(dao, updated)
 }
 
 private fun BudgetRecordEntity.withProjection(projection: LocalRecordProjection?): BudgetRecordEntity =

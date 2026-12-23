@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.WaitingPostedBillException
+import app.tandemforactual.data.store.WaitingTransferSideException
 import app.tandemforactual.data.store.bulkIdempotencyKey
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
@@ -23,10 +24,13 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice
+import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.postedBillWaitingMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
+import app.tandemforactual.ui.core.session.transferSideWaitingMessage
+import app.tandemforactual.ui.core.session.waitingSelection
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
@@ -47,10 +51,13 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
     budgetId: String,
     selected: Set<String>,
 ): Boolean {
-    val waitingBills = if (selected.size > 1) host.repository?.waitingPostedBillIds(budgetId, selected).orEmpty() else emptySet()
-    val transactionIds = selected - waitingBills
+    val waiting = if (selected.size > 1) host.repository?.waitingSelection(budgetId, selected) else null
+    val waitingBills = waiting?.leftOut.orEmpty()
+    val transactionIds = selected - waitingBills - waiting?.together.orEmpty()
     if (transactionIds.isEmpty()) {
-        host.reportTransactionWriteMessage(postedBillWaitingMessage())
+        host.reportTransactionWriteMessage(
+            if (waiting?.bills.isNullOrEmpty()) transferSideWaitingMessage(null) else postedBillWaitingMessage(),
+        )
         return false
     }
     val deletes = deletesFor(budgetId, transactionIds)
@@ -210,7 +217,11 @@ private suspend fun TransactionController.enqueueTransactionDelete(
             val waiting = error is LocalOperationConflictException
             val refused = if (waiting) Res.string.session_delete_review_first else Res.string.session_delete_failed
             host.reportTransactionWriteMessage(
-                if (error is WaitingPostedBillException) postedBillWaitingMessage() else localStorageFailureMessage(error, uiText(refused)),
+                if (error is WaitingPostedBillException || error is WaitingTransferSideException) {
+                    conflictMessage(error)
+                } else {
+                    localStorageFailureMessage(error, uiText(refused))
+                },
             )
             host.loadLocalRecords(budgetId)
             false
