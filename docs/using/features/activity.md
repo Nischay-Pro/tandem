@@ -13,7 +13,7 @@ The **Activity** tab lists every transaction in your budget. Search it, filter i
 - When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
 - Pull down to sync. More transactions load as you scroll. If loading fails, tap **Retry**.
 - Tap a transaction to open its [details](transactions.md#transaction-details).
-- Swipe a transaction to delete it. Deleting one part of a split keeps the other parts and leaves its amount to assign, as in Actual. Deleting the last part leaves one transaction without a category. You can undo until the budget syncs. A reconciled one asks **Delete a reconciled transaction?** first.
+- Swipe a transaction to delete it. Deleting one part of a split keeps the other parts and leaves its amount to assign, as in Actual. Deleting the last part leaves one transaction without a category. You can undo from the notice, before or after the budget syncs. A reconciled one asks **Delete a reconciled transaction?** first.
 - With a mouse, right-click a row for **Open**, **Select** and **Delete**.
 
 With no budget open, the tab says **Choose a budget**.

@@ -25,9 +25,7 @@ import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.platform.screenReaderRunning
 import app.tandemforactual.ui.core.session.UndoNotice
-import app.tandemforactual.ui.core.session.transactions.deletesUndoable
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
-import app.tandemforactual.ui.core.session.transactions.undoNoticeRoute
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
 import app.tandemforactual.ui.design.feedback.FeedbackMessageView
@@ -71,8 +69,7 @@ private fun UndoNoticeCard(
     paused: Boolean,
 ) {
     val transactions = ctx.mobileSession.transactions
-    val deletesUndoable = transactions.deletesUndoable(notice)
-    val actionLabel = undoNoticeActionLabel(notice, deletesUndoable)?.resolve()
+    val actionLabel = undoNoticeActionLabel(notice)?.resolve()
     val dismiss = { transactions.dismissUndoNotice(notice.id) }
     val applying = notice.applying?.invoke() == true
     val countdown = rememberNoticeCountdown(undoNoticeTimeoutMillis(notice, actionLabel != null), paused || applying, dismiss)
@@ -86,7 +83,7 @@ private fun UndoNoticeCard(
                     detail = notice.detail?.resolve(),
                     actionLabel = actionLabel.takeIf { front },
                     onAction = {
-                        val route = undoNoticeRoute(notice, deletesUndoable)
+                        val route = notice.openRoute
                         ctx.coroutineScope.launch {
                             if (route != null) {
                                 transactions.dismissUndoNotice(notice.id)

@@ -82,7 +82,7 @@ internal class TandemMobileSession(
         }
 
     /** Budget checkup, change history, rule preview and export. */
-    val insights =
+    override val insights =
         InsightsController(apiClient) { budgetId, password, message, action ->
             feedback.performBudgetAction(budgetId, password, message, action = action)
         }

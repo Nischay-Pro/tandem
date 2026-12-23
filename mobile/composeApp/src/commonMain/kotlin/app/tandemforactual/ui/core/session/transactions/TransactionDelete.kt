@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.session.transactions
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.BudgetChangeHistory
+import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
@@ -15,7 +17,9 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.restoreDiscardedCreate
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.QUEUED_STATUS
+import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -23,8 +27,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
-import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
 import app.tandemforactual.ui.generated.resources.session_delete_failed
@@ -33,7 +37,9 @@ import app.tandemforactual.ui.generated.resources.session_delete_review_first
 import app.tandemforactual.ui.generated.resources.session_delete_stale
 import app.tandemforactual.ui.generated.resources.session_delete_transaction_wrong_account
 import app.tandemforactual.ui.generated.resources.session_transactions_deleted
-import app.tandemforactual.ui.generated.resources.session_undo_already_synced
+import app.tandemforactual.ui.generated.resources.session_undo_change_failed
+import app.tandemforactual.ui.generated.resources.sync_history_undo_done
+import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import kotlin.uuid.Uuid
 
 /** Deletes right away and offers an undo while the deletions are still waiting to sync. */
@@ -45,15 +51,13 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
     if (deleted.isNotEmpty()) {
-        val repository = host.repository
         val count = deleted.sumOf(deletes::getValue)
-        val undoable = deleted.filterTo(mutableSetOf()) { repository != null && restorableDelete(repository, budgetId, it) != null }
         pushUndoNotice { id ->
             UndoNotice(
                 id = id,
                 message = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)),
                 budgetId = budgetId,
-                transactionIds = undoable,
+                transactionIds = deleted,
             )
         }
     }
@@ -62,16 +66,40 @@ internal suspend fun TransactionController.deleteTransactionsWithUndo(
 
 internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNotice) {
     val localRepository = host.repository ?: return
-    var restoredAll = true
-    for (transactionId in notice.transactionIds) {
-        if (!restoreDeletedTransaction(localRepository, notice.budgetId, transactionId)) restoredAll = false
-    }
+    val restored = notice.transactionIds.filterTo(mutableSetOf()) { restoreDeletedTransaction(localRepository, notice.budgetId, it) }
     host.loadLocalRecords(notice.budgetId)
     dismissUndoNotice(notice.id)
-    if (!restoredAll) {
-        pushUndoNotice { id ->
-            UndoNotice(id, uiText(Res.string.session_undo_already_synced), notice.budgetId, emptySet(), openRoute = AppRoute.CHANGE_HISTORY)
-        }
+    val sent = notice.transactionIds - restored
+    if (sent.isNotEmpty()) undoSentDeletes(notice.budgetId, sent)
+}
+
+/** Undoes deletes that already reached Actual by reverting the change sets that deleted them, as Change history does. */
+private suspend fun TransactionController.undoSentDeletes(
+    budgetId: String,
+    transactionIds: Set<String>,
+) {
+    val password = host.scheduleActionEncryptionPasswords[budgetId]
+    val history = host.insights.loadChangeHistory(budgetId, password)
+    val (message, kind) = revertDeleteSets(history, transactionIds) { host.insights.undoChange(budgetId, it, password) }
+    showNotice(message, budgetId, kind)
+}
+
+/** Reverts each change set in [history] that deleted one of [transactionIds] through [undo], and says how it went. */
+internal suspend fun revertDeleteSets(
+    history: BudgetChangeHistory?,
+    transactionIds: Set<String>,
+    undo: suspend (changeId: String) -> UndoResult?,
+): Pair<UiText, InlineMessageKind> {
+    val sets =
+        history
+            ?.changes
+            .orEmpty()
+            .filter { set -> set.rows.any { it.dataset == TRANSACTIONS_FIELD && it.deleted && it.row in transactionIds } }
+    val results = sets.mapNotNull { undo(it.id) }
+    return when {
+        sets.isEmpty() || results.size < sets.size -> uiText(Res.string.session_undo_change_failed) to InlineMessageKind.ERROR
+        results.sumOf { it.reverted } == 0 -> uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING
+        else -> uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS
     }
 }
 
