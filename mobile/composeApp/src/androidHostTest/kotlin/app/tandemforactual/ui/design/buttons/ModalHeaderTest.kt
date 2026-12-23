@@ -40,7 +40,7 @@ class ModalHeaderTest {
         val close = composeTestRule.onNodeWithContentDescription("Close")
         close.assertIsEnabled()
         assertTrue(close.getUnclippedBoundsInRoot().left > title.getUnclippedBoundsInRoot().left)
-        assertTrue(close.getUnclippedBoundsInRoot().width >= 40.dp)
+        assertTrue(close.getUnclippedBoundsInRoot().let { it.right - it.left } >= 40.dp)
         close.performClick()
 
         assertEquals(1, closed)

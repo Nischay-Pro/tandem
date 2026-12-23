@@ -20,16 +20,22 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.sheets.ConfirmationFigure
+import app.tandemforactual.ui.design.sheets.FigureConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_confirm
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_label
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_message
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_note
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_title
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_cleared_balance
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_statement_balance
 import org.jetbrains.compose.resources.stringResource
 
 /** An amount with every decimal it has, even when the budget hides them, since it is confirmed to the cent. */
@@ -44,22 +50,6 @@ private fun AppState.exactAccountMoney(
         settings?.copy(hideFraction = false, currencyFractionDigits = maxOf(settings.currencyFractionDigits, decimals)),
     )
 }
-
-/** The cleared balance, what it needs and the statement balance, in Actual's order, then what will be added. */
-@Composable
-private fun reconcileAdjustmentMessage(
-    state: AppState,
-    currency: String?,
-    statementMinor: Long,
-    differenceMinor: Long,
-): String =
-    stringResource(
-        Res.string.accounts_reconcile_adjustment_message,
-        state.exactAccountMoney(statementMinor - differenceMinor, currency),
-        (if (differenceMinor > 0) "+" else "") + state.exactAccountMoney(differenceMinor, currency),
-        state.exactAccountMoney(statementMinor, currency),
-        stringResource(Res.string.accounts_reconcile_adjustment_note),
-    )
 
 /** Asks about the difference while [asking]; the first confirming tap closes it, so a second one adds nothing. */
 @Composable
@@ -76,7 +66,8 @@ internal fun ReconcileAdjustmentQuestion(
     LaunchedEffect(differenceMinor) { if (differenceMinor == 0L) open = false }
     ReconcileAdjustmentDialog(
         visible = open && differenceMinor != 0L,
-        message = reconcileAdjustmentMessage(state, currency, statementMinor, differenceMinor),
+        figures = reconcileAdjustmentFigures(state, currency, statementMinor, differenceMinor),
+        privacyMode = state.privacyModeEnabled,
         onDismissRequest = { open = false },
     ) {
         if (open) {
@@ -86,44 +77,53 @@ internal fun ReconcileAdjustmentQuestion(
     }
 }
 
-/** Shows the exact difference before it is added as a transaction; nothing is created until it is confirmed. */
+/** The statement balance and the cleared balance, then the adjustment that closes the gap, in the color of its sign. */
 @Composable
 private fun ReconcileAdjustmentDialog(
     visible: Boolean,
-    message: String,
+    figures: Pair<List<ConfirmationFigure>, ConfirmationFigure>,
+    privacyMode: Boolean,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    TandemChoiceDialog(visible, onDismissRequest) {
-        SheetCard(
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(
-                    title = stringResource(Res.string.accounts_reconcile_adjustment_title),
-                    onClose = onDismissRequest,
-                )
-            },
-            actions = {
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    TandemActionButton(
-                        stringResource(Res.string.accounts_cancel),
-                        TandemActionButtonTone.NEUTRAL,
-                        Modifier.weight(1f),
-                        onClick = onDismissRequest,
-                    )
-                    TandemActionButton(
-                        stringResource(Res.string.accounts_reconcile_adjustment_confirm),
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                        onClick = onConfirm,
-                    )
-                }
-            },
-        ) {
-            BodyText(message)
-        }
-    }
+    if (!visible) return
+    FigureConfirmationDialog(
+        title = stringResource(Res.string.accounts_reconcile_adjustment_title),
+        figures = figures.first,
+        result = figures.second,
+        note = stringResource(Res.string.accounts_reconcile_adjustment_message),
+        confirmLabel = stringResource(Res.string.accounts_reconcile_adjustment_confirm),
+        dismissLabel = stringResource(Res.string.accounts_cancel),
+        privacyMode = privacyMode,
+        onDismissRequest = onDismissRequest,
+        onConfirm = onConfirm,
+    )
+}
+
+@Composable
+private fun reconcileAdjustmentFigures(
+    state: AppState,
+    currency: String?,
+    statementMinor: Long,
+    differenceMinor: Long,
+): Pair<List<ConfirmationFigure>, ConfirmationFigure> {
+    val palette = tandemPalette
+    val rows =
+        listOf(
+            ConfirmationFigure(
+                stringResource(Res.string.accounts_reconcile_statement_balance),
+                state.exactAccountMoney(statementMinor, currency),
+            ),
+            ConfirmationFigure(
+                stringResource(Res.string.accounts_reconcile_cleared_balance),
+                state.exactAccountMoney(statementMinor - differenceMinor, currency),
+            ),
+        )
+    val adjustment =
+        ConfirmationFigure(
+            stringResource(Res.string.accounts_reconcile_adjustment_label),
+            (if (differenceMinor > 0) "+" else "") + state.exactAccountMoney(differenceMinor, currency),
+            if (differenceMinor > 0) palette.positive else palette.negative,
+        )
+    return rows to adjustment
 }

@@ -170,7 +170,7 @@ private fun CardLinkSheet(
             },
         ) {
             TextFieldCard(stringResource(Res.string.tap_to_pay_card_name), card, { card = it })
-            ChoiceRow(stringResource(Res.string.tap_to_pay_account), ConceptIcons.account, accounts, accountId) { accountId = it }
+            ChoiceSettingRow(stringResource(Res.string.tap_to_pay_account), ConceptIcons.account, accounts, accountId) { accountId = it }
         }
     }
 }

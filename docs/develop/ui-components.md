@@ -47,6 +47,21 @@ A row that is waiting or needs attention shows the small status tag
 (`RowStatusTag`, or `TransactionSyncChip` for a change that has not synced), as
 Activity does. Do not put an info box in the middle of a list for it.
 
+## Confirmations with figures
+
+A confirmation that shows money uses `FigureConfirmationDialog`: a title with the
+X, rows with the label on the left and the amount on the right, a line, the
+result row in its own color, one short sentence, and Cancel with the action in
+the shared footer. Amounts never sit inside a paragraph. A label and its amount
+read as one item to TalkBack, hidden amounts stay hidden, and at large text the
+amount goes under its label.
+
+## Less text
+
+Show a title, the figures as rows and at most one short sentence of about 12
+words in a dialog, card or notice. Explanations belong in the docs or behind an
+info button. A warning about lost data stays complete, but short.
+
 ## Sheets
 
 Every sheet looks the same.

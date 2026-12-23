@@ -30,7 +30,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.ChoiceRow as DesignChoiceRow
+import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -71,14 +71,14 @@ internal fun StartPreferencesSection(
 ) {
     val accounts = defaultAccountChoices(mobileSession.accountRecords)
     SectionCard(stringResource(Res.string.settings_start_and_new_transactions)) {
-        ChoiceRow(
+        ChoiceSettingRow(
             stringResource(Res.string.settings_open_on),
             Lucide.House,
             startPageChoices.map { it.name to stringResource(it.title) },
             state.startPageName.ifBlank { startPageChoices.first().name },
         ) { state.startPageName = it }
         DividerLine()
-        ChoiceRow(
+        ChoiceSettingRow(
             stringResource(Res.string.settings_new_transactions_go_to),
             ConceptIcons.account,
             listOf("" to stringResource(Res.string.settings_last_account_used)) + accounts,
@@ -91,7 +91,7 @@ internal fun StartPreferencesSection(
 @Composable
 internal fun MonthStartSection(state: AppState) {
     SectionCard(stringResource(Res.string.settings_reports_and_insights), stringResource(Res.string.settings_reports_and_insights_detail)) {
-        ChoiceRow(
+        ChoiceSettingRow(
             stringResource(Res.string.settings_month_starts_on),
             Lucide.CalendarDays,
             (1..MonthStart.MAX_DAY).map { it.toString() to monthStartLabel(it).resolve() },
@@ -121,7 +121,7 @@ internal fun monthStartLabel(day: Int): UiText {
 }
 
 @Composable
-internal fun ChoiceRow(
+internal fun ChoiceSettingRow(
     title: String,
     icon: ImageVector,
     choices: List<Pair<String, String>>,
@@ -149,7 +149,7 @@ internal fun ChoiceRow(
             },
         ) {
             choices.forEach { (key, label) ->
-                DesignChoiceRow(
+                ChoiceRow(
                     title = label,
                     selected = key == selected,
                     onClick = {
