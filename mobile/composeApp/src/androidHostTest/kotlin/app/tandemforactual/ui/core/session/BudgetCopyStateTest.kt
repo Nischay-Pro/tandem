@@ -66,7 +66,7 @@ class BudgetCopyStateTest {
         }
 
     @Test
-    fun aCopyWithChangesOnlyInItNeverSaysItsSyncedWhileTheListStarts() =
+    fun aCopyWithChangesOnlyInItHasNoLineYetAndNeverSaysItsSynced() =
         runBlocking {
             val session = session(withPendingWrite = false, files = ChangedCopy())
             val repository = LocalBudgetRepository(database) { 1_000L }
@@ -79,11 +79,13 @@ class BudgetCopyStateTest {
                         .onEach {
                             if (first) repository.enqueueSeedWrite()
                             first = false
-                        }.take(2)
+                        }.take(3)
                         .toList()
                 }
 
-            assertEquals(listOf(true, true), seen.map { (it["budget-1"]?.waiting ?: 0) > 0 })
+            assertEquals(listOf(false, true, true), seen.map { "budget-1" in it })
+            assertEquals(BudgetCopyState(downloaded = false), seen.first()["budget-2"])
+            assertEquals(listOf(true, true), seen.drop(1).map { (it["budget-1"]?.waiting ?: 0) > 0 })
         }
 
     @Test

@@ -45,7 +45,7 @@ internal fun BudgetRow(
     val palette = tandemPalette
     ListRow(
         budget.name,
-        detail,
+        detail ?: HELD_LINE.takeIf { copy == null },
         if (current) stringResource(Res.string.setup_budget_current) else null,
         leading = RowLeading.Icon(if (budget.isEncrypted) Lucide.LockKeyhole else Lucide.WalletCards, meaningful = true),
         options =
@@ -61,6 +61,9 @@ internal fun BudgetRow(
         onClick = onClick,
     )
 }
+
+/** A blank line that keeps a row its height until what its copy holds is known. */
+private const val HELD_LINE = "\u00A0"
 
 /** Everything the row's icons say too: the name, its state, then where or when it synced. */
 @Composable

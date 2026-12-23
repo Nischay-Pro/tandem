@@ -60,7 +60,12 @@ internal fun TandemMobileSession.observeBudgetCopies(
         changes.merge().onStart { emit(Unit) }.conflate().collect {
             val unlocked = vaultsWithUnsentEdits()
             val states = budgets.associate { it.budgetId to copyState(it, repositories, vault, unlocked) }
-            onlyInCopies?.let { emit(states.countingCopies(it)) }
+            val before = onlyInCopies
+            if (before == null) {
+                emit(states.filterValues { !it.downloaded || it.locked || it.hasUnsent })
+            } else {
+                emit(states.countingCopies(before))
+            }
             val counted = states.filterValues { it.downloaded && !it.hasUnsent }.mapValues { (id) -> savedOnlyInCopy(id) }
             onlyInCopies = counted
             emit(states.countingCopies(counted))

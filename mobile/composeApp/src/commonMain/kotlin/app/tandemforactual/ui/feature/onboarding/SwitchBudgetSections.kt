@@ -43,7 +43,7 @@ internal fun SignedInServerBudgets(
     ) {
         BudgetRows(budgets, state.selectedBudgetId, states, onOpen)
         if (mobileSession.isAuthenticated) {
-            DividerLine()
+            if (budgets.isNotEmpty()) DividerLine()
             LeaveServerRow(
                 stringResource(Res.string.server_sign_out),
                 Lucide.LogOut,

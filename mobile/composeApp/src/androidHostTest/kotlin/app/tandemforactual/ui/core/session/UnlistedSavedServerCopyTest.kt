@@ -36,6 +36,10 @@ class UnlistedSavedServerCopyTest {
         rig.session.addServerWithPassword(SECOND_SERVER, "secret", "Phone", emptyMap())
         LocalBudgetRepository(database) { 1_000L }.applyFullSnapshot("old", "generation-1", "cursor-1", null, emptyList())
         rig.preferences().claimBudgets(owner(rig.session.savedServers.single()), listOf("old"))
-        check(rig)
+        try {
+            check(rig)
+        } finally {
+            database.close()
+        }
     }
 }
