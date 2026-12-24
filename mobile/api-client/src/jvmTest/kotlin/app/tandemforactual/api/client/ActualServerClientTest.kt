@@ -16,6 +16,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ClosedByteChannelException
+import java.io.File
 import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -50,7 +51,10 @@ class ActualServerClientTest {
                 assertEquals("group", files.first().groupId)
                 assertTrue(files.last().deleted)
                 assertEquals("file", client.fileInfo("file").fileId)
-                assertContentEquals(byteArrayOf(1, 2), client.download("file"))
+                val downloaded = File.createTempFile("download", ".zip")
+                client.download("file", downloaded.path)
+                assertContentEquals(byteArrayOf(1, 2), downloaded.readBytes())
+                downloaded.delete()
                 assertEquals(ActualKeyInfo("key", "salt", "test"), client.keyInfo("file"))
                 assertEquals("{}", client.sync(SyncRequest(emptyList(), "file", "group", "", "since")).merkle)
             }
@@ -154,7 +158,12 @@ class ActualServerClientTest {
                     HttpStatusCode.BadRequest to "network-failure",
                 )) {
                     status = code
-                    assertEquals(reason, assertFailsWith<ActualServerException> { client.download("file") }.reason)
+                    assertEquals(
+                        reason,
+                        assertFailsWith<ActualServerException> {
+                            client.download("file", tempArchive())
+                        }.reason,
+                    )
                 }
             }
         }
@@ -234,7 +243,7 @@ class ActualServerClientTest {
                 val client = ActualServerClient(http, "https://budget.example")
                 client.token = "session"
 
-                assertFailsWith<CancellationException> { client.download("file") }
+                assertFailsWith<CancellationException> { client.download("file", tempArchive()) }
                 assertFailsWith<CancellationException> {
                     client.failure(503) { throw CancellationException("cancelled while reading") }
                 }
@@ -295,6 +304,8 @@ class ActualServerClientTest {
             }
         }
 }
+
+private fun tempArchive(): String = File.createTempFile("download", ".zip").also { it.deleteOnExit() }.path
 
 private fun MockRequestHandleScope.accountAndBudgetResponse(request: HttpRequestData): HttpResponseData {
     val path = request.url.encodedPath

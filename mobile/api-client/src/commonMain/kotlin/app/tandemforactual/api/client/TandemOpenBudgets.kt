@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.store.budgetErasures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -40,20 +41,19 @@ private suspend fun TandemApiClient.openBudget(
                         newId,
                         expectedGroupId = budgetId,
                         unlock = { info -> unlock(info) },
-                        installSealed =
+                        scratchDirectory = files.scratchDirectory,
+                        sealedCopy =
                             if (files.canSeal) {
-                                { bytes, key, info ->
-                                    files.installSealed(
-                                        budgetId,
-                                        bytes,
-                                        ActualDirectBudget.copyKey(key, budgetId),
-                                        ActualDirectBudget.encodeKeyInfo(info),
-                                    )
+                                {
+                                    key,
+                                    info,
+                                    ->
+                                    SealedKey(ActualDirectBudget.copyKey(key, budgetId), ActualDirectBudget.encodeKeyInfo(info))
                                 }
                             } else {
                                 null
                             },
-                    ) { files.install(budgetId, it) }
+                    ) { path, sealed -> files.installFile(budgetId, path, sealed) }
                 }
             }
         budget.writeLock = writeLock

@@ -2,6 +2,11 @@ package app.tandemforactual.data.database
 
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.inbox.toHex
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.readByteArray
 
 /**
  * The device's copy of each Actual budget, one private, backup-excluded SQLite file per budget. Where [canSeal], an
@@ -14,6 +19,27 @@ interface ActualBudgetFiles {
         budgetId: String,
         bytes: ByteArray,
     ): ActualDatabase
+
+    /**
+     * A private folder where a budget file can be written without ever being in memory. Whoever makes a file there
+     * deletes it; one a crash left behind is deleted when the app next starts.
+     */
+    val scratchDirectory: String get() = SystemTemporaryDirectory.toString()
+
+    /**
+     * Installs the database in the file at [path] as the budget's copy, moving it so it's gone afterwards; with
+     * [sealed], as an encrypted copy like [installSealed] makes.
+     */
+    fun installFile(
+        budgetId: String,
+        path: String,
+        sealed: SealedKey? = null,
+    ): ActualDatabase =
+        if (sealed == null) {
+            install(budgetId, takeWhole(path))
+        } else {
+            installSealed(budgetId, takeWhole(path), sealed.key, sealed.keyInfo)
+        }
 
     /** Deletes the budget's copy, its encrypted form and every retired copy of it. */
     fun remove(budgetId: String)
@@ -60,6 +86,21 @@ interface ActualBudgetFiles {
         key: ByteArray,
         keyInfo: String,
     ): ActualDatabase = throw UnsupportedOperationException("Encrypted budget copies aren't supported here.")
+}
+
+/** The [key] an encrypted copy is sealed under, and the [keyInfo] saved beside it. */
+class SealedKey(
+    val key: ByteArray,
+    val keyInfo: String,
+)
+
+private fun takeWhole(path: String): ByteArray {
+    val file = Path(path)
+    try {
+        return SystemFileSystem.source(file).buffered().use { it.readByteArray() }
+    } finally {
+        SystemFileSystem.delete(file, mustExist = false)
+    }
 }
 
 /** A copy moved aside; [keyInfo] is what was saved beside an encrypted one, which [open] needs the key for. */

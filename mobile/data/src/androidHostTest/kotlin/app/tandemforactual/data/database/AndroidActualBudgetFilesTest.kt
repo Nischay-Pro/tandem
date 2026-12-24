@@ -25,6 +25,22 @@ class AndroidActualBudgetFilesTest {
     }
 
     @Test
+    fun movesAStagedFileIntoPlaceAsTheBudgetsCopy() {
+        val context = RuntimeEnvironment.getApplication()
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        val staged = java.io.File(files.scratchDirectory, "budget-6.sqlite").apply { writeBytes(sqlite(6)) }
+
+        val installed = files.installFile("budget-6", staged.path, null)
+
+        assertEquals(6L, installed.first("SELECT v FROM t")!!["v"])
+        installed.close()
+        assertEquals(false, staged.exists())
+        assertEquals(true, context.noBackupFilesDir.resolve("actual/budget-6.sqlite").isFile)
+        assertFailsWith<java.io.FileNotFoundException> { files.installFile("budget-6", staged.path, null) }
+        assertEquals(true, context.noBackupFilesDir.resolve("actual/budget-6.sqlite").isFile)
+    }
+
+    @Test
     fun keepsOnePrivateActualDatabasePerBudget() {
         val context = RuntimeEnvironment.getApplication()
         val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
@@ -40,12 +56,6 @@ class AndroidActualBudgetFilesTest {
         assertEquals(true, context.noBackupFilesDir.resolve("actual/budget-1.sqlite").isFile)
         files.remove("budget-1")
         assertNull(files.open("budget-1"))
-        assertFailsWith<java.io.IOException> {
-            files.install("budget-2") { output ->
-                output.write(1)
-                throw java.io.IOException("Interrupted download")
-            }
-        }
         assertNull(files.open("budget-2"))
         files.install("budget-3", byteArrayOf()).close()
         files.retire("budget-3", "reset-1")

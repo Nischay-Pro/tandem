@@ -86,15 +86,15 @@ class ActualEngineEdgeCaseTest {
             damaged { it[38] = 0xff.toByte() },
         ).forEachIndexed { i, bytes -> assertFailsWith<ZipFormatException>("case $i") { ZipArchive.read(bytes) } }
         assertFailsWith<ZipFormatException> { ZipArchive.read(good, maxTotalBytes = 2) }
-        assertFailsWith<ZipFormatException>("inflate 1") { Inflater.inflate(byteArrayOf(0x07), 1) }
-        assertFailsWith<ZipFormatException>("inflate 2") { Inflater.inflate(byteArrayOf(0x01, 0x05, 0x00, 0x00, 0x00), 5) }
+        assertFailsWith<ZipFormatException>("inflate 1") { inflateBytes(byteArrayOf(0x07), 1L) }
+        assertFailsWith<ZipFormatException>("inflate 2") { inflateBytes(byteArrayOf(0x01, 0x05, 0x00, 0x00, 0x00), 5L) }
         assertFailsWith<ZipFormatException>(
             "inflate 3",
-        ) { Inflater.inflate(byteArrayOf(0x01, 0x05, 0x00, 0xfa.toByte(), 0xff.toByte(), 1), 5) }
-        assertFailsWith<ZipFormatException>("inflate 4") { Inflater.inflate(byteArrayOf(0x01), 5) }
-        assertFailsWith<ZipFormatException>("inflate 5") { Inflater.inflate(ByteArray(7).also { it[0] = 0x05 }, 5) }
+        ) { inflateBytes(byteArrayOf(0x01, 0x05, 0x00, 0xfa.toByte(), 0xff.toByte(), 1), 5L) }
+        assertFailsWith<ZipFormatException>("inflate 4") { inflateBytes(byteArrayOf(0x01), 5L) }
+        assertFailsWith<ZipFormatException>("inflate 5") { inflateBytes(ByteArray(7).also { it[0] = 0x05 }, 5L) }
         assertFailsWith<ZipFormatException> {
-            Inflater.inflate(
+            inflateBytes(
                 byteArrayOf(
                     0x05,
                     0xe0.toByte(),
@@ -120,12 +120,10 @@ class ActualEngineEdgeCaseTest {
                     0xfe.toByte(),
                     0x32,
                 ),
-                5,
+                5L,
             )
         }
-        val builder = ByteArrayBuilder(1)
-        builder.append('a'.code.toByte())
-        assertFailsWith<ZipFormatException> { builder.copyBack(2, 1) }
+        assertFailsWith<ZipFormatException>("distance") { inflateBytes(byteArrayOf(0x03, 0x01), 5L) }
     }
 
     private fun indexOfCentral(bytes: ByteArray): Int {

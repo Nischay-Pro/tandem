@@ -1,5 +1,12 @@
 package app.tandemforactual.data.actual
 
+import kotlinx.io.Buffer
+import kotlinx.io.Sink
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
+
 class ZipFormatException(
     message: String,
 ) : IllegalArgumentException(message)
@@ -13,103 +20,62 @@ internal fun zipCheck(
 
 /** Reads the stored and deflated entries of a zip file, such as the budget files Actual's server returns. */
 object ZipArchive {
-    /** The most a budget download or backup may unpack to; real budgets are tens of megabytes. */
-    const val MAX_UNPACKED_BYTES = 256L shl 20
+    /** The most a zip unpacked in memory may hold, such as a backup being restored. */
+    const val MAX_UNPACKED_BYTES = 1L shl 28
 
-    private const val LOCAL_SIGNATURE = 0x04034b50L
-    private const val CENTRAL_SIGNATURE = 0x02014b50L
+    /** The most a zip unpacked from a file may hold; the unpacking never keeps more than a small window. */
+    const val MAX_FILE_UNPACKED_BYTES = 1L shl 30
+
+    internal const val LOCAL_SIGNATURE = 0x04034b50L
+    internal const val CENTRAL_SIGNATURE = 0x02014b50L
     private const val END_SIGNATURE = 0x06054b50L
 
-    private const val END_RECORD_SIZE = 22
-    private const val END_ENTRY_COUNT = 10
-    private const val END_CENTRAL_OFFSET = 16
-    private const val MAX_COMMENT_LENGTH = 0xffff
-
-    private const val CENTRAL_HEADER_SIZE = 46
-    private const val CENTRAL_METHOD = 10
-    private const val CENTRAL_CRC = 16
-    private const val CENTRAL_COMPRESSED_SIZE = 20
-    private const val CENTRAL_SIZE = 24
-    private const val CENTRAL_NAME_LENGTH = 28
-    private const val CENTRAL_EXTRA_LENGTH = 30
-    private const val CENTRAL_COMMENT_LENGTH = 32
-    private const val CENTRAL_LOCAL_OFFSET = 42
-
-    private const val LOCAL_HEADER_SIZE = 30
-    private const val LOCAL_NAME_LENGTH = 26
-    private const val LOCAL_EXTRA_LENGTH = 28
-
-    private const val STORED = 0
-    private const val DEFLATED = 8
+    internal const val STORED = 0
 
     private const val ZIP_VERSION_2_0 = 20
     private const val UTF8_NAMES = 0x0800
     private const val DOS_DATE_1980_01_01 = 0x21
     private const val WRITE_SLACK_BYTES = 1024
     private const val CENTRAL_START_BYTES = 256
+    private const val TAIL_BYTES = 1L shl 17
 
-    private const val BYTE_MASK = 0xff
-    private const val BITS_PER_BYTE = 8
-    private const val U16_BITS = 16
-    private const val U16_BYTES = 2
-    private const val U32_BYTES = 4
-    private const val CRC_ALL_ONES = 0xFFFFFFFFL
+    internal const val BYTE_MASK = 0xff
+    internal const val BITS_PER_BYTE = 8
+    internal const val U32_BYTES = 4
+    internal const val CRC_ALL_ONES = 0xFFFFFFFFL
     private const val CRC_POLYNOMIAL = 0xEDB88320L
-
-    private class CentralEntry(
-        bytes: ByteArray,
-        offset: Int,
-    ) {
-        val method = u16(bytes, offset + CENTRAL_METHOD)
-        val crc = u32(bytes, offset + CENTRAL_CRC)
-        val compressedSize = u32(bytes, offset + CENTRAL_COMPRESSED_SIZE)
-        val size = u32(bytes, offset + CENTRAL_SIZE)
-        private val nameLength = u16(bytes, offset + CENTRAL_NAME_LENGTH)
-        val localOffset = u32(bytes, offset + CENTRAL_LOCAL_OFFSET).toInt()
-        val name = slice(bytes, offset + CENTRAL_HEADER_SIZE.toLong(), nameLength.toLong()).decodeToString()
-        val next =
-            offset + CENTRAL_HEADER_SIZE + nameLength + u16(bytes, offset + CENTRAL_EXTRA_LENGTH) +
-                u16(bytes, offset + CENTRAL_COMMENT_LENGTH)
-    }
 
     fun read(
         bytes: ByteArray,
         maxTotalBytes: Long = MAX_UNPACKED_BYTES,
     ): Map<String, ByteArray> {
-        val end = findEndOfCentralDirectory(bytes)
-        val count = u16(bytes, end + END_ENTRY_COUNT)
-        var offset = u32(bytes, end + END_CENTRAL_OFFSET).toInt()
-        var remaining = minOf(maxTotalBytes, Int.MAX_VALUE.toLong())
-        val entries = LinkedHashMap<String, ByteArray>()
-        repeat(count) {
-            zipCheck(u32(bytes, offset) == CENTRAL_SIGNATURE, "bad central directory")
-            val entry = CentralEntry(bytes, offset)
-            offset = entry.next
-            zipCheck(entry.size <= remaining, "archive too large")
-            remaining -= entry.size
-            val content = entryContent(bytes, entry)
-            zipCheck(content.size.toLong() == entry.size, "size mismatch")
-            zipCheck(crc32(content) == entry.crc, "crc mismatch")
-            if (!entry.name.endsWith("/")) entries[entry.name] = content
+        val entries = LinkedHashMap<String, Buffer>()
+        ZipUnpacker.unpack(bytes, 0L, maxTotalBytes, {}, { ZipUnpacker.BytesSource(bytes).buffered() }) { name ->
+            Buffer().also { entries[name] = it }
         }
-        return entries
+        return entries.mapValues { it.value.readByteArray() }
     }
 
-    private fun entryContent(
-        bytes: ByteArray,
-        entry: CentralEntry,
-    ): ByteArray {
-        val localOffset = entry.localOffset
-        zipCheck(u32(bytes, localOffset) == LOCAL_SIGNATURE, "bad local header")
-        val dataStart =
-            localOffset + LOCAL_HEADER_SIZE.toLong() + u16(bytes, localOffset + LOCAL_NAME_LENGTH) +
-                u16(bytes, localOffset + LOCAL_EXTRA_LENGTH)
-        val data = slice(bytes, dataStart, entry.compressedSize)
-        return when (entry.method) {
-            STORED -> data
-            DEFLATED -> Inflater.inflate(data, entry.size.toInt())
-            else -> throw ZipFormatException("unsupported compression ${entry.method}")
-        }
+    /**
+     * Unpacks the zip file at [path] one entry at a time, writing each entry to the sink [open] returns for its name
+     * (an entry whose name gets null is skipped). Only the end of the file and a 32 KB window are held in memory;
+     * [checkpoint] runs after every chunk written. The sinks are closed, also on failure.
+     */
+    fun extract(
+        path: String,
+        maxTotalBytes: Long = MAX_FILE_UNPACKED_BYTES,
+        checkpoint: () -> Unit = {},
+        open: (name: String) -> Sink?,
+    ) {
+        val file = Path(path)
+        val size = SystemFileSystem.metadataOrNull(file)?.size ?: throw ZipFormatException("not a zip file")
+        val tailStart = maxOf(0L, size - TAIL_BYTES)
+        val tail =
+            SystemFileSystem.source(file).buffered().use {
+                it.skip(tailStart)
+                it.readByteArray()
+            }
+        ZipUnpacker.unpack(tail, tailStart, maxTotalBytes, checkpoint, { SystemFileSystem.source(file).buffered() }, open)
     }
 
     /** A zip of [entries] stored without compression, which every unzip tool and Actual's import can read. */
@@ -195,40 +161,19 @@ object ZipArchive {
             c
         }
 
-    internal fun crc32(data: ByteArray): Long {
-        var c = CRC_ALL_ONES
-        for (b in data) c = crcTable[((c xor b.toLong()) and BYTE_MASK.toLong()).toInt()] xor (c ushr BITS_PER_BYTE)
-        return c xor CRC_ALL_ONES
-    }
+    internal fun crc32(data: ByteArray): Long = crcUpdate(CRC_ALL_ONES, data, 0, data.size) xor CRC_ALL_ONES
 
-    private fun findEndOfCentralDirectory(bytes: ByteArray): Int {
-        val last = bytes.size - END_RECORD_SIZE
-        val first = maxOf(0, last - MAX_COMMENT_LENGTH)
-        return (last downTo first).firstOrNull { u32(bytes, it) == END_SIGNATURE } ?: throw ZipFormatException("not a zip file")
-    }
-
-    private fun slice(
-        b: ByteArray,
-        start: Long,
-        length: Long,
-    ): ByteArray {
-        zipCheck(start + length <= b.size, "truncated entry")
-        return b.copyOfRange(start.toInt(), (start + length).toInt())
-    }
-
-    private fun u16(
-        b: ByteArray,
-        o: Int,
-    ): Int {
-        zipCheck(o >= 0 && o + U16_BYTES <= b.size, "truncated zip")
-        return (b[o].toInt() and BYTE_MASK) or ((b[o + 1].toInt() and BYTE_MASK) shl BITS_PER_BYTE)
-    }
-
-    private fun u32(
-        b: ByteArray,
-        o: Int,
+    internal fun crcUpdate(
+        crc: Long,
+        data: ByteArray,
+        from: Int,
+        length: Int,
     ): Long {
-        zipCheck(o >= 0 && o + U32_BYTES <= b.size, "truncated zip")
-        return (u16(b, o).toLong()) or (u16(b, o + U16_BYTES).toLong() shl U16_BITS)
+        var c = crc
+        for (i in from until from + length) {
+            c =
+                crcTable[((c xor data[i].toLong()) and BYTE_MASK.toLong()).toInt()] xor (c ushr BITS_PER_BYTE)
+        }
+        return c
     }
 }

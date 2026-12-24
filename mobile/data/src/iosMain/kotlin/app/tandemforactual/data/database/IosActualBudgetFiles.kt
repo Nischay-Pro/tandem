@@ -3,6 +3,7 @@ package app.tandemforactual.data.database
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
+import kotlin.uuid.Uuid
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -50,7 +51,6 @@ class IosActualBudgetFiles(
     ): ActualDatabase {
         require(bytes.isNotEmpty()) { "The downloaded Actual database is empty." }
         return locked {
-            paths.removeStaleStaging()
             val target = paths.path(budgetId)
             val staging = "$target.new"
             try {
@@ -84,43 +84,42 @@ class IosActualBudgetFiles(
         keyInfo: String,
     ): ActualDatabase {
         require(bytes.isNotEmpty()) { "The downloaded Actual database is empty." }
-        return locked {
-            paths.removeStaleStaging()
-            val staging = paths.path(budgetId) + STAGING
-            try {
-                writeSynced(staging, bytes, "Could not save the downloaded Actual database.")
-                paths.removeCopies(budgetId)
-                seal(budgetId, staging, key, keyInfo)
-            } finally {
-                deleteWithSidecars(staging)
-            }
-            checkNotNull(openSealed(budgetId, key)) { "Could not open the encrypted budget copy." }
+        budgetFileName(budgetId)
+        val staging = "$scratchDirectory/$budgetId-${Uuid.random()}.sqlite"
+        try {
+            writeSynced(staging, bytes, "Could not save the downloaded Actual database.")
+            return installFile(budgetId, staging, SealedKey(key, keyInfo))
+        } finally {
+            deleteWithSidecars(staging)
         }
     }
 
-    /** Copies the plaintext database at [source] into the budget's encrypted file, then records [keyInfo] beside it. */
-    private fun seal(
+    override val scratchDirectory: String get() = paths.scratchDirectory()
+
+    override fun installFile(
         budgetId: String,
-        source: String,
-        key: ByteArray,
-        keyInfo: String,
-    ) {
-        val sealed = paths.sealedPath(budgetId)
-        val next = "$sealed.new"
-        deleteWithSidecars(next)
-        val plain = ActualDatabase(SqlCipherDriver("").open(source))
-        try {
-            SealedBudgetSql.exportSealed(plain, next, key)
-        } finally {
-            plain.close()
+        path: String,
+        sealed: SealedKey?,
+    ): ActualDatabase =
+        locked {
+            val target = paths.path(budgetId)
+            try {
+                syncFile(path)
+                paths.removeCopies(budgetId)
+                if (sealed == null) {
+                    check(rename(path, target) == 0) { "Could not install the downloaded Actual database." }
+                } else {
+                    paths.seal(budgetId, path, sealed)
+                }
+            } finally {
+                deleteWithSidecars(path)
+            }
+            if (sealed == null) {
+                ActualDatabase(driver.open(target))
+            } else {
+                checkNotNull(openSealed(budgetId, sealed.key)) { "Could not open the encrypted budget copy." }
+            }
         }
-        deleteWithSidecars(sealed)
-        check(rename(next, sealed) == 0) { "Could not save the encrypted budget copy." }
-        deleteWithSidecars(next)
-        val info = paths.keyInfoPath(budgetId)
-        writeSynced("$info.new", keyInfo.encodeToByteArray(), "Could not save the encrypted budget copy.")
-        check(rename("$info.new", info) == 0) { "Could not save the encrypted budget copy." }
-    }
 
     override fun exportPlain(
         budgetId: String,
@@ -168,8 +167,7 @@ private class IosBudgetPaths {
     private val files = NSFileManager.defaultManager
     private val root by lazy {
         val path = encryptedTandemDatabasePath("actual")
-        val protection = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionCompleteUntilFirstUserAuthentication")
-        check(files.createDirectoryAtPath(path, true, protection, null)) { "Could not create the budget storage directory." }
+        check(files.createDirectoryAtPath(path, true, FILE_PROTECTION, null)) { "Could not create the budget storage directory." }
         check(NSURL.fileURLWithPath(path).setResourceValue(true, forKey = "NSURLIsExcludedFromBackupKey", error = null)) {
             "Could not exclude budget storage from backup."
         }
@@ -182,6 +180,12 @@ private class IosBudgetPaths {
     fun sealedPath(budgetId: String) = path(budgetId) + ".sealed"
 
     fun keyInfoPath(budgetId: String) = path(budgetId) + ".key"
+
+    fun scratchDirectory(): String {
+        val path = "$root/scratch/$PROCESS_RUN"
+        check(files.createDirectoryAtPath(path, true, FILE_PROTECTION, null)) { "Could not create the budget scratch directory." }
+        return path
+    }
 
     fun retire(
         budgetId: String,
@@ -224,6 +228,12 @@ private class IosBudgetPaths {
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
     fun removeStaleStaging() {
         files
+            .contentsOfDirectoryAtPath("$root/scratch", null)
+            .orEmpty()
+            .filterIsInstance<String>()
+            .filter { it != PROCESS_RUN }
+            .forEach { delete("$root/scratch/$it") }
+        files
             .contentsOfDirectoryAtPath(root, null)
             .orEmpty()
             .filterIsInstance<String>()
@@ -235,6 +245,30 @@ private class IosBudgetPaths {
         deleteWithSidecars(copy)
         delete("$copy.key")
     }
+}
+
+/** Copies the plaintext database at [source] into the budget's encrypted file, then records the key info beside it. */
+@OptIn(ExperimentalForeignApi::class)
+private fun IosBudgetPaths.seal(
+    budgetId: String,
+    source: String,
+    sealedKey: SealedKey,
+) {
+    val sealed = sealedPath(budgetId)
+    val next = "$sealed.new"
+    deleteWithSidecars(next)
+    val plain = ActualDatabase(SqlCipherDriver("").open(source))
+    try {
+        SealedBudgetSql.exportSealed(plain, next, sealedKey.key)
+    } finally {
+        plain.close()
+    }
+    deleteWithSidecars(sealed)
+    check(rename(next, sealed) == 0) { "Could not save the encrypted budget copy." }
+    deleteWithSidecars(next)
+    val info = keyInfoPath(budgetId)
+    writeSynced("$info.new", sealedKey.keyInfo.encodeToByteArray(), "Could not save the encrypted budget copy.")
+    check(rename("$info.new", info) == 0) { "Could not save the encrypted budget copy." }
 }
 
 private fun deleteWithSidecars(path: String) = SIDECARS.forEach { delete(path + it) }
@@ -258,6 +292,16 @@ private fun writeSynced(
         check(written == length && fflush(output) == 0 && fsync(fileno(output)) == 0) { failure }
     } finally {
         fclose(output)
+    }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun syncFile(path: String) {
+    val file = checkNotNull(fopen(path, "rb+")) { "Could not save the downloaded Actual database." }
+    try {
+        check(fsync(fileno(file)) == 0) { "Could not save the downloaded Actual database." }
+    } finally {
+        fclose(file)
     }
 }
 
@@ -288,6 +332,9 @@ private fun <T> locked(block: () -> T): T {
     }
 }
 
+/** This run's own scratch folder: a new object only deletes the folders earlier runs left behind. */
+private val PROCESS_RUN = Uuid.random().toString()
+private val FILE_PROTECTION = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionCompleteUntilFirstUserAuthentication")
 private const val STAGING = ".staging"
 private const val SNAPSHOT = ".snapshot$STAGING"
 private val SIDECARS = listOf("", "-wal", "-shm", "-journal")

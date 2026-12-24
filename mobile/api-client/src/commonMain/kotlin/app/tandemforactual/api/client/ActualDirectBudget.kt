@@ -15,6 +15,8 @@ import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.MessageArrivals
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.loggedAfter
+import app.tandemforactual.data.database.SealedKey
+import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetReadOnlyException
@@ -30,11 +32,14 @@ import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -201,8 +206,10 @@ class ActualDirectBudget private constructor(
 
     companion object {
         /**
-         * [install] opens a new local database from the downloaded SQLite bytes. Keep it separate from any existing
-         * budget until the initial sync succeeds. Persist [groupId] with the installed database for [reopen].
+         * [install] opens a new local database from the downloaded SQLite file, which it moves into place; the budget's
+         * download and its unpacked database live in [scratchDirectory] files, deleted however this ends. Keep it separate
+         * from any existing budget until the initial sync succeeds. Persist [groupId] with the installed database for
+         * [reopen].
          */
         suspend fun download(
             server: ActualServerClient,
@@ -211,27 +218,50 @@ class ActualDirectBudget private constructor(
             newId: () -> String,
             expectedGroupId: String?,
             unlock: suspend (ActualKeyInfo) -> ActualBudgetKey,
-            installSealed: ((ByteArray, ActualBudgetKey, ActualKeyInfo) -> ActualDatabase)? = null,
-            install: (ByteArray) -> ActualDatabase,
+            scratchDirectory: String,
+            sealedCopy: ((ActualBudgetKey, ActualKeyInfo) -> SealedKey)? = null,
+            install: (path: String, sealed: SealedKey?) -> ActualDatabase,
         ): ActualDirectBudget {
             val info = server.fileInfo(fileId)
             val groupId = checkedGroupId(info.groupId, expectedGroupId)
             val keyInfo = info.encryptMeta?.let { server.keyInfo(fileId) }
             val key = keyInfo?.let { unlock(it) }
-            val data = databaseOf(server.download(fileId), key, info.encryptMeta)
-            val db = if (key != null && installSealed != null) installSealed(data, key, keyInfo) else install(data)
-            if (keyInfo != null) saveKeyInfo(db, keyInfo)
-            return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
+            val archive = "$scratchDirectory/download-${newId()}"
+            val database = "$scratchDirectory/download-${newId()}.sqlite"
+            try {
+                server.download(fileId, archive)
+                if (key != null) storage { key.decryptFile(archive, archive, checkNotNull(info.encryptMeta)) }
+                unpackDatabase(archive, database)
+                val db = install(database, if (key != null && sealedCopy != null) sealedCopy(key, keyInfo) else null)
+                if (keyInfo != null) saveKeyInfo(db, keyInfo)
+                return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
+            } finally {
+                try {
+                    storage { SystemFileSystem.delete(Path(database), mustExist = false) }
+                } finally {
+                    storage { SystemFileSystem.delete(Path(archive), mustExist = false) }
+                }
+            }
         }
 
-        /** The database inside a downloaded archive; the archive and its decrypted copy are unreachable once this returns. */
-        private fun databaseOf(
-            download: ByteArray,
-            key: ActualBudgetKey?,
-            encryptMeta: JsonObject?,
-        ): ByteArray {
-            val archive = if (key != null) key.decrypt(download, checkNotNull(encryptMeta)) else download
-            return ZipArchive.read(archive)["db.sqlite"] ?: throw ActualServerException("invalid-budget-archive")
+        /** Writes the database inside the downloaded archive to [database], a few kilobytes at a time. */
+        private suspend fun unpackDatabase(
+            archive: String,
+            database: String,
+        ) {
+            val running = currentCoroutineContext()
+            var found = false
+            storage {
+                ZipArchive.extract(archive, checkpoint = { running.ensureActive() }) { name ->
+                    if (name == BudgetBackupFile.DATABASE) {
+                        found = true
+                        SystemFileSystem.sink(Path(database)).buffered()
+                    } else {
+                        null
+                    }
+                }
+            }
+            if (!found) throw ActualServerException("invalid-budget-archive")
         }
 
         /** The key of an encrypted budget's device copy, bound to the budget and derived from its Actual key. */

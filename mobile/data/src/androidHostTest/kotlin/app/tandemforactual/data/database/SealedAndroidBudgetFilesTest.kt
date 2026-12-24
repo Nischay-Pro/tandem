@@ -35,12 +35,19 @@ class SealedAndroidBudgetFilesTest {
     @Test
     fun startupRemovesAbandonedPlaintextStagingFilesAndSidecars() {
         root.mkdirs()
+        val scratch =
+            root
+                .resolve("scratch/earlier-run")
+                .apply { mkdirs() }
+                .resolve("budget.sqlite")
+                .apply { writeText("decrypted") }
         val staging = root.resolve("interrupted.sqlite.staging").apply { writeText("decrypted") }
         val journal = File(staging.path + "-journal").apply { writeText("journal") }
         val snapshot = root.resolve("interrupted.sqlite.snapshot.staging").apply { writeText("decrypted") }
 
         AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { FakeCipherDriver(AndroidSQLiteDriver(), it, keys) }
 
+        assertFalse(scratch.exists())
         assertFalse(staging.exists())
         assertFalse(journal.exists())
         assertFalse(snapshot.exists())
@@ -49,10 +56,7 @@ class SealedAndroidBudgetFilesTest {
     @Test
     fun keepsEncryptedBudgetsSealedThroughInstallBackupAndRetire() {
         assertTrue(files.canSeal)
-        root.mkdirs()
-        val leftover = root.resolve("other.sqlite.staging").apply { writeText("decrypted") }
         val installed = files.installSealed("budget-1", sqlite("first"), key, "info")
-        assertFalse(leftover.exists())
         assertEquals("first", installed.first("SELECT v FROM t")!!["v"])
         val copy = files.snapshot("budget-1") { path -> files.exportPlain("budget-1", installed, path) }
         installed.close()
@@ -76,6 +80,40 @@ class SealedAndroidBudgetFilesTest {
         files.remove("budget-1")
         assertTrue(files.setAsideCopies("budget-1").isEmpty())
         assertFalse(backup("budget-1-reset-2.sqlite").exists())
+    }
+
+    @Test
+    fun aSecondObjectLeavesARunningDownloadAloneAndTwoDownloadsDontShareAFile() {
+        val running = File(files.scratchDirectory, "download-1").apply { writeText("half a download") }
+        val earlier =
+            root
+                .resolve("scratch/earlier-run")
+                .apply { mkdirs() }
+                .resolve("download-0")
+                .apply { writeText("old") }
+
+        val second = AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { FakeCipherDriver(AndroidSQLiteDriver(), it, keys) }
+
+        assertEquals("half a download", running.readText())
+        assertFalse(earlier.exists())
+        assertEquals(files.scratchDirectory, second.scratchDirectory)
+        files.install("budget-4", sqlite("a")).close()
+        second.install("budget-4", sqlite("b")).close()
+        assertEquals("half a download", running.readText())
+    }
+
+    @Test
+    fun sealsAStagedFileAndDeletesIt() {
+        val staged = File(files.scratchDirectory, "budget-3.sqlite").apply { writeBytes(sqlite("staged")) }
+        assertTrue(files.scratchDirectory.startsWith(root.resolve("scratch").path))
+
+        val sealed = files.installFile("budget-3", staged.path, SealedKey(key, "info"))
+        assertEquals("staged", sealed.first("SELECT v FROM t")!!["v"])
+        sealed.close()
+
+        assertFalse(staged.exists())
+        assertNull(files.open("budget-3"))
+        assertEquals("info", files.sealedKeyInfo("budget-3"))
     }
 
     @Test

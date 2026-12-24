@@ -111,6 +111,7 @@ private val errorMessages =
         INVALID_REQUEST to "Tandem couldn’t use those details. Check the form.",
         "invalid-server-url" to "Enter a server address that starts with https://.",
         "server_timeout" to "The Actual server took too long to answer. Try again.",
+        "storage_failed" to "Tandem couldn’t save the budget on this device. Free up some space and try again.",
     )
 
 class TandemApiException(

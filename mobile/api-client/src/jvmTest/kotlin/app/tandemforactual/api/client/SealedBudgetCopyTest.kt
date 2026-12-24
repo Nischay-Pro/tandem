@@ -72,7 +72,8 @@ class SealedBudgetCopyTest {
                     { "id" },
                     expectedGroupId = null,
                     unlock = { error("Not encrypted") },
-                ) { plain.install("group", it) }
+                    scratchDirectory = plain.scratchDirectory,
+                ) { path, sealed -> plain.installFile("group", path, sealed) }
             budget.closeNow()
             assertTrue(plain.directory.resolve("group.sqlite").isFile)
         }

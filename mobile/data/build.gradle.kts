@@ -59,6 +59,7 @@ kotlin {
       implementation(libs.room3Runtime)
       implementation(libs.sqliteBundled)
       implementation(libs.coroutinesCore)
+      implementation(libs.kotlinxIoCore)
       implementation(libs.serializationJson)
       implementation(libs.cryptographyCore)
       implementation(libs.cryptographyOptimal)
