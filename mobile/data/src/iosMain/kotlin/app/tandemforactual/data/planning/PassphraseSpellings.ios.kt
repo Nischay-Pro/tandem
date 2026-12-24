@@ -1,3 +1,5 @@
+@file:OptIn(kotlinx.cinterop.BetaInteropApi::class)
+
 package app.tandemforactual.data.planning
 
 import platform.Foundation.NSString

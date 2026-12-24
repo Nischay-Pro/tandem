@@ -2,6 +2,7 @@ package app.tandemforactual.data.database
 
 import app.tandemforactual.data.actual.ActualDatabase
 import kotlin.test.Test
+import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -10,7 +11,7 @@ import platform.Foundation.NSFileManager
 import platform.Foundation.NSTemporaryDirectory
 import platform.Foundation.create
 
-@OptIn(ExperimentalForeignApi::class)
+@OptIn(ExperimentalForeignApi::class, BetaInteropApi::class)
 class IosSealedFixturesTest {
     @Test
     fun theLibraryOpensEverySealedBudgetAnOlderVersionWrote() {
