@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncRequest
 import app.tandemforactual.data.actual.SyncResponse
+import app.tandemforactual.data.actual.decodeResponseLazily
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
 import io.ktor.client.request.post
@@ -118,7 +119,7 @@ class ActualServerClient(
                 setBody(SyncProtocol.encode(request))
             }
         if (!response.status.isSuccess()) throw failure(response)
-        return SyncProtocol.decodeResponse(response.bodyAsBytes())
+        return SyncProtocol.decodeResponseLazily(response.bodyAsBytes())
     }
 
     /** Signs a request; a request an API key can't make fails here instead of reading as an expired sign-in. */

@@ -30,7 +30,7 @@ class ActualParityTest {
                 }, "group", "file", now = System::currentTimeMillis)
             val result = runBlocking { engine.fullSync(clock, null) }
             assertEquals(server.messages.size.toLong(), db.first("SELECT count(*) AS n FROM messages_crdt")?.get("n"))
-            assertEquals(server.messages.size, result.received.size)
+            assertEquals(server.messages.size, result.received)
             assertEquals(MerkleTrie.fromJson(server.merkle).hash, clock.merkle.hash)
 
             val expected = Json.parseToJsonElement(resource("$name/snapshot.json").decodeToString()).jsonObject
