@@ -32,8 +32,10 @@ internal fun ForegroundEffects(
     LaunchedEffect(mobileSession.authenticatedDevice?.deviceId, isAppInForeground) {
         if (mobileSession.authenticatedDevice != null && isAppInForeground) mobileSession.refreshServerVersions()
     }
-    LaunchedEffect(isAppInForeground, state.settingsStorageReady) {
+    val backup = state.automaticBackup
+    LaunchedEffect(isAppInForeground, state.settingsStorageReady, backup.enabled, backup.intervalHours, backup.destination) {
         if (!isAppInForeground || !state.settingsStorageReady) return@LaunchedEffect
+        delay(BACKUP_SETTINGS_SAVED_MS)
         expectedResult { runDueAutomaticBackup() }
         mobileSession.preferencesStore?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
     }
@@ -99,6 +101,7 @@ internal fun PeriodicSyncEffects(
 private const val BUDGET_SWITCH_SPLASH_MIN_MS = 700L
 private const val BUDGET_SWITCH_SPLASH_MAX_MS = 5 * MILLIS_PER_SECOND
 private const val BUDGET_SWITCH_SETTLE_MS = 250L
+private const val BACKUP_SETTINGS_SAVED_MS = 2 * MILLIS_PER_SECOND
 private const val MODE_SWITCH_COVER_MS = 220L
 
 /** How often an open budget pulls changes from the server while the app is on screen. */

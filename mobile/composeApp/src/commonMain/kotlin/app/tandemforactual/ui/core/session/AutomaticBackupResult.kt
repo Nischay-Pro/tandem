@@ -64,18 +64,28 @@ data class AutomaticBackupResult(
 ) {
     enum class Outcome { SAVED, SKIPPED, FAILED }
 
+    /** Whether trying again soon can help; a lost folder, a WebDAV password or a signed-out device need the person first. */
+    val retryLater: Boolean get() = outcome == Outcome.FAILED && problem == BackupProblem.BACKUP
+
     fun encode(): String =
         listOf(outcome.name, savedTo.encode(), problem?.name.orEmpty(), waiting.encode(), budgetSyncedAt?.toString().orEmpty())
             .joinToString(";")
 
     /**
      * The preferences to write for this run. The last-run time moves only when a destination has the backup; the
-     * last-made time also moves when a copy is queued, so the schedule doesn't make another while it waits.
+     * last-made time and the [destination] it went to also move when a copy is queued, so the schedule doesn't make
+     * another while it waits but does as soon as backups go somewhere else.
      */
-    fun preferences(now: Long): Map<String, String> =
-        mapOf(KEY to encode()) +
+    fun preferences(
+        now: Long,
+        destination: String? = null,
+    ): Map<String, String> {
+        val made = savedTo.isNotEmpty() || waiting.isNotEmpty()
+        return mapOf(KEY to encode()) +
             (if (savedTo.isEmpty()) emptyMap() else mapOf(AutomaticBackupSettings.LAST_RUN to now.toString())) +
-            (if (savedTo.isEmpty() && waiting.isEmpty()) emptyMap() else mapOf(AutomaticBackupSettings.LAST_MADE to now.toString()))
+            (if (made) mapOf(AutomaticBackupSettings.LAST_MADE to now.toString()) else emptyMap()) +
+            destination?.takeIf { made }?.let { mapOf(AutomaticBackupSettings.LAST_DESTINATION to it) }.orEmpty()
+    }
 
     /** This run once the queued WebDAV copy has been uploaded. */
     fun uploaded(): AutomaticBackupResult =
@@ -96,6 +106,15 @@ data class AutomaticBackupResult(
 
     companion object {
         const val KEY = "internal:auto-backup-last-result"
+
+        /** What a background check writes, so a page showing it can follow along. */
+        val STATUS_KEYS =
+            listOf(
+                KEY,
+                AutomaticBackupSettings.LAST_RUN,
+                AutomaticBackupSettings.LAST_MADE,
+                AutomaticBackupSettings.LAST_DESTINATION,
+            )
         private const val WAITING_FIELD = 3
         private const val SYNCED_AT_FIELD = 4
 

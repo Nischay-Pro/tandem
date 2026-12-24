@@ -128,6 +128,8 @@ While the first sync runs, you can turn on optional extras. All start off. They 
 - **Connections to other services**: **Show bank logos** (from each linked bank's website), **Fetch exchange rates** (daily rates from Frankfurter: only currency codes and dates are sent) and **Look up investment prices** (delayed prices from Yahoo Finance: only tickers are sent).
 - **Automation**: **Add transactions** logs new transactions from other apps, and **Read balances** shares left to spend and balances with them. This isn't offered here for encrypted budgets. Set it up later in Settings. See [Automations](../automations/index.md).
 
+If Tandem closes before setup is finished, it opens the first sync again the next time, so these questions are still asked. The same goes for a first budget that comes from **Restore as a new budget**. On the **Sign in** step, the back arrow and Android's Back go to the address step.
+
 ## Permissions
 
 Next, **Don't miss a thing** lists the permissions you might otherwise miss, each with why it helps and **Allowed** or **Not allowed**. Tap **Allow** for the system prompt, or for its settings page if the prompt can't be shown again, or **Not now**. Nothing here is required. What's listed depends on your device:

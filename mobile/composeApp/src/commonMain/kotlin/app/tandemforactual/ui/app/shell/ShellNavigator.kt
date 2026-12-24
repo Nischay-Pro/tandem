@@ -5,6 +5,7 @@ import app.tandemforactual.ui.app.accountDetailKey
 import app.tandemforactual.ui.app.activityDetailKey
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.listDetailPage
+import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
@@ -22,9 +23,11 @@ import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.routeHasUnsavedChanges
 import app.tandemforactual.ui.core.state.selectAppTabNavigation
 import app.tandemforactual.ui.core.state.selectAppTabRootNavigation
+import app.tandemforactual.ui.core.state.startPage
 import app.tandemforactual.ui.core.state.tabReselectAction
 import app.tandemforactual.ui.core.state.transactionFormHasUnsavedChanges
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.feature.onboarding.hasOwnBudget
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -270,14 +273,41 @@ private fun ShellNavigator.reselectTab(tab: AppRoute) {
     }
 }
 
-/** Whether Back stays in the app: from any page that has one before it, and from the budget list in setup, which goes back to sign-in. */
+/**
+ * The page Back leads to from a lone setup page: sign-in from the budget list, the address from first-time sign-in, and
+ * from the first sync of a budget that is already here, the start page.
+ */
+internal fun loneSetupBack(
+    backStack: List<AppRouteEntry>,
+    state: AppState,
+): AppRoute? =
+    when {
+        backStack.size != 1 -> null
+
+        backStack.last().route == AppRoute.BUDGET_CHOOSER -> AppRoute.SIGN_IN
+
+        backStack.last().route == AppRoute.SIGN_IN && !hasOwnBudget(state) -> AppRoute.SERVER_ADDRESS
+
+        backStack.last().route == AppRoute.FIRST_SYNC &&
+            hasOwnBudget(
+                state,
+            )
+        -> startPage(state.startPageName, navigationRoutes(state.interfaceMode))
+
+        else -> null
+    }
+
+/** Whether Back stays in the app: from any page that has one before it, and from a lone setup page that has a step to go back to. */
 internal fun backStaysInApp(
     backStack: List<AppRouteEntry>,
     transactionSheetActive: Boolean,
-): Boolean = (backStack.size > 1 || backStack.lastOrNull()?.route == AppRoute.BUDGET_CHOOSER) && !transactionSheetActive
+    state: AppState,
+): Boolean = (backStack.size > 1 || loneSetupBack(backStack, state) != null) && !transactionSheetActive
 
 private fun ShellNavigator.startBack() {
-    if (shell.backStack.size == 1 && shell.backStack.lastOrNull()?.route == AppRoute.BUDGET_CHOOSER) {
+    val setupStep = loneSetupBack(shell.backStack, state)
+    if (setupStep != null) {
+        if (shell.backStack.last().route == AppRoute.FIRST_SYNC) state.connectionsAsked = true
         if (shell.backGestureCommitPending || shell.backGestureCancelJob != null) {
             shell.backGestureCancelJob?.cancel()
             shell.backGestureCancelJob = null
@@ -288,7 +318,7 @@ private fun ShellNavigator.startBack() {
             cancelBackGesture()
         }
         shell.routeTransitionDirection = -1f
-        shell.backStack[shell.backStack.lastIndex] = newRouteEntry(AppRoute.SIGN_IN)
+        shell.backStack[shell.backStack.lastIndex] = newRouteEntry(setupStep)
         return
     }
     val backAnimationWasRunning = shell.backGestureCancelJob != null

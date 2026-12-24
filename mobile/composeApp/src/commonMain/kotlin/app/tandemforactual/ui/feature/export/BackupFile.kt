@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planningBackupJson
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.toJson
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_check_budget
 import app.tandemforactual.ui.generated.resources.backup_check_budget_and
@@ -36,7 +37,11 @@ internal suspend fun buildBackup(
     passphrase: String?,
 ): ByteArray {
     val source = PlanningBackupSource(state.selectedBudgetId, state.selectedBudget, today)
-    val extras = session.planning.backupRecords(source.budgetId)?.let { planningBackupJson(it, source) }
+    val inputs = state.planningInputsByBudget[source.budgetId]?.toJson()
+    val extras =
+        session.planning
+            .backupRecords(source.budgetId)
+            .let { records -> if (records == null && inputs == null) null else planningBackupJson(records.orEmpty(), source, inputs) }
     return session.apiClient.budgetBackup(
         source.budgetId,
         state.encryptedPassword.takeIf { it.isNotBlank() },

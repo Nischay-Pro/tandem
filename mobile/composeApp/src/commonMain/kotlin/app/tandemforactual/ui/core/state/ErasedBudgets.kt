@@ -15,6 +15,8 @@ internal fun AppState.clearErasedBudgets() {
     accountPhotos = emptyMap()
     automaticBackup = AutomaticBackupSettings()
     automaticBackupLastRun = null
+    automaticBackupLastMade = null
+    automaticBackupLastDestination = null
     automaticBackupResult = null
     automationBudgets = ""
     automationReadsEnabled = false
@@ -30,6 +32,7 @@ internal fun AppState.clearErasedBudgets() {
     lastTransactionAccountId = ""
     notificationCaptureApps = ""
     notificationCaptureEnabled = false
+    planningInputsByBudget = emptyMap()
     planningSyncBackend = PlanningSyncBackend.GATEWAY
     planningSyncFolder = null
     planningSyncFolderLabel = null

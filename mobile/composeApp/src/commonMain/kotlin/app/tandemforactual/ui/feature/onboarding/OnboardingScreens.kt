@@ -202,6 +202,7 @@ internal fun FirstSyncCompletionAction(
 ) {
     SetupPrimaryButton(actionLabel, modifier = Modifier.fillMaxWidth(), enabled = syncComplete) {
         state.pendingBudgetSelectionOrigin = null
+        state.connectionsAsked = true
         onComplete()
         state.inheritExperience()
         if (state.hasCompletedSyncOnboarding) navigation.selectTab(AppRoute.HOME) else continueSetup(state, navigation)

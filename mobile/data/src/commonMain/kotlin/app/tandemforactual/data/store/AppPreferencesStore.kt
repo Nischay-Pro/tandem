@@ -3,6 +3,9 @@ package app.tandemforactual.data.store
 import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.AppPreferenceEntity
 import app.tandemforactual.data.database.TandemDatabase
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 /** Stores non-sensitive app preferences separately from the financial-data tables. */
 class AppPreferencesStore(
@@ -21,6 +24,13 @@ class AppPreferencesStore(
     private val dao = database.appPreferenceDao()
 
     suspend fun read(): Map<String, String> = dao.readAll().associate { it.name to it.value }
+
+    /** The saved values of [names] now and after each change to them, as a background task writes them. */
+    fun observe(names: List<String>): Flow<Map<String, String>> =
+        dao
+            .observe(names)
+            .map { rows -> rows.associate { it.name to it.value } }
+            .distinctUntilChanged()
 
     suspend fun save(preferences: Map<String, String>) {
         database.withWriteTransaction {
