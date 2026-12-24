@@ -66,9 +66,9 @@ class ZipArchiveTest {
     @Test
     fun inflateGrowsItsBufferInsteadOfTrustingTheDeclaredSize() {
         val text = "hello hello".encodeToByteArray()
-        assertContentEquals(text, Inflater.inflate(deflate(text), Int.MAX_VALUE))
+        assertContentEquals(text, inflateBytes(deflate(text), Int.MAX_VALUE.toLong()))
         val large = Random(5).nextBytes(3_000_000)
-        assertContentEquals(large, Inflater.inflate(deflate(large), large.size))
+        assertContentEquals(large, inflateBytes(deflate(large), large.size.toLong()))
         val huge = zip(mapOf("db.sqlite" to text)).also { it.putU32(centralDirectory(it) + 24, 1L shl 30) }
         assertFailsWith<ZipFormatException> { ZipArchive.read(huge) }
         val overLimit = zip(mapOf("db.sqlite" to text)).also { it.putU32(centralDirectory(it) + 24, ZipArchive.MAX_UNPACKED_BYTES + 1) }
@@ -78,10 +78,10 @@ class ZipArchiveTest {
     @Test
     fun inflateStopsOnceOutputPassesTheDeclaredSize() {
         val zeros = ByteArray(100_000)
-        assertFailsWith<ZipFormatException>("back references") { Inflater.inflate(deflate(zeros), 1000) }
-        assertFailsWith<ZipFormatException>("stored block") { Inflater.inflate(deflate(zeros, Deflater.NO_COMPRESSION), 1000) }
-        assertFailsWith<ZipFormatException>("literals") { Inflater.inflate(deflate("abcdefgh".encodeToByteArray()), 3) }
-        assertEquals(1000, Inflater.inflate(deflate(zeros.copyOf(1000)), 1000).size)
+        assertFailsWith<ZipFormatException>("back references") { inflateBytes(deflate(zeros), 1000L) }
+        assertFailsWith<ZipFormatException>("stored block") { inflateBytes(deflate(zeros, Deflater.NO_COMPRESSION), 1000L) }
+        assertFailsWith<ZipFormatException>("literals") { inflateBytes(deflate("abcdefgh".encodeToByteArray()), 3L) }
+        assertEquals(1000, inflateBytes(deflate(zeros.copyOf(1000)), 1000L).size)
         val bomb = zip(mapOf("db.sqlite" to ByteArray(10_000_000))).also { it.putU32(centralDirectory(it) + 24, 1000) }
         assertFailsWith<ZipFormatException> { ZipArchive.read(bomb) }
     }

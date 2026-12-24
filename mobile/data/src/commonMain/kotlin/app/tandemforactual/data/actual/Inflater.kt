@@ -1,18 +1,21 @@
 package app.tandemforactual.data.actual
 
-/** Raw DEFLATE (RFC 1951) decoder. */
+import app.tandemforactual.data.actual.ZipArchive.BITS_PER_BYTE
+import app.tandemforactual.data.actual.ZipArchive.BYTE_MASK
+import kotlinx.io.Source
+
+/** Raw DEFLATE (RFC 1951) decoder that streams: it holds a 32 KB window, never the whole entry. */
 internal object Inflater {
-    private const val BYTE_MASK = 0xff
-    private const val BITS_PER_BYTE = 8
     private const val U16_MASK = 0xffff
     private const val MAX_CODE_LENGTH = 15
-    private const val MAX_OUTPUT_START_BYTES = 1 shl 20
+    private const val WINDOW_BYTES = 1 shl 15
+    private const val WINDOW_MASK = WINDOW_BYTES - 1L
+    private const val STORED_CHUNK_BYTES = 1 shl 16
 
     private const val STORED_BLOCK = 0
     private const val FIXED_BLOCK = 1
     private const val DYNAMIC_BLOCK = 2
     private const val BLOCK_TYPE_BITS = 2
-    private const val STORED_HEADER_BYTES = 4
 
     private const val END_OF_BLOCK = 256
     private const val FIRST_LENGTH_SYMBOL = 257
@@ -86,22 +89,43 @@ internal object Inflater {
     }
 
     private class Bits(
-        val data: ByteArray,
+        private val source: Source,
+        var remaining: Long,
     ) {
-        var position = 0
         private var buffer = 0
         private var count = 0
 
+        fun nextByte(): Int {
+            zipCheck(remaining > 0 && source.request(1), "truncated deflate data")
+            remaining--
+            return source.readByte().toInt() and BYTE_MASK
+        }
+
         fun bits(n: Int): Int {
             while (count < n) {
-                zipCheck(position < data.size, "truncated deflate data")
-                buffer = buffer or ((data[position++].toInt() and BYTE_MASK) shl count)
+                buffer = buffer or (nextByte() shl count)
                 count += BITS_PER_BYTE
             }
             val value = buffer and ((1 shl n) - 1)
             buffer = buffer ushr n
             count -= n
             return value
+        }
+
+        fun copyTo(
+            length: Int,
+            out: Window,
+        ) {
+            zipCheck(length <= remaining, "truncated stored block")
+            val chunk = ByteArray(minOf(length, STORED_CHUNK_BYTES))
+            var left = length
+            while (left > 0) {
+                val read = source.readAtMostTo(chunk, 0, minOf(left, chunk.size))
+                zipCheck(read > 0, "truncated stored block")
+                out.append(chunk, read)
+                left -= read
+            }
+            remaining -= length
         }
 
         fun alignToByte() {
@@ -126,26 +150,32 @@ internal object Inflater {
         }
     }
 
+    /**
+     * Inflates the [compressedSize] bytes at [input] into [emit], chunk by chunk, never past [expectedSize] bytes.
+     * Returns how many of the compressed bytes the deflate stream left unread.
+     */
     fun inflate(
-        data: ByteArray,
-        expectedSize: Int,
-    ): ByteArray {
-        val out = ByteArrayBuilder(minOf(expectedSize, MAX_OUTPUT_START_BYTES), limit = expectedSize)
-        val input = Bits(data)
+        input: Source,
+        compressedSize: Long,
+        expectedSize: Long,
+        emit: (ByteArray, Int, Int) -> Unit,
+    ): Long {
+        val out = Window(expectedSize, emit)
+        val bits = Bits(input, compressedSize)
         do {
-            val last = input.bits(1)
-            when (input.bits(BLOCK_TYPE_BITS)) {
+            val last = bits.bits(1)
+            when (bits.bits(BLOCK_TYPE_BITS)) {
                 STORED_BLOCK -> {
-                    storedBlock(input, out)
+                    storedBlock(bits, out)
                 }
 
                 FIXED_BLOCK -> {
-                    block(input, out, FIXED_LITERALS, FIXED_DISTANCES)
+                    block(bits, out, FIXED_LITERALS, FIXED_DISTANCES)
                 }
 
                 DYNAMIC_BLOCK -> {
-                    val (literals, distances) = dynamicTables(input)
-                    block(input, out, literals, distances)
+                    val (literals, distances) = dynamicTables(bits)
+                    block(bits, out, literals, distances)
                 }
 
                 else -> {
@@ -153,30 +183,20 @@ internal object Inflater {
                 }
             }
         } while (last == 0)
-        return out.toByteArray()
+        out.finish()
+        return bits.remaining
     }
 
     private fun storedBlock(
         input: Bits,
-        out: ByteArrayBuilder,
+        out: Window,
     ) {
-        val data = input.data
         input.alignToByte()
-        val p = input.position
-        zipCheck(p + STORED_HEADER_BYTES <= data.size, "truncated stored block")
-        val len = u16(data, p)
-        val nlen = u16(data, p + 2)
+        val len = input.nextByte() or (input.nextByte() shl BITS_PER_BYTE)
+        val nlen = input.nextByte() or (input.nextByte() shl BITS_PER_BYTE)
         zipCheck(len == nlen.inv() and U16_MASK, "bad stored block")
-        val start = p + STORED_HEADER_BYTES
-        zipCheck(start + len <= data.size, "truncated stored block")
-        out.append(data, start, len)
-        input.position = start + len
+        input.copyTo(len, out)
     }
-
-    private fun u16(
-        data: ByteArray,
-        at: Int,
-    ): Int = (data[at].toInt() and BYTE_MASK) or ((data[at + 1].toInt() and BYTE_MASK) shl BITS_PER_BYTE)
 
     private val FIXED_LITERALS =
         Huffman(
@@ -239,7 +259,7 @@ internal object Inflater {
 
     private fun block(
         input: Bits,
-        out: ByteArrayBuilder,
+        out: Window,
         literals: Huffman,
         distances: Huffman,
     ) {
@@ -259,47 +279,40 @@ internal object Inflater {
             symbol = input.decode(literals)
         }
     }
-}
 
-internal class ByteArrayBuilder(
-    initialCapacity: Int,
-    private val limit: Int = Int.MAX_VALUE,
-) {
-    private var buffer = ByteArray(maxOf(16, initialCapacity))
-    private var size = 0
-
-    private fun ensure(extra: Int) {
-        zipCheck(extra <= limit - size, "entry larger than declared")
-        if (size + extra <= buffer.size) return
-        buffer = buffer.copyOf(minOf(maxOf(buffer.size.toLong() * 2, size.toLong() + extra), limit.toLong()).toInt())
-    }
-
-    fun append(b: Byte) {
-        ensure(1)
-        buffer[size++] = b
-    }
-
-    fun append(
-        src: ByteArray,
-        offset: Int,
-        length: Int,
+    private class Window(
+        private val limit: Long,
+        private val emit: (ByteArray, Int, Int) -> Unit,
     ) {
-        ensure(length)
-        src.copyInto(buffer, size, offset, offset + length)
-        size += length
-    }
+        private val buffer = ByteArray(WINDOW_BYTES)
+        private var total = 0L
 
-    fun copyBack(
-        distance: Int,
-        length: Int,
-    ) {
-        zipCheck(distance <= size, "distance too far back")
-        ensure(length)
-        for (i in 0 until length) {
-            buffer[size] = buffer[size - distance]
-            size++
+        private fun slot(position: Long) = (position and WINDOW_MASK).toInt()
+
+        fun append(b: Byte) {
+            zipCheck(total < limit, "entry larger than declared")
+            buffer[slot(total)] = b
+            total++
+            if (slot(total) == 0) emit(buffer, 0, WINDOW_BYTES)
+        }
+
+        fun append(
+            src: ByteArray,
+            length: Int,
+        ) {
+            for (i in 0 until length) append(src[i])
+        }
+
+        fun copyBack(
+            distance: Int,
+            length: Int,
+        ) {
+            zipCheck(distance <= total, "distance too far back")
+            for (i in 0 until length) append(buffer[slot(total - distance)])
+        }
+
+        fun finish() {
+            if (slot(total) != 0) emit(buffer, 0, slot(total))
         }
     }
-
-    fun toByteArray(): ByteArray = buffer.copyOf(size)
 }

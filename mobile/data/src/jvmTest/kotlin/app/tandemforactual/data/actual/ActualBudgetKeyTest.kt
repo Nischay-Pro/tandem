@@ -1,5 +1,6 @@
 package app.tandemforactual.data.actual
 
+import java.io.File
 import java.util.Base64
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -40,6 +41,26 @@ class ActualBudgetKeyTest {
         assertEquals(12, sealed.iv.size)
         assertEquals(16, sealed.authTag.size)
         assertContentEquals("hello".encodeToByteArray(), ActualBudgetKey.fromBase64("key-1", key.base64).decrypt(sealed))
+    }
+
+    @Test
+    fun decryptsADownloadedFileInPlace() {
+        val plain = ByteArray(100_000) { (it % 251).toByte() }
+        val sealed = key.encrypt(plain)
+        val meta =
+            buildJsonObject {
+                put("iv", Base64.getEncoder().encodeToString(sealed.iv))
+                put("authTag", Base64.getEncoder().encodeToString(sealed.authTag))
+            }
+        val file = File.createTempFile("sealed", ".bin").apply { writeBytes(sealed.data) }
+
+        key.decryptFile(file.path, file.path, meta)
+
+        assertContentEquals(plain, file.readBytes())
+        file.writeBytes(sealed.data.copyOf().also { it[0] = (it[0] + 1).toByte() })
+        assertFailsWith<Exception> { key.decryptFile(file.path, file.path, meta) }
+        file.delete()
+        assertFailsWith<IllegalStateException> { key.decryptFile(file.path, file.path, meta) }
     }
 
     private companion object {

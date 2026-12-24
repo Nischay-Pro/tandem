@@ -9,6 +9,10 @@ import dev.whyoleg.cryptography.algorithms.SHA512
 import dev.whyoleg.cryptography.random.CryptographyRandom
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readTo
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -46,6 +50,25 @@ class ActualBudgetKey private constructor(
         value: ByteArray,
         meta: JsonObject,
     ): ByteArray = decrypt(EncryptedData(Base64.decode(meta.text("iv")), Base64.decode(meta.text("authTag")), value))
+
+    /**
+     * Decrypts the file at [path], a downloaded budget file whose tag is in [meta], into the file at [target]. The
+     * ciphertext is read once into an array that already holds the tag, so it exists in memory only once.
+     */
+    fun decryptFile(
+        path: String,
+        target: String,
+        meta: JsonObject,
+    ) {
+        val tag = Base64.decode(meta.text("authTag"))
+        val iv = Base64.decode(meta.text("iv"))
+        val size = checkNotNull(SystemFileSystem.metadataOrNull(Path(path))) { "The downloaded budget file is missing." }.size.toInt()
+        val sealed = ByteArray(size + tag.size)
+        SystemFileSystem.source(Path(path)).buffered().use { it.readTo(sealed, 0, size) }
+        tag.copyInto(sealed, size)
+        val plain = cipher.decryptWithIvBlocking(iv, sealed)
+        SystemFileSystem.sink(Path(target)).buffered().use { it.write(plain) }
+    }
 
     /** Whether this key opens the server's test message, which is how Actual checks a password. */
     internal fun opens(test: EncryptedData): Boolean = runCatching { decrypt(test) }.isSuccess
