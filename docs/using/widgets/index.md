@@ -32,7 +32,7 @@ To link a watch, choose **Link a watch**:
 3. Point this device's camera at the QR code. If the watch shows a code instead, or the camera can't be used, tap **Enter code instead** and type the 8 characters, which come in two groups of 4. A code typed before the watch asks for it is kept, and Tandem sends it as soon as the watch asks.
 4. Tandem shows **Checking with your watch…**, then **Watch linked.** Tap **Done**.
 
-Tandem takes a QR code only while the watch is asking for one, and never takes the same QR code twice, as the watch shows a new one for every try. If something goes wrong, Tandem says what to do next, such as checking the code or keeping the watch close. After 3 tries that don't link, tap **Try again** on the watch, then **Start again** here. If this device shows **Watch linked.** but the watch says linking failed, unlink the watch here, then link it again.
+Tandem takes a QR code only while the watch is asking for one, and never takes the same QR code twice, as the watch shows a new one for every try. If something goes wrong, Tandem says what to do next, such as checking the code or keeping the watch close. While Tandem is open on this page, the list updates by itself for two minutes after you open it or link a watch, as long as a watch is still to connect or to hear it was unlinked. After 3 wrong codes or scans, tap **Try again** on the watch, then **Start again** here. If this device shows **Watch linked.** but the watch says linking failed, unlink the watch here, then link it again.
 
 :::note
 

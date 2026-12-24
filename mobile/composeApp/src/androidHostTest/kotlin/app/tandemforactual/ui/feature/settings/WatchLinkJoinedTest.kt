@@ -389,6 +389,23 @@ class WatchLinkJoinedTest {
         }
 
     @Test
+    fun aFreshAskClearsTheNoticeOfAWrongCode() =
+        runTest {
+            val watch = Watch(this)
+            val flow = flowFor(watch)
+            watch.start(this, PairingMethod.TYPED_CODE)
+            settle()
+            flow.typed("0123ABCD")
+            settle()
+            assertEquals(LinkNotice.WRONG_CODE, flow.state.value.notice)
+
+            watch.start(this, PairingMethod.TYPED_CODE)
+            settle()
+
+            assertEquals(null, flow.state.value.notice)
+        }
+
+    @Test
     fun aLinkCheckStartedInTheLastMomentIsLeftToFinish() =
         runTest {
             val watch = Watch(this)

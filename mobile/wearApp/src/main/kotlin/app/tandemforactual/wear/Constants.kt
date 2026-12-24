@@ -48,6 +48,7 @@ internal const val STEP_FADE_MS = 260
 internal const val STEP_SCALE = 0.94f
 internal const val PROGRESS_SIZE = 28
 internal const val OUTCOME_ICON = 36
+internal const val LINK_BOTTOM_GAP = 24
 
 internal const val DEBUG_LINK_FILE = "tandem_watch_debug_link"
 internal const val DEBUG_LINK_HOST = "host"

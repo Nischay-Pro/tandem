@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.WATCH_LINK_SLOW_MILLIS
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_MILLIS
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_WINDOW_MILLIS
 import app.tandemforactual.ui.core.platform.BluetoothState
 import app.tandemforactual.ui.core.platform.NearbyDevicesStatus
 import app.tandemforactual.ui.core.platform.WatchAttemptFailure
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class LinkStage {
     WAITING,
@@ -176,7 +179,7 @@ internal class WatchLinkFlow(
         asked = true
         mutableState.update {
             val shows = if (kind == WatchProofKind.CODE) LinkNotice.WATCH_SHOWS_CODE else LinkNotice.WATCH_SHOWS_QR
-            val kept = it.notice.takeIf { notice -> notice != LinkNotice.EXPIRED }
+            val kept = it.notice.takeIf { notice -> notice in STANDING_NOTICES }
             it.copy(mode = kind, slow = false, notice = if (it.mode != kind) shows else kept)
         }
         if (kind == WatchProofKind.CODE) earlyCode.takeFor(opened, attempt)?.let { hand(ask, it) }
@@ -306,6 +309,9 @@ private class KeptProof(
     ) = this.window == window && this.attempt == attempt
 }
 
+/** Notices that stay when the watch asks again: what a mode shows, and the warning about a watch that isn't the person's. Every other failure notice goes, as it tells the person what they have just done. */
+private val STANDING_NOTICES = setOf(LinkNotice.WATCH_SHOWS_CODE, LinkNotice.WATCH_SHOWS_QR, LinkNotice.NOT_GENUINE)
+
 private val FINAL_STAGES = setOf(LinkStage.LINKED, LinkStage.TOO_MANY_ATTEMPTS)
 
 internal sealed interface LinkedWatchesState {
@@ -330,6 +336,21 @@ internal class LinkedWatches(
 
     suspend fun load() {
         state = linking.watches()?.let { LinkedWatchesState.Loaded(it) } ?: LinkedWatchesState.Failed
+    }
+
+    /**
+     * Reads the list again while a watch has yet to connect or to hear it was unlinked, so the rows catch up on their
+     * own, for [WATCH_LIST_REFRESH_WINDOW_MILLIS] at most. A read that fails keeps the list shown and is tried again.
+     */
+    suspend fun refreshWhileWaiting() {
+        withTimeoutOrNull(WATCH_LIST_REFRESH_WINDOW_MILLIS) {
+            while (true) {
+                delay(WATCH_LIST_REFRESH_MILLIS)
+                val shown = state
+                if (shown is LinkedWatchesState.Loaded && shown.watches.none { it.unlinking || it.lastConnectedAtEpochMs == null }) continue
+                linking.watches()?.let { state = LinkedWatchesState.Loaded(it) }
+            }
+        }
     }
 
     suspend fun unlink(id: String) {

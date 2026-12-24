@@ -112,6 +112,7 @@ dependencies {
   implementation(libs.qrcodeKotlin)
   implementation(libs.coroutinesCore)
   testImplementation(libs.junit)
+  testImplementation(libs.zxingCore)
   testImplementation(libs.robolectric)
   testImplementation(libs.workTesting)
   testImplementation(libs.coroutinesTest)

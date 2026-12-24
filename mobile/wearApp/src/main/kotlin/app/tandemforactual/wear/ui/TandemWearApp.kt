@@ -129,13 +129,7 @@ fun TandemWearApp(
                 composable(Routes.AMOUNT) {
                     AmountScreen(draft, summary) { navController.navigate(Routes.CATEGORY_CHOICE) }
                 }
-                composable(Routes.CATEGORY_CHOICE) {
-                    CategoryChoiceScreen(summary?.categoryChoices.orEmpty()) { choice ->
-                        draft.categoryId = choice?.id
-                        draft.categoryName = choice?.name
-                        navController.navigate(if (summary?.recentPayees.isNullOrEmpty()) Routes.CONFIRM else Routes.PAYEE)
-                    }
-                }
+                composable(Routes.CATEGORY_CHOICE) { CategoryChoiceRoute(summary, draft, navController) }
                 composable(Routes.PAYEE) {
                     PayeeChoiceScreen(summary?.recentPayees.orEmpty()) { payee ->
                         draft.payee = payee
@@ -196,4 +190,19 @@ private fun rememberGlanceLink(linkFlows: LinkFlows): GlanceLink {
     }
     val res = LocalResources.current
     return GlanceLink(status, if (connected || status == LinkStatus.UNLINKED) null else LinkText.outOfReach(res, lastContactAt, now))
+}
+
+/** Picks the entry's category, going back to the glance if the watch is unlinked meanwhile and has nothing left to offer. */
+@Composable
+private fun CategoryChoiceRoute(
+    summary: WatchSummary?,
+    draft: QuickAddDraft,
+    navController: NavHostController,
+) {
+    LaunchedEffect(summary == null) { if (summary == null) navController.popBackStack(Routes.GLANCE, false) }
+    CategoryChoiceScreen(summary?.categoryChoices.orEmpty()) { choice ->
+        draft.categoryId = choice?.id
+        draft.categoryName = choice?.name
+        navController.navigate(if (summary?.recentPayees.isNullOrEmpty()) Routes.CONFIRM else Routes.PAYEE)
+    }
 }

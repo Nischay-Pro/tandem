@@ -44,7 +44,7 @@
   <string name="watch_link_failed">Couldn’t link</string>
   <string name="watch_link_linked">Linked</string>
   <string name="watch_link_linked_detail">Your budget appears here in a moment.</string>
-  <string name="watch_link_lost">Your phone stopped answering. Keep it near and try again.</string>
+  <string name="watch_link_lost">The code didn’t match, or your phone stopped answering. Keep it near and try again.</string>
   <string name="watch_link_needed">Link this watch to Tandem on your phone to see your budget here.</string>
   <string name="watch_link_no_phone">Pair this watch with your phone in the watch’s Bluetooth settings, then try again.</string>
   <string name="watch_link_open_phone">Install Tandem on your phone and open it. Go to Settings, then Watch, and choose Link a watch.</string>

@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.platform
 
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -26,3 +27,6 @@ class AppPresence(
         return { listeners = listeners - listener }
     }
 }
+
+/** Whether Tandem is on screen, for screens that poll only while it is. */
+internal val LocalAppOnScreen = compositionLocalOf { true }

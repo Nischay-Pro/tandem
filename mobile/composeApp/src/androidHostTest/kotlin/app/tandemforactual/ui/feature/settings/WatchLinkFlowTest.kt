@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.feature.settings
 
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_MILLIS
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_WINDOW_MILLIS
 import app.tandemforactual.ui.core.platform.BluetoothState
 import app.tandemforactual.ui.core.platform.WatchAttemptFailure
 import app.tandemforactual.ui.core.platform.WatchLinkWindow
@@ -11,15 +13,19 @@ import app.tandemforactual.ui.core.platform.refusedForGood
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** A window the test drives by hand. */
 internal class FakeLinkWindow : WatchLinkWindow {
@@ -187,6 +193,74 @@ class WatchLinkFlowTest {
                 assertEquals(LinkStage.WAITING, flow.state.value.stage)
                 assertEquals(notice, flow.state.value.notice)
             }
+        }
+
+    @Test
+    fun everyFailureNoticeGoesWhenTheWatchAsksAgainInTheSameMode() =
+        runTest {
+            val flow = started()
+            val failures =
+                listOf(
+                    WatchAttemptFailure.WRONG_CODE,
+                    WatchAttemptFailure.LOST,
+                    WatchAttemptFailure.UPDATE,
+                    WatchAttemptFailure.NOT_SAVED,
+                )
+            failures.forEach { failure ->
+                val first = async { linking.ask(WatchProofKind.CODE) }
+                runCurrent()
+                flow.typed("ABCDEFGH")
+                first.await()
+                linking.window.fail(failure)
+                runCurrent()
+                assertNotNull(flow.state.value.notice)
+
+                val again = async { linking.ask(WatchProofKind.CODE) }
+                runCurrent()
+                assertNull(flow.state.value.notice)
+                flow.typed("ABCDEFGH")
+                assertEquals("ABCDEFGH", again.await())
+            }
+        }
+
+    @Test
+    fun theWarningAboutAWatchThatIsNotGenuineStaysWhenTheWatchAsksAgain() =
+        runTest {
+            val flow = started()
+            linking.window.fail(WatchAttemptFailure.NOT_GENUINE)
+            runCurrent()
+
+            val again = async { linking.ask(WatchProofKind.CODE) }
+            runCurrent()
+
+            assertEquals(LinkNotice.NOT_GENUINE, flow.state.value.notice)
+            flow.typed("ABCDEFGH")
+            assertEquals(null, flow.state.value.notice)
+            again.cancel()
+        }
+
+    @Test
+    fun theKeptCodeAndExpiredNoticesGoWhenTheWatchAsksAgainInTheSameMode() =
+        runTest {
+            val flow = started()
+            flow.typed("ABCDEFGH")
+            assertEquals(LinkNotice.CODE_KEPT, flow.state.value.notice)
+            val kept = async { linking.ask(WatchProofKind.QR_CODE) }
+            runCurrent()
+            assertNotEquals(LinkNotice.CODE_KEPT, flow.state.value.notice)
+            kept.cancel()
+
+            val expired = async { withTimeoutOrNull(1) { linking.ask(WatchProofKind.CODE) } }
+            runCurrent()
+            advanceTimeBy(2)
+            runCurrent()
+            expired.await()
+            assertEquals(LinkNotice.EXPIRED, flow.state.value.notice)
+
+            val again = async { linking.ask(WatchProofKind.CODE) }
+            runCurrent()
+            assertNull(flow.state.value.notice)
+            again.cancel()
         }
 
     @Test
@@ -383,6 +457,72 @@ class WatchLinkFlowTest {
         assertTrue(refusedForGood(allowed = false, dialogShown = false, rationaleBefore = false, rationaleAfter = false))
         assertFalse(refusedForGood(allowed = true, dialogShown = false, rationaleBefore = false, rationaleAfter = false))
     }
+
+    @Test
+    fun theListCatchesUpOnItsOwnWhileAWatchIsWaitingToConnectOrToHearItWasUnlinked() =
+        runTest {
+            val waiting = WatchListing("link-1", "Watch", 1_000L, null)
+            linking.listed = listOf(waiting)
+            val watches = LinkedWatches(linking)
+            watches.load()
+            backgroundScope.launch { watches.refreshWhileWaiting() }
+            runCurrent()
+
+            linking.listed = listOf(waiting.copy(lastConnectedAtEpochMs = 2_000L, unlinking = true))
+            advanceTimeBy(WATCH_LIST_REFRESH_MILLIS + 1)
+            runCurrent()
+            assertEquals(LinkedWatchesState.Loaded(linking.listed.orEmpty()), watches.state)
+
+            linking.listed = emptyList()
+            advanceTimeBy(WATCH_LIST_REFRESH_MILLIS + 1)
+            runCurrent()
+            assertEquals(LinkedWatchesState.Loaded(emptyList()), watches.state)
+
+            linking.listed = listOf(waiting.copy(lastConnectedAtEpochMs = 2_000L))
+            advanceTimeBy(WATCH_LIST_REFRESH_MILLIS + 1)
+            runCurrent()
+            assertEquals(LinkedWatchesState.Loaded(emptyList()), watches.state)
+        }
+
+    @Test
+    fun aFailedReadKeepsTheListAndIsTriedAgainAndTheRefreshEndsAfterItsWindow() =
+        runTest {
+            val waiting = WatchListing("link-1", "Watch", 1_000L, null)
+            linking.listed = listOf(waiting)
+            val watches = LinkedWatches(linking)
+            watches.load()
+            val refreshing = backgroundScope.launch { watches.refreshWhileWaiting() }
+            runCurrent()
+
+            linking.listed = null
+            advanceTimeBy(WATCH_LIST_REFRESH_MILLIS + 1)
+            runCurrent()
+            assertEquals(LinkedWatchesState.Loaded(listOf(waiting)), watches.state)
+
+            linking.listed = listOf(waiting.copy(lastConnectedAtEpochMs = 2_000L))
+            advanceTimeBy(WATCH_LIST_REFRESH_MILLIS + 1)
+            runCurrent()
+            assertEquals(LinkedWatchesState.Loaded(linking.listed.orEmpty()), watches.state)
+
+            linking.listed = listOf(waiting)
+            advanceTimeBy(WATCH_LIST_REFRESH_WINDOW_MILLIS)
+            runCurrent()
+            assertTrue(refreshing.isCompleted)
+        }
+
+    @Test
+    fun aWatchThatNeverConnectsIsNotReadForever() =
+        runTest {
+            linking.listed = listOf(WatchListing("link-1", "Watch", 1_000L, null))
+            val watches = LinkedWatches(linking)
+            watches.load()
+            val refreshing = backgroundScope.launch { watches.refreshWhileWaiting() }
+
+            advanceTimeBy(WATCH_LIST_REFRESH_WINDOW_MILLIS + 1)
+            runCurrent()
+
+            assertTrue(refreshing.isCompleted)
+        }
 
     @Test
     fun theListReadsAgainAfterAnUnlinkAndSaysWhenEitherFails() =

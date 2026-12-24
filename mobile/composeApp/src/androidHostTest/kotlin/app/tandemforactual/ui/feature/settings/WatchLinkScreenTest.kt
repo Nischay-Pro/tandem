@@ -1,15 +1,21 @@
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_MILLIS
 import app.tandemforactual.ui.core.platform.BluetoothState
 import app.tandemforactual.ui.core.platform.CameraAccess
 import app.tandemforactual.ui.core.platform.CameraAccessStatus
+import app.tandemforactual.ui.core.platform.LocalAppOnScreen
 import app.tandemforactual.ui.core.platform.NearbyDevicesAccess
 import app.tandemforactual.ui.core.platform.NearbyDevicesStatus
 import app.tandemforactual.ui.core.platform.WatchListing
@@ -197,6 +203,24 @@ class WatchLinkScreenTest {
         show { LinkedWatchesSection(linking, NOW) }
 
         composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Last connected", substring = true).assertExists()
+    }
+
+    @Test
+    fun theListIsReadAgainOnlyWhileTheAppIsOnScreen() {
+        linking.listed = listOf(WatchListing("link-1", "Watch", NOW, null))
+        var onScreen by mutableStateOf(false)
+        composeTestRule.mainClock.autoAdvance = false
+        show { CompositionLocalProvider(LocalAppOnScreen provides onScreen) { LinkedWatchesSection(linking, NOW) } }
+        composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+
+        linking.listed = listOf(WatchListing("link-1", "Watch", NOW, NOW))
+        composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+
+        onScreen = true
+        composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
         composeTestRule.onNodeWithText("Last connected", substring = true).assertExists()
     }
 
