@@ -16,8 +16,8 @@ import app.tandemforactual.data.actual.MessageArrivals
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.planning.PlanningKeys
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetReadOnlyException
-import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.budgetErasures
@@ -332,9 +332,12 @@ internal suspend fun <T> withoutBudgetsInUse(erase: () -> T): T =
 internal fun ActualDatabase.confirmedThrough(): Long? =
     if (hasConfirmedColumn()) first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long? else null
 
-internal class DirectProjection(
-    val snapshot: RemoteBudgetSnapshot,
+internal data class DirectProjection(
+    val cursor: String,
+    val displaySettings: BudgetDisplaySettings,
     val state: String,
+    /** Names the refresh that staged this projection; only that refresh may read the stage. */
+    val token: String,
 )
 
 private class ProcessLockHeld : AbstractCoroutineContextElement(ProcessLockHeld) {

@@ -33,12 +33,20 @@ internal class ActualTransactionRecords(
         }
     }
 
-    private fun children(parents: List<Row>): Map<String?, List<Row>> =
-        db
-            .query(
-                "SELECT * FROM v_transactions WHERE COALESCE(is_child, 0) != 0 AND parent_id IN (${parents.joinToString(",") { "?" }})",
+    private fun children(parents: List<Row>): Map<String?, List<Row>> {
+        val ids =
+            db.query(
+                "SELECT id FROM transactions WHERE parent_id IN (${marks(parents.size)})",
                 *parents.map { it["id"] }.toTypedArray(),
-            ).groupBy { it["parent_id"] as String? }
+            )
+        if (ids.isEmpty()) return emptyMap()
+        return db
+            .query("SELECT * FROM v_transactions WHERE id IN (${marks(ids.size)})", *ids.map { it["id"] }.toTypedArray())
+            .filter { truthy(it["is_child"]) }
+            .groupBy { it["parent_id"] as String? }
+    }
+
+    private fun marks(count: Int) = List(count) { "?" }.joinToString(",")
 
     fun record(id: String): ActualRecord? = byId(id)?.let(::toRecord)
 

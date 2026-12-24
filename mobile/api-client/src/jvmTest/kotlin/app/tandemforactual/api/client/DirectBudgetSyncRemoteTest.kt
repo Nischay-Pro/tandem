@@ -86,7 +86,10 @@ class DirectBudgetSyncRemoteTest {
                 client.edit("group") { it.deletePayee(made) }
                 assertTrue(coordinator.synchronize("group").changesApplied >= 1)
 
-                budget.saveServedProjection("1", "", emptyMap())
+                budget.locked {
+                    budget.db.execute("DELETE FROM tandem_projection")
+                    budget.db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES ('projectionCursor', '1')")
+                }
                 assertTrue(coordinator.synchronize("group").fullSnapshotApplied)
                 assertTrue(remote.readSnapshot("group", null).records.isNotEmpty())
                 server.syncFailure = "file-has-reset"
@@ -126,18 +129,23 @@ class DirectBudgetSyncRemoteTest {
                     .filterIsInstance<BudgetChange.Upsert>()
                     .single { it.record.bodyJson.contains("Fresh payee") }
                     .record.recordId
-            assertEquals(served(remote.readSnapshot("group", null)), budget.servedProjection().second)
+            assertEquals(served(remote.readSnapshot("group", null)), servedRows(budget))
             assertTrue(remote.readChanges("group", generation, added.nextCursor, null, null).changes.isEmpty())
 
             client.edit("group") { it.deletePayee(payee) }
             val removed = remote.readChanges("group", generation, added.nextCursor, null, null)
             assertTrue(removed.changes.isNotEmpty())
-            assertEquals(served(remote.readSnapshot("group", null)), budget.servedProjection().second)
+            assertEquals(served(remote.readSnapshot("group", null)), servedRows(budget))
 
             today = "2026-11-22"
             assertNotNull(remote.readChanges("group", generation, removed.nextCursor, null, null).displaySettings)
             assertTrue(remote.readChanges("group", generation, "1", null, null).resetRequired)
             assertTrue(remote.readChanges("group", "other", removed.nextCursor, null, null).resetRequired)
+        }
+
+    private fun servedRows(budget: ActualDirectBudget) =
+        budget.db.query("SELECT type, id, revision FROM tandem_projection").associate {
+            (it["type"] as String to it["id"] as String) to it["revision"] as String
         }
 
     private fun served(snapshot: app.tandemforactual.data.store.RemoteBudgetSnapshot) =
