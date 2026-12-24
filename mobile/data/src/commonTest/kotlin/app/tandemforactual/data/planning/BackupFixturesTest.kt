@@ -17,6 +17,9 @@ import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
+/** Made up, and the same text as in make-backup-fixtures.py. */
+private const val FIXTURE_PASSPHRASE = "Pässwörd-é-東京 (synthetic)"
+
 /**
  * Backups written outside Tandem's code must open on every platform that runs these tests (the JVM and the iOS
  * simulator), and the platform's own crypto must give the bytes the format fixes.
@@ -52,12 +55,12 @@ class BackupFixturesTest {
         assertEquals(OpenedBackup.NeedsPassphrase, BackupArchive.open(bytes(BackupFixtures.SEALED), null))
         assertEquals(OpenedBackup.WrongPassphrase, BackupArchive.open(bytes(BackupFixtures.SEALED), "wrong passphrase"))
 
-        assertEquals(contents(BackupFixtures.PLAIN_ZIP), contents(BackupFixtures.SEALED, BackupFixtures.PASSPHRASE))
+        assertEquals(contents(BackupFixtures.PLAIN_ZIP), contents(BackupFixtures.SEALED, FIXTURE_PASSPHRASE))
     }
 
     @Test
     fun aSealedBackupOfAnEndToEndEncryptedBudgetKeepsItsKeyDetails() {
-        val opened = contents(BackupFixtures.SEALED_E2E, BackupFixtures.PASSPHRASE)
+        val opened = contents(BackupFixtures.SEALED_E2E, FIXTURE_PASSPHRASE)
 
         assertEquals("Encrypted 東京 Budget", opened.budgetName)
         assertTrue(checkNotNull(opened.metadataJson).contains("fixture-key-id"))
@@ -70,7 +73,7 @@ class BackupFixturesTest {
             provider
                 .get(PBKDF2)
                 .secretDerivation(SHA512, 210_000, with(BinarySize) { 32.bytes }, ByteArray(16) { it.toByte() })
-                .deriveSecretToByteArrayBlocking(BackupFixtures.PASSPHRASE.encodeToByteArray())
+                .deriveSecretToByteArrayBlocking(FIXTURE_PASSPHRASE.encodeToByteArray())
         val cipher =
             provider
                 .get(AES.GCM)
@@ -93,11 +96,11 @@ class BackupFixturesTest {
                 checkNotNull(source.database),
                 checkNotNull(source.metadataJson),
                 """{"format":"tandem-planning-backup","budgetId":"b","budgetName":"é","createdOn":"2026-12-01","records":[]}""",
-                BackupFixtures.PASSPHRASE,
+                FIXTURE_PASSPHRASE,
             )
 
         assertTrue(BudgetBackupFile.isSealed(written))
-        val reopened = assertIs<OpenedBackup.Contents>(BackupArchive.open(written, BackupFixtures.PASSPHRASE))
+        val reopened = assertIs<OpenedBackup.Contents>(BackupArchive.open(written, FIXTURE_PASSPHRASE))
         assertContentEquals(source.database, reopened.database)
     }
 
