@@ -1274,8 +1274,13 @@
     <string name="budget_hidden_category">Hidden category</string>
     <string name="budget_hidden_category_group">Hidden category group</string>
     <string name="budget_hidden_category_group_detail">Category group · hidden</string>
+    <string name="budget_hide">Hide</string>
+    <string name="budget_hide_category_note">It leaves the budget and the category lists until you show it.</string>
+    <string name="budget_hide_group">Hide group</string>
+    <string name="budget_hide_group_note">The group and its categories leave the budget until you show it.</string>
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
+    <string name="budget_hide_title">Hide %1$s?</string>
     <string name="budget_hold_amount">Hold amount</string>
     <string name="budget_hold_automatic_detail">Income already holds money for next month, so you can’t hold more.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>

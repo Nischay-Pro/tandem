@@ -114,6 +114,7 @@ private fun LazyItemScope.HiddenCategoryCard(
             ListRow(
                 hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
                 if (isReordering) null else stringResource(Res.string.budget_hidden),
+                trailing = if (isReordering) null else stringResource(Res.string.budget_show),
                 leading = RowLeading.Icon(Lucide.EyeOff),
                 options = ListRowOptions(showChevron = !isReordering),
                 // With drag enabled, a long press starts dragging (which also shows the controls).

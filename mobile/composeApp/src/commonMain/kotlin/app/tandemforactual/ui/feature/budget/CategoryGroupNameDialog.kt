@@ -28,11 +28,13 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_delete_group
 import app.tandemforactual.ui.generated.resources.budget_group_name_placeholder
+import app.tandemforactual.ui.generated.resources.budget_hide_group
 import app.tandemforactual.ui.generated.resources.budget_income_group
 import app.tandemforactual.ui.generated.resources.budget_income_group_detail
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
@@ -57,6 +59,7 @@ internal fun CategoryGroupNameDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    onHide: (() -> Unit)? = null,
     extraContent: (@Composable () -> Unit)? = null,
     nameError: String? = null,
     changed: Boolean = true,
@@ -75,7 +78,7 @@ internal fun CategoryGroupNameDialog(
                     onClose = { if (!busy) onDismiss() },
                 )
             },
-            actions = { CategoryGroupNameActions(saveLabel, canSave, busy, onDismiss, onSave, onDelete) },
+            actions = { CategoryGroupNameActions(saveLabel, canSave, busy, onDismiss, onSave, onHide, onDelete) },
         ) {
             description?.let {
                 Text(
@@ -120,6 +123,7 @@ private fun CategoryGroupNameActions(
     busy: Boolean,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
+    onHide: (() -> Unit)? = null,
     onDelete: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
@@ -131,6 +135,16 @@ private fun CategoryGroupNameActions(
             icon = Lucide.Check,
             secondary = SheetSecondary(stringResource(Res.string.budget_cancel), onDismiss, !busy),
         )
+        onHide?.let { hide ->
+            TandemActionButton(
+                stringResource(Res.string.budget_hide_group),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.EyeOff,
+                enabled = !busy,
+                onClick = hide,
+            )
+        }
         onDelete?.let { delete ->
             TandemActionButton(
                 stringResource(Res.string.budget_delete_group),

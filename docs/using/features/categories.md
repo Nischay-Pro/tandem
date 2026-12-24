@@ -111,4 +111,4 @@ On a group's page, the reorder controls also have a hide button to hide or show 
 
 On a group's page, turn on **Show hidden items** to list its hidden categories and the budget's hidden category groups. Tap a hidden category, or **Show** next to a hidden group, to bring it back. Long-press a hidden category to reorder it.
 
-Tandem can show hidden groups again, but it can't hide a group. Hide groups in Actual.
+Tap **Hide** in **Edit category**, or **Hide group** in **Edit group**, and confirm. It works offline and syncs later. Hiding takes a category out of the budget and out of the category lists. In a tracking budget, hidden categories also leave the month totals. In an envelope budget they still count, as in Actual. To bring one back, tap it in the hidden list. You can also search the app menu for its name: the result opens the hidden list, and nothing changes until you tap **Show** there.

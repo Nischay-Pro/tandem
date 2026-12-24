@@ -327,6 +327,7 @@ private fun CategoryDetailSheets(
         currentIncomeType = model.currentIncomeType,
         sheets = sheets,
         scope = scope,
+        onHidden = navigation.back,
     )
     CategoryDeleteFlow(
         state,

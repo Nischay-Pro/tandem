@@ -8,6 +8,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -17,6 +19,7 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.categoryVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -25,6 +28,8 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -107,6 +112,7 @@ class CategoryEditAndDeleteTest {
                     currentIncomeType = false,
                     sheets = shown,
                     scope = rememberCoroutineScope(),
+                    onHidden = {},
                 )
             }
         }
@@ -123,5 +129,39 @@ class CategoryEditAndDeleteTest {
 
         composeTestRule.onNodeWithText("Discard changes?").assertExists()
         composeTestRule.runOnIdle { assertTrue(sheets.showEditDialog) }
+    }
+
+    @Test
+    fun hidingAsksFirstThenQueuesTheHideOfflineAndClosesTheSheet() {
+        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
+        var hidden = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                val shown = sheetState()
+                EditCategorySheet(
+                    visible = shown.showEditDialog,
+                    state = state,
+                    mobileSession = session,
+                    liveBudgetMonth = null,
+                    category = category,
+                    selectedGroup = null,
+                    currentIncomeType = false,
+                    sheets = shown,
+                    scope = rememberCoroutineScope(),
+                    onHidden = { hidden++ },
+                )
+            }
+        }
+        composeTestRule.runOnIdle { sheets.showEditDialog = true }
+        composeTestRule.onNodeWithText("Hide").performClick()
+        composeTestRule.onNodeWithText("Hide Gym?").assertExists()
+        composeTestRule.runOnIdle { assertEquals(emptyMap(), session.budgetQueue.categoryVisibilityOverridesFor("budget-1")) }
+
+        composeTestRule.onAllNodesWithText("Hide").onLast().performClick()
+        composeTestRule.waitUntil(5_000) { hidden == 1 }
+        composeTestRule.runOnIdle {
+            assertEquals(mapOf("gym" to true), session.budgetQueue.categoryVisibilityOverridesFor("budget-1"))
+            assertFalse(sheets.showEditDialog)
+        }
     }
 }

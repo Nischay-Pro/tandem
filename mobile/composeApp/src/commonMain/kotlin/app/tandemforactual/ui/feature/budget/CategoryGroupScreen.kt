@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,10 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.FloatingAction
 import app.tandemforactual.ui.app.FloatingActionClearance
-import app.tandemforactual.ui.core.GROUP_FIELD
-import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
-import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.session.DragReorderState
@@ -41,10 +39,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.categoryGroupIds
-import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
@@ -66,8 +61,11 @@ import app.tandemforactual.ui.feature.budget.components.EditCategoryGroupDialog
 import app.tandemforactual.ui.feature.budget.components.HiddenCategoryLists
 import app.tandemforactual.ui.feature.budget.components.categoryGroupCategoryItems
 import app.tandemforactual.ui.feature.budget.components.categoryGroupHeaderItems
+import app.tandemforactual.ui.feature.budget.components.categoryGroupId
 import app.tandemforactual.ui.feature.budget.components.deleteNeedsTransfer
+import app.tandemforactual.ui.feature.budget.components.hiddenCategoriesAmong
 import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems
+import app.tandemforactual.ui.feature.budget.components.hiddenGroupsAmong
 import app.tandemforactual.ui.feature.budget.components.liveDestinationId
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryGroupScreenState
 import app.tandemforactual.ui.feature.budget.components.rememberDeleteDestinations
@@ -112,6 +110,12 @@ internal fun CategoryGroupScreen(
     val selectedGroupId = mobileSession.budgetQueue.resolveCategoryGroupId(state.selectedBudgetId, state.selectedCategoryGroupId)
     val group = groups.firstOrNull { it.id == selectedGroupId } ?: groups.firstOrNull()
     val screen = rememberCategoryGroupScreenState(state.selectedBudgetId, group?.id, group?.name)
+    LaunchedEffect(state.revealHiddenBudgetItems) {
+        if (state.revealHiddenBudgetItems) {
+            screen.showHidden = true
+            state.revealHiddenBudgetItems = false
+        }
+    }
     val categoryScopeId = group?.id.orEmpty()
     val dragReorder = remember(state.selectedBudgetId, group?.id) { DragReorderState() }
     val orderedCategories = rememberOrderedCategories(state, mobileSession, group, dragReorder)
@@ -141,7 +145,7 @@ internal fun CategoryGroupScreen(
         }
     }
     if (isLiveBudget && group != null) {
-        EditCategoryGroupDialog(state, mobileSession, group, groups, screen, scope)
+        EditCategoryGroupDialog(state, mobileSession, group, groups, screen, scope, navigation.back)
         if (screen.showDeleteGroupDialog) {
             DeleteCategoryGroupDialog(state, navigation, mobileSession, group, groups, screen, scope)
         }
@@ -188,10 +192,8 @@ private fun CategoryGroupUsageSheet(
                     screen.showUsageSheet = false
                     val categoryIds =
                         mobileSession.categoryRecords
-                            .filter { record ->
-                                val body = record.recordBody()
-                                (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group.id
-                            }.map { it.recordId }
+                            .filter { it.categoryGroupId() == group.id }
+                            .map { it.recordId }
                     openRulesUsing(state, navigation, listOf(group.id) + group.categories.map { it.id } + categoryIds, group.name)
                 },
             ),
@@ -232,21 +234,17 @@ private fun rememberHiddenCategoryLists(
             mobileSession.categoryGroupRecords,
             mobileSession.budgetQueue.categoryGroupVisibilityOverridesFor(state.selectedBudgetId),
         ) {
-            val visibilityOverrides = mobileSession.budgetQueue.categoryGroupVisibilityOverridesFor(state.selectedBudgetId)
-            mobileSession.categoryGroupRecords.filter { record ->
-                visibilityOverrides[record.recordId] ?: (record.recordBody()?.booleanValue(HIDDEN_FIELD) == true)
-            }
+            hiddenGroupsAmong(
+                mobileSession.categoryGroupRecords,
+                mobileSession.budgetQueue.categoryGroupVisibilityOverridesFor(state.selectedBudgetId),
+            )
         }
     val categoryVisibilityOverrides = mobileSession.budgetQueue.categoryVisibilityOverridesFor(state.selectedBudgetId)
     val deletedCategoryIds = mobileSession.budgetQueue.deletedCategoryIdsFor(state.selectedBudgetId)
     val hiddenCategoryRecords =
         remember(mobileSession.categoryRecords, group?.id, categoryVisibilityOverrides, deletedCategoryIds) {
-            mobileSession.categoryRecords.filter { record ->
-                val body = record.recordBody()
-                record.recordId !in deletedCategoryIds &&
-                    (categoryVisibilityOverrides[record.recordId] ?: body?.booleanValue(HIDDEN_FIELD) ?: false) &&
-                    (body?.stringValue(GROUP_FIELD) ?: body?.stringValue(GROUP_ID_COLUMN)) == group?.id
-            }
+            hiddenCategoriesAmong(mobileSession.categoryRecords, categoryVisibilityOverrides, deletedCategoryIds)
+                .filter { it.categoryGroupId() == group?.id }
         }
     val queuedHiddenCategoryMoves = mobileSession.budgetQueue.budgetReorderMovesFor(state.selectedBudgetId, hiddenCategoryScopeId)
     val hiddenCategoryMoveStatus = mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, hiddenCategoryScopeId)

@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.categoryGroupIdOverridesFor
 import app.tandemforactual.ui.core.session.categoryGroupVisibilityOverridesFor
+import app.tandemforactual.ui.core.session.categoryVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.encodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.enqueue
@@ -39,6 +40,31 @@ class QueuedSurfacesAgreeTest {
             )
 
         assertAgree(listOf(2_000, -48_000, -20_000, 29_000, 0), envelopeDecember, edits)
+    }
+
+    @Test
+    fun hidingAGroupOrACategoryChangesNothingInAnEnvelopeBudget() {
+        val unchanged = listOf<Long?>(5_000, -45_000, -20_000, 26_000, 0)
+
+        assertAgree(unchanged, envelopeDecember, listOf(edit(BudgetReorderKind.HIDE_CATEGORY_GROUP, "food")))
+        assertAgree(unchanged, envelopeDecember, listOf(edit(BudgetReorderKind.HIDE_CATEGORY, "coffee")))
+    }
+
+    @Test
+    fun hidingAGroupOrACategoryTakesItOutOfATrackingBudgetAndShowingBringsItBack() {
+        assertAgree(
+            listOf(null, 24_000, -10_000, 14_000, null),
+            trackingDecember,
+            listOf(edit(BudgetReorderKind.HIDE_CATEGORY_GROUP, "food")),
+        )
+        assertAgree(listOf(null, 24_000, -10_000, 14_000, null), trackingDecember, listOf(edit(BudgetReorderKind.HIDE_CATEGORY, "coffee")))
+        assertAgree(
+            listOf(null, 31_500, -12_500, 19_000, null),
+            trackingDecember,
+            listOf(edit(BudgetReorderKind.SHOW_CATEGORY_GROUP, "old")),
+        )
+        val hideThenShow = listOf(edit(BudgetReorderKind.HIDE_CATEGORY, "coffee"), edit(BudgetReorderKind.SHOW_CATEGORY, "coffee"))
+        assertAgree(listOf(null, 30_000, -12_000, 18_000, null), trackingDecember, hideThenShow)
     }
 
     @Test
@@ -91,6 +117,7 @@ class QueuedSurfacesAgreeTest {
                 month,
                 listOf("rent", "water", "coffee", "gym").map { record(type = "category", id = it, name = it) },
                 emptyList(),
+                categoryVisibilityOverrides = queue.categoryVisibilityOverridesFor("budget"),
                 categoryGroupIdOverrides = queue.categoryGroupIdOverridesFor("budget"),
                 categoryGroupVisibilityOverrides = queue.categoryGroupVisibilityOverridesFor("budget"),
                 deletedCategoryIds = queue.deletedCategoryIdsFor("budget"),

@@ -185,6 +185,7 @@ internal class AppState :
     var pendingScheduleEditId by mutableStateOf<String?>(null)
     var pendingScheduleSeed by mutableStateOf<ScheduleSeed?>(null)
     var categoryEditRequested by mutableStateOf(false)
+    var revealHiddenBudgetItems by mutableStateOf(false)
     var categoryMoveMoneyRequest by mutableStateOf<MoveMoneyRequest?>(null)
     var budgetSheetRequest by mutableStateOf<BudgetSheetRequest?>(null)
     var selectedTransactionRecordId by mutableStateOf("")
