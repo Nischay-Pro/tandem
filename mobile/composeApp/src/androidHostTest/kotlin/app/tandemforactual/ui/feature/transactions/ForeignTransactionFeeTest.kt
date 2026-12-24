@@ -85,7 +85,7 @@ class ForeignTransactionFeeTest {
 
         assertEquals("47.28", state.transactionAmount)
         assertEquals("Dinner [FX EUR 42.50 @ 1.08 USD + 1.38 Foreign transaction fee · 3%]", state.transactionNotes)
-        composeTestRule.onNodeWithContentDescription("Foreign transaction fee in USD").performScrollTo()
+        composeTestRule.onNode(hasContentDescription("Foreign transaction fee in USD", substring = true)).performScrollTo()
         composeTestRule.onNodeWithText("Not chosen for this card yet. Tandem asks when you save.").assertExists()
 
         composeTestRule.onNodeWithContentDescription("Save transaction").performClick()

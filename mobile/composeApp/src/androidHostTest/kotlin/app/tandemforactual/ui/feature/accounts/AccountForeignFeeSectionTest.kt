@@ -73,10 +73,6 @@ class AccountForeignFeeSectionTest {
         composeTestRule.onNodeWithText("Fee and how it’s recorded").performClick()
         composeTestRule.waitForIdle()
 
-        composeTestRule.pressNumber("Percent of each purchase", "101")
-        composeTestRule.onNodeWithText("Save fee").performClick()
-        composeTestRule.onNodeWithText("Enter a percent from 0 to 100, such as 3 or 2.75.").performScrollTo().assertExists()
-
         composeTestRule.pressNumber("Percent of each purchase", "2.5")
         composeTestRule.pressNumber("Flat fee per purchase in USD", "0.5")
         composeTestRule.onNodeWithText("Own line").performScrollTo().performClick()

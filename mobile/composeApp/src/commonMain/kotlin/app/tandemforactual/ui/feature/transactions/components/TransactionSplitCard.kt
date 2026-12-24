@@ -196,6 +196,7 @@ private fun SplitLineRow(
                 icon = Lucide.Split,
                 enabled = leftMinor != 0L,
             ) {
+                keypad.close()
                 state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(leftMinor))
             }
         }
