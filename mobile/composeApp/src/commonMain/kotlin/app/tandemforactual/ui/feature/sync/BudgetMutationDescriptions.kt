@@ -101,7 +101,7 @@ internal fun budgetMutationItemName(
     val itemId = mutation?.itemId ?: operation?.recordId
     val records =
         mobileSession.categoryRecords + mobileSession.categoryGroupRecords +
-            mobileSession.accountRecords + mobileSession.payeeRecords
+            mobileSession.accountRecords + mobileSession.storedPayeeRecords
     val storedName = itemId?.let { id -> records.firstOrNull { it.recordId == id }?.recordName() }
     val monthName =
         itemId?.let { id ->

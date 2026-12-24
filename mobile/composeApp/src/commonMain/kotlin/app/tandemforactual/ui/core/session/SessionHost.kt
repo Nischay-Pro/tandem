@@ -105,6 +105,7 @@ internal interface SessionRecordsHost {
     val categoryRecords: List<BudgetRecordEntity>
     val categoryGroupRecords: List<BudgetRecordEntity>
     var payeeRecords: List<BudgetRecordEntity>
+    val storedPayeeRecords: List<BudgetRecordEntity>
     val ruleRecords: List<BudgetRecordEntity>
 
     suspend fun loadLocalRecords(budgetId: String)

@@ -82,7 +82,7 @@ internal fun conflictPayeeTitle(
     val snapshot = conflictSnapshot(operation) ?: return null
     return snapshot.stringValue(IMPORTED_PAYEE_FIELD)?.takeIf(String::isNotBlank)
         ?: snapshot.stringValue(PAYEE_FIELD)?.let { payeeId ->
-            mobileSession.payeeRecords.firstOrNull { it.recordId == payeeId }?.recordName()
+            mobileSession.storedPayeeRecords.firstOrNull { it.recordId == payeeId }?.recordName()
         }
 }
 

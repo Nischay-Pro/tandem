@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
 import app.tandemforactual.ui.core.session.complete
 import app.tandemforactual.ui.core.session.completeCategoryCreate
 import app.tandemforactual.ui.core.session.completeCategoryGroupCreate
+import app.tandemforactual.ui.core.session.completePayeeCreate
 import app.tandemforactual.ui.core.session.failHeadAfterSend
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.core.session.holdForReview
@@ -222,12 +223,13 @@ private fun BudgetEditQueue.createdRecordQueue(
             )
         }
 
-        request.kind == BudgetReorderKind.RENAME_CATEGORY && refreshFailed -> {
+        (request.kind == BudgetReorderKind.RENAME_CATEGORY || request.kind == BudgetReorderKind.RENAME_PAYEE) && refreshFailed -> {
             queue.awaitRefresh(request, uiText(Res.string.session_queue_renamed_waiting_refresh))
         }
 
         request.kind == BudgetReorderKind.CREATE_PAYEE && createdPayeeIdAfterAction != null -> {
-            queue.complete(request, refreshFailed, uiText(Res.string.session_queue_added_waiting_refresh))
+            val message = uiText(Res.string.session_queue_added_waiting_refresh)
+            queue.completePayeeCreate(request, createdPayeeIdAfterAction, refreshFailed, message)
         }
 
         request.kind != BudgetReorderKind.CREATE_ACCOUNT || createdAccountIdAfterAction == null -> {

@@ -57,7 +57,8 @@ internal fun DeviceWriteHistory(
     var showAll by rememberSaveable(budgetId) { mutableStateOf(false) }
     if (history.isEmpty()) return
     val momentTemplates = syncMomentFormatTemplates()
-    val payeeNames = remember(mobileSession.payeeRecords) { mobileSession.payeeRecords.associate { it.recordId to it.recordName() } }
+    val payees = mobileSession.storedPayeeRecords
+    val payeeNames = remember(payees) { payees.associate { it.recordId to it.recordName() } }
     val now = mobileSession.nowEpochMillis()
     SectionCard(stringResource(Res.string.sync_history_title), stringResource(Res.string.sync_history_detail)) {
         val shown = if (showAll) history else history.take(DEVICE_HISTORY_PREVIEW)

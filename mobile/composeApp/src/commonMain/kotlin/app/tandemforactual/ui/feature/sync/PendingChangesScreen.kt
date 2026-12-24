@@ -423,7 +423,7 @@ private fun pendingTransactionSummary(
                 )
             }
             val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
-            payeeId?.let { id -> add(mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id) }
+            payeeId?.let { id -> add(mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id) }
             patch?.stringValue(DATE_FIELD)?.let { add(formatLiveDate(it)) }
             if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_note_changed))
         }
