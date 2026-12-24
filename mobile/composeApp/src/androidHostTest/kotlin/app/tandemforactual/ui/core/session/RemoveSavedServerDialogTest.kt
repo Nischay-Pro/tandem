@@ -13,6 +13,7 @@ import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.claimBudgets
+import app.tandemforactual.ui.design.rows.breakableAddress
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -38,7 +39,7 @@ class RemoveSavedServerDialogTest {
         composeTestRule.onAllNodesWithText(PLANS, substring = true).assertCountEquals(0)
         composeTestRule.onNodeWithText("Remove").performClick()
 
-        composeTestRule.onNodeWithText("Remove second.example.test?").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Remove ${breakableAddress("second.example.test")}?").assertDoesNotExist()
         composeTestRule.waitUntil(5_000) { rig.session.savedServers.isEmpty() }
     }
 

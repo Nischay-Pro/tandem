@@ -80,15 +80,16 @@ private const val BASIS_POINTS_PER_TENTH_PERCENT = BASIS_POINTS_PER_PERCENT / TE
 
 private const val HUNDREDTHS_PER_TENTH = 10
 
-/** A rate in basis points as people write it: 15%, or 10.5% with one decimal when it isn't whole. */
-internal fun percentText(basisPoints: Int): String =
-    if (basisPoints % BASIS_POINTS_PER_PERCENT ==
-        0
-    ) {
-        "${basisPoints / BASIS_POINTS_PER_PERCENT}%"
-    } else {
-        "${basisPoints / BASIS_POINTS_PER_PERCENT}.${basisPoints % BASIS_POINTS_PER_PERCENT / BASIS_POINTS_PER_TENTH_PERCENT}%"
+/** A rate in basis points as people write it: 15%, 10.5% or 12.55%, with only the decimals it has. */
+internal fun percentText(basisPoints: Int): String {
+    val whole = basisPoints / BASIS_POINTS_PER_PERCENT
+    val part = basisPoints % BASIS_POINTS_PER_PERCENT
+    return when {
+        part == 0 -> "$whole%"
+        part % BASIS_POINTS_PER_TENTH_PERCENT == 0 -> "$whole.${part / BASIS_POINTS_PER_TENTH_PERCENT}%"
+        else -> "$whole.${part.toString().padStart(2, '0')}%"
     }
+}
 
 /** A multiple in hundredths with one decimal, rounded: 245 is 2.5. */
 internal fun multipleText(hundredths: Int): String =

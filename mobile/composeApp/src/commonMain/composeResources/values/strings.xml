@@ -863,7 +863,7 @@
     <string name="backup_interval_monthly">Monthly</string>
     <string name="backup_interval_three_days">Every 3 days</string>
     <string name="backup_interval_weekly">Weekly</string>
-    <string name="backup_intro">Backups hold your Actual budget plus goals, debt details, reimbursements and saved reports.</string>
+    <string name="backup_intro">Backups hold your Actual budget plus goals, debt details, reimbursements, retirement plans and saved reports.</string>
     <string name="backup_last">Last backup: %1$s</string>
     <string name="backup_last_automatic">Last backup: %1$s, automatic</string>
     <string name="backup_made_when_open">Backups are made when Tandem opens or refreshes in the background</string>

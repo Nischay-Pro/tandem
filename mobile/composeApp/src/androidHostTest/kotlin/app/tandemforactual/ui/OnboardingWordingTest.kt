@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.state.ExperienceSettings
 import app.tandemforactual.ui.core.state.FinancialGoal
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.InterfaceMode
+import app.tandemforactual.ui.design.rows.breakableAddress
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -191,7 +192,7 @@ class OnboardingWordingTest {
             .onNodeWithText("Remove server")
             .performScrollTo()
             .performClick()
-        composeTestRule.onNodeWithText("Remove work.example.test?").assertExists()
+        composeTestRule.onNodeWithText("Remove ${breakableAddress("work.example.test")}?").assertExists()
     }
 
     @Test
