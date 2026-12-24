@@ -14,6 +14,7 @@ import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.FormulaBudgetReader
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReports
+import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.store.SummaryCurrencies
 import app.tandemforactual.data.store.summaryCard
@@ -164,17 +165,28 @@ private fun rowReports(only: String?) {
     }
     if (only == null || only == "custom") {
         measure("custom") {
-            val report = CustomReport("r", "All", range = ReportRange.ALL_TIME)
-            println(CustomReports.run(report, rows(), book, USD, TODAY, ActualRelease.ACTUAL_26_12).hashCode())
+            val rows = rows()
+            listOf(
+                CustomReport("r", "All", range = ReportRange.ALL_TIME),
+                CustomReport("p", "By payee", range = ReportRange.ALL_TIME, grouping = ReportGrouping.PAYEE),
+                CustomReport("g", "By group", range = ReportRange.ALL_TIME, grouping = ReportGrouping.CATEGORY_GROUP),
+                CustomReport("i", "By month", range = ReportRange.ALL_TIME, grouping = ReportGrouping.INTERVAL),
+            ).forEach { report -> println(CustomReports.run(report, rows, book, USD, TODAY, ActualRelease.ACTUAL_26_12).hashCode()) }
         }
     }
 }
 
 fun main(args: Array<String>) {
-    when (args.firstOrNull().orEmpty()) {
-        "json" -> jsonCashFlow()
-        "formula" -> formulaBudget()
-        else -> rowReports(args.getOrNull(1))
+    val modes = mutableListOf<Pair<String, String?>>()
+    args.forEach { arg -> if (arg in MODES) modes += arg to null else modes[modes.lastIndex] = modes.last().first to arg }
+    modes.forEach { (mode, only) ->
+        when (mode) {
+            "json" -> jsonCashFlow()
+            "formula" -> formulaBudget()
+            else -> rowReports(only)
+        }
     }
     println("done ${Runtime.getRuntime().maxMemory() / MEGABYTE}MB")
 }
+
+private val MODES = setOf("json", "formula", "rows")

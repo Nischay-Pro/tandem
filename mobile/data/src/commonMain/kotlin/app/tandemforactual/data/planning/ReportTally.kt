@@ -9,28 +9,29 @@ internal class ReportTally(
     private val report: CustomReport,
     dates: Pair<String, String>,
     items: List<ReportSlot>,
-    entries: List<ReportEntry>,
+    private val figures: ReportFigures,
     private val weekStart: Int,
 ) {
     private val from = dates.first
     private val to = dates.second
     private val balance = report.balanceType
-    private val bySlot = entries.groupBy { it.slot }
     private val items = items.distinct()
-    private val counted = this.items.flatMap { bySlot[it].orEmpty() }
-    private val split = report.interval
+    private val counted = ReportSums().also { sum -> this.items.forEach { slot -> figures.of(slot)?.let { sum.add(it) } } }
+    private val countedByKey =
+        HashMap<String, ReportSums>().also { sums ->
+            this.items.forEach { slot -> figures.intervals(slot).forEach { (key, cell) -> sums.getOrPut(key, ::ReportSums).add(cell) } }
+        }
 
     /** The interval keys the report covers, oldest first, before any trimming. */
-    val keys = if (this.items.isEmpty()) emptyList() else ReportIntervals.between(split, from, to, weekStart)
+    val keys = if (this.items.isEmpty()) emptyList() else ReportIntervals.between(report.interval, from, to, weekStart)
 
     fun result(unconverted: Map<String, Long>): CustomReportResult {
         val all = shownRows()
-        val totals = perInterval(counted)
+        val totals = keys.map { figure(countedByKey[it]) }
         val shown = trimmed(all.map { it.intervals } + listOf(totals))
         val rows =
             if (report.grouping == ReportGrouping.INTERVAL) {
-                val byKey = counted.groupBy { key(it) }
-                shown.map { i -> ReportRow(keys[i], totals[i], byKey[keys[i]].orEmpty().count { balance.counts(it.deposit) }) }
+                shown.map { i -> ReportRow(keys[i], totals[i], countedByKey[keys[i]]?.let(::count) ?: 0) }
             } else {
                 sorted(all) { it.totalMinor }.map { row -> row.copy(intervals = shown.map(row.intervals::get)) }
             }
@@ -59,20 +60,26 @@ internal class ReportTally(
         }
 
     /** Every row that shows, in the budget's order, with its figure in each of [keys]. */
-    fun shownRows(): List<ReportRow> = items.mapNotNull { row(it, bySlot[it].orEmpty()) }
+    fun shownRows(): List<ReportRow> = items.mapNotNull { row(it, figures.of(it)) }
 
     private fun row(
         slot: ReportSlot,
-        list: List<ReportEntry>,
+        sums: ReportSums?,
     ): ReportRow? {
-        val assets = list.filter { it.deposit }.sumOf { it.amountMinor }
-        val debts = list.filterNot { it.deposit }.sumOf { it.amountMinor }
+        val assets = sums?.assets ?: 0L
+        val debts = sums?.debts ?: 0L
         val total = balance.figure(assets, debts)
         val shown = if (balance.bothSides) assets != 0L || debts != 0L || total != 0L else total != 0L
         if (!shown && !report.options.showEmpty) return null
-        val count = list.count { balance.counts(it.deposit) }
-        return ReportRow(slot.key, total, count, perInterval(list), slot.special, slot.tags)
+        return ReportRow(slot.key, total, sums?.let(::count) ?: 0, keys.map { figure(figures.of(slot, it)) }, slot.special, slot.tags)
     }
+
+    private fun count(sums: ReportSums): Int =
+        when (balance) {
+            ReportBalance.PAYMENT -> sums.payments
+            ReportBalance.DEPOSIT -> sums.deposits
+            else -> sums.deposits + sums.payments
+        }
 
     /** The interval indexes left once Actual trims the intervals at either end where none of [series] has a figure. */
     fun trimmed(series: List<List<Long>>): List<Int> {
@@ -96,15 +103,7 @@ internal class ReportTally(
         return if (descending) rows.sortedByDescending(figure) else rows.sortedBy(figure)
     }
 
-    private fun key(entry: ReportEntry) = ReportIntervals.keyOf(split, entry.date, weekStart)
-
-    private fun perInterval(list: List<ReportEntry>): List<Long> {
-        val byKey = list.groupBy(::key)
-        return keys.map { figure(byKey[it].orEmpty()) }
-    }
-
-    private fun figure(list: List<ReportEntry>): Long =
-        balance.figure(list.filter { it.deposit }.sumOf { it.amountMinor }, list.filterNot { it.deposit }.sumOf { it.amountMinor })
+    private fun figure(sums: ReportSums?): Long = balance.figure(sums?.assets ?: 0L, sums?.debts ?: 0L)
 }
 
 /** Payment and net payment are negative figures, listed from the largest payment, as Actual sorts them. */
@@ -129,11 +128,4 @@ private fun ReportBalance.figure(
         ReportBalance.NET, ReportBalance.BUDGETED -> assets + debts
         ReportBalance.NET_PAYMENT -> minOf(assets + debts, 0L)
         ReportBalance.NET_DEPOSIT -> maxOf(assets + debts, 0L)
-    }
-
-private fun ReportBalance.counts(deposit: Boolean): Boolean =
-    when (this) {
-        ReportBalance.PAYMENT -> !deposit
-        ReportBalance.DEPOSIT -> deposit
-        else -> true
     }
