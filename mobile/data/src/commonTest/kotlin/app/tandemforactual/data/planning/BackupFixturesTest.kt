@@ -100,4 +100,18 @@ class BackupFixturesTest {
         val reopened = assertIs<OpenedBackup.Contents>(BackupArchive.open(written, BackupFixtures.PASSPHRASE))
         assertContentEquals(source.database, reopened.database)
     }
+
+    @Test
+    fun aPassphraseOpensTheBackupWhicheverWayItsAccentsAreComposed() {
+        val composed = "caf\u00e9"
+        val decomposed = "cafe\u0301"
+        val backup = BudgetBackupFile.build(checkNotNull(contents(BackupFixtures.PLAIN_ZIP).database), "{}", null, composed)
+        val planning = PlanningBackupSeal.seal("""{"format":"tandem-planning-backup","records":[]}""", decomposed)
+
+        assertIs<OpenedBackup.Contents>(BackupArchive.open(backup, composed))
+        assertIs<OpenedBackup.Contents>(BackupArchive.open(backup, decomposed))
+        assertTrue(PlanningBackupSeal.open(planning, composed) != null)
+        assertTrue(PlanningBackupSeal.open(planning, decomposed) != null)
+        assertEquals(OpenedBackup.WrongPassphrase, BackupArchive.open(backup, "cafe"))
+    }
 }

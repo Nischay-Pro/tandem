@@ -41,19 +41,25 @@ object PlanningBackupSeal {
     /** Whether [contents] is a sealed backup, so the caller knows to ask for the passphrase. */
     fun isSealed(contents: String): Boolean = root(contents)?.text("format") == FORMAT
 
-    /** The backup inside [contents], or null when the passphrase is wrong or the file isn't a sealed backup. */
+    /** The backup inside [contents], or null when the passphrase is wrong in every spelling or the file isn't a sealed backup. */
     fun open(
         contents: String,
         passphrase: String,
     ): String? {
         val root = root(contents)?.takeIf { it.text("format") == FORMAT } ?: return null
-        return runCatching {
+        return passphraseSpellings(passphrase).firstNotNullOfOrNull { openWith(root, it) }
+    }
+
+    private fun openWith(
+        root: JsonObject,
+        passphrase: String,
+    ): String? =
+        runCatching {
             val iterations = root.text("iterations")!!.toInt()
             require(iterations in ITERATIONS..MAX_ITERATIONS)
             val cipher = PlanningCipher(key(passphrase, Base64.decode(root.text("salt")!!), iterations))
             cipher.open(Base64.decode(root.text("iv")!!), Base64.decode(root.text("data")!!), IDENTITY).decodeToString()
         }.getOrNull()
-    }
 
     private fun root(contents: String): JsonObject? = runCatching { Json.parseToJsonElement(contents).jsonObject }.getOrNull()
 
