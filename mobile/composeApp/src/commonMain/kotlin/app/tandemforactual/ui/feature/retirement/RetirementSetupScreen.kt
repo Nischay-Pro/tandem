@@ -26,6 +26,7 @@ import app.tandemforactual.data.regions.us.retirement.hsa.Hsa
 import app.tandemforactual.ui.core.EARLIEST_TYPED_YEAR
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -38,10 +39,12 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
+import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.Heading
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.OnboardingLayout
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemFadeEnter
@@ -96,48 +99,70 @@ internal fun RetirementSetupScreen(
     val accounts = liveAccounts.filter { !it.closed }.sortedByDescending { it.offBudget }
     val palette = tandemPalette
     val stepLabel = stringResource(Res.string.retirement_setup_step, stepIndex + 1, setupStepCount(regions.size))
-    OnboardingLayout(
-        content = {
-            Text(stepLabel, color = palette.muted, fontSize = TandemTypography.label)
-            val reduce = tandemReduceMotion
-            AnimatedContent(step, transitionSpec = {
-                tandemFadeEnter(reduce) togetherWith tandemFadeExit(reduce)
-            }, label = "retirement-step") { current ->
-                Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                    when (current) {
-                        SetupStep.Countries -> {
-                            CountriesStep(regions, lived, state.budgetCurrencyCode)
-                        }
-
-                        is SetupStep.Country -> {
-                            CountryStep(current.region, accounts, chosen, navigation)
-                        }
-
-                        SetupStep.AboutYou -> {
-                            AboutYouStep(about, needsFamilyCoverage(chosen.keys), Region.US in regions, Hsa.id in chosen)
-                        }
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+        OnboardingLayout(
+            content = {
+                Text(stepLabel, color = palette.muted, fontSize = TandemTypography.label)
+                val reduce = tandemReduceMotion
+                AnimatedContent(step, transitionSpec = {
+                    tandemFadeEnter(reduce) togetherWith tandemFadeExit(reduce)
+                }, label = "retirement-step") { current ->
+                    SetupStepContent(current, regions, lived, accounts, chosen, navigation, about, state.budgetCurrencyCode)
+                }
+            },
+            actions = {
+                NumberKeypadSlot()
+                RetirementSetupActions(
+                    isLastStep = step == SetupStep.AboutYou,
+                    enabled = step != SetupStep.Countries || regions.isNotEmpty(),
+                    saving = submit.running,
+                    showBack = stepIndex > 0,
+                    onContinue = { stepIndex++ },
+                    onBack = { stepIndex-- },
+                ) {
+                    val profiles = setupProfiles(chosen, regions, existing, about)
+                    submit.attempt {
+                        val saved =
+                            mobileSession.planning.saveRetirementSetup(
+                                state.selectedBudgetId,
+                                regions.map { it.name },
+                                profiles,
+                                about.status,
+                            )
+                        if (saved) navigation.back()
                     }
                 }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SetupStepContent(
+    step: SetupStep,
+    regions: MutableList<Region>,
+    lived: List<Region>,
+    accounts: List<LiveAccountSummary>,
+    chosen: MutableMap<String, List<String>>,
+    navigation: AppNavigation,
+    about: AboutYouAnswers,
+    budgetCurrency: String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+        when (step) {
+            SetupStep.Countries -> {
+                CountriesStep(regions, lived, budgetCurrency)
             }
-        },
-        actions = {
-            RetirementSetupActions(
-                isLastStep = step == SetupStep.AboutYou,
-                enabled = step != SetupStep.Countries || regions.isNotEmpty(),
-                saving = submit.running,
-                showBack = stepIndex > 0,
-                onContinue = { stepIndex++ },
-                onBack = { stepIndex-- },
-            ) {
-                val profiles = setupProfiles(chosen, regions, existing, about)
-                submit.attempt {
-                    val saved =
-                        mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles, about.status)
-                    if (saved) navigation.back()
-                }
+
+            is SetupStep.Country -> {
+                CountryStep(step.region, accounts, chosen, navigation)
             }
-        },
-    )
+
+            SetupStep.AboutYou -> {
+                AboutYouStep(about, needsFamilyCoverage(chosen.keys), Region.US in regions, Hsa.id in chosen)
+            }
+        }
+    }
 }
 
 /** Choosing countries, a step for each, and about you. One country is counted before any is chosen, since setup needs one. */
@@ -156,11 +181,7 @@ private fun rememberChosenAccounts(existing: Map<String, RetirementProfile>): Mu
     }
 
 /** The birth year an earlier setup worked out, or blank. */
-private fun savedBirthYear(profiles: Collection<RetirementProfile>): String =
-    profiles
-        .firstNotNullOfOrNull { it.birthYear }
-        ?.toString()
-        .orEmpty()
+private fun savedBirthYear(profiles: Collection<RetirementProfile>): String? = profiles.firstNotNullOfOrNull { it.birthYear }?.toString()
 
 /** Continue or finish, plus back once past the first step. */
 @Composable
@@ -207,9 +228,9 @@ private class AboutYouAnswers(
     var birthYear by mutableStateOf(savedBirthYear(existing.values))
     var family by mutableStateOf(existing.values.any { it.family })
     var status by mutableStateOf(status)
-    var hsaShare by mutableStateOf((existing[Hsa.id]?.familySharePercent ?: RetirementPlan.EVEN_SHARE).toString())
+    var hsaShare by mutableStateOf<String?>((existing[Hsa.id]?.familySharePercent ?: RetirementPlan.EVEN_SHARE).toString())
 
-    val validBirthYear: Int? get() = birthYear.toIntOrNull()?.takeIf { it in EARLIEST_TYPED_YEAR..thisYear }
+    val validBirthYear: Int? get() = birthYear?.toIntOrNull()?.takeIf { it in EARLIEST_TYPED_YEAR..thisYear }
 
     /** True when a spouse shares the HSA family limit, so the split is asked. */
     val sharesFamilyLimit: Boolean get() = family && status != null && status != MaritalStatus.SINGLE
@@ -246,17 +267,13 @@ private fun AboutYouStep(
     val palette = tandemPalette
     Heading(stringResource(Res.string.retirement_setup_about_you))
     BodyText(stringResource(Res.string.retirement_setup_about_you_detail))
-    TextFieldCard(
+    FormNumberField(
+        "setup.birthYear",
         stringResource(Res.string.retirement_setup_birth_year),
+        wholeSpec(YEAR_LENGTH),
         answers.birthYear,
-        { answers.birthYear = it.filter(Char::isDigit).take(YEAR_LENGTH) },
-        TextFieldOptions(
-            placeholder = stringResource(Res.string.retirement_optional),
-            keyboardOptions =
-                androidx.compose.foundation.text.KeyboardOptions(
-                    keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
-                ),
-        ),
+        { answers.birthYear = it },
+        placeholder = stringResource(Res.string.retirement_optional),
     )
     if (showFamily) {
         Text(stringResource(Res.string.retirement_setup_health_coverage), color = palette.muted, fontSize = TandemTypography.label)

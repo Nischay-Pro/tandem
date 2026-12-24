@@ -1,0 +1,105 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.design.templates
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.DecimalSeparators
+import app.tandemforactual.ui.design.theme.TandemLayout
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.design.theme.tandemRevealEnter
+import app.tandemforactual.ui.design.theme.tandemRevealExit
+
+/** The keypad of the screen and the budget's number marks, so a field only needs its own id, label and rules. */
+@Immutable
+internal class NumberContext(
+    val keypad: NumberKeypadState,
+    val separators: DecimalSeparators,
+)
+
+private val LocalNumberContext = compositionLocalOf<NumberContext?> { null }
+
+private var lastRowId = 0
+
+/** An id for one row of a list that rows can be removed from, so its fields keep their keypad state when other rows go. */
+internal fun newRowId(): Int = ++lastRowId
+
+/** The keypad of the nearest [ProvideNumberKeypad], for a row's remove button to close it first. */
+@Composable
+internal fun currentNumberKeypad(): NumberKeypadState = requireNotNull(LocalNumberContext.current).keypad
+
+/** Gives the fields below it one number keypad; the caller places it with [NumberKeypadSlot]. */
+@Composable
+internal fun ProvideNumberKeypad(
+    separators: DecimalSeparators,
+    content: @Composable (NumberKeypadState) -> Unit,
+) {
+    val keypad = rememberNumberKeypadState()
+    val context = remember(keypad, separators) { NumberContext(keypad, separators) }
+    CompositionLocalProvider(LocalNumberContext provides context) { content(keypad) }
+}
+
+/** The keypad of the nearest [ProvideNumberKeypad], opening under the fields when one is tapped. */
+@Composable
+internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
+    val context = requireNotNull(LocalNumberContext.current)
+    val reduceMotion = tandemReduceMotion
+    LaunchedEffect(context.keypad) {
+        withFrameNanos { }
+        if (context.keypad.active == null) context.keypad.close()
+    }
+    AnimatedVisibility(
+        visible = context.keypad.activeId != null,
+        modifier = modifier.fillMaxWidth(),
+        enter = tandemRevealEnter(reduceMotion),
+        exit = tandemRevealExit(reduceMotion),
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+            NumberKeypad(context.keypad, Modifier.widthIn(max = TandemLayout.editorDialogWidth))
+        }
+    }
+}
+
+/** A full-height page whose fields share one keypad that opens at its foot. */
+@Composable
+internal fun NumberKeypadPage(
+    separators: DecimalSeparators,
+    content: @Composable (NumberKeypadState) -> Unit,
+) {
+    ProvideNumberKeypad(separators) { keypad ->
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f)) { content(keypad) }
+            NumberKeypadSlot()
+        }
+    }
+}
+
+/** A number field on the keypad of the nearest [ProvideNumberKeypad]; [id] must be unique on the screen. */
+@Composable
+internal fun FormNumberField(
+    id: String,
+    label: String,
+    spec: NumberFieldSpec,
+    value: String?,
+    onValueChange: (String?) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    error: String? = null,
+    help: String? = null,
+) {
+    val context = requireNotNull(LocalNumberContext.current)
+    NumberField(context.keypad, id, label, spec, value, onValueChange, context.separators, modifier, placeholder, error, help)
+}

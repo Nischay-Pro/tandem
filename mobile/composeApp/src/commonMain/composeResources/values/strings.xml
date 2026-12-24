@@ -3179,8 +3179,6 @@
     <string name="read_only_turn_off">Turn off</string>
     <string name="reconcile_difference_matched">Matches your statement</string>
     <string name="reconcile_difference_unmatched">Tick transactions until this is 0</string>
-    <string name="reconcile_sign_make_negative">Make the balance negative</string>
-    <string name="reconcile_sign_make_positive">Make the balance positive</string>
     <string name="reconciled_edit_cancel">Cancel</string>
     <string name="reconciled_edit_confirm">Edit anyway</string>
     <string name="reconciled_edit_message">This transaction was reconciled against a statement. Changing it can make the account stop matching that statement.</string>
@@ -6800,6 +6798,10 @@
     <string name="templates_enter_amount">Enter amount</string>
     <string name="templates_finish_amount">Done entering amount</string>
     <string name="templates_next_field">Next field</string>
+    <plurals name="templates_number_decimals">
+        <item quantity="one">Up to %1$d decimal here.</item>
+        <item quantity="other">Up to %1$d decimals here.</item>
+    </plurals>
     <string name="templates_number_too_large">That number is too large.</string>
     <string name="templates_open_number_keypad">Open number keypad</string>
     <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>

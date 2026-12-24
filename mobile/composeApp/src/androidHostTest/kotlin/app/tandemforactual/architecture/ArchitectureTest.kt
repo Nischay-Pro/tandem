@@ -111,6 +111,20 @@ class ArchitectureTest {
         )
     }
 
+    /** Number fields use Tandem's own keypad, never the phone's number keyboard; the areas below are already converted. */
+    @Test
+    fun numberFieldsDoNotUseThePhonesKeyboard() {
+        val converted = listOf("feature.retirement").map { "$root.$it" }
+        val phoneKeyboard = Regex("""KeyboardType\s*\.\s*(\w+\s*\.\s*)?(Number|Decimal|NumberPassword)\b|\bamountOptions\(""")
+        check(
+            "number-keyboard",
+            files
+                .filter { f -> converted.any { f.pkg() == it || f.pkg().startsWith("$it.") } }
+                .filter { phoneKeyboard.containsMatchIn(it.text) }
+                .map { it.name },
+        )
+    }
+
     /**
      * Nothing uses Google Play services, Play libraries or Firebase: no import in any source set, and no build script,
      * catalog or manifest naming them.

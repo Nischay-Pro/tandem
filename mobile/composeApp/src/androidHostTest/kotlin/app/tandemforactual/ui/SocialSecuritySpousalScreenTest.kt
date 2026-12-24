@@ -3,14 +3,13 @@ package app.tandemforactual.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsSelected
-import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.RetirementProfile
@@ -33,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_history_field_spouse_benefit
 import app.tandemforactual.ui.generated.resources.sync_history_field_spouse_birth_year
 import app.tandemforactual.ui.generated.resources.sync_history_noun_ext_spouse_benefit
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -83,22 +83,15 @@ class SocialSecuritySpousalScreenTest {
         }
     }
 
-    private fun type(
-        index: Int,
-        text: String,
-    ) {
-        composeTestRule.onAllNodes(hasSetTextAction())[index].performScrollTo().performTextReplacement(text)
-    }
-
     @Test
     fun aMarriedPersonSeesTheirOwnBenefitToppedUp() {
         setUp(MaritalStatus.MARRIED)
         show { PublicPensionsScreen(state, navigation, session) }
 
         composeTestRule.onNodeWithText("Spousal benefit").performScrollTo().assertExists()
-        type(0, "800")
-        type(1, "2400")
-        type(2, "1968")
+        composeTestRule.pressNumber("Monthly estimate at 67", "80000")
+        composeTestRule.pressNumber("Spouse’s monthly benefit at full retirement age", "240000")
+        composeTestRule.pressNumber("Spouse’s birth year", "1968")
         composeTestRule.onNodeWithText("Their full retirement age is 67", substring = true).performScrollTo().assertExists()
         composeTestRule.onNode(hasText("Expected a month at 67", substring = true)).performScrollTo().assertExists()
         composeTestRule.onNode(hasText(planMoney(40_000, "USD"))).assertExists()
@@ -140,7 +133,7 @@ class SocialSecuritySpousalScreenTest {
         setUp(MaritalStatus.MARRIED_SEPARATELY)
         show { PublicPensionsScreen(state, navigation, session) }
 
-        type(1, "2400")
+        composeTestRule.pressNumber("Spouse’s monthly benefit at full retirement age", "240000")
         composeTestRule.onNode(hasText("Your own benefit", substring = true)).performScrollTo().assertExists()
         composeTestRule.onNodeWithText("Save estimates").performScrollTo().performClick()
 
@@ -174,7 +167,8 @@ class SocialSecuritySpousalScreenTest {
 
         composeTestRule.onNodeWithText("Monthly estimate at 67").assertExists()
         composeTestRule.onNodeWithText("Spousal benefit").assertDoesNotExist()
-        assertEquals(1, composeTestRule.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().size)
+        composeTestRule.onNodeWithContentDescription("Monthly estimate at 67:", substring = true).assertExists()
+        composeTestRule.onNodeWithContentDescription("Spouse’s monthly benefit", substring = true).assertDoesNotExist()
     }
 
     @Test

@@ -1,12 +1,9 @@
 package app.tandemforactual.ui
 
-import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RoomStart
@@ -21,6 +18,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.retirement.RrspRoomScreen
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.delay
@@ -66,7 +64,7 @@ class RrspRoomYearsTest {
         showWith(listOf(RetirementProfile(Rrsp.id, rrspInputs = lastYears)))
 
         composeTestRule.onNodeWithText("RRSP room for ${year - 1}").performClick()
-        composeTestRule.onNode(hasSetTextAction() and hasText("80000")).performTextReplacement("100000")
+        composeTestRule.pressNumber("Earned income in ${year - 2}", "10000000")
         composeTestRule.onNodeWithText("Save").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }
@@ -77,7 +75,7 @@ class RrspRoomYearsTest {
     fun savingOtherRoomLeavesLastYearsRrspFiguresAlone() {
         showWith(listOf(RetirementProfile(Rrsp.id, rrspInputs = lastYears), RetirementProfile(Tfsa.id)))
 
-        composeTestRule.onAllNodes(hasSetTextAction())[3].performTextReplacement("7500")
+        composeTestRule.pressNumber("TFSA room on January 1, $year", "750000")
         composeTestRule.onNodeWithText("Save").performScrollTo().performClick()
 
         composeTestRule.waitUntil(5_000) { backs == 1 }

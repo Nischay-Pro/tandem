@@ -12,6 +12,8 @@ Retirement and savings is in beta. The App Menu entry and the page title carry a
 
 Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, marital status, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
 
+Every number here uses Tandem's own keypad. Amounts fill in from the right, so `2`, `5`, `0`, `0` gives `25.00`. Press the decimal key to type a plain decimal instead: `2`, `5`, `0`, `0`, decimal key, `5` gives `2,500.50`. Percentages type as they read, so `5` is 5 % and `5.25` stays 5.25 %, with up to two decimals. If you type more decimals than a field takes, it says where it stops. Ages, years and counts have no decimal key. Opening a field and leaving it never changes what is saved.
+
 :::info[On this page]
 
 - [Set up your accounts](#set-up-your-accounts) → link your countries and Actual accounts
@@ -428,7 +430,7 @@ On the Retirement and savings page, tap **Public pensions** (**Add your Social S
 For each one:
 
 1. Pick when it starts, such as **Start at 67**.
-2. Enter the **Monthly estimate at 67** from your latest statement, in whole units of that country's currency.
+2. Enter the **Monthly estimate at 67** from your latest statement, in that country's currency. Type the decimal point to enter dollars and cents, such as 2500.50.
 3. Tap **Save estimates**. Leave a field blank to remove that estimate.
 
 The page then lists each pension with **From age 67** and **$2,100 a month**.

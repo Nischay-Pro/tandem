@@ -61,10 +61,9 @@ class AccountScreensWordingTest {
 
     @Test
     fun aBlankStartingBalanceIsZeroAndAnUnreadableOneBlocksAdding() {
-        val parse = { typed: String -> typed.toLongOrNull() }
-        assertEquals(0L, startingBalanceMinor("  ", parse))
-        assertEquals(-2_500L, startingBalanceMinor("-2500", parse))
-        assertNull(startingBalanceMinor("twelve", parse))
+        assertEquals(0L, startingBalanceMinor("  "))
+        assertEquals(-250_050L, startingBalanceMinor("-2500.5"))
+        assertNull(startingBalanceMinor("twelve"))
     }
 
     @Test

@@ -3,16 +3,12 @@ package app.tandemforactual.ui.feature.accounts
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
-import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class AccountReconciliationTest {
     @Test
@@ -91,48 +87,13 @@ class AccountReconciliationTest {
     }
 
     @Test
-    fun statementBalanceReadsLikeOtherAmountsOnceTyped() {
-        val state = AppState().apply { budgetDisplaySettings = US_DOLLARS }
+    fun aStoredFractionOpensTheStatementWithNoDifference() {
+        val opened = 9_950L.hundredthsText()
 
-        assertEquals("7,155.37", state.formattedStatementBalance("7155.37"))
-        assertEquals("-1,200.00", state.formattedStatementBalance("-1200"))
-        assertEquals("7,155.37", state.formattedStatementBalance("7,155.37"))
-        assertEquals("", state.formattedStatementBalance(""))
-        assertEquals("abc", state.formattedStatementBalance("abc"))
+        assertEquals("99.5", opened)
+        assertEquals(0L, reconciliationDifferenceMinor(opened.toHundredths(), 9_950))
+        assertEquals(-120_050L, "-1200.5".toHundredths())
     }
-
-    @Test
-    fun aYenAccountWithAStoredFractionOpensWithNoDifference() {
-        val yen = US_DOLLARS.copy(currencyCode = "JPY", currencySymbol = "¥", currencyFractionDigits = 0)
-        val state = AppState().apply { budgetDisplaySettings = yen }
-        val opened = state.formatAmount(9_950)
-
-        assertEquals("99.50", opened)
-        assertEquals(0L, reconciliationDifferenceMinor(state.parseAmountMinorUnits(opened), 9_950))
-        assertEquals("99.50", state.formattedStatementBalance(opened))
-    }
-
-    @Test
-    fun signToggleFlipsTheParsedStatementBalance() {
-        listOf("12.50", "-12.50", "\u22124", "+7", "0.99").forEach { typed ->
-            val toggled = toggleStatementBalanceSign(typed)
-
-            assertEquals(!statementBalanceIsNegative(typed), statementBalanceIsNegative(toggled))
-            assertEquals(-parse(typed)!!, parse(toggled))
-            assertEquals(parse(typed), parse(toggleStatementBalanceSign(toggled)))
-        }
-    }
-
-    @Test
-    fun signToggleOnAnEmptyBalanceWaitsForDigits() {
-        assertFalse(statementBalanceIsNegative(""))
-        assertEquals("-", toggleStatementBalanceSign(""))
-        assertTrue(statementBalanceIsNegative("-"))
-        assertNull(parse("-"))
-        assertEquals("", toggleStatementBalanceSign("-"))
-    }
-
-    private fun parse(typed: String) = parseAmountMinorUnits(typed, US_DOLLARS)
 
     private fun transaction(
         id: String,

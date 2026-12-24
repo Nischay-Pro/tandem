@@ -25,7 +25,7 @@ internal fun platformParseDecimalMinorUnits(
     value: String,
     displaySettings: BudgetDisplaySettings?,
 ): Long? {
-    val separators = displaySettings?.let { budgetSeparators(it.numberFormat) } ?: platformDeviceSeparators()
+    val separators = displaySettings.numberSeparators()
     return parseStrictMinorUnits(value = value, fractionDigits = STORED_AMOUNT_DIGITS, separators = separators)
 }
 
