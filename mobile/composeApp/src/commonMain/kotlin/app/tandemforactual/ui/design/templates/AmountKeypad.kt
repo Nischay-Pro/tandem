@@ -89,9 +89,10 @@ internal fun AmountKeypad(
                     ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
                 }
             val rowHeight = maxOf(MIN_TOUCH_TARGET, ((height?.let { maxHeight } ?: AMOUNT_KEYPAD_HEIGHT) - endPadding * 2) / rows.size)
-            val scroll = rememberScrollState()
+            val scrolls = height != null || constraints.hasBoundedHeight
             Column(
-                (if (height != null) Modifier.fillMaxSize().verticalScroll(scroll) else Modifier.fillMaxWidth())
+                (if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
+                    .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(horizontal = sidePadding, vertical = endPadding),
             ) {
                 rows.forEach { row ->

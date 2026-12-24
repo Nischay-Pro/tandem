@@ -5,6 +5,7 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
@@ -42,6 +43,13 @@ internal fun newRowId(): Int = ++lastRowId
 @Composable
 internal fun currentNumberKeypad(): NumberKeypadState = requireNotNull(LocalNumberContext.current).keypad
 
+/** Whether a [ProvideNumberKeypad] is above, so a keypad may open in the buttons of this sheet or page. */
+@Composable
+internal fun hasNumberKeypad(): Boolean = LocalNumberContext.current != null
+
+/** The column of a sheet's buttons, so a keypad in it shrinks to what the buttons leave instead of pushing them out of view. */
+internal val LocalButtonsColumn = compositionLocalOf<ColumnScope?> { null }
+
 /** Gives the fields below it one number keypad; the caller places it with [NumberKeypadSlot]. */
 @Composable
 internal fun ProvideNumberKeypad(
@@ -64,7 +72,7 @@ internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
     }
     AnimatedVisibility(
         visible = context.keypad.activeId != null,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(LocalButtonsColumn.current?.run { Modifier.weight(1f, fill = false) } ?: Modifier),
         enter = tandemRevealEnter(reduceMotion),
         exit = tandemRevealExit(reduceMotion),
     ) {
