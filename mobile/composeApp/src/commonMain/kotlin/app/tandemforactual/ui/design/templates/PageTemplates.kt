@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -88,6 +89,20 @@ internal fun OnboardingLayout(
     actions: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollState = LocalRouteScrollState.current ?: rememberScrollState()
+    KeypadBesideWhenShort(Modifier.fillMaxSize(), side = actions) {
+        OnboardingBody(modifier, scrollState, verticalSpacing, horizontalPadding, content, actions)
+    }
+}
+
+@Composable
+private fun OnboardingBody(
+    modifier: Modifier,
+    scrollState: ScrollState,
+    verticalSpacing: Dp,
+    horizontalPadding: Dp,
+    content: @Composable ColumnScope.() -> Unit,
+    actions: @Composable ColumnScope.() -> Unit,
+) {
     BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
         val sidePadding = readablePadding(maxWidth, horizontalPadding, TandemLayout.setupContentWidth)
         Column(Modifier.fillMaxSize()) {
@@ -101,14 +116,16 @@ internal fun OnboardingLayout(
                 verticalArrangement = Arrangement.spacedBy(verticalSpacing),
                 content = content,
             )
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = sidePadding, vertical = TandemSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(verticalSpacing),
-                content = actions,
-            )
+            if (!LocalKeypadBeside.current) {
+                Column(
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = sidePadding, vertical = TandemSpacing.medium),
+                    verticalArrangement = Arrangement.spacedBy(verticalSpacing),
+                    content = { ButtonsThenKeypad(actions) },
+                )
+            }
         }
     }
 }

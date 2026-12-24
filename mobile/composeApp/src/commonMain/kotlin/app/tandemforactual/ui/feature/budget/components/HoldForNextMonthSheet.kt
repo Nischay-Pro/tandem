@@ -177,7 +177,7 @@ private fun HoldAmountEntry(
     figures: HoldSheetFigures,
 ) {
     val keypad = currentNumberKeypad()
-    LaunchedEffect(Unit) { keypad.open(HOLD_AMOUNT_ID) }
+    LaunchedEffect(Unit) { if (hold.opensKeypad()) keypad.open(HOLD_AMOUNT_ID) }
     FormNumberField(
         HOLD_AMOUNT_ID,
         stringResource(Res.string.budget_amount),

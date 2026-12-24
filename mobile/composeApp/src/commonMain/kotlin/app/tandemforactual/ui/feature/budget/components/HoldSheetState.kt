@@ -16,12 +16,18 @@ internal class HoldSheetState(
     showDialog: MutableState<Boolean>,
     mounted: MutableState<Boolean>,
     amountMinor: MutableState<Long>,
+    keypadOpened: MutableState<Boolean> = mutableStateOf(false),
 ) {
     var showDialog by showDialog
     var mounted by mounted
     var amountMinor by amountMinor
+    private var keypadOpened by keypadOpened
+
+    /** True once for each opening of the sheet, so a keypad the person closed stays closed. */
+    fun opensKeypad(): Boolean = !keypadOpened.also { keypadOpened = true }
 
     fun open(readyToAssignMinor: Long) {
+        keypadOpened = false
         amountMinor = suggestedHoldAmount(readyToAssignMinor)
         showDialog = true
         mounted = true
@@ -37,5 +43,6 @@ internal fun rememberHoldSheetState(
     val showDialog = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
     val mounted = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
     val amountMinor = rememberSaveable(budgetId, monthId) { mutableStateOf(readyToAssignMinor.coerceAtLeast(0)) }
-    return remember(showDialog, mounted, amountMinor) { HoldSheetState(showDialog, mounted, amountMinor) }
+    val keypadOpened = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
+    return remember(showDialog, mounted, amountMinor, keypadOpened) { HoldSheetState(showDialog, mounted, amountMinor, keypadOpened) }
 }

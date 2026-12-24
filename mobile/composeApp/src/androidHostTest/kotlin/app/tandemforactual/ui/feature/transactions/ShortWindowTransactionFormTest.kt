@@ -10,6 +10,9 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasAnyAncestor
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -249,6 +252,33 @@ class ShortWindowTransactionFormTest {
 
         val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed().assertWidthIsEqualTo(336.dp)
         val cancel = composeTestRule.onNodeWithText("Cancel").assertIsDisplayed()
-        assertTrue(keypad.getBoundsInRoot().left >= cancel.getBoundsInRoot().right)
+        val pad = keypad.getBoundsInRoot()
+        val button = cancel.getBoundsInRoot()
+        assertTrue(button.top >= pad.bottom - 1.dp && button.left >= pad.left - 1.dp, "the buttons $button sit under the keypad $pad")
     }
+
+    private fun assertNarrowestBesideWindowShowsEverything() {
+        showNewTransaction()
+
+        val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed()
+        assertEquals(280.dp, keypad.getBoundsInRoot().width)
+        "0123456789".forEach { digit ->
+            val key =
+                composeTestRule
+                    .onNode(hasText(digit.toString()) and hasAnyAncestor(hasTestTag(AMOUNT_KEYPAD_TAG)))
+                    .getBoundsInRoot()
+            assertTrue(key.width >= 48.dp && key.height >= 48.dp, "the $digit key is ${key.width} x ${key.height}")
+        }
+        composeTestRule.onNode(enterAmount).assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w530dp-h360dp")
+    fun theNarrowestBesideWindowKeepsEveryKeyTheAmountAndBothButtons() = assertNarrowestBesideWindowShowsEverything()
+
+    @Test
+    @Config(qualifiers = "w530dp-h360dp", fontScale = 2f)
+    fun theNarrowestBesideWindowKeepsEveryKeyTheAmountAndBothButtonsAtBigText() = assertNarrowestBesideWindowShowsEverything()
 }

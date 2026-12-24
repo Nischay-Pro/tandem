@@ -102,7 +102,7 @@ class KeypadFitsTest {
         assertTrue(at.top >= 0.dp && at.bottom <= pad.top, "the field $at is visible above the keypad $pad")
         footer?.let {
             val button = composeTestRule.onAllNodesWithText(it)[0].getUnclippedBoundsInRoot()
-            assertTrue(button.top >= pad.bottom && button.bottom <= windowHeight.dp, "$it $button sits below the keypad $pad")
+            assertTrue(button.bottom <= pad.top && button.top >= 0.dp, "$it $button sits above the keypad $pad")
         }
     }
 
@@ -192,7 +192,7 @@ class KeypadFitsTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Continue").performClick()
         composeTestRule.waitUntil(5_000) {
-            composeTestRule.onAllNodes(hasContentDescription("Year you were born:", substring = true)).fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodes(hasContentDescription("Year you were born", substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
         composeTestRule.pressNumber("Year you were born", "1")
         assertKeypadFits("Year you were born", "Finish", 640)

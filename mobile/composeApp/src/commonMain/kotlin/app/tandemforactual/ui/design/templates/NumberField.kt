@@ -23,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.unitsToPlainNumber
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -88,16 +90,7 @@ internal fun NumberField(
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
-    var activatedAt by remember { mutableLongStateOf(-1L) }
-    LaunchedEffect(active, keypad.top) {
-        if (!active) {
-            activatedAt = -1L
-        } else {
-            val now = withFrameMillis { it }
-            if (activatedAt < 0) activatedAt = now
-            if (now - activatedAt < TandemMotion.REVEAL_MILLIS * 2) bringIntoView.bringIntoView()
-        }
-    }
+    KeepActiveFieldInView(active, keypad.top, value, bringIntoView)
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
@@ -163,18 +156,23 @@ private fun NumberFieldFrame(
     val clipboard = rememberTextClipboard()
     val openLabel = stringResource(Res.string.templates_open_number_keypad)
     val active = keypad.activeId == id
+    val fold = LocalKeypadFold.current
+    val open = {
+        fold.unfold()
+        keypad.open(id)
+    }
     FieldFrame(
         label,
         modifier =
             Modifier
                 .closesKeypadOnEscape(keypad)
-                .combinedClickable(onLongClick = { menu = true }, onClickLabel = openLabel, onClick = { keypad.open(id) })
+                .combinedClickable(onLongClick = { menu = true }, onClickLabel = openLabel, onClick = open)
                 .clearAndSetSemantics {
                     contentDescription = spoken
                     role = Role.Button
                     selected = active
                     onClick(openLabel) {
-                        keypad.open(id)
+                        open()
                         true
                     }
                     error?.let { semanticsError(it) }
@@ -236,6 +234,7 @@ private fun ProminentMoney(
     val exact = value?.plainNumberToUnits(digits)
     val units = exact ?: value?.plainNumberToRoundedUnits(digits) ?: 0L
     val active = keypad.activeId == id
+    val fold = LocalKeypadFold.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         TransactionAmountField(
@@ -244,7 +243,10 @@ private fun ProminentMoney(
             transactionType = tone,
             showCursor = active,
             fractionDigits = digits,
-            onShowKeypad = { keypad.open(id) },
+            onShowKeypad = {
+                fold.unfold()
+                keypad.open(id)
+            },
             selected = active && keypad.money.amountSelected,
             expression = keypad.money.takeIf { active }?.pendingExpression(digits, format),
             errorMessage = error,
@@ -291,4 +293,29 @@ internal fun numberDisplay(
         }
     val prefix = spec.prefix ?: return number
     return if (number.startsWith("-")) "-$prefix${number.removePrefix("-")}" else "$prefix$number"
+}
+
+@Composable
+private fun KeepActiveFieldInView(
+    active: Boolean,
+    keypadTop: Float,
+    value: String?,
+    requester: BringIntoViewRequester,
+) {
+    var activatedAt by remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(active, keypadTop) {
+        if (!active) {
+            activatedAt = -1L
+        } else {
+            val now = withFrameMillis { it }
+            if (activatedAt < 0) activatedAt = now
+            if (now - activatedAt < TandemMotion.REVEAL_MILLIS * 2) requester.bringIntoView()
+        }
+    }
+    LaunchedEffect(value) {
+        if (active) {
+            withFrameNanos { }
+            requester.bringIntoView()
+        }
+    }
 }

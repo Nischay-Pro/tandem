@@ -162,6 +162,22 @@ private fun EditTransactionFormContent(
         onNumberKeypadOpen = dismissKeypad,
         onEscapeKeypad = dismissKeypad,
         keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
+        actionBar = {
+            EditTransactionActionBar(
+                amountEntry.keypadVisible && !layout.keypadBeside,
+                saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign)),
+                saved = baseline.savedFeedback,
+                onCancel = {
+                    dismissKeypad()
+                    navigation.back()
+                },
+                onSave = {
+                    foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign) }) {
+                        confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
+                    }
+                },
+            )
+        },
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad, true)
@@ -175,20 +191,6 @@ private fun EditTransactionFormContent(
                 onDeleteTransaction { deleted -> if (deleted) navigation.backToList() }
             }
         }
-        EditTransactionActionBar(
-            amountEntry.keypadVisible && !layout.keypadBeside,
-            saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign)),
-            saved = baseline.savedFeedback,
-            onCancel = {
-                dismissKeypad()
-                navigation.back()
-            },
-            onSave = {
-                foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign) }) {
-                    confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
-                }
-            },
-        )
     }
     EditTransactionAccountPicker(state, liveAccounts, pickers)
     TransactionFormDatePicker(state, pickers)

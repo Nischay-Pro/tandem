@@ -24,8 +24,8 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.rowsAmongFields
+import app.tandemforactual.ui.design.templates.ButtonsThenKeypad
 import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
-import app.tandemforactual.ui.design.templates.LocalButtonsColumn
 import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.templates.hasNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -139,7 +139,7 @@ private fun SheetCardSection(
             modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(spacing),
         ) {
-            if (provideColumn) CompositionLocalProvider(LocalButtonsColumn provides this) { content() } else content()
+            if (provideColumn) ButtonsThenKeypad(content) else content()
         }
     }
 }

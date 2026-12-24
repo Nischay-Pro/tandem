@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.sheets.RegisterEscapeLayer
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
@@ -42,7 +43,7 @@ internal class NumberContext(
     val separators: DecimalSeparators,
 )
 
-private val LocalNumberContext = compositionLocalOf<NumberContext?> { null }
+internal val LocalNumberContext = compositionLocalOf<NumberContext?> { null }
 
 private var lastRowId = 0
 
@@ -98,8 +99,43 @@ internal fun NumberKeypadSlot(
 ) {
     val context = requireNotNull(LocalNumberContext.current)
     if (LocalKeypadBeside.current) return
+    val deferral = LocalKeypadDeferral.current
+    if (deferral != null) {
+        DisposableEffect(deferral, modifier, height) {
+            deferral.render = { KeypadSlotBody(context, modifier, height) }
+            onDispose { deferral.render = null }
+        }
+        return
+    }
+    KeypadSlotBody(context, modifier, height)
+}
+
+/** Lets a sheet's buttons come first, so the keypad slot a sheet puts among them is drawn after them. */
+@Stable
+internal class KeypadDeferral {
+    var render by mutableStateOf<(@Composable () -> Unit)?>(null)
+}
+
+internal val LocalKeypadDeferral = staticCompositionLocalOf<KeypadDeferral?> { null }
+
+@Composable
+internal fun ColumnScope.ButtonsThenKeypad(content: @Composable ColumnScope.() -> Unit) {
+    val deferral = remember { KeypadDeferral() }
+    CompositionLocalProvider(LocalButtonsColumn provides this, LocalKeypadDeferral provides deferral) {
+        content()
+        deferral.render?.invoke()
+    }
+}
+
+@Composable
+private fun KeypadSlotBody(
+    context: NumberContext,
+    modifier: Modifier,
+    height: Dp?,
+) {
     val reduceMotion = tandemReduceMotion
     RegisterEscapeLayer(context.keypad.activeId != null) { context.keypad.close() }
+    TandemBackHandler(context.keypad.activeId != null, { context.keypad.close() }) { _, _ -> }
     LaunchedEffect(context.keypad) {
         withFrameNanos { }
         if (context.keypad.active == null) context.keypad.close()
@@ -140,9 +176,11 @@ internal fun NumberKeypadPage(
             docked?.open = open
             onDispose { docked?.open = false }
         }
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { content(keypad) }
-            NumberKeypadSlot()
+        KeypadBesideWhenShort(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { content(keypad) }
+                NumberKeypadSlot()
+            }
         }
     }
 }

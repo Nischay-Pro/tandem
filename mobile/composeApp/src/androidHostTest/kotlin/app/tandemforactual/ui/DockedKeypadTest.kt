@@ -51,8 +51,8 @@ internal fun ComposeContentTestRule.assertFieldAndKeypadTogether(
 ) {
     val keypad = onNodeWithTag(AMOUNT_KEYPAD_TAG).also { it.assertIsDisplayed() }.getUnclippedBoundsInRoot()
     val node = onAllNodes(hasContentDescription(field, substring = true) and hasClickAction())[0]
-    node.assertIsDisplayed()
     val amount = node.getUnclippedBoundsInRoot()
+    assertTrue(amount.top >= 0.dp && amount.bottom <= height.dp, "the field $amount isn't in the $width x $height window, keypad $keypad")
     val window = DpRect(0.dp, 0.dp, width.dp, height.dp)
     assertTrue(keypad.height >= 48.dp, "the keypad keeps a key row, but is ${keypad.height}")
     assertTrue(inside(keypad, window) && inside(amount, window), "field $amount and keypad $keypad lie in the window $window")

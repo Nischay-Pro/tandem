@@ -268,6 +268,7 @@ internal class NumberKeypadState(
                         it.selected,
                         it.moneyNegative,
                         it.sumBase.orEmpty(),
+                        it.draft.orEmpty(),
                     )
                 },
                 restore = {
@@ -276,7 +277,10 @@ internal class NumberKeypadState(
                         (it[1] as? List<*>)?.let(AmountEntryState.Saver::restore) ?: AmountEntryState(keypadVisible = true),
                         it[2] as Boolean,
                         it[3] as Boolean,
-                    ).also { state -> state.sumBase = (it[4] as String).ifEmpty { null } }
+                    ).also { state ->
+                        state.sumBase = (it[4] as String).ifEmpty { null }
+                        state.draft = (it[5] as String).ifEmpty { null }
+                    }
                 },
             )
     }

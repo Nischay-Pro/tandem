@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.templates.pendingExpression
 import app.tandemforactual.ui.design.templates.showKeypad
+import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
 import app.tandemforactual.ui.feature.transactions.selectTransactionType
@@ -69,6 +70,7 @@ internal fun TransactionAmountHeader(
     editing: Boolean = false,
 ) {
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
+    val fold = LocalKeypadFold.current
     val transactionFieldError =
         (
             transactionAmountInputErrorMessage(
@@ -86,7 +88,10 @@ internal fun TransactionAmountHeader(
         transactionType = state.transactionType,
         showCursor = amountEntry.keypadVisible,
         fractionDigits = digits,
-        onShowKeypad = { amountEntry.showKeypad(entry?.amountMinor ?: amountMinorUnits) },
+        onShowKeypad = {
+            fold.unfold()
+            amountEntry.showKeypad(entry?.amountMinor ?: amountMinorUnits)
+        },
         selected = amountEntry.amountSelected,
         expression =
             amountEntry.pendingExpression(digits) { typed ->

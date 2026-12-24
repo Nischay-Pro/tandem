@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,16 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusTarget
-import androidx.compose.ui.input.key.Key
-import androidx.compose.ui.input.key.KeyEvent
-import androidx.compose.ui.input.key.KeyEventType
-import androidx.compose.ui.input.key.isAltPressed
-import androidx.compose.ui.input.key.isCtrlPressed
-import androidx.compose.ui.input.key.isMetaPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
-import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.key.utf16CodePoint
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
@@ -38,8 +31,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.design.theme.tandemRevealEnter
+import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_calculate
 import app.tandemforactual.ui.generated.resources.templates_change_sign
@@ -68,15 +65,33 @@ internal fun AmountKeypad(
 ) {
     val focus = remember { FocusRequester() }
     LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
+    val fold = LocalKeypadFold.current
+    val reduceMotion = tandemReduceMotion
+    Column(
+        Modifier
+            .testTag(AMOUNT_KEYPAD_TAG)
+            .focusRequester(focus)
+            .onKeyEvent { handleClipboardKey(it, onPaste, onCopy) || handleAmountKeypadKey(it, actions) { fold.fold() } }
+            .focusTarget(),
+    ) {
+        AnimatedVisibility(visible = !fold.folded, enter = tandemRevealEnter(reduceMotion), exit = tandemRevealExit(reduceMotion)) {
+            AmountKeypadSurface(actions, modifier, height, decimalSeparator)
+        }
+    }
+}
+
+@Composable
+private fun AmountKeypadSurface(
+    actions: AmountKeypadActions,
+    modifier: Modifier,
+    height: Dp?,
+    decimalSeparator: Char,
+) {
     Surface(
         modifier =
             modifier
                 .fillMaxWidth()
-                .then(if (height != null) Modifier.height(height) else Modifier)
-                .testTag(AMOUNT_KEYPAD_TAG)
-                .focusRequester(focus)
-                .onKeyEvent { handleClipboardKey(it, onPaste, onCopy) || handleAmountKeypadKey(it, actions) }
-                .focusTarget(),
+                .then(if (height != null) Modifier.height(height) else Modifier),
         color = tandemPalette.surface,
     ) {
         BoxWithConstraints(if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
@@ -278,100 +293,4 @@ private fun DoneKey(
         icon = if (actions.hasNext) Lucide.ArrowRight else Lucide.ChevronDown,
         onClick = actions.onDone,
     )
-}
-
-/** Routes a hardware key to the keypad: digits, either decimal mark, + − × ÷ and =, Backspace, and Enter to finish. */
-internal fun handleAmountKeypadKey(
-    event: KeyEvent,
-    actions: AmountKeypadActions,
-): Boolean {
-    if (event.type != KeyEventType.KeyDown || event.hasShortcutModifier()) return false
-    when (event.key) {
-        Key.Backspace, Key.Delete -> {
-            actions.onDelete()
-        }
-
-        Key.Enter, Key.NumPadEnter -> {
-            actions.onDone()
-        }
-
-        else -> {
-            val character = event.utf16CodePoint.takeIf { it > 0 }?.toChar() ?: amountKeypadKeyCharacters[event.key]
-            return character != null && handleAmountKeypadCharacter(character, actions)
-        }
-    }
-    return true
-}
-
-/** Ctrl or Cmd with V pastes into the active field and with C copies it. */
-private fun handleClipboardKey(
-    event: KeyEvent,
-    onPaste: (() -> Unit)?,
-    onCopy: (() -> Unit)?,
-): Boolean {
-    if (event.type != KeyEventType.KeyDown || !(event.isCtrlPressed || event.isMetaPressed)) return false
-    val action =
-        if (event.key == Key.V) {
-            onPaste
-        } else if (event.key == Key.C) {
-            onCopy
-        } else {
-            null
-        }
-    action?.invoke()
-    return action != null
-}
-
-private fun KeyEvent.hasShortcutModifier(): Boolean = isCtrlPressed || isMetaPressed || isAltPressed
-
-private val amountKeypadKeyCharacters: Map<Key, Char> =
-    listOf(Key.Zero, Key.One, Key.Two, Key.Three, Key.Four, Key.Five, Key.Six, Key.Seven, Key.Eight, Key.Nine)
-        .mapIndexed { digit, key -> key to '0' + digit }
-        .toMap() +
-        listOf(
-            Key.NumPad0,
-            Key.NumPad1,
-            Key.NumPad2,
-            Key.NumPad3,
-            Key.NumPad4,
-            Key.NumPad5,
-            Key.NumPad6,
-            Key.NumPad7,
-            Key.NumPad8,
-            Key.NumPad9,
-        ).mapIndexed { digit, key -> key to '0' + digit }
-            .toMap() +
-        mapOf(
-            Key.Period to '.',
-            Key.Comma to ',',
-            Key.NumPadDot to '.',
-            Key.NumPadComma to ',',
-            Key.Plus to '+',
-            Key.NumPadAdd to '+',
-            Key.Minus to '-',
-            Key.NumPadSubtract to '-',
-            Key.NumPadMultiply to '*',
-            Key.Slash to '/',
-            Key.NumPadDivide to '/',
-            Key.Equals to '=',
-            Key.NumPadEquals to '=',
-        )
-
-internal fun handleAmountKeypadCharacter(
-    character: Char,
-    actions: AmountKeypadActions,
-): Boolean {
-    if (!actions.calculates && character in "-−") return actions.onSign?.invoke() != null
-    if (!actions.calculates && character in "+*×/÷=") return false
-    when (character) {
-        in '0'..'9' -> actions.onDigit(character - '0')
-        '.', ',' -> actions.onDecimal?.invoke() ?: return false
-        '+' -> actions.onOperator("+")
-        '-', '−' -> actions.onOperator("−")
-        '*', '×' -> actions.onOperator("×")
-        '/', '÷' -> actions.onOperator("÷")
-        '=' -> actions.onEquals()
-        else -> return false
-    }
-    return true
 }

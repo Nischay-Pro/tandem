@@ -227,6 +227,30 @@ class NumberKeypadStateTest {
     }
 
     @Test
+    fun aDraftSurvivesSavingTheKeypadSoTheNextDigitFollowsIt() {
+        val first = field(NumberFieldSpec(NumberKind.DECIMAL, fractionDigits = 4))
+        first.keys().type('5', '.')
+        val saved = with(NumberKeypadState.Saver) { SaverScope { true }.save(first.keypad) }
+
+        val restored = field(NumberFieldSpec(NumberKind.DECIMAL, fractionDigits = 4), "5", NumberKeypadState.Saver.restore(saved!!)!!)
+        assertEquals("5.", restored.keypad.shown("f", restored.value))
+        restored.keys().type('1')
+
+        assertEquals("5.1", restored.value)
+    }
+
+    @Test
+    fun aDraftForADifferentValueIsIgnored() {
+        val field = field(NumberFieldSpec(NumberKind.DECIMAL, fractionDigits = 4))
+        field.keys().type('5', '.')
+
+        assertEquals("5.", field.keypad.shown("f", "5"))
+        assertEquals("7", field.keypad.shown("f", "7"))
+        assertEquals("5.0", field.keypad.shown("f", "5.0"))
+        assertNull(field.keypad.shown("f", null))
+    }
+
+    @Test
     fun theSignKeyOnAnEmptyFieldStoresNothing() {
         val field = field(NumberFieldSpec(NumberKind.DECIMAL, 2, negative = true))
         val keys = field.keys()
