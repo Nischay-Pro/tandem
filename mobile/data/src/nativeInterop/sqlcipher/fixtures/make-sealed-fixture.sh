@@ -23,7 +23,7 @@ version="$("$out/tool" "$out/v.db" "" "pragma cipher_version;" | cut -d' ' -f1)"
   "pragma tandem_export.user_version = 7;" \
   "detach database tandem_export;" > /dev/null
 name="SealedFixtureV$(echo "$version" | tr . x)"
-file="$here/../../../commonTest/kotlin/app/tandemforactual/data/database/$name.kt"
+file="$here/../../../commonTest/shared/app/tandemforactual/data/database/$name.kt"
 {
   echo "package app.tandemforactual.data.database"
   echo
