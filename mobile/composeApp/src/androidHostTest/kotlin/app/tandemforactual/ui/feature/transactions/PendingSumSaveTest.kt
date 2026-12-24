@@ -260,7 +260,7 @@ class PendingSumSaveTest {
         assertTrue(saved.isEmpty())
         assertEquals("8.00", state.transactionAmount)
 
-        composeTestRule.onNodeWithContentDescription("−").performClick()
+        composeTestRule.onNodeWithContentDescription("Minus").performClick()
         composeTestRule.onNodeWithContentDescription("3").performClick()
         composeTestRule.onNodeWithContentDescription("Decimal separator").performClick()
         composeTestRule.waitForIdle()

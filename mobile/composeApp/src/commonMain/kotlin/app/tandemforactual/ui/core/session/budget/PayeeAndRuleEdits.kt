@@ -117,7 +117,7 @@ private suspend fun BudgetEdits.queueNewPayee(
             )
         }
     if (!queued) return null
-    host.replacePayeeRecords(queue.payeeRecordsWithPendingCreates(budgetId, host.payeeRecords))
+    host.replacePayeeRecords(queue.payeeRecordsWithPendingCreates(budgetId, host.storedPayeeRecords))
     if (!host.isServerReachable) {
         host.feedback.setBudgetActionMessage(
             uiText(Res.string.session_saved_will_sync),

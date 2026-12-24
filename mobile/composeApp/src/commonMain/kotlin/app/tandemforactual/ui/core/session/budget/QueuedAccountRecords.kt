@@ -53,7 +53,7 @@ private fun BudgetRecordEntity.withClosed(closed: Boolean): BudgetRecordEntity {
     return copy(localJson = JsonObject(body + (CLOSED_FIELD to JsonPrimitive(closed))).toString())
 }
 
-private fun BudgetRecordEntity.withName(name: String): BudgetRecordEntity =
+internal fun BudgetRecordEntity.withName(name: String): BudgetRecordEntity =
     copy(localJson = recordBody()?.let { JsonObject(it + (NAME_FIELD to JsonPrimitive(name))).toString() } ?: localJson, displayName = name)
 
 internal fun withPendingAccountCreates(

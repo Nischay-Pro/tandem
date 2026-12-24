@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -48,7 +49,7 @@ class MetaLineTest {
             )
         }
         val first = composeTestRule.onNodeWithText("Budgeted").getUnclippedBoundsInRoot()
-        val dot = composeTestRule.onNodeWithText("·").getUnclippedBoundsInRoot()
+        val dot = composeTestRule.onNodeWithTag(META_SEPARATOR_TAG).getUnclippedBoundsInRoot()
         val second = composeTestRule.onNodeWithText("4 categories").getUnclippedBoundsInRoot()
         assertTrue(dot.left > first.right)
         assertTrue(dot.top < first.bottom)

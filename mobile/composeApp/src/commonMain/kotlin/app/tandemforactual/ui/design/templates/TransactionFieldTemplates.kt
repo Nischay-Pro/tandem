@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
+import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.ConceptIcons
@@ -189,6 +190,12 @@ internal fun AmountFieldShell(
     )
 }
 
+/** The chip's tint under its label, light enough that the type's colour stays readable as text on it; none in high contrast. */
+internal fun typeChipFill(
+    tone: Color,
+    highContrast: Boolean,
+): Color = if (highContrast) Color.Transparent else tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA)
+
 @Composable
 internal fun TransactionTypeChip(
     type: String,
@@ -202,7 +209,7 @@ internal fun TransactionTypeChip(
             Modifier
                 .heightIn(min = MIN_TOUCH_TARGET)
                 .clip(CircleShape)
-                .background(typeTint.copy(alpha = 0.12f))
+                .background(typeChipFill(typeTint, palette.highContrast))
                 .border(1.dp, typeTint.copy(alpha = 0.35f), CircleShape)
                 .pointerHighlight(palette.text, CircleShape, tandemReduceMotion)
                 .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.templates_choose_type), onClick = onClick)

@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.data.planning.AccountKind
@@ -56,7 +58,29 @@ class DebtTermsNumberFieldsTest {
             }
         }
 
-        assertEquals("APR (%): 5.25 %", composeTestRule.numberFieldText("APR (%)"))
-        assertEquals("Minimum payment: 250.75", composeTestRule.numberFieldText("Minimum payment"))
+        assertEquals("APR (%) (optional): 5.25 %", composeTestRule.numberFieldText("APR (%)"))
+        assertEquals("Minimum payment (optional): 250.75", composeTestRule.numberFieldText("Minimum payment"))
+    }
+
+    @Test
+    fun emptyTermsShowGrayHintsAndMarkEveryFieldOptional() {
+        val card = LiveAccountSummary("card", "Visa", -1_000, AccountKind.CREDIT_CARD, false)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                DebtTermsSheet(card, null, null, emptyList(), onSave = {}, onDismiss = {})
+            }
+        }
+
+        mapOf(
+            "APR (%)" to "0",
+            "Minimum payment" to "0.00",
+            "Due day of the month" to "1 to 31",
+            "Statement closes on day" to "1 to 31",
+            "Credit limit" to "0.00",
+        ).forEach { (label, hint) ->
+            assertEquals("$label (optional): Empty ($hint)", composeTestRule.numberFieldText(label))
+        }
+        composeTestRule.onAllNodesWithText("0.00", useUnmergedTree = true).assertCountEquals(2)
+        composeTestRule.onAllNodesWithText("1 to 31", useUnmergedTree = true).assertCountEquals(2)
     }
 }

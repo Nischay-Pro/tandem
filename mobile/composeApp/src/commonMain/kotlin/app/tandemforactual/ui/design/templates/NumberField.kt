@@ -49,15 +49,18 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shortcuts_grid_copy
 import app.tandemforactual.ui.generated.resources.shortcuts_grid_paste
+import app.tandemforactual.ui.generated.resources.templates_number_empty
+import app.tandemforactual.ui.generated.resources.templates_number_optional
 import app.tandemforactual.ui.generated.resources.templates_open_number_keypad
 import app.tandemforactual.ui.generated.resources.templates_picker_description
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The one number field for every screen and kind. It shows [label], the [value] in the budget's number format with its
- * unit, a [placeholder] while empty, and an [error] or [help] line. Tapping it opens [keypad]; Next walks through the
- * screen's fields; a long press offers Paste and Copy. [value] is plain text ("-12.5"); null is empty, not zero. A money
- * field with a [prominentTone] (a transaction type, which sets the colour) is drawn as Add transaction's large amount.
+ * The one number field for every screen and kind. It shows [label] (marked optional when [optional]), the [value] in the
+ * budget's number format with its unit, a gray [placeholder] while empty (zero in its own decimals when none is given), and
+ * an [error] or [help] line. Tapping it opens [keypad]; Next walks through the screen's fields; a long press offers Paste
+ * and Copy. [value] is plain text ("-12.5"); null is empty, not zero. A money field with a [prominentTone] (a transaction
+ * type, which sets the colour) is drawn as Add transaction's large amount.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -74,7 +77,9 @@ internal fun NumberField(
     error: String? = null,
     help: String? = null,
     prominentTone: String? = null,
+    optional: Boolean = false,
 ) {
+    val title = if (optional) stringResource(Res.string.templates_number_optional, label) else label
     var top by remember { mutableFloatStateOf(0f) }
     var left by remember { mutableFloatStateOf(0f) }
     val shown = keypad.shown(id, value)?.let { numberDisplay(it, spec, separators) }
@@ -95,12 +100,13 @@ internal fun NumberField(
     }
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
-    val spoken = stringResource(Res.string.templates_picker_description, label, (shown ?: placeholder) + unit)
+    val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
+    val spoken = spokenNumber(title, shown?.plus(unit), hint)
     if (prominentTone != null && spec.kind == NumberKind.MONEY) {
         ProminentMoney(
             keypad,
             id,
-            label,
+            title,
             spec,
             value,
             separators,
@@ -125,10 +131,21 @@ internal fun NumberField(
             },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        NumberFieldFrame(keypad, id, label, shown?.plus(unit), placeholder, spoken, fieldError, value)
+        NumberFieldFrame(keypad, id, title, shown?.plus(unit), hint, spoken, fieldError, value)
         FieldErrorMessage(fieldError, owner = FeedbackMessageOwner.Field(id))
         help?.takeIf { fieldError == null }?.let { Text(it, color = tandemPalette.muted, fontSize = TandemTypography.caption) }
     }
+}
+
+/** What a screen reader says: [title] with the value, or "Empty" and the [hint], so a hint is never taken for a value. */
+@Composable
+private fun spokenNumber(
+    title: String,
+    shown: String?,
+    hint: String,
+): String {
+    val said = shown ?: hint.ifEmpty { null }?.let { stringResource(Res.string.templates_number_empty, it) }
+    return said?.let { stringResource(Res.string.templates_picker_description, title, it) } ?: title
 }
 
 @Composable
@@ -252,6 +269,12 @@ private fun String.padFraction(digits: Int): String {
     val fraction = if ('.' in this) substringAfter('.') else ""
     return if ('.' in this) "$this${"0".repeat(digits - fraction.length)}" else "$this.${"0".repeat(digits)}"
 }
+
+/** What an empty field shows in gray: zero with the currency's own decimals, or 0 for a rate; a whole number has none. */
+internal fun sampleNumber(
+    spec: NumberFieldSpec,
+    separators: DecimalSeparators,
+): String = if (spec.kind == NumberKind.WHOLE) "" else numberDisplay("0", spec, separators)
 
 /** A value as a field shows it: money padded to the currency's decimals, anything else as typed, in the budget's format. */
 internal fun numberDisplay(

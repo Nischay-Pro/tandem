@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.BrokenDownloadException
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
+import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.readAvailable
@@ -18,25 +19,34 @@ suspend fun ActualServerClient.download(
     path: String,
     limit: Long = ZipArchive.MAX_FILE_UNPACKED_BYTES,
 ) {
+    http
+        .prepareGet("$base/sync/download-user-file") {
+            auth()
+            header("x-actual-file-id", fileId)
+        }.execute { response ->
+            if (!response.status.isSuccess()) throw failure(response)
+            response.saveTo(path, limit, "budget-too-large")
+        }
+}
+
+/** Writes the body to the file at [path] a chunk at a time, failing with [overLimit] once it passes [limit] bytes. */
+internal suspend fun HttpResponse.saveTo(
+    path: String,
+    limit: Long,
+    overLimit: String,
+) {
     val sink = storage { SystemFileSystem.sink(Path(path)).buffered() }
     sink.use {
-        http
-            .prepareGet("$base/sync/download-user-file") {
-                auth()
-                header("x-actual-file-id", fileId)
-            }.execute { response ->
-                if (!response.status.isSuccess()) throw failure(response)
-                val channel = response.bodyAsChannel()
-                val chunk = ByteArray(DOWNLOAD_CHUNK_BYTES)
-                var received = 0L
-                while (true) {
-                    val read = channel.readAvailable(chunk, 0, chunk.size)
-                    if (read < 0) break
-                    received += read
-                    if (received > limit) throw ActualServerException("budget-too-large")
-                    storage { sink.write(chunk, 0, read) }
-                }
-            }
+        val channel = bodyAsChannel()
+        val chunk = ByteArray(DOWNLOAD_CHUNK_BYTES)
+        var received = 0L
+        while (true) {
+            val read = channel.readAvailable(chunk, 0, chunk.size)
+            if (read < 0) break
+            received += read
+            if (received > limit) throw ActualServerException(overLimit)
+            storage { sink.write(chunk, 0, read) }
+        }
         storage { sink.flush() }
     }
 }

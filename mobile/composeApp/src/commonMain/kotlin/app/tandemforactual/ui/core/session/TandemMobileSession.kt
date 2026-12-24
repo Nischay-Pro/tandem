@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.core.session.activity.ActivityController
 import app.tandemforactual.ui.core.session.banking.BankingController
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
+import app.tandemforactual.ui.core.session.budget.payeeRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
 import app.tandemforactual.ui.core.session.insights.InsightsController
@@ -448,7 +450,16 @@ internal class TandemMobileSession(
     /** The open budget's shared counting, built off the main thread. */
     val counting = AppCountingHolder(sessionScope)
 
-    override var payeeRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
+    override var storedPayeeRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
+        private set
+
+    private val shownPayeeRecords by derivedStateOf { budgetQueue.payeeRecordsWithQueuedEdits(storedPayeeRecords) }
+
+    override var payeeRecords: List<BudgetRecordEntity>
+        get() = shownPayeeRecords
+        set(value) {
+            storedPayeeRecords = value
+        }
 
     override var categoryRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set

@@ -273,7 +273,7 @@ private fun TrackedAccountPicker(
 }
 
 @Composable
-private fun CheckCard(
+internal fun CheckCard(
     title: String,
     detail: String,
     checked: Boolean,
@@ -300,7 +300,11 @@ private fun CheckCard(
             Text(detail, color = palette.muted, fontSize = TandemTypography.compactBody)
         }
         Box(
-            Modifier.size(24.dp).clip(CircleShape).background(if (checked) palette.accent else palette.raised),
+            Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(if (checked) palette.accent else palette.raised)
+                .border(1.dp, if (checked) palette.accent else palette.outline, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) Icon(Lucide.Check, null, Modifier.size(TandemIconSize.small), tint = palette.accentContent)

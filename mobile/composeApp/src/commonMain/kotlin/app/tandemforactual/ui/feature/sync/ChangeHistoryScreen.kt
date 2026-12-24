@@ -116,8 +116,8 @@ internal fun ChangeHistoryScreen(
 /** Payee, category, account and schedule names by id, for describing changes. */
 @Composable
 private fun rememberRecordNames(mobileSession: TandemMobileSession): Map<String, String> =
-    remember(mobileSession.payeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords, mobileSession.scheduleRecords) {
-        (mobileSession.payeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords + mobileSession.scheduleRecords)
+    remember(mobileSession.storedPayeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords, mobileSession.scheduleRecords) {
+        (mobileSession.storedPayeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords + mobileSession.scheduleRecords)
             .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
             .toMap()
     }

@@ -178,7 +178,7 @@ internal fun SelectableTile(
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
             label = "selectable-tile-background",
         )
-    val border = if (selected) selectedBorder else unselectedBorder
+    val border = if (selected) selectedBorder ?: tandemPalette.accent else unselectedBorder
     val haptics = rememberTandemHaptics()
     Box(
         modifier =

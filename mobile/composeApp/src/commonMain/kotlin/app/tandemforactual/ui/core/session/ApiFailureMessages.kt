@@ -57,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.session_api_invalid_credential
 import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
 import app.tandemforactual.ui.generated.resources.session_api_invalid_request
 import app.tandemforactual.ui.generated.resources.session_api_invalid_request_sign_in
+import app.tandemforactual.ui.generated.resources.session_api_invalid_sync_reply
 import app.tandemforactual.ui.generated.resources.session_api_key_bank_permission
 import app.tandemforactual.ui.generated.resources.session_api_key_budget_access
 import app.tandemforactual.ui.generated.resources.session_api_key_not_allowed
@@ -144,6 +145,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "budget_too_large" to Res.string.session_api_budget_too_large,
         "invalid_budget_archive" to Res.string.session_api_invalid_budget_archive,
         "storage_failed" to Res.string.session_api_storage_failed,
+        "invalid_sync_reply" to Res.string.session_api_invalid_sync_reply,
         BUDGET_PASSWORD_REQUIRED_ERROR_CODE to Res.string.session_api_budget_password_required,
         BUDGET_PASSWORD_INCORRECT_ERROR_CODE to Res.string.session_api_invalid_budget_password,
         BUDGET_KEY_UNSUPPORTED_ERROR to Res.string.session_api_budget_key_unsupported,

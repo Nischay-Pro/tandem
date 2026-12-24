@@ -8,7 +8,8 @@ import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 /**
  * Forgets every setting that names a budget, or an account, category or photo in one, which budgets open with biometrics,
  * and everything that would act on the next person's budgets: the last exchange-rate check, backups and planning sync to
- * the last person's folder, automation, the watch and amounts on widgets. How the app looks stays.
+ * the last person's folder, automation, the watch and amounts on widgets. The choices for online features go too, so setup
+ * asks again. How the app looks stays.
  */
 internal fun AppState.clearErasedBudgets() {
     clearBudgetSession()
@@ -24,11 +25,16 @@ internal fun AppState.clearErasedBudgets() {
     automationWritesEnabled = false
     backupLogJson = EMPTY_JSON_OBJECT
     biometricBudgetIds = emptySet()
+    bankIconsEnabled = false
+    connectionsAsked = false
+    cryptoPricesEnabled = false
     defaultTransactionAccountId = ""
     encryptedPassword = ""
     encryptedWidgetAmounts = false
-    exchangeRateFetching = exchangeRateFetching.copy(checked = "", fetchedOn = "", error = "")
+    exchangeRateFetching = exchangeRateFetching.copy(enabled = false, checked = "", fetchedOn = "", error = "")
     experienceSettingsJson = EMPTY_JSON_OBJECT
+    hasCompletedSyncOnboarding = false
+    investmentPricesEnabled = false
     lastTransactionAccountId = ""
     notificationCaptureApps = ""
     notificationCaptureEnabled = false

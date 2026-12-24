@@ -97,6 +97,19 @@ class AmountKeypadKeysTest {
     }
 
     @Test
+    fun operatorKeysHaveWordsForScreenReaders() {
+        val state = AppState()
+        val entry = AmountEntryState(keypadVisible = true)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                AmountKeypad(entry.keypadActions(state, editing = false) {})
+            }
+        }
+
+        listOf("Divide", "Multiply", "Minus", "Plus").forEach { composeTestRule.onNodeWithContentDescription(it).assertIsDisplayed() }
+    }
+
+    @Test
     fun hardwareOperatorKeysRunTheCalculator() {
         val state = AppState()
         val entry = AmountEntryState(keypadVisible = true)

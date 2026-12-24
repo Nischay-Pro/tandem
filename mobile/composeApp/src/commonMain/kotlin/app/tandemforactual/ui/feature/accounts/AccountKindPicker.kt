@@ -19,12 +19,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
+import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.accountKindIcon
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.ChoicePickerContent
+import app.tandemforactual.ui.design.sheets.ChoicePickerSheet
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -45,12 +49,14 @@ import app.tandemforactual.ui.generated.resources.account_kind_savings
 import app.tandemforactual.ui.generated.resources.account_kind_type
 import app.tandemforactual.ui.generated.resources.card_network_label
 import app.tandemforactual.ui.generated.resources.card_network_none
+import app.tandemforactual.ui.generated.resources.choice_sheet_filter
+import app.tandemforactual.ui.generated.resources.choice_sheet_search
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
-/** Row with a menu of account kinds; a kind Tandem guessed is marked as a suggestion until the person picks one. */
+/** Row with a picker of account kinds; a kind Tandem guessed is marked as a suggestion until the person picks one. */
 @Composable
 internal fun AccountKindPicker(
     kind: AccountKind,
@@ -59,31 +65,36 @@ internal fun AccountKindPicker(
     onKindChange: (AccountKind) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    Box {
-        ListRow(
+    ListRow(
+        stringResource(Res.string.account_kind_type),
+        subtitle =
+            accountKindPickerHint(
+                kind,
+                suggested,
+                stringResource(Res.string.account_kind_hint_choose),
+                stringResource(Res.string.account_kind_hint_suggested),
+            ),
+        leading = RowLeading.Icon(accountKindIcon(kind)),
+        onClick = { expanded = true }.takeIf { enabled },
+        trailingContent = { PickerValue(accountKindPickerLabel(kind), opens = enabled) },
+    )
+    val options = AccountKind.entries.map { SelectorItem(it.name, accountKindPickerLabel(it)) }
+    ChoicePickerSheet(
+        expanded,
+        ChoicePickerContent(
             stringResource(Res.string.account_kind_type),
-            subtitle =
-                accountKindPickerHint(
-                    kind,
-                    suggested,
-                    stringResource(Res.string.account_kind_hint_choose),
-                    stringResource(Res.string.account_kind_hint_suggested),
-                ),
-            leading = RowLeading.Icon(accountKindIcon(kind)),
-            onClick = { expanded = true }.takeIf { enabled },
-            trailingContent = { PickerValue(accountKindPickerLabel(kind), opens = enabled) },
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            AccountKind.entries.forEach { option ->
-                DropdownMenuItem(onClick = {
-                    onKindChange(option)
-                    expanded = false
-                }) {
-                    Text(accountKindPickerLabel(option), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
-                }
-            }
-        }
-    }
+            stringResource(Res.string.choice_sheet_search),
+            stringResource(Res.string.choice_sheet_filter),
+            options,
+            search = ActualPickerSearch.NAMES,
+        ),
+        kind.name,
+        {
+            onKindChange(AccountKind.valueOf(it.id))
+            expanded = false
+        },
+        { expanded = false },
+    )
 }
 
 internal fun accountKindPickerHint(

@@ -189,7 +189,7 @@ internal fun BudgetReorderQueueState.completeCategoryCreate(
     if (moves.firstOrNull() != move) return this
     val key = budgetReorderStatusKey(move.budgetId, move.scopeId)
     val current = statusFor(move.budgetId, move.scopeId)
-    val remainingMoves = moves.drop(1).map { queued -> queued.replaceCategoryId(move.budgetId, move.itemId, serverCategoryId) }
+    val remainingMoves = moves.drop(1).map { queued -> queued.replaceItemId(move.budgetId, move.itemId, serverCategoryId) }
     val oldCategoryKey = categoryVisibilityKey(move.budgetId, move.itemId)
     val newCategoryKey = categoryVisibilityKey(move.budgetId, serverCategoryId)
     val nextCount = (current.pendingCount - 1).coerceAtLeast(0)
@@ -236,7 +236,7 @@ internal fun BudgetReorderQueueState.awaitCategoryCreateRefresh(
     return copy(
         moves =
             moves.map { queued ->
-                if (queued == move) updatedMove else queued.replaceCategoryId(move.budgetId, move.itemId, serverCategoryId)
+                if (queued == move) updatedMove else queued.replaceItemId(move.budgetId, move.itemId, serverCategoryId)
             },
         waitingForConnection = true,
         statuses = statuses + (key to current.copy(message = message, warning = true)),

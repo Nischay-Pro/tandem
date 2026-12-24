@@ -7,8 +7,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -37,7 +40,7 @@ internal fun MetaLine(
             } else {
                 Row(horizontalArrangement = Arrangement.spacedBy(space), verticalAlignment = Alignment.CenterVertically) {
                     piece()
-                    Text(META_SEPARATOR, color = color, fontSize = fontSize)
+                    Text(META_SEPARATOR, Modifier.clearAndSetSemantics { testTag = META_SEPARATOR_TAG }, color = color, fontSize = fontSize)
                 }
             }
         }
@@ -64,3 +67,4 @@ internal fun LabeledAmount(
 
 private const val SPACE_EM = 0.3f
 private const val META_SEPARATOR = "·"
+internal const val META_SEPARATOR_TAG = "meta-separator"

@@ -1928,6 +1928,7 @@
     <string name="debt_terms_apr">APR (%)</string>
     <string name="debt_terms_carry_balance">I carry a balance</string>
     <string name="debt_terms_credit_limit">Credit limit</string>
+    <string name="debt_terms_day_placeholder">1 to 31</string>
     <string name="debt_terms_debt_category">Debt category</string>
     <string name="debt_terms_debt_category_none">None, debt isn’t carried</string>
     <string name="debt_terms_due_day">Due day of the month</string>
@@ -4897,6 +4898,7 @@
     <string name="session_api_invalid_device_credential">Your sign-in is no longer active. Sign in again.</string>
     <string name="session_api_invalid_request">Tandem couldn’t use those details. Check the form.</string>
     <string name="session_api_invalid_request_sign_in">Couldn’t start sign-in. Check the server address.</string>
+    <string name="session_api_invalid_sync_reply">The Actual server sent more than Tandem can read. Try again later.</string>
     <string name="session_api_key_bank_permission">This API key can’t use shared bank connections. Make one with that permission in Actual.</string>
     <string name="session_api_key_budget_access">This API key doesn’t include this budget. Make one for it in Actual.</string>
     <string name="session_api_key_not_allowed">API keys can’t do this. Sign in with your password or OpenID.</string>
@@ -6811,18 +6813,24 @@
     <string name="templates_decimal_separator">Decimal separator</string>
     <string name="templates_delete_digit">Delete last digit</string>
     <string name="templates_delete_transaction">Delete transaction</string>
+    <string name="templates_divide">Divide</string>
     <string name="templates_enter_amount">Enter amount</string>
     <string name="templates_finish_amount">Done entering amount</string>
+    <string name="templates_minus">Minus</string>
+    <string name="templates_multiply">Multiply</string>
     <string name="templates_next_field">Next field</string>
     <plurals name="templates_number_decimals">
         <item quantity="one">Up to %1$d decimal here.</item>
         <item quantity="other">Up to %1$d decimals here.</item>
     </plurals>
+    <string name="templates_number_empty">Empty (%1$s)</string>
+    <string name="templates_number_optional">%1$s (optional)</string>
     <string name="templates_number_too_large">That number is too large.</string>
     <string name="templates_open_number_keypad">Open number keypad</string>
     <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>
     <string name="templates_paste_use_decimal_mark">Use %1$s for decimals.</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
+    <string name="templates_plus">Plus</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>
     <string name="templates_save">Save</string>
@@ -6999,8 +7007,8 @@
     <string name="transactions_split_left">%1$s left to assign</string>
     <string name="transactions_split_left_to_split">Left to split</string>
     <string name="transactions_split_over">%1$s more than the total</string>
+    <string name="transactions_split_part_number">Part %1$d</string>
     <string name="transactions_split_remove">Remove %1$s</string>
-    <string name="transactions_split_this_part">this part</string>
     <string name="transactions_split_transaction">Split transaction</string>
     <string name="transactions_split_use_remaining">Use remaining: %1$s</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>

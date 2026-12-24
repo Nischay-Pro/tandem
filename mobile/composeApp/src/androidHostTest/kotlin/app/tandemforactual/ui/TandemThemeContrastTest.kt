@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.feedback.badgeTint
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
+import app.tandemforactual.ui.design.templates.typeChipFill
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ColorVisionMode
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -30,6 +31,19 @@ class TandemThemeContrastTest {
                         tandemPaletteFor(mode, systemIsDark, accent)
                 }
             }
+    private val everyVariant =
+        ThemeMode.entries.flatMap { mode ->
+            listOf(false, true).flatMap { systemIsDark ->
+                AccentChoice.entries.flatMap { accent ->
+                    ColorVisionMode.entries.flatMap { vision ->
+                        listOf(false, true).map { highContrast ->
+                            val label = "$mode/${if (systemIsDark) "dark" else "light"} system/$accent/$vision/contrast $highContrast"
+                            label to tandemPaletteFor(mode, systemIsDark, accent, vision, highContrast)
+                        }
+                    }
+                }
+            }
+        }
     private val colourBlindVision = listOf(ColourVision.DEUTERANOPIA, ColourVision.PROTANOPIA)
 
     @Test
@@ -145,6 +159,34 @@ class TandemThemeContrastTest {
                     )
                 }
             }
+        }
+    }
+
+    @Test
+    fun typeChipLabelsStayReadableOnTheirTintInEveryVariant() {
+        everyVariant.forEach { (name, palette) ->
+            listOf("income" to palette.positive, "transfer" to palette.accent, "spending" to palette.negative).forEach { (type, tone) ->
+                val surfaces = if (palette.highContrast) listOf(palette.surface) else listOf(palette.background, palette.surface)
+                surfaces.forEach { surface ->
+                    val ratio = wcagContrastRatio(tone, typeChipFill(tone, palette.highContrast).compositeOver(surface))
+                    assertTrue(ratio >= 4.5f, "$type chip text is $ratio:1 in $name on $surface")
+                }
+            }
+        }
+    }
+
+    @Test
+    fun textAndSelectionMarksMeetContrastInEveryVariant() {
+        everyVariant.forEach { (name, palette) ->
+            val surfaces = listOf(palette.background, palette.surface, palette.raised)
+            surfaces.forEach { surface ->
+                listOf("text" to palette.text, "muted" to palette.muted, "accent" to palette.accent).forEach { (what, color) ->
+                    assertTrue(wcagContrastRatio(color, surface) >= 4.5f, "$what text is below 4.5:1 in $name on $surface")
+                }
+                assertTrue(wcagContrastRatio(palette.outline, surface) >= 3f, "outline is below 3:1 in $name on $surface")
+                assertTrue(wcagContrastRatio(palette.accent, surface) >= 3f, "selection mark is below 3:1 in $name on $surface")
+            }
+            assertTrue(wcagContrastRatio(palette.accent, palette.accentSurface) >= 4.5f, "selected text is below 4.5:1 in $name")
         }
     }
 

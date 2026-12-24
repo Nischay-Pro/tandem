@@ -217,6 +217,60 @@ class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun aPayeeCreatedHereAndDeletedOnTheServerGoesAwayWithAChangePage() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+                val page = BudgetChangePage(BUDGET, GENERATION, "c1", "c2", listOf(BudgetChange.Delete(BUDGET, "payee", "payee-1", "r2")))
+                repository.applyChangePage(page)
+
+                val gone = assertNotNull(repository.findRecord(BUDGET, "payee", "payee-1"))
+                assertEquals(null, gone.localJson)
+                assertEquals(null, gone.displayName)
+                assertEquals(true, gone.remoteDeleted)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aPayeeCreatedHereAndMissingFromTheNextSnapshotGoesAway() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(payeeRecord("Pay56A", "r1")))
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+                repository.applySnapshot(BUDGET, GENERATION, "c2", emptyList())
+
+                val gone = assertNotNull(repository.findRecord(BUDGET, "payee", "payee-1"))
+                assertEquals(null, gone.localJson)
+                assertEquals(true, gone.remoteDeleted)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aBlankServerNameLeavesNoDisplayName() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(payeeRecord("Pay56A", "r1")))
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+                repository.applySnapshot(BUDGET, GENERATION, "c2", listOf(payeeRecord("  ", "r2")))
+
+                assertEquals(null, repository.findRecord(BUDGET, "payee", "payee-1")?.displayName)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aPayeeStaysVisibleWhileItsRecordHasNotComeBack() =
         runBlocking {
             val database = newDatabase()

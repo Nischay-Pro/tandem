@@ -67,6 +67,8 @@ import org.jetbrains.compose.resources.stringResource
 
 internal data class ListRowOptions(
     val trailingColor: Color? = null,
+    /** What a screen reader says for an amount in the trailing text, such as "Spending, -12.00". */
+    val trailingDescription: String? = null,
     val titleColor: Color? = null,
     val dense: Boolean = false,
     val muted: Boolean = false,

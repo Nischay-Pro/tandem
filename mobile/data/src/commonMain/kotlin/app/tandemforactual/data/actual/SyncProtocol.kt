@@ -38,11 +38,15 @@ data class SyncRequest(
     val since: String = "",
 )
 
-/** [envelopes] is what to read the messages from; for a response decoded lazily it parses them one at a time from the body. */
+/**
+ * [envelopes] is what to read the messages from; for a response kept in a file it parses them one at a time from there.
+ * [release] frees what the response holds, and is called once the messages are not needed any more.
+ */
 data class SyncResponse(
     val messages: List<MessageEnvelope>,
     val merkle: String,
     val envelopes: Iterable<MessageEnvelope> = messages,
+    val release: () -> Unit = {},
 )
 
 class ProtocolException(
@@ -188,33 +192,15 @@ object SyncProtocol {
     }
 }
 
-/** Like [decodeResponse], but the messages are parsed from [bytes] as they are read, so none are held beside it. */
-fun SyncProtocol.decodeResponseLazily(bytes: ByteArray): SyncResponse {
-    var merkle = ""
-    ProtoReader(bytes).forEachField { field, reader ->
-        if (field == SyncProtocol.RESPONSE_MERKLE) merkle = reader.string() else reader.skip()
-    }
-    return SyncResponse(emptyList(), merkle, Iterable { responseEnvelopes(bytes) })
-}
-
-private fun SyncProtocol.responseEnvelopes(bytes: ByteArray): Iterator<MessageEnvelope> =
-    iterator {
-        val reader = ProtoReader(bytes)
-        while (true) {
-            val field = reader.nextField() ?: break
-            if (field == SyncProtocol.RESPONSE_MESSAGES) yield(decodeEnvelope(reader.lengthDelimited())) else reader.skip()
-        }
-    }
-
-private const val TAG_TYPE_BITS = 3
-private const val WIRE_TYPE_MASK = 7L
-private const val WIRE_VARINT = 0
-private const val WIRE_FIXED_64 = 1
-private const val WIRE_LENGTH_DELIMITED = 2
-private const val WIRE_FIXED_32 = 5
-private const val VARINT_PAYLOAD_BITS = 7
-private const val VARINT_PAYLOAD_MASK = 0x7fL
-private const val VARINT_CONTINUES = 0x80L
+internal const val TAG_TYPE_BITS = 3
+internal const val WIRE_TYPE_MASK = 7L
+internal const val WIRE_VARINT = 0
+internal const val WIRE_FIXED_64 = 1
+internal const val WIRE_LENGTH_DELIMITED = 2
+internal const val WIRE_FIXED_32 = 5
+internal const val VARINT_PAYLOAD_BITS = 7
+internal const val VARINT_PAYLOAD_MASK = 0x7fL
+internal const val VARINT_CONTINUES = 0x80L
 private const val BYTE_MASK = 0xffL
 
 private class ProtoWriter {
@@ -279,13 +265,6 @@ private class ProtoReader(
 ) {
     private var position = 0
     private var wireType = 0
-
-    fun nextField(): Int? {
-        if (position >= bytes.size) return null
-        val tag = varint()
-        wireType = (tag and WIRE_TYPE_MASK).toInt()
-        return (tag ushr TAG_TYPE_BITS).toInt()
-    }
 
     fun forEachField(handle: (Int, ProtoReader) -> Unit) {
         while (position < bytes.size) {

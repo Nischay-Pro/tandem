@@ -29,6 +29,7 @@ private suspend fun TandemApiClient.openBudget(
         val client = requireServer()
         if (signedInErasures != budgetErasures.value) throw TandemApiException("sign_in_required")
         val files = budgetFiles ?: throw TandemApiException("not_supported")
+        client.scratchDirectory = files.scratchDirectory
         val budget =
             reopenStored(client, files, budgetId, unlock) ?: run {
                 if (!download) throw TandemApiException(NO_DEVICE_COPY)

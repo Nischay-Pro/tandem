@@ -139,6 +139,7 @@ internal fun FormNumberField(
     error: String? = null,
     help: String? = null,
     prominentTone: String? = null,
+    optional: Boolean = false,
 ) {
     val context = requireNotNull(LocalNumberContext.current)
     NumberField(
@@ -154,5 +155,6 @@ internal fun FormNumberField(
         error,
         help,
         prominentTone,
+        optional,
     )
 }

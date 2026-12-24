@@ -304,6 +304,8 @@ class TandemApiClientTest {
             assertEquals("x", code(ActualEditException("x")).message)
             assertEquals("rule_unsupported", code(UnsupportedRuleException("x")).errorCode)
             assertEquals("out_of_sync", code(ActualSyncException("out-of-sync")).errorCode)
+            assertEquals("invalid_sync_reply", code(ActualSyncException("invalid-sync-reply")).errorCode)
+            assertEquals("invalid_sync_reply", code(ActualServerException("invalid-sync-reply")).errorCode)
             assertEquals("address_unreachable", code(kotlinx.io.IOException("x")).errorCode)
             assertEquals("unexpected_error", code(IllegalStateException("x")).errorCode)
             assertEquals(

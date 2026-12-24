@@ -43,7 +43,9 @@ import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.resolvedLeading
 import app.tandemforactual.ui.design.templates.DashboardCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
@@ -327,11 +329,16 @@ private fun ReportTopCategoryRows(
     onSeeAll: () -> Unit,
 ) {
     val otherCategoryId = OTHER_CATEGORY_CHART_ID
+    val slices = remember(data.categories) { categoryChartPoints(data.categories).map(CategorySpendingPoint::categoryId) }
+    val palette = tandemPalette
+    val logos = LocalRowLogos.current
     categoryCardRows(data.categories).forEach { point ->
+        val slice = categoryRowColor(point.categoryId, slices, palette)
+        val leading = resolvedLeading(RowLeading.Category(point.categoryId, point.category), logos)
         ListRow(
             point.category,
             trailing = data.money(point.spendingMinor),
-            leading = RowLeading.Category(point.categoryId, point.category),
+            leading = (leading as? RowLeading.Icon)?.copy(tint = slice) ?: leading,
             onClick = {
                 if (point.categoryId == otherCategoryId) {
                     onSeeAll()
