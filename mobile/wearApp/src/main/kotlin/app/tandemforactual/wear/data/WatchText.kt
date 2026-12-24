@@ -3,6 +3,7 @@ package app.tandemforactual.wear.data
 import android.content.res.Resources
 import android.text.format.DateFormat
 import app.tandemforactual.watch.HIDDEN_AMOUNT
+import app.tandemforactual.watch.WatchBill
 import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.format
@@ -119,6 +120,38 @@ object WatchText {
         summary: WatchSummary,
         minor: Long?,
     ): String = summary.money(minor?.let(::abs))
+
+    /** A bill's amount as the phone words it: a range as "a to b", a rough one with "About", and hidden when amounts are. */
+    fun billAmountText(
+        res: Resources,
+        summary: WatchSummary,
+        bill: WatchBill,
+    ): String {
+        val low = bill.amountMinor
+        val high = bill.amountHighMinor
+        return when {
+            !summary.amountsShown || low == null -> billAmount(summary, low)
+            high != null -> res.getString(R.string.watch_amount_range, billAmount(summary, low), billAmount(summary, high))
+            bill.approximate -> res.getString(R.string.watch_amount_about, billAmount(summary, low))
+            else -> billAmount(summary, low)
+        }
+    }
+
+    /** A bill's date, named "Overdue" or "Due today" as the phone names them when it has come. */
+    fun billDue(
+        res: Resources,
+        isoDate: String,
+        today: LocalDate = LocalDate.now(),
+        weekday: Boolean = true,
+    ): String {
+        val due = runCatching { LocalDate.parse(isoDate) }.getOrNull()
+        return when {
+            due == null -> billDate(isoDate, weekday = weekday)
+            due.isBefore(today) -> res.getString(R.string.watch_bill_overdue, billDate(isoDate, weekday = weekday))
+            due == today -> res.getString(R.string.watch_bill_due_today)
+            else -> billDate(isoDate, weekday = weekday)
+        }
+    }
 
     fun shortAmount(
         summary: WatchSummary,

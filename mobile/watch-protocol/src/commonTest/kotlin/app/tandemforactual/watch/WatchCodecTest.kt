@@ -2,6 +2,7 @@ package app.tandemforactual.watch
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -49,6 +50,33 @@ class WatchCodecTest {
         assertEquals(WatchSummary.MAX_BILLS, decoded.bills.size)
         assertEquals(typical.leftToSpendMinor, decoded.leftToSpendMinor)
         assertEquals("Category 1 ${"N".repeat(12)}", decoded.categories.first().name)
+    }
+
+    @Test
+    fun aRangeARoughAmountAndTheCountOfMoreBillsSurviveTheTrip() {
+        val sent =
+            summary().copy(
+                bills =
+                    listOf(
+                        WatchBill("Power", "2026-12-02", -9_000, -5_000),
+                        WatchBill("Water", "2026-12-03", -4_000, approximate = true),
+                    ),
+                billsMore = 4,
+            )
+
+        val decoded = assertNotNull(WatchCodec.decodeSummary(WatchCodec.encode(sent)))
+
+        assertEquals(-5_000L, decoded.bills[0].amountHighMinor)
+        assertTrue(decoded.bills[1].approximate)
+        assertEquals(4, decoded.billsMore)
+    }
+
+    @Test
+    fun anOlderSummaryWithoutTheNewFieldsStillReads() {
+        val decoded = assertNotNull(WatchCodec.decodeSummary(WatchCodec.encode(summary())))
+
+        assertEquals(0, decoded.billsMore)
+        assertFalse(decoded.bills.first().approximate)
     }
 
     @Test

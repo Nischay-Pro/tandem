@@ -121,6 +121,41 @@ class WatchSummaryTest {
     }
 
     @Test
+    fun hidingNamesTooLeavesNoNameButTheBudgetsInTheAppleSummary() {
+        val summary =
+            WatchSummary(
+                state = WatchState.HIDDEN,
+                generatedAtEpochMs = NOW,
+                budgetName = "Household",
+                categories =
+                    listOf(
+                        WatchCategory(
+                            "groceries",
+                            "Groceries",
+                            transactions = listOf(WatchTransaction("Green Market", "", "2026-11-20")),
+                            payees = listOf("Green Market"),
+                        ),
+                    ),
+                bills = listOf(WatchBill("Internet", "2026-11-30")),
+                quickAdd =
+                    WatchQuickAdd(
+                        open = true,
+                        accounts = listOf(WatchChoice("checking", "Checking")),
+                        payees = listOf("Corner Café"),
+                        recentCategories = listOf(WatchChoice("dining", "Dining")),
+                    ),
+            )
+
+        val json = encodeWatchSummary(summary.withoutNames())
+
+        listOf("Groceries", "Green Market", "Internet", "Checking", "Corner", "Dining").forEach { assertFalse(it in json, json) }
+        assertTrue("Household" in json && "groceries" in json && "checking" in json && "dining" in json, json)
+        assertTrue(watchNamesHidden(mapOf("privacyModeEnabled" to "true", "privacyMaskNames" to "true")))
+        assertFalse(watchNamesHidden(mapOf("privacyMaskNames" to "true")))
+        assertFalse(watchNamesHidden(mapOf("privacyModeEnabled" to "true")))
+    }
+
+    @Test
     fun aSmallSummaryKeepsEveryDetail() {
         val summary =
             WatchSummary(
@@ -258,10 +293,29 @@ class WatchSummaryTest {
         }
 
     @Test
+    fun theAppleWatchGetsNoBillNamesWhenNamesAreHidden() =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                repository.applyFullSnapshot("budget", "generation", "1", null, windowSchedules("budget", "generation"))
+                val hidden = open + ("privacyModeEnabled" to "true") + ("privacyMaskNames" to "true")
+                val summary = watchSummary(repository, hidden, WINDOW_TODAY, NOW, opened = true, summaryText, format)
+
+                assertTrue(summary.bills.isNotEmpty())
+                assertTrue(summary.bills.all { it.name == MASKED_NAME })
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun theDailyAllowanceSplitsWhatIsLeftOverTheRestOfTheMonth() {
         assertEquals(DailyAllowance(6_400, 5), dailyAllowance(32_000, "2026-11-26", CALENDAR))
         assertEquals(DailyAllowance(1_000, 1), dailyAllowance(1_000, "2026-12-31", CALENDAR))
         assertEquals(DailyAllowance(1_034, 29), dailyAllowance(30_000, "2028-02-01", CALENDAR))
+        assertEquals(DailyAllowance(34_026, 8), dailyAllowance(272_206, "2026-11-23", CALENDAR))
+        assertEquals(DailyAllowance(500, 2), dailyAllowance(999, "2026-11-29", CALENDAR))
         assertEquals(DailyAllowance(-500, 3), dailyAllowance(-500, "2026-11-28", CALENDAR))
         assertEquals(DailyAllowance(0, 28), dailyAllowance(0, "2027-02-01", CALENDAR))
     }

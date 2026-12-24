@@ -28,7 +28,6 @@ import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.PAYEE_RECORD
-import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_KEY
 import app.tandemforactual.ui.core.TOTAL_BALANCE_FIELD
@@ -50,7 +49,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
 import app.tandemforactual.ui.generated.resources.header_account
 import app.tandemforactual.ui.generated.resources.menu_budget_fallback
-import app.tandemforactual.watch.WatchBill
 import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchChoice
 import app.tandemforactual.watch.WatchMoneyFormat
@@ -102,7 +100,7 @@ suspend fun watchSummary(
                 preferences,
                 todayIso,
             )
-        return if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true) visible.withoutAmounts() else visible
+        return visible.forPrivacy(preferences)
     } finally {
         if (database !== mainDatabase) database.close()
     }
@@ -128,7 +126,7 @@ suspend fun watchSummaryFromOpenSession(
             budgetTag = budgetTag,
         )
     val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
-    return if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true) visible.withoutAmounts() else visible
+    return visible.forPrivacy(preferences)
 }
 
 /** The names an Apple Watch summary falls back on, in the device language. */
@@ -143,7 +141,7 @@ fun WatchSummary.withoutAmounts(): WatchSummary =
         leftToSpendMinor = null,
         perDayMinor = null,
         categories = categories.map { WatchCategory(it.id, it.name) },
-        bills = bills.map { it.copy(amountMinor = null) },
+        bills = bills.map { it.copy(amountMinor = null, amountHighMinor = null, approximate = false) },
     )
 
 private suspend fun visibleSummary(
@@ -166,6 +164,7 @@ private suspend fun visibleSummary(
     val payees = payeeNames(repository, budgetId, recent)
     val noPayee = getString(Res.string.accounts_no_payee)
     val pinnedIds = pinned.map { it.id }.toSet()
+    val bills = upcomingBills(repository, budgetId, todayIso)
     val allowance = month?.longValue(TOTAL_BALANCE_FIELD)?.let { dailyAllowance(it, todayIso, monthStartOf(preferences)) }
     return base.copy(
         state = WatchState.VISIBLE,
@@ -186,10 +185,8 @@ private suspend fun visibleSummary(
                 .map { WatchChoice(it.id, it.name) },
         recentPayees = recent.mapNotNull { it.payeeId?.let(payees::get) }.distinct().take(WatchSummary.MAX_CATEGORIES),
         accountName = watchAccount(repository, budgetId, preferences)?.second,
-        bills =
-            upcomingBills(repository, budgetId, todayIso)
-                .take(WatchSummary.MAX_BILLS)
-                .map { WatchBill(it.name, it.date, it.amountMinor) },
+        bills = bills.take(WatchSummary.MAX_BILLS).map { it.toWatch() },
+        billsMore = (bills.size - WatchSummary.MAX_BILLS).coerceAtLeast(0),
         money = watchMoneyFormat(repository.readBudgetDisplaySettings(budgetId)),
     )
 }

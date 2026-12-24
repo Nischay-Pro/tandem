@@ -87,6 +87,7 @@ private fun emptied(summary: WatchSummary): WatchSummary =
         quickCategories = emptyList(),
         recentPayees = emptyList(),
         bills = emptyList(),
+        billsMore = 0,
         money = summary.money.capped(),
     )
 

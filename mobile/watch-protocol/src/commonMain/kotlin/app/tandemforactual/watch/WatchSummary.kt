@@ -70,6 +70,10 @@ data class WatchBill(
     @SerialName("n") val name: String,
     @SerialName("d") val date: String,
     @SerialName("a") val amountMinor: Long? = null,
+    /** The other end when the schedule's amount is a range from [amountMinor] to this. */
+    @SerialName("h") val amountHighMinor: Long? = null,
+    /** The schedule's amount is only roughly what will be paid. */
+    @SerialName("ap") val approximate: Boolean = false,
 )
 
 /**
@@ -95,6 +99,8 @@ data class WatchSummary(
     @SerialName("py") val recentPayees: List<String> = emptyList(),
     @SerialName("ac") val accountName: String? = null,
     @SerialName("bl") val bills: List<WatchBill> = emptyList(),
+    /** How many more bills are due than [bills] carries. */
+    @SerialName("bm") val billsMore: Int = 0,
     @SerialName("q") val quickAdd: Boolean = true,
     @SerialName("f") val money: WatchMoneyFormat = WatchMoneyFormat(),
     /** An opaque id of the budget this summary shows, which entries made under it carry back; null from a phone that sends none. */

@@ -394,6 +394,113 @@ class WatchSummaryTest {
             }
         }
 
+    @Test
+    fun hidingNamesTooSendsNoNamesButTheBudgetsAndKeepsTheIds() =
+        withBudget { database ->
+            val hidden = open + ("privacyModeEnabled" to "true") + ("privacyMaskNames" to "true")
+            val summary = assertNotNull(summary(database, hidden))
+            val json = WatchCodec.encode(summary).decodeToString()
+
+            assertEquals("Household", summary.budgetName)
+            assertEquals(listOf("groceries", "dining"), summary.categories.map { it.id })
+            assertTrue(summary.categories.all { it.name == "•••••" })
+            assertTrue(summary.quickCategories.all { it.name == "•••••" })
+            assertTrue(summary.recentPayees.isEmpty())
+            assertEquals("•••••", summary.accountName)
+            assertEquals(listOf("•••••"), summary.bills.map { it.name })
+            listOf(
+                "Groceries",
+                "Dining",
+                "Rent",
+                "Checking",
+                "Internet",
+                "Corner",
+                "Green Market",
+            ).forEach { assertFalse(it in json, json) }
+        }
+
+    @Test
+    fun hidingAmountsAloneStillSendsTheNames() =
+        withBudget { database ->
+            val summary = assertNotNull(summary(database, open + ("privacyModeEnabled" to "true")))
+
+            assertEquals(listOf("Groceries", "Dining"), summary.categories.map { it.name })
+            assertEquals("Checking", summary.accountName)
+        }
+
+    @Test
+    fun theNameSettingDoesNothingWithoutPrivacyMode() =
+        withBudget { database ->
+            val summary = assertNotNull(summary(database, open + ("privacyMaskNames" to "true")))
+
+            assertEquals(listOf("Groceries", "Dining"), summary.categories.map { it.name })
+        }
+
+    @Test
+    fun billsBeyondTheThreeShownAreCountedAndRangesAndRoughAmountsAreMarked() =
+        runBlocking {
+            val database = memoryDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                val extra =
+                    listOf(
+                        record("schedule", "water", """{"id":"water","name":"Water","next_date":"2026-12-01","amount":-3000}"""),
+                        record("schedule", "phone", """{"id":"phone","name":"Phone","next_date":"2026-12-02","amount":-4000}"""),
+                        record("schedule", "gym", """{"id":"gym","name":"Gym","next_date":"2026-12-03","amount":-2000}"""),
+                    )
+                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records() + extra)
+                val summary = assertNotNull(summary(database, open))
+
+                assertEquals(3, summary.bills.size)
+                assertEquals(upcomingBills(repository, BUDGET, TODAY).size - 3, summary.billsMore)
+                assertTrue(summary.billsMore >= 1)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aRangeAndARoughAmountReachTheWatchMarkedAndHiddenAmountsLeaveThemOut() =
+        runBlocking {
+            val database = memoryDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                val schedules =
+                    listOf(
+                        record(
+                            "schedule",
+                            "range",
+                            """{"id":"range","name":"Power","next_date":"2026-11-29","amount":{"num1":-9000,"num2":-5000}}""",
+                        ),
+                        record(
+                            "schedule",
+                            "rough",
+                            """{"id":"rough","name":"Water","next_date":"2026-11-29","amount":-4000,"_rule":"rule-rough","rule":"rule-rough"}""",
+                        ),
+                        record(
+                            "rule",
+                            "rule-rough",
+                            """{"id":"rule-rough","conditions":[{"field":"amount","op":"isapprox","value":-4000}],"actions":[]}""",
+                        ),
+                    )
+                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records() + schedules)
+                val bill = assertNotNull(summary(database, open)).bills.first { it.name == "Power" }
+
+                assertEquals(-9000L, bill.amountMinor)
+                assertEquals(-5000L, bill.amountHighMinor)
+                assertFalse(bill.approximate)
+                val rough = assertNotNull(summary(database, open)).bills.first { it.name == "Water" }
+                assertTrue(rough.approximate)
+                assertNull(rough.amountHighMinor)
+                val hidden = assertNotNull(summary(database, open + ("privacyModeEnabled" to "true"))).bills.first { it.name == "Power" }
+                assertNull(hidden.amountMinor)
+                assertNull(hidden.amountHighMinor)
+                assertFalse(hidden.approximate)
+            } finally {
+                database.close()
+            }
+        }
+
     private fun records() =
         listOf(
             record("account", "checking", """{"id":"checking","name":"Checking","offbudget":false,"closed":false}"""),

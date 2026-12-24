@@ -126,6 +126,8 @@ data class AutomatedTransaction(
     ): String =
         if (sealed) {
             getString(Res.string.automation_added_sealed)
+        } else if (hideNames) {
+            summaryLead(hideAmounts).load()
         } else {
             listOfNotNull(
                 summaryLead(hideAmounts).load(maskNames = false),
@@ -357,3 +359,8 @@ private fun optimisticTransaction(
                 SUBTRANSACTIONS_FIELD to JsonArray(emptyList()),
             ),
     )
+
+/** Whether Privacy Mode hides names too, as well as amounts. */
+internal fun namesHidden(preferences: Map<String, String>): Boolean =
+    preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true &&
+        preferences[PRIVACY_MASK_NAMES_KEY]?.toBooleanStrictOrNull() == true

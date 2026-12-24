@@ -15,7 +15,15 @@
   <string name="watch_add_button">+ Add</string>
   <string name="watch_add_transaction">Add a transaction</string>
   <string name="watch_allow">Allow</string>
+  <string name="watch_amount_about">About %1$s</string>
+  <string name="watch_amount_range">%1$s to %2$s</string>
+  <string name="watch_bill_due_today">Due today</string>
+  <string name="watch_bill_overdue">Overdue · %1$s</string>
   <string name="watch_bills">Bills</string>
+  <plurals name="watch_bills_more">
+    <item quantity="one">%1$d more in Tandem</item>
+    <item quantity="other">%1$d more in Tandem</item>
+  </plurals>
   <string name="watch_budget">Budget</string>
   <string name="watch_budgeted">Budgeted</string>
   <string name="watch_cancel">Cancel</string>

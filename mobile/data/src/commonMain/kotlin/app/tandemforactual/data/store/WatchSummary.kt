@@ -68,6 +68,27 @@ data class WatchSummary(
     val lockedByAppLock: Boolean = false,
 )
 
+/** [this] with every name but the budget's replaced by the mask, and no payees, which a quick add would send back as text. */
+fun WatchSummary.withoutNames(): WatchSummary =
+    copy(
+        categories =
+            categories.map {
+                it.copy(
+                    name = MASKED_NAME,
+                    payees = emptyList(),
+                    transactions = emptyList(),
+                    recentCategories = it.recentCategories.map { choice -> choice.copy(name = MASKED_NAME) },
+                )
+            },
+        bills = bills.map { it.copy(name = MASKED_NAME) },
+        quickAdd =
+            quickAdd.copy(
+                accounts = quickAdd.accounts.map { it.copy(name = MASKED_NAME) },
+                payees = emptyList(),
+                recentCategories = quickAdd.recentCategories.map { it.copy(name = MASKED_NAME) },
+            ),
+    )
+
 /** WatchConnectivity's application context is small; the summary stays under this many bytes of UTF-8. */
 const val WATCH_SUMMARY_MAX_BYTES = 2048
 private const val NAME_LIMIT = 18
@@ -218,7 +239,7 @@ data class DailyAllowance(
 )
 
 /**
- * An even split of [leftMinor] over the days left in the period holding [todayIso] under [monthStart], today included; an
+ * An even split of [leftMinor], rounded to the nearest cent, over the days left in the period holding [todayIso] under [monthStart], today included; an
  * overspend is shown whole, not divided.
  */
 fun dailyAllowance(
@@ -227,5 +248,5 @@ fun dailyAllowance(
     monthStart: MonthStart,
 ): DailyAllowance {
     val daysLeft = spendingDays(todayIso, monthStart).left
-    return DailyAllowance(if (leftMinor > 0) leftMinor / daysLeft else leftMinor, daysLeft)
+    return DailyAllowance(if (leftMinor > 0) (leftMinor * 2 + daysLeft) / (daysLeft * 2) else leftMinor, daysLeft)
 }

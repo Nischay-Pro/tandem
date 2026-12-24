@@ -40,6 +40,7 @@ import androidx.wear.compose.material3.AnimatedPage
 import androidx.wear.compose.material3.Card
 import androidx.wear.compose.material3.EdgeButton
 import androidx.wear.compose.material3.FilledTonalButton
+import androidx.wear.compose.material3.HorizontalPageIndicator
 import androidx.wear.compose.material3.HorizontalPagerScaffold
 import androidx.wear.compose.material3.Icon
 import androidx.wear.compose.material3.ListHeader
@@ -56,6 +57,7 @@ import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.money
+import app.tandemforactual.wear.PAGE_DOTS_ABOVE_ADD
 import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.WatchText
@@ -77,7 +79,13 @@ fun GlancePager(
     onLink: () -> Unit,
 ) {
     val pagerState = rememberPagerState { 2 }
-    HorizontalPagerScaffold(pagerState = pagerState) {
+    val addShown = summary?.quickAdd == true && link.status != LinkStatus.UNLINKED && pagerState.currentPage == 0
+    HorizontalPagerScaffold(
+        pagerState = pagerState,
+        pageIndicator = {
+            HorizontalPageIndicator(pagerState, Modifier.padding(bottom = if (addShown) PAGE_DOTS_ABOVE_ADD.dp else 0.dp))
+        },
+    ) {
         HorizontalPager(state = pagerState) { page ->
             AnimatedPage(page, pagerState) {
                 if (page == 0) {
@@ -299,13 +307,13 @@ private fun NextBillPanel(
                 maxLines = Int.MAX_VALUE,
             )
             Text(
-                WatchText.billAmount(summary, bill.amountMinor),
+                WatchText.billAmountText(LocalResources.current, summary, bill),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
             )
         }
         Text(
-            WatchText.billDate(bill.date),
+            WatchText.billDue(LocalResources.current, bill.date),
             style = MaterialTheme.typography.labelSmall,
             color = WearColors.muted,
         )

@@ -25,9 +25,11 @@ The watch says **Linked** when it's done, and your budget appears a moment later
 - While **Send summary only after unlock** holds back new numbers, or Tandem can't read an encrypted budget in the background, the watch keeps what it shows. Quick adds still go through.
 - When the phone hasn't answered for an hour, the glance says **Phone out of reach** and when it last updated.
 
+With **Hide names too** on in [Privacy mode](../security/privacy-mode.md), the watch gets no account, category, payee or bill names, only dots, and quick add shows no recent payees. The budget name stays.
+
 ## Glance view and Quick Add
 
-- **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories. Swipe to the side for the next three bills due in the next month.
+- **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories. Swipe to the side for the bills due in the next month: the first three, then how many more are waiting in Tandem. A bill whose amount varies shows both ends (“$10 to $20”), a rough one starts with “About”, and one that has come is marked **Overdue** or **Due today**. The per-day figure is rounded to the nearest cent.
 - **Category details**: Tap a pinned category to see what's **Budgeted**, **Spent**, and **Left** (or **Over**) this month, and its **Recent** transactions.
 - **Quick Add (keypad and voice)**: Tap **Add** on the watch to log a new transaction in three quick steps:
   1. Enter the **amount** using the watch keypad or **voice input** (microphone button).
