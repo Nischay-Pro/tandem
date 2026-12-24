@@ -5,6 +5,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -214,13 +216,21 @@ class WatchLinkScreenTest {
         show { CompositionLocalProvider(LocalAppOnScreen provides onScreen) { LinkedWatchesSection(linking, NOW) } }
         composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
         composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+        val loaded = linking.reads
 
         linking.listed = listOf(WatchListing("link-1", "Watch", NOW, NOW))
         composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        assertEquals(loaded, linking.reads)
         composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
 
-        onScreen = true
+        composeTestRule.runOnUiThread {
+            onScreen = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertTrue(linking.reads > loaded, "reads after on screen: ${linking.reads - loaded}")
         composeTestRule.onNodeWithText("Last connected", substring = true).assertExists()
     }
 

@@ -179,8 +179,13 @@ internal class WatchLinkFlow(
         asked = true
         mutableState.update {
             val shows = if (kind == WatchProofKind.CODE) LinkNotice.WATCH_SHOWS_CODE else LinkNotice.WATCH_SHOWS_QR
-            val kept = it.notice.takeIf { notice -> notice in STANDING_NOTICES }
-            it.copy(mode = kind, slow = false, notice = if (it.mode != kind) shows else kept)
+            val notice =
+                when {
+                    it.notice == LinkNotice.NOT_GENUINE -> it.notice
+                    it.mode != kind -> shows
+                    else -> it.notice.takeIf { standing -> standing in STANDING_NOTICES }
+                }
+            it.copy(mode = kind, slow = false, notice = notice)
         }
         if (kind == WatchProofKind.CODE) earlyCode.takeFor(opened, attempt)?.let { hand(ask, it) }
         return try {

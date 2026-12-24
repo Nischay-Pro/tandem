@@ -61,7 +61,12 @@ internal class FakeWatchLinking : WatchLinking {
         turnedOn++
     }
 
-    override suspend fun watches(): List<WatchListing>? = listed
+    var reads = 0
+
+    override suspend fun watches(): List<WatchListing>? {
+        reads++
+        return listed
+    }
 
     override suspend fun unlink(id: String): Boolean {
         if (unlinkWorks) {
@@ -240,16 +245,23 @@ class WatchLinkFlowTest {
         }
 
     @Test
-    fun theKeptCodeAndExpiredNoticesGoWhenTheWatchAsksAgainInTheSameMode() =
+    fun theKeptCodeNoticeGoesWhenTheWatchAsksForTheQrCodeInstead() =
         runTest {
             val flow = started()
             flow.typed("ABCDEFGH")
             assertEquals(LinkNotice.CODE_KEPT, flow.state.value.notice)
+
             val kept = async { linking.ask(WatchProofKind.QR_CODE) }
             runCurrent()
+
             assertNotEquals(LinkNotice.CODE_KEPT, flow.state.value.notice)
             kept.cancel()
+        }
 
+    @Test
+    fun theExpiredNoticeGoesWhenTheWatchAsksAgainInTheSameMode() =
+        runTest {
+            val flow = started()
             val expired = async { withTimeoutOrNull(1) { linking.ask(WatchProofKind.CODE) } }
             runCurrent()
             advanceTimeBy(2)
@@ -259,6 +271,7 @@ class WatchLinkFlowTest {
 
             val again = async { linking.ask(WatchProofKind.CODE) }
             runCurrent()
+
             assertNull(flow.state.value.notice)
             again.cancel()
         }
