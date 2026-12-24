@@ -14,8 +14,6 @@ sealed interface PickedBackup {
         val path: String,
     ) : PickedBackup
 
-    data object TooLarge : PickedBackup
-
     data object NotEnoughStorage : PickedBackup
 
     data object Unreadable : PickedBackup

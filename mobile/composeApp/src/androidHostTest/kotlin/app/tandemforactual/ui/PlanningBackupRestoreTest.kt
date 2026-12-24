@@ -5,11 +5,14 @@ import app.tandemforactual.api.client.RestoredBudget
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.planning.AccountCurrency
+import app.tandemforactual.data.planning.BackupArchive
+import app.tandemforactual.data.planning.BackupIntake
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.planning.PeriodKind
+import app.tandemforactual.data.planning.UnpackedDatabase
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.fileSize
@@ -77,6 +80,11 @@ class PlanningBackupRestoreTest {
         scope: CoroutineScope,
         reports: MutableList<Pair<UiText, InlineMessageKind>>,
         uploads: Boolean = false,
+        unpack: suspend (OpenedBackup.Contents, String?, (String) -> Unit) -> UnpackedDatabase = { backup, passphrase, made ->
+            BackupArchive
+                .unpackDatabase(checkNotNull(backup.backupPath), passphrase, BackupIntake.temporaryDirectory, backup.databaseSize)
+                .also { if (it is UnpackedDatabase.Ready) made(it.path) }
+        },
         restoreBudget: suspend (
             OpenedBackup.Contents,
             String,
@@ -95,10 +103,11 @@ class PlanningBackupRestoreTest {
         {
             reports += it
         },
-        { backup, database, name, password, onUpload ->
+        restoreBudget = { backup, database, name, password, onUpload ->
             if (uploads) onUpload()
             restoreBudget(backup, database, name, password)
         },
+        unpackDatabase = unpack,
     )
 
     private suspend fun BackupFlow.settle() {
@@ -293,6 +302,29 @@ class PlanningBackupRestoreTest {
                 assertEquals(if (uploads) 1 else 0, reports.size)
                 assertFalse(flow.uploading)
             }
+        }
+
+    @Test
+    fun aRestoreCancelledWhileTheDatabaseIsBeingUnpackedLeavesNoFile(): Unit =
+        runBlocking {
+            val file = createTempFile(suffix = ".sqlite").toFile().apply { writeText("database") }
+            val gate = CompletableDeferred<Unit>()
+            val session = TandemMobileSession(TandemApiClient(), null, { 100L })
+            val unpack: suspend (OpenedBackup.Contents, String?, (String) -> Unit) -> UnpackedDatabase = { _, _, made ->
+                made(file.path)
+                gate.await()
+                UnpackedDatabase.Ready(file.path)
+            }
+            val flow = flow(session, this, mutableListOf(), unpack = unpack)
+            flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
+            flow.settle()
+            flow.confirmRestore()
+            assertTrue(flow.restoring)
+
+            flow.cancelRestore()
+            flow.settle()
+
+            assertFalse(file.exists())
         }
 
     @Test

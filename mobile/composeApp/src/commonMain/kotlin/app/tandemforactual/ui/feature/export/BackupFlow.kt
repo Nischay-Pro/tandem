@@ -109,9 +109,15 @@ internal class BackupFlow(
     private val openArchive: suspend (String, String?) -> OpenedBackup = { path, passphrase ->
         withContext(Dispatchers.Default) { BackupArchive.openFile(path, passphrase, scratchDirectory()) }
     },
-    private val unpackDatabase: suspend (OpenedBackup.Contents, String?) -> UnpackedDatabase = { backup, passphrase ->
+    private val unpackDatabase: suspend (
+        OpenedBackup.Contents,
+        String?,
+        (String) -> Unit,
+    ) -> UnpackedDatabase = { backup, passphrase, made ->
         withContext(Dispatchers.Default) {
-            BackupArchive.unpackDatabase(checkNotNull(backup.backupPath), passphrase, scratchDirectory(), backup.databaseSize)
+            BackupArchive.unpackDatabase(checkNotNull(backup.backupPath), passphrase, scratchDirectory(), backup.databaseSize).also {
+                if (it is UnpackedDatabase.Ready) made(it.path)
+            }
         }
     },
     private val build: suspend (passphrase: String?) -> ByteArray = { buildBackup(session, state, platformTodayIsoDate(), it) },
@@ -326,17 +332,23 @@ internal class BackupFlow(
             }
     }
 
+    /** The unpacked database is deleted whatever happens, also when the restore is cancelled and its path never arrives. */
     private suspend fun restoreAsNewBudget(
         backup: OpenedBackup.Contents,
         budgetPassword: String,
     ): RestoredBudget? {
-        val unpacked = unpackDatabase(backup, held.passphrase)
-        if (unpacked !is UnpackedDatabase.Ready) {
-            restoreError = backupProblemText((unpacked as UnpackedDatabase.Failed).problem)
-            return null
-        }
+        var unpackedPath: String? = null
         return try {
-            restoreBudget(backup, unpacked.path, restoredName(backup).load(maskNames = false), budgetPassword.ifEmpty { null }) { uploading = true }
+            when (val unpacked = unpackDatabase(backup, held.passphrase) { unpackedPath = it }) {
+                is UnpackedDatabase.Ready -> {
+                    restoreBudget(backup, unpacked.path, restoredName(backup).load(maskNames = false), budgetPassword.ifEmpty { null }) { uploading = true }
+                }
+
+                is UnpackedDatabase.Failed -> {
+                    restoreError = backupProblemText(unpacked.problem)
+                    null
+                }
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: TandemApiException) {
@@ -347,7 +359,7 @@ internal class BackupFlow(
             restoreError = restoreFailure(null)
             null
         } finally {
-            BackupArchive.discard(unpacked.path)
+            BackupArchive.discard(unpackedPath)
         }
     }
 
@@ -383,7 +395,6 @@ private fun backupProblemText(problem: BackupFileProblem?): UiText =
 
 private fun backupProblemText(picked: PickedBackup): UiText =
     when (picked) {
-        PickedBackup.TooLarge -> uiText(Res.string.backup_too_large)
         PickedBackup.NotEnoughStorage -> uiText(Res.string.backup_not_enough_storage)
         else -> uiText(Res.string.backup_file_unreadable)
     }
