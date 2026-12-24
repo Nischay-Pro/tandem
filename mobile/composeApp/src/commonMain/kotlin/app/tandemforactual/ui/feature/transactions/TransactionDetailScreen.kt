@@ -62,6 +62,7 @@ import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.TaggedNoteText
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.recordSyncOperation
 import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -132,7 +133,9 @@ internal fun TransactionDetailScreen(
         remember(state.categoryIconOverrides, state.newTransactionCategoryId) {
             state.categoryIconChoice(state.newTransactionCategoryId)
         }
-    val syncOperation = transactionSyncOperations(mobileSession.pendingWrites)[state.selectedTransactionRecordId]
+    val saved = rememberSavedTransactionRecords(state, mobileSession)
+    val records = remember(saved, mobileSession.transactionRecords) { saved.orEmpty() + mobileSession.transactionRecords }
+    val syncOperation = selectedSyncOperation(state, mobileSession, records)
     val hasUnsentTransactionChange = syncOperation != null
     val isSyncedToActual = isLive && state.selectedTransactionRecordId.isNotBlank() && !hasUnsentTransactionChange
     val syncDescription =
@@ -154,8 +157,6 @@ internal fun TransactionDetailScreen(
         AnimatedVisibility(syncOperation != null) {
             syncOperation?.let { TransactionSyncNotice(it, state, navigation) }
         }
-        val saved = rememberSavedTransactionRecords(state, mobileSession)
-        val records = remember(saved, mobileSession.transactionRecords) { saved.orEmpty() + mobileSession.transactionRecords }
         val split = rememberTransactionSplit(state, mobileSession, records)
         WholeSplitEffect(state, mobileSession, split)
         TransactionDetailFields(state, mobileSession, isSplitParent = split?.parent?.recordId == state.selectedTransactionRecordId)
@@ -469,3 +470,13 @@ private fun TransactionSplitParts(
         }
     }
 }
+
+private fun selectedSyncOperation(
+    state: AppState,
+    session: TandemMobileSession,
+    records: List<BudgetRecordEntity>,
+) = recordSyncOperation(
+    transactionSyncOperations(session.pendingWrites),
+    records.firstOrNull { it.recordId == state.selectedTransactionRecordId },
+    records,
+)

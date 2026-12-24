@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.postScheduleWithUndo
+import app.tandemforactual.ui.core.ui.recordSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.feature.activity.SearchCounting
@@ -66,6 +67,11 @@ class OfflineBillsInActivityTest {
             val bills = activityItems(session).filter { it.recordId != "t0" }
             assertTrue(bills.size > 3, "${bills.map { it.recordId }}")
             bills.forEach { assertNotNull(transactionSyncOperation(operations, it), "${it.recordId}") }
+            val records = session.activity.activityTransactionRecords.toList()
+            records.filter { it.recordId != "t0" }.forEach {
+                assertNotNull(recordSyncOperation(operations, it, records), "detail of ${it.recordId}")
+            }
+            assertEquals(null, recordSyncOperation(operations, records.first { it.recordId == "t0" }, records))
             assertEquals(null, activityItems(session).first { it.recordId == "t0" }.let { transactionSyncOperation(operations, it) })
         }
 

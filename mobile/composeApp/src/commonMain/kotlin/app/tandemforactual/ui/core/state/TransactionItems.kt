@@ -135,7 +135,7 @@ private fun transferPayeesOffBudget(
         .toMap()
 }
 
-private fun BudgetRecordEntity.postedByOperation(): String? = takeIf { it.localJson != null }?.recordBody()?.stringValue(POSTED_BILL_FIELD)
+internal fun BudgetRecordEntity.postedByOperation(): String? = takeIf { it.localJson != null }?.recordBody()?.stringValue(POSTED_BILL_FIELD)
 
 private fun BudgetRecordEntity.payeeLabel(missing: MissingNames): String = payeeId?.let { missing.deletedPayee } ?: missing.payee
 
