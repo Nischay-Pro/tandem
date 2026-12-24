@@ -33,6 +33,7 @@ private fun UiDevice.appStacks(pid: String): String {
         Thread.sleep(SIGQUIT_SETTLE_MS)
         attempt("timeout $STACK_DUMP_TIMEOUT_SECONDS dumpsys activity lastanr-traces")
     }
+    attempt("su 0 timeout $STACK_DUMP_TIMEOUT_SECONDS debuggerd $pid")
     attempt("logcat -d -v threadtime -t $APP_LOG_LINES --pid=$pid")
     return report.toString()
 }
