@@ -34,11 +34,13 @@ private fun UiDevice.appStacks(pid: String): String {
         attempt("timeout $STACK_DUMP_TIMEOUT_SECONDS dumpsys activity lastanr-traces")
     }
     attempt("su 0 timeout $STACK_DUMP_TIMEOUT_SECONDS debuggerd $pid")
-    attempt("su 0 sh -c 'for t in /proc/$pid/task/*; do echo \$t \$(cat \$t/comm) \$(cat \$t/wchan) \$(cut -d\" \" -f3 \$t/stat); done'")
+    attempt("su 0 grep -H . /proc/$pid/task/*/comm /proc/$pid/task/*/wchan /proc/$pid/task/*/stat")
     attempt("dumpsys gfxinfo ${Tandem.packageName} framestats")
     attempt("dumpsys window windows")
     attempt("dumpsys SurfaceFlinger")
-    attempt("getprop ro.kernel.qemu.gles; getprop ro.hardware.egl; getprop ro.boot.qemu.gltransport.name")
+    attempt("getprop ro.kernel.qemu.gles")
+    attempt("getprop ro.hardware.egl")
+    attempt("getprop ro.boot.qemu.gltransport.name")
     attempt("logcat -d -v threadtime -t $APP_LOG_LINES --pid=$pid")
     return report.toString()
 }
