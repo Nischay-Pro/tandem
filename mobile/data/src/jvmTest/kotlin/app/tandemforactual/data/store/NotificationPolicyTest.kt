@@ -54,6 +54,12 @@ class NotificationPolicyTest {
         assertEquals(NotificationPolicy.DEFAULT_LARGE_TRANSACTION_MINOR, custom.largeTransactionMinor)
         assertEquals(14, custom.billLeadDays)
         assertTrue(custom.hideAmounts)
+        assertFalse(custom.hideNames)
+        assertEquals("Rent", custom.shownName("Rent"))
+        val namesHidden = NotificationPolicy.read(mapOf("privacyModeEnabled" to "true", "privacyMaskNames" to "true"))
+        assertTrue(namesHidden.hideNames)
+        assertEquals("•••••", namesHidden.shownName("Rent"))
+        assertFalse(NotificationPolicy.read(mapOf("privacyMaskNames" to "true")).hideNames)
         assertFalse(custom.allows(AlertKind.UPCOMING_BILLS, 23 * 60))
         assertTrue(custom.allows(AlertKind.UPCOMING_BILLS, 12 * 60))
         assertFalse(custom.allows(AlertKind.SYNC_FAILURE, 12 * 60))
@@ -172,6 +178,23 @@ class NotificationPolicyTest {
         }
 
     @Test
+    fun hidesBillNamesWhenNamesAreHidden() =
+        withRepository { repository, preferences ->
+            repository.load(
+                listOf(
+                    record("schedule", "rent", """{"name":"Rent","next_date":"2026-11-22","amount":-150000}"""),
+                    record("schedule", "pay", """{"name":"Pay","next_date":"2026-11-22","amount":165000}"""),
+                    record("schedule", "gym", """{"name":"","next_date":"2026-11-23","amount":{"num1":-1000,"num2":-2001}}"""),
+                ),
+            )
+            val hidden = NotificationPolicy.read(allAlertsOn).copy(hideNames = true)
+            assertEquals(
+                "••••• and 1 more are due in the next 3 days.",
+                upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", hidden) { minor -> "$$minor" }?.message,
+            )
+        }
+
+    @Test
     fun announcesEachUpcomingBillOnce() =
         withRepository { repository, preferences ->
             repository.load(
@@ -210,6 +233,18 @@ class NotificationPolicyTest {
             assertEquals(
                 "Rent is due soon.",
                 upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", policy.copy(hideAmounts = true), format)?.message,
+            )
+            preferences.putValue("internal:announced-bills:budget", "gym@2026-11-23")
+            assertEquals(
+                "••••• is due soon.",
+                upcomingBillsAlert(
+                    repository,
+                    preferences,
+                    "budget",
+                    "2026-11-21",
+                    policy.copy(hideAmounts = true, hideNames = true),
+                    format,
+                )?.message,
             )
             preferences.putValue("internal:announced-bills:budget", "gym@2026-11-23")
             assertFalse(upcomingBillsAlert(repository, preferences, "budget", "2026-11-22", policy, format)?.urgent ?: true)
@@ -298,6 +333,8 @@ class NotificationPolicyTest {
 
             preferences.putValue(key, "netflix@2026-10-03")
             assertEquals("A subscription costs 10% more now.", alert(policy.copy(hideAmounts = true))?.message)
+            preferences.putValue(key, "netflix@2026-10-03")
+            assertEquals("••••• costs 10% more now.", alert(policy.copy(hideAmounts = true, hideNames = true))?.message)
 
             preferences.putValue(key, "")
             assertEquals("2 subscriptions cost more now.", alert()?.message)
@@ -362,6 +399,18 @@ class NotificationPolicyTest {
             )
             preferences.putValue("internal:announced-large:budget", "")
             assertEquals(
+                "A large transaction at ••••• came in.",
+                largeTransactionAlert(
+                    repository,
+                    preferences,
+                    "budget",
+                    "2026-11-21",
+                    policy.copy(hideAmounts = true, hideNames = true),
+                    format,
+                )?.message,
+            )
+            preferences.putValue("internal:announced-large:budget", "")
+            assertEquals(
                 "2 large transactions came in. Open Tandem to check them.",
                 largeTransactionAlert(repository, preferences, "budget", "2026-11-21", policy.copy(largeTransactionMinor = 50), format)
                     ?.message,
@@ -374,8 +423,18 @@ class NotificationPolicyTest {
             val policy = NotificationPolicy.read(allAlertsOn)
             val format = { minor: Long -> "$$minor" }
 
-            suspend fun alert(hide: Boolean = false) =
-                uncategorizedAlert(repository, preferences, "budget", "2026-11-21", policy.copy(hideAmounts = hide), NOON, format)
+            suspend fun alert(
+                hide: Boolean = false,
+                names: Boolean = false,
+            ) = uncategorizedAlert(
+                repository,
+                preferences,
+                "budget",
+                "2026-11-21",
+                policy.copy(hideAmounts = hide, hideNames = names),
+                NOON,
+                format,
+            )
             val key = "internal:announced-uncategorized:budget"
             repository.load(
                 listOf(
@@ -405,6 +464,8 @@ class NotificationPolicyTest {
             assertEquals("$1200 at Costco needs a category.", single.message)
             preferences.putValue(key, "nopayee,paid")
             assertEquals("A transaction at Costco needs a category.", alert(hide = true)?.message)
+            preferences.putValue(key, "nopayee,paid")
+            assertEquals("A transaction at ••••• needs a category.", alert(hide = true, names = true)?.message)
             preferences.putValue(key, "fresh,paid")
             assertEquals("$7 needs a category.", alert()?.message)
             preferences.putValue(key, "tandem:00000000-0000-4000-8000-000000000001")
@@ -475,6 +536,11 @@ class NotificationPolicyTest {
             assertEquals(
                 "2 accounts couldn’t sync with their banks. Open Bank connections to fix them.",
                 bankSyncFailureAlert(preferences, "budget", listOf("Checking", "Savings", "Card"), policy, NOON)?.message,
+            )
+            assertNull(bankSyncFailureAlert(preferences, "budget", emptyList(), policy, NOON))
+            assertEquals(
+                "••••• couldn’t sync with its bank. Open Bank connections to fix it.",
+                bankSyncFailureAlert(preferences, "budget", listOf("Checking"), policy.copy(hideNames = true), NOON)?.message,
             )
             assertNull(bankSyncFailureAlert(preferences, "budget", emptyList(), policy, NOON))
             assertEquals(AlertKind.BANK_SYNC_FAILURE, bankSyncFailureAlert(preferences, "budget", listOf("Checking"), policy, NOON)?.kind)

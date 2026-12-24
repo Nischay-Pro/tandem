@@ -23,8 +23,11 @@ fun newlyOverspent(
     alreadyAlerted: Set<String>,
 ): List<OverspentCategory> = current.filterNot { it.id in alreadyAlerted }
 
-fun overspendingMessage(categories: List<OverspentCategory>): String? {
-    val names = categories.map { it.name }
+fun overspendingMessage(
+    categories: List<OverspentCategory>,
+    shownName: (String) -> String = { it },
+): String? {
+    val names = categories.map { shownName(it.name) }
     return when (names.size) {
         0 -> null
         1 -> "${names[0]} is over budget this month."
@@ -42,8 +45,11 @@ suspend fun overspendingAlert(
     preferences: AppPreferencesStore,
     budgetId: String,
     monthId: String,
+    shownName: (String) -> String = { it },
 ): String? =
-    newlyOverspentCategories(repository, preferences, "internal:overspent-categories", budgetId, monthId)?.let(::overspendingMessage)
+    newlyOverspentCategories(repository, preferences, "internal:overspent-categories", budgetId, monthId)?.let {
+        overspendingMessage(it, shownName)
+    }
 
 /**
  * Categories that went over budget in [monthId] since the last check under [keyPrefix], or null when the month isn't

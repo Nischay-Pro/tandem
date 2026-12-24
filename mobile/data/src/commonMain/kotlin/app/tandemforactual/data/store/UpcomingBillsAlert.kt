@@ -66,9 +66,9 @@ private fun billsAlert(
                     ?.takeUnless { policy.hideAmounts }
                     ?.let { " for ${formatAmount(kotlin.math.abs(it))}" }
                     .orEmpty()
-            "${only.name} is due ${if (dueToday) "today" else "soon"}$money."
+            "${policy.shownName(only.name)} is due ${if (dueToday) "today" else "soon"}$money."
         } else {
-            "${fresh[0].name} and ${fresh.size - 1} more are due ${dueWhen(dueToday, policy.billLeadDays)}."
+            "${policy.shownName(fresh[0].name)} and ${fresh.size - 1} more are due ${dueWhen(dueToday, policy.billLeadDays)}."
         }
     return LocalAlert(
         AlertKind.UPCOMING_BILLS,

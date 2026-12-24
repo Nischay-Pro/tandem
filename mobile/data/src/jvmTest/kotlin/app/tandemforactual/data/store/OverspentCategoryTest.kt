@@ -48,6 +48,13 @@ class OverspentCategoryTest {
         assertEquals("Fuel is over budget this month.", overspendingMessage(cats("Fuel")))
         assertEquals("Fuel and Rent are over budget this month.", overspendingMessage(cats("Fuel", "Rent")))
         assertEquals("Fuel, Rent, and 2 more are over budget this month.", overspendingMessage(cats("Fuel", "Rent", "A", "B")))
+        val hide = NotificationPolicy(emptySet(), hideNames = true)
+        assertEquals("••••• is over budget this month.", overspendingMessage(cats("Fuel"), hide::shownName))
+        assertEquals("••••• and ••••• are over budget this month.", overspendingMessage(cats("Fuel", "Rent"), hide::shownName))
+        assertEquals(
+            "•••••, •••••, and 2 more are over budget this month.",
+            overspendingMessage(cats("Fuel", "Rent", "A", "B"), hide::shownName),
+        )
     }
 
     @Test

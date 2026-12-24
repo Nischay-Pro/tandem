@@ -37,11 +37,12 @@ internal object AutomationNotifications {
         added: AutomatedTransaction,
         source: String,
         hideAmounts: Boolean,
+        hideNames: Boolean,
     ) {
         val appContext = context.applicationContext
         val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
         if (manager.areNotificationsEnabled() && !postPermissionDenied(appContext)) {
-            post(appContext, manager, target, added, source, hideAmounts)
+            post(appContext, manager, target, added, source, hideAmounts, hideNames)
         }
     }
 
@@ -56,6 +57,7 @@ internal object AutomationNotifications {
         added: AutomatedTransaction,
         source: String,
         hideAmounts: Boolean,
+        hideNames: Boolean,
     ) {
         val channel = NotificationChannel(CHANNEL_ID, appContext.getString(R.string.notification_channel_automation), IMPORTANCE_LOW)
         channel.description = appContext.getString(R.string.notification_channel_automation_description)
@@ -72,7 +74,11 @@ internal object AutomationNotifications {
             Intent(appContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val title =
-            if (added.sealed) appContext.getString(R.string.notification_automation_saved_title) else added.notificationSummary(hideAmounts)
+            if (added.sealed) {
+                appContext.getString(R.string.notification_automation_saved_title)
+            } else {
+                added.notificationSummary(hideAmounts, hideNames)
+            }
         val text = if (added.sealed) R.string.notification_automation_saved else R.string.notification_automation_added
         val undoLabel = appContext.getString(R.string.notification_undo)
         val notification =

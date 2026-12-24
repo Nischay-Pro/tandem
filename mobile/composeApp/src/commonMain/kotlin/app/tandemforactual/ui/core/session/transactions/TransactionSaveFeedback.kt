@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -101,10 +102,10 @@ internal fun categorySaveFeedback(
     val over = balanceMinor < 0
     val text =
         when {
-            hideAmounts && over -> uiText(Res.string.session_save_over_budget, categoryName, monthPhrase)
-            hideAmounts -> uiText(Res.string.session_save_within_budget, categoryName, monthPhrase)
-            over -> uiText(Res.string.session_save_over_by, categoryName, format(-balanceMinor), monthPhrase)
-            else -> uiText(Res.string.session_save_left, categoryName, format(balanceMinor), monthPhrase)
+            hideAmounts && over -> uiText(Res.string.session_save_over_budget, named(categoryName), monthPhrase)
+            hideAmounts -> uiText(Res.string.session_save_within_budget, named(categoryName), monthPhrase)
+            over -> uiText(Res.string.session_save_over_by, named(categoryName), format(-balanceMinor), monthPhrase)
+            else -> uiText(Res.string.session_save_left, named(categoryName), format(balanceMinor), monthPhrase)
         }
     val parts =
         listOfNotNull(

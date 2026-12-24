@@ -73,7 +73,10 @@ suspend fun addWatchQuickAdd(
                 if (added.repeated) {
                     getString(Res.string.watch_quick_add_repeated)
                 } else {
-                    added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true)
+                    added.notificationSummary(
+                        hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                        hideNames = preferences.hidesNames(),
+                    )
                 },
         )
     } catch (error: AutomationException) {

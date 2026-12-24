@@ -94,6 +94,10 @@ class AutomationTest {
 
             assertEquals("Transaction added · Corner Café · Coffee", added.notificationSummary(hideAmounts = true))
             assertTrue(added.notificationSummary(hideAmounts = false).contains("12.40"))
+            assertEquals("Transaction added", added.notificationSummary(hideAmounts = true, hideNames = true))
+            assertTrue(mapOf("privacyModeEnabled" to "true", "privacyMaskNames" to "true").hidesNames())
+            assertFalse(mapOf("privacyMaskNames" to "true").hidesNames())
+            assertFalse(mapOf("privacyModeEnabled" to "true").hidesNames())
             assertEquals(
                 "Saved. It will be added when you next open Tandem.",
                 added.copy(sealed = true).notificationSummary(hideAmounts = true),

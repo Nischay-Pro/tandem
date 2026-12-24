@@ -156,7 +156,10 @@ object IosAutomation {
         IosAutomationAdded(
             target.budgetId,
             added.transactionId,
-            added.notificationSummary(hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true),
+            added.notificationSummary(
+                hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                hideNames = preferences.hidesNames(),
+            ),
             added.repeated,
             added.sealed,
             added.held,

@@ -32,6 +32,6 @@ While **Hide budget amounts** is on:
 
 ## Private lock-screen notifications
 
-- When **Hide budget amounts** is on, Tandem leaves amounts out of every notification.
+- When **Hide budget amounts** is on, Tandem leaves amounts out of every notification, and names too when **Hide names too** is on.
 - For **encrypted budgets**, open **Settings → Notifications** and keep **Show details on all encrypted budgets** off. Alerts from every encrypted budget then hide names and amounts. When it's on, alerts can show names and amounts, and your device's own lock-screen settings decide whether they appear before you unlock. The switch shows while an encrypted budget is open.
 - On Android, a transaction an automation app adds shows only **Transaction added** and **Unlock to see the details.** on a locked screen.

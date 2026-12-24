@@ -118,7 +118,7 @@ object CardDueReminders {
                 .toSet()
         store.putValue(announcedKey, due.joinToString(",") { it.key })
         val fresh = due.filterNot { it.key in announced }
-        val message = cardDueMessage(fresh, policy.hideAmounts, formatAmount)?.load() ?: return null
+        val message = cardDueMessage(fresh, policy.hideAmounts, formatAmount, policy::shownName)?.load() ?: return null
         return LocalAlert(AlertKind.CARD_DUE, getString(Res.string.session_card_due_title), message)
     }
 }
@@ -127,8 +127,9 @@ internal fun cardDueMessage(
     fresh: List<CardDue>,
     hideAmounts: Boolean,
     formatAmount: (Long) -> String,
+    shownName: (String) -> String = { it },
 ): UiText? {
-    val first = fresh.firstOrNull() ?: return null
+    val first = fresh.firstOrNull()?.let { it.copy(name = shownName(it.name)) } ?: return null
     if (fresh.size > 1) return pluralUiText(Res.plurals.session_card_due_many, fresh.size - 1, first.name, fresh.size - 1)
     val date = displayTransactionDate(first.date)
     return if (hideAmounts) {
