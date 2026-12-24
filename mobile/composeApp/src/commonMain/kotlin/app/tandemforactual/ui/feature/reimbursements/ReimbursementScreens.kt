@@ -94,6 +94,7 @@ internal fun ReimbursementsScreen(
                         options =
                             ListRowOptions(
                                 showChevron = false,
+                                readable = true,
                                 badge =
                                     RowBadge(Lucide.Clock, tandemPalette.warning, stringResource(Res.string.reimbursement_claim_soon))
                                         .takeIf { item.claimDueBy(ActualDates.addDays(today, CLAIM_SOON_DAYS)) },

@@ -56,7 +56,7 @@ internal fun SchedulePostAgainDialog(
                 }
             },
         ) {
-            BodyText(stringResource(Res.string.schedule_post_again_message, schedule.name, formatLiveDate(schedule.nextDate)))
+            BodyText(stringResource(Res.string.schedule_post_again_message, maskedName(schedule.name), formatLiveDate(schedule.nextDate)))
         }
     }
 }

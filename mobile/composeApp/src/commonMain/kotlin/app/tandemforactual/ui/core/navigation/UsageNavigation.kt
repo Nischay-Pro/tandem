@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.navigation
 
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -33,6 +34,6 @@ internal fun openRulesUsing(
     name: String,
 ) {
     state.ruleEditorRuleId = null
-    state.rulesReferenceFilter = RulesReferenceFilter(ids.toSet(), uiText(Res.string.rules_using, name))
+    state.rulesReferenceFilter = RulesReferenceFilter(ids.toSet(), uiText(Res.string.rules_using, named(name)))
     navigation.open(AppRoute.BUDGET_RULES)
 }

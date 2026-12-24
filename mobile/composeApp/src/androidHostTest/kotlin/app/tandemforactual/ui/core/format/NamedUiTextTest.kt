@@ -7,8 +7,10 @@ import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,4 +43,12 @@ class NamedUiTextTest {
         assertFalse("Groceries" in text)
         assertTrue(MASKED_NAME in text)
     }
+
+    @Test
+    fun loadingShowsANameOnlyWhenTheCallerSaysNamesMayShow() =
+        runBlocking {
+            assertFalse("Groceries" in notice.load(maskNames = true))
+            assertTrue("Groceries" in notice.load(maskNames = false))
+            assertEquals(MASKED_NAME, named("Groceries").load(maskNames = true))
+        }
 }

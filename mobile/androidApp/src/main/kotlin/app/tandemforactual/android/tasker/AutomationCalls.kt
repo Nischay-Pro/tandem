@@ -54,8 +54,6 @@ internal object AutomationCalls {
 
     suspend fun hidesAmounts(context: Context): Boolean = preferences(context)["privacyModeEnabled"] == "true"
 
-    suspend fun hidesNames(context: Context): Boolean = preferences(context).hidesNames()
-
     suspend fun add(
         context: Context,
         input: AutomationTransactionInput,

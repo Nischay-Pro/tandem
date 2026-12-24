@@ -39,6 +39,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.core.ui.recentMonths
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -109,7 +111,7 @@ internal fun SharedBillScreen(
     val updateFailed = stringResource(Res.string.shared_bills_update_failed)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         message?.let { (text, kind) -> InlineMessage(text, kind, onDismiss = { message = null }) }
-        SectionCard(bill.name, pluralStringResource(Res.plurals.shared_bills_history_detail, months.size, months.size)) {
+        SectionCard(maskedName(bill.name), pluralStringResource(Res.plurals.shared_bills_history_detail, months.size, months.size)) {
             bill.members.forEachIndexed { index, member ->
                 if (index > 0) DividerLine()
                 MemberHistory(bill, member, payments, months, today, { state.maskedCurrency(it) }) {
@@ -128,7 +130,7 @@ internal fun SharedBillScreen(
     }
     removing?.let { payment ->
         DestructiveConfirmationDialog(
-            title = stringResource(Res.string.shared_bills_remove_payment_title, bill.name),
+            title = stringResource(Res.string.shared_bills_remove_payment_title, maskedName(bill.name)),
             message = stringResource(Res.string.shared_bills_remove_payment_message),
             confirmLabel = stringResource(Res.string.shared_bills_remove),
             dismissLabel = stringResource(Res.string.shared_bills_cancel),
@@ -141,7 +143,7 @@ internal fun SharedBillScreen(
                     mobileSession.untagPayment(state, bill, payment, localPaymentId(payment, liveTransactions))
                 if (!removed) {
                     message =
-                        (mobileSession.transactionWriteMessage?.load() ?: updateFailed) to InlineMessageKind.ERROR
+                        (mobileSession.transactionWriteMessage?.load(state.namesHidden) ?: updateFailed) to InlineMessageKind.ERROR
                 }
                 removing = null
             }

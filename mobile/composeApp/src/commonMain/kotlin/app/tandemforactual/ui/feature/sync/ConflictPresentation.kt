@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.core.ui.noteForDisplay
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_checking
@@ -65,7 +66,7 @@ internal data class ConflictPrivacy(
 }
 
 internal val AppState.conflictPrivacy: ConflictPrivacy
-    get() = ConflictPrivacy(privacyModeEnabled, privacyModeEnabled && privacyMaskNames)
+    get() = ConflictPrivacy(privacyModeEnabled, namesHidden)
 
 internal data class ConflictFieldNameLookup(
     val payees: Map<String, String> = emptyMap(),

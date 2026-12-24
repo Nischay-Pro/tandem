@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.state.choosePayeeTitle
 import app.tandemforactual.ui.core.state.isBeta
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -289,7 +290,7 @@ internal fun HeaderMenuButton(
 }
 
 @Composable
-private fun appHeaderTitle(
+internal fun appHeaderTitle(
     route: AppRoute,
     state: AppState,
     liveAccounts: List<LiveAccountSummary>,
@@ -310,7 +311,8 @@ private fun appHeaderTitle(
         }
 
         AppRoute.ACCOUNT_DETAIL -> {
-            liveAccounts.firstOrNull { it.id == state.selectedAccountId }?.name ?: stringResource(Res.string.header_account)
+            liveAccounts.firstOrNull { it.id == state.selectedAccountId }?.name?.let { maskedName(it) }
+                ?: stringResource(Res.string.header_account)
         }
 
         AppRoute.TRANSACTION_DETAIL -> {
@@ -347,13 +349,14 @@ private fun categoryHeaderTitle(
         val headerGroup =
             headerCategoryGroups.firstOrNull { it.id == state.selectedCategoryGroupId }
                 ?: headerCategoryGroups.firstOrNull()
-        headerGroup?.name ?: stringResource(Res.string.header_category_group)
+        headerGroup?.name?.let { maskedName(it) } ?: stringResource(Res.string.header_category_group)
     } else {
         headerCategoryGroups
             .asSequence()
             .flatMap { it.categories.asSequence() }
             .firstOrNull { it.id == state.selectedCategoryId }
-            ?.name ?: stringResource(Res.string.header_category)
+            ?.name
+            ?.let { maskedName(it) } ?: stringResource(Res.string.header_category)
     }
 }
 

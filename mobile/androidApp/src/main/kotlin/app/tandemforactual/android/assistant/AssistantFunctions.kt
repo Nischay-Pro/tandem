@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.automation.automationAverage
 import app.tandemforactual.ui.core.automation.automationOverBudget
 import app.tandemforactual.ui.core.automation.automationPeriodSpending
 import app.tandemforactual.ui.core.automation.automationTopCategories
+import app.tandemforactual.ui.core.automation.hidesNames
 
 /** What assistants such as Gemini can do in Tandem on Android 16 and later, under the same Settings › Automation rules as Tasker. */
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -203,4 +204,4 @@ abstract class AssistantFunctions : AppFunctionService() {
 internal const val ASSISTANT_SOURCE = "Assistant"
 
 private suspend fun AutomatedTransaction.summaryFor(context: Context): String =
-    notificationSummary(AutomationCalls.hidesAmounts(context), AutomationCalls.hidesNames(context))
+    notificationSummary(AutomationCalls.hidesAmounts(context), AutomationCalls.preferences(context).hidesNames())

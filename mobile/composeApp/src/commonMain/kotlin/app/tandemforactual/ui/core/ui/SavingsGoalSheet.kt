@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
@@ -280,7 +281,12 @@ internal fun CategoryChoiceDialog(
                 )
                 categories.forEach { category ->
                     DividerLine()
-                    ListRow(category.name, leading = RowLeading.Category(category.id, category.name), onClick = { onPick(category.id) })
+                    ListRow(
+                        category.name,
+                        leading = RowLeading.Category(category.id, category.name),
+                        options = ListRowOptions(readable = true),
+                        onClick = { onPick(category.id) },
+                    )
                 }
             }
         }

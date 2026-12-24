@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
 import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -77,7 +78,7 @@ internal fun AccountOptionsHeader(
     onRename: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { Heading(accountName) }
+        Box(Modifier.weight(1f)) { Heading(maskedName(accountName)) }
         if (liveAccount != null) {
             HeaderEditButton(
                 stringResource(Res.string.accounts_rename),

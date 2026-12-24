@@ -6,10 +6,12 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_delete
 import app.tandemforactual.ui.generated.resources.schedule_delete_message
+import app.tandemforactual.ui.generated.resources.schedule_delete_message_hidden
 import app.tandemforactual.ui.generated.resources.schedule_delete_title
 import app.tandemforactual.ui.generated.resources.schedule_deleting
 import app.tandemforactual.ui.generated.resources.schedule_keep
@@ -25,7 +27,13 @@ internal fun ScheduleDeleteConfirmationDialog(
 ) {
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.schedule_delete_title),
-        message = mobileSession.budgetActionMessage?.resolve() ?: stringResource(Res.string.schedule_delete_message, selectedSchedule.name),
+        message =
+            mobileSession.budgetActionMessage?.resolve()
+                ?: if (LocalMaskNames.current) {
+                    stringResource(Res.string.schedule_delete_message_hidden, formatLiveDate(selectedSchedule.nextDate))
+                } else {
+                    stringResource(Res.string.schedule_delete_message, selectedSchedule.name)
+                },
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
         messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =

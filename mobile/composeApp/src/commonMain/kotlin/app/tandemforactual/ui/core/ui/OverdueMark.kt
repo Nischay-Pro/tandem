@@ -34,7 +34,7 @@ internal fun scheduleRowSubtitle(
             CashFlow.isOverdue(schedule.nextDate, today) -> overdueSubtitle(schedule.nextDate)
             else -> formatTransactionListDate(schedule.nextDate, today, dateLabels)
         }
-    return listOfNotNull(date, schedule.accountName).joinToString(" · ")
+    return listOfNotNull(date, schedule.accountName?.let { maskedName(it) }).joinToString(" · ")
 }
 
 /** The overdue badge for a schedule whose next date has passed, or null. */

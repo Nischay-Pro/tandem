@@ -91,6 +91,8 @@ internal data class ListRowOptions(
     /** The title has amounts within its words, whose cents are drawn small like every other amount. */
     val titleHasAmounts: Boolean = false,
     val problem: RowProblem? = null,
+    /** A row you pick or edit by its name, so the name and its logo stay visible while names are hidden. */
+    val readable: Boolean = false,
 )
 
 /** A progress ring around the row's icon, which turns round to sit inside it. */
@@ -200,6 +202,15 @@ internal fun ListSectionHeader(text: String) {
 
 internal sealed interface RowLeading {
     data object None : RowLeading
+
+    /** Whether this leading is the logo or icon of [title], a payee, category or account name that may be masked. */
+    fun names(title: String): Boolean =
+        when (this) {
+            is Payee -> name == title
+            is Account -> name == title
+            is Category -> name == title
+            else -> false
+        }
 
     /** A symbol on the row's tile; with [tint], the symbol takes that colour on a soft wash of it. */
     data class Icon(

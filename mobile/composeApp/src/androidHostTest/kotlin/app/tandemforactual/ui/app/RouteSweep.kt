@@ -71,10 +71,15 @@ internal fun ComposeContentTestRule.sweepRoutes(
 private val TAB_ROUTES = setOf(AppRoute.HOME, AppRoute.ACCOUNTS, AppRoute.ACTIVITY, AppRoute.BUDGET, AppRoute.REPORTS)
 private val SWEPT_ROUTES = AppRoute.entries.filter { it != AppRoute.STARTUP && it in screenRegistry }
 
-private const val LONG_ACCOUNT = "Everyday joint chequing account at the credit union"
-private const val LONG_GROUP = "Household essentials and recurring bills"
-private const val LONG_CATEGORY = "Groceries and household supplies for the family"
-private const val LONG_PAYEE = "The Neighbourhood Grocery and Pharmacy Co-operative"
+internal const val LONG_ACCOUNT = "Everyday joint chequing account at the credit union"
+internal const val LONG_GROUP = "Household essentials and recurring bills"
+internal const val LONG_CATEGORY = "Groceries and household supplies for the family"
+internal const val LONG_PAYEE = "The Neighbourhood Grocery and Pharmacy Co-operative"
+internal const val CARD_ACCOUNT = "Rewards credit card with travel insurance"
+internal const val SCHEDULE_NAME = "Monthly rent for the apartment downtown"
+internal const val GOAL_NAME = "Holiday trip to Lisbon with Maria"
+internal const val BILL_NAME = "Rent shared with Maria and Alex"
+internal const val SAVINGS_ACCOUNT = "Long-term savings for the house deposit"
 private const val BIG = 9_876_543_210_99L
 
 internal fun sampleState(): AppState =
@@ -100,8 +105,8 @@ internal fun sampleState(): AppState =
 private val sampleAccounts =
     listOf(
         LiveAccountSummary("checking", LONG_ACCOUNT, BIG, AccountKind.BANK, offBudget = false, accountGroupName = "Banking and everyday"),
-        LiveAccountSummary("card", "Rewards credit card with travel insurance", -BIG, AccountKind.CREDIT_CARD, offBudget = false),
-        LiveAccountSummary("savings", "Long-term savings for the house deposit", BIG, AccountKind.SAVINGS, offBudget = true),
+        LiveAccountSummary("card", CARD_ACCOUNT, -BIG, AccountKind.CREDIT_CARD, offBudget = false),
+        LiveAccountSummary("savings", SAVINGS_ACCOUNT, BIG, AccountKind.SAVINGS, offBudget = true),
     )
 
 private val sampleMonth =
@@ -147,7 +152,20 @@ private val sampleSchedules =
     listOf(
         LiveScheduleSummary(
             "rent",
-            "Monthly rent for the apartment downtown",
+            SCHEDULE_NAME,
+            "2026-12-01",
+            "\"2026-12-01\"",
+            "checking",
+            LONG_ACCOUNT,
+            null,
+            -BIG,
+            null,
+            "is",
+            canSkip = true,
+        ),
+        LiveScheduleSummary(
+            "coop",
+            LONG_PAYEE,
             "2026-12-01",
             "\"2026-12-01\"",
             "checking",

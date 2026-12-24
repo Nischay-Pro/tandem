@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.TAG_SET_EXCLUDED
 import app.tandemforactual.ui.core.TAG_SET_SEPARATOR
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -50,7 +51,7 @@ internal fun customReportActivityFilters(
     val result = source.result
     val names = source.names
 
-    fun named(grouping: ReportGrouping): (String) -> String = { names.group(grouping, it) }
+    fun nameFor(grouping: ReportGrouping): (String) -> String = { names.group(grouping, it) }
     val anyOf = Res.string.activity_search_any_of
     val notCategory = Res.string.activity_search_category_is_not
     val notAccount = Res.string.activity_search_account_is_not
@@ -59,15 +60,20 @@ internal fun customReportActivityFilters(
             ActivitySearchField.ACCOUNT_IN,
             report.accountIds,
             Res.string.activity_search_account_is to anyOf,
-            named(ReportGrouping.ACCOUNT),
+            nameFor(ReportGrouping.ACCOUNT),
         ),
         idsFilter(
             ActivitySearchField.CATEGORY_IN,
             report.categoryIds,
             Res.string.activity_search_category to anyOf,
-            named(ReportGrouping.CATEGORY),
+            nameFor(ReportGrouping.CATEGORY),
         ),
-        idsFilter(ActivitySearchField.PAYEE_IN, report.payeeIds, Res.string.activity_search_payee_is to anyOf, named(ReportGrouping.PAYEE)),
+        idsFilter(
+            ActivitySearchField.PAYEE_IN,
+            report.payeeIds,
+            Res.string.activity_search_payee_is to anyOf,
+            nameFor(ReportGrouping.PAYEE),
+        ),
         sliceFilter(drill, name, result.tagScope),
         dateFilter(
             drill.key?.takeIf { drill.grouping == ReportGrouping.INTERVAL }?.let(result.intervalDays::get) ?: (result.from to result.to),
@@ -77,9 +83,9 @@ internal fun customReportActivityFilters(
             ActivitySearchField.CATEGORY_NOT_IN,
             result.hidden.categoryIds,
             notCategory to notCategory,
-            named(ReportGrouping.CATEGORY),
+            nameFor(ReportGrouping.CATEGORY),
         ),
-        idsFilter(ActivitySearchField.ACCOUNT_NOT_IN, result.hidden.accountIds, notAccount to notAccount, named(ReportGrouping.ACCOUNT)),
+        idsFilter(ActivitySearchField.ACCOUNT_NOT_IN, result.hidden.accountIds, notAccount to notAccount, nameFor(ReportGrouping.ACCOUNT)),
     )
 }
 
@@ -128,7 +134,7 @@ private fun sliceFilter(
                 return null
             }
         }
-    return ActivitySearchFilter(field, key, uiText(label, name))
+    return ActivitySearchFilter(field, key, uiText(label, named(name)))
 }
 
 /** The days a slice opens on: the report's, or by interval the interval's own. */
@@ -177,6 +183,6 @@ private fun idsFilter(
         ActivitySearchFilter(
             field,
             ids.joinToString(ACTIVITY_SEARCH_VALUE_SEPARATOR),
-            uiText(if (ids.size == 1) labels.first else labels.second, ids.joinToString(transform = nameOf)),
+            uiText(if (ids.size == 1) labels.first else labels.second, ids.joinToString(transform = nameOf).let(::named)),
         )
     }

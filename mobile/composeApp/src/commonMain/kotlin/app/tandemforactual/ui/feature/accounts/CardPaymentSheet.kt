@@ -365,7 +365,7 @@ private fun AccountPicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        val name = options.firstOrNull { it.first == selected }?.second?.let { maskedName(it) }
+        val name = options.firstOrNull { it.first == selected }?.second
         ListRow(
             title,
             trailing = name ?: stringResource(Res.string.card_pay_choose_account),
@@ -378,7 +378,7 @@ private fun AccountPicker(
                     onSelect(id)
                     expanded = false
                 }) {
-                    Text(maskedName(option), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
+                    Text(option, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
                 }
             }
         }

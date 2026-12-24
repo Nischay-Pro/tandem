@@ -17,6 +17,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
@@ -148,6 +149,7 @@ private fun ForeignFeeCategoryDialog(save: ForeignFeeSave) {
                 ListRow(
                     category.name,
                     leading = RowLeading.Category(category.id, category.name),
+                    options = ListRowOptions(readable = true),
                     onClick = { save.pickCategory(category.id) },
                 )
             }

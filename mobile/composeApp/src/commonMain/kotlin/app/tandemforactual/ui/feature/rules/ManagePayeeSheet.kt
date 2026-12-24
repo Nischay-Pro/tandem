@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
 import app.tandemforactual.ui.core.navigation.openRulesUsing
@@ -372,7 +373,7 @@ private fun PayeeUsageSection(
     mobileSession: TandemMobileSession,
 ) {
     val (payeeId, name) = selectedPayee
-    val filterLabel = uiText(Res.string.rules_payee_filter, name)
+    val filterLabel = uiText(Res.string.rules_payee_filter, named(name))
     WhereUsedBody(
         name,
         rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.PAYEE, payeeId),

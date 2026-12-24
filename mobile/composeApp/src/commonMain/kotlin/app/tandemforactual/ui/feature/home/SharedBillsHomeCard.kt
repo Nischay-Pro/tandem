@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HomeModule
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -66,7 +67,7 @@ private fun SharedBillHomeRow(
     val month = payments?.let { SharedBills.month(bill, it, today.take(7), today) }
     val waiting = month?.filter { it.state == ShareState.MISSING || it.state == ShareState.PARTLY_PAID }.orEmpty()
     ListRow(
-        bill.name,
+        maskedName(bill.name),
         when {
             month == null -> stringResource(Res.string.home_shared_bills_checking)
             month.all { it.state == ShareState.PAID } -> stringResource(Res.string.home_shared_bills_all_paid)

@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -100,7 +101,7 @@ private fun payFrequencyLabel(
 ): String =
     when {
         followed != null -> {
-            followed.name
+            maskedName(followed.name)
         }
 
         pay.frequency == PayFrequency.WEEKLY && pay.paydayWeekday != null -> {
@@ -196,8 +197,11 @@ private fun ShareRows(
     shares.forEachIndexed { index, share ->
         if (index > 0) DividerLine()
         ListRow(
-            names[share.categoryId] ?: share.bills.first().name,
-            share.bills.map { bill -> stringResource(Res.string.paycheck_bill_due, bill.name, shortDate(bill.date)) }.joinToString("\n"),
+            names[share.categoryId]?.let { maskedName(it) } ?: maskedName(share.bills.first().name),
+            share.bills
+                .map { bill ->
+                    stringResource(Res.string.paycheck_bill_due, maskedName(bill.name), shortDate(bill.date))
+                }.joinToString("\n"),
             trailing = money(share.amountMinor),
             leading = RowLeading.None,
             options = ListRowOptions(showChevron = false),

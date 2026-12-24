@@ -575,11 +575,17 @@ class AutomationTest {
         withBudget { database ->
             val missing = failure { automationPeriodSpending(database, BUDGET, null, "2025", TODAY, PLAN) }
             assertEquals(AutomationErrorCode.NOT_ON_DEVICE, missing.code)
-            assertEquals("This device has no budget for that time yet. Open Tandem to sync it.", missing.loadMessage())
+            assertEquals("This device has no budget for that time yet. Open Tandem to sync it.", missing.loadMessage(maskNames = false))
             val noHistory = failure { automationAverage(database, BUDGET, null, "last", 3, TODAY, PLAN) }
-            assertEquals("This device has no earlier months to compare with yet. Open Tandem to sync them.", noHistory.loadMessage())
+            assertEquals(
+                "This device has no earlier months to compare with yet. Open Tandem to sync them.",
+                noHistory.loadMessage(maskNames = false),
+            )
             val noMonth = failure { automationAverage(database, BUDGET, null, "2026-09", 3, TODAY, PLAN) }
-            assertEquals("This device has no budget for September 2026 yet. Open Tandem to sync it.", noMonth.loadMessage())
+            assertEquals(
+                "This device has no budget for September 2026 yet. Open Tandem to sync it.",
+                noMonth.loadMessage(maskNames = false),
+            )
             val category = failure { automationPeriodSpending(database, BUDGET, "Rent", "year", TODAY, PLAN) }
             assertEquals(AutomationErrorCode.CATEGORY, category.code)
             val less = automationAverage(database, BUDGET, "Dining", "last", 1, "2026-12-01", PLAN)

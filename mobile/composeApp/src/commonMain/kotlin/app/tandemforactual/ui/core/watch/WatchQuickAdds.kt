@@ -112,7 +112,7 @@ private suspend fun addToSharedBudget(
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
         entry.refused(
-            error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) },
+            error.loadMessage(preferences.hidesNames()).ifEmpty { getString(Res.string.watch_quick_add_failed) },
             error.code == AutomationErrorCode.READ_ONLY,
         )
     } finally {

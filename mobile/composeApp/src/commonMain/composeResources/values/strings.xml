@@ -3369,6 +3369,7 @@
     <string name="reports_chart_point_budgeted_spent">%1$s: budgeted %2$s, spent %3$s</string>
     <string name="reports_chart_point_income_spending">%1$s: income %2$s, spending %3$s</string>
     <string name="reports_chart_point_net_worth">%1$s: net worth %2$s, assets %3$s, debts %4$s</string>
+    <string name="reports_chart_point_value">%1$s: %2$s</string>
     <string name="reports_choose_budget">Choose budget</string>
     <string name="reports_choose_budget_detail">Open an Actual budget to view this report.</string>
     <string name="reports_choose_budget_reports_detail">Open an Actual budget to view reports.</string>
@@ -4520,6 +4521,7 @@
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
     <string name="schedule_delete_message">Remove %1$s from your schedules?</string>
+    <string name="schedule_delete_message_hidden">Remove the schedule due %1$s from your schedules?</string>
     <string name="schedule_delete_title">Delete schedule?</string>
     <string name="schedule_deleted_notice">Schedule %1$s deleted</string>
     <string name="schedule_deleting">Deleting…</string>

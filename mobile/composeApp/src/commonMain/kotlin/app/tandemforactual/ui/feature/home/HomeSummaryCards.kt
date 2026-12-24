@@ -133,11 +133,11 @@ internal fun RecentActivityCard(
         transactions.asSequence().filterNot(TransactionItem::isSplitParent).take(RECENT_ACTIVITY_ROWS).forEachIndexed { index, item ->
             if (index > 0) DividerLine()
             ListRow(
-                item.payee,
-                transactionRowSubtitle(item, showDate = true),
+                maskedName(item.payee),
+                listOf(item.dateLabel, maskedName(transactionRowSubtitle(item))).filter(String::isNotBlank).joinToString(" · "),
                 trailingContent = { TransactionAmount(item, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay) },
                 onClick = { openTransaction(state, navigation, item, isLive = true) },
-                leading = activityTransactionLeading(item),
+                leading = activityTransactionLeading(item, LocalMaskNames.current),
             )
         }
     }

@@ -41,7 +41,7 @@ object ReceiptPhotoReminders {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
         val store = PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = lock) { now }
         val photos = ReceiptPhotos(store, { now })
-        val message = receiptPhotoRemovalMessage(photos.removePast(photos.settings().first(), now))?.load() ?: return null
+        val message = receiptPhotoRemovalMessage(photos.removePast(photos.settings().first(), now))?.load(maskNames = false) ?: return null
         return LocalAlert(AlertKind.RECEIPT_PHOTOS, getString(Res.string.session_receipts_removed_title), message)
     }
 }

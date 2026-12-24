@@ -278,10 +278,18 @@ class AssistantFunctionsTest {
             val error = runCatching { assistantCall(context) { error("disk full") } }.exceptionOrNull()
             assertTrue(error is AppFunctionAppUnknownException)
             assertEquals("Tandem couldn’t finish this. Open Tandem and try again.", (error as AppFunctionAppUnknownException).errorMessage)
-            val saveFailed = AutomationException(AutomationErrorCode.SAVE_FAILED, "Couldn’t save.").toAppFunctionException()
+            val saveFailed =
+                AutomationException(
+                    AutomationErrorCode.SAVE_FAILED,
+                    "Couldn’t save.",
+                ).toAppFunctionException(maskNames = false)
             assertTrue(saveFailed is AppFunctionAppUnknownException)
             assertEquals("Couldn’t save.", saveFailed.errorMessage)
-            val readOnly = AutomationException(AutomationErrorCode.READ_ONLY, "Lock editing is on.").toAppFunctionException()
+            val readOnly =
+                AutomationException(
+                    AutomationErrorCode.READ_ONLY,
+                    "Lock editing is on.",
+                ).toAppFunctionException(maskNames = false)
             assertTrue(readOnly is AppFunctionDeniedException)
         }
 

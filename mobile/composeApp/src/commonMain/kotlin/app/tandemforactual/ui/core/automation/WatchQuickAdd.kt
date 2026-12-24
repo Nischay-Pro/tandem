@@ -80,6 +80,6 @@ suspend fun addWatchQuickAdd(
                 },
         )
     } catch (error: AutomationException) {
-        WatchQuickAddReply(entry.id, added = false, message = error.loadMessage())
+        WatchQuickAddReply(entry.id, added = false, message = error.loadMessage(preferences.hidesNames()))
     }
 }

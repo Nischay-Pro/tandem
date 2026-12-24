@@ -91,7 +91,13 @@ object ReadOnlyAlerts {
     suspend fun refused(database: TandemDatabase): ReadOnlyAlert = text(AppPreferencesStore(database).recordReadOnlyRefusal())
 
     internal suspend fun text(counts: ReadOnlyNoticeCounts): ReadOnlyAlert =
-        ReadOnlyAlert(getString(Res.string.read_only_alert_title), readOnlyAlertMessage(counts).map { it.load() }.joinToString(" "))
+        ReadOnlyAlert(
+            getString(Res.string.read_only_alert_title),
+            readOnlyAlertMessage(counts)
+                .map {
+                    it.load(maskNames = false)
+                }.joinToString(" "),
+        )
 }
 
 internal fun readOnlyAlertMessage(counts: ReadOnlyNoticeCounts): List<UiText> =

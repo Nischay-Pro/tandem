@@ -49,7 +49,7 @@ internal fun LiveUpcomingBillsCard(
         schedules.take(UPCOMING_BILLS_SHOWN).forEachIndexed { index, schedule ->
             if (index > 0) DividerLine()
             ListRow(
-                schedule.name,
+                maskedName(schedule.name),
                 scheduleRowSubtitle(schedule, dateLabels),
                 schedule.amountLabel(state),
                 leading = RowLeading.Icon(Lucide.CalendarDays),

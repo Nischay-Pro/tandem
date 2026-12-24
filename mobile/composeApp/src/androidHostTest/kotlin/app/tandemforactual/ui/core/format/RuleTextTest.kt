@@ -40,9 +40,9 @@ class RuleTextTest {
 
             assertEquals(
                 "Amount is -$12.50 · Money out is between $10.00 and $50.00 · Payee is one of Corner Cafe or Bakery · Notes contains 1250",
-                text.conditions.load(),
+                text.conditions.load(maskNames = false),
             )
-            assertEquals("Set amount to $3.00 · Set payee to Corner Cafe", text.actions.load())
+            assertEquals("Set amount to $3.00 · Set payee to Corner Cafe", text.actions.load(maskNames = false))
             assertNull(text.stage)
         }
 
@@ -60,9 +60,9 @@ class RuleTextTest {
                     usd,
                 )
 
-            assertEquals("Amount is between · Notes is empty", text.conditions.load())
-            assertEquals("No actions", text.actions.load())
-            assertEquals("Runs last", text.stage?.load())
+            assertEquals("Amount is between · Notes is empty", text.conditions.load(maskNames = false))
+            assertEquals("No actions", text.actions.load(maskNames = false))
+            assertEquals("Runs last", text.stage?.load(maskNames = false))
         }
 
     @Test
@@ -88,20 +88,20 @@ class RuleTextTest {
                     usd,
                 )
 
-            assertEquals("Money in is at most $1.00 · Date weird x", text.conditions.load())
+            assertEquals("Money in is at most $1.00 · Date weird x", text.conditions.load(maskNames = false))
             assertEquals(
                 "Add “a” to end of notes · Add “b” to start of notes · Delete transaction · Link schedule · Split transaction · " +
                     "Mark cleared · Mark not cleared · Set date to ${formatLiveDate("2026-01-01")}",
-                text.actions.load(),
+                text.actions.load(maskNames = false),
             )
-            assertEquals("Runs first", text.stage?.load())
-            assertEquals("Every transaction", ruleText(null, emptyMap(), usd).conditions.load())
-            assertEquals("Field", ruleFieldLabel(null).load())
-            assertEquals("Date", ruleFieldLabel("date").load())
-            assertEquals("field", ruleFieldNoun(null).load())
-            assertEquals("imported payee", ruleFieldNoun("imported_payee").load())
-            assertEquals("is about", ruleOperatorLabel("isapprox").load())
-            assertEquals("weird", ruleOperatorLabel("weird").load())
+            assertEquals("Runs first", text.stage?.load(maskNames = false))
+            assertEquals("Every transaction", ruleText(null, emptyMap(), usd).conditions.load(maskNames = false))
+            assertEquals("Field", ruleFieldLabel(null).load(maskNames = false))
+            assertEquals("Date", ruleFieldLabel("date").load(maskNames = false))
+            assertEquals("field", ruleFieldNoun(null).load(maskNames = false))
+            assertEquals("imported payee", ruleFieldNoun("imported_payee").load(maskNames = false))
+            assertEquals("is about", ruleOperatorLabel("isapprox").load(maskNames = false))
+            assertEquals("weird", ruleOperatorLabel("weird").load(maskNames = false))
         }
 
     @Test
@@ -124,8 +124,11 @@ class RuleTextTest {
                     RulePrivacy(hideAmounts = true, maskNames = true),
                 )
 
-            assertEquals("Amount is between ••• and ••• · Imported payee contains ••••• · Notes contains rent", text.conditions.load())
-            assertEquals("Set category to •••••", text.actions.load())
+            assertEquals(
+                "Amount is between ••• and ••• · Imported payee contains ••••• · Notes contains rent",
+                text.conditions.load(maskNames = false),
+            )
+            assertEquals("Set category to •••••", text.actions.load(maskNames = false))
         }
 
     @Test
@@ -149,8 +152,8 @@ class RuleTextTest {
                     names,
                     usd,
                 )
-            assertEquals("Payee is one of Noodle House, Pizza Place or Taco Stand", oneOf.conditions.load())
-            assertEquals("Link to the Rent schedule", oneOf.actions.load())
+            assertEquals("Payee is one of Noodle House, Pizza Place or Taco Stand", oneOf.conditions.load(maskNames = false))
+            assertEquals("Link to the Rent schedule", oneOf.actions.load(maskNames = false))
             val mixed =
                 ruleText(
                     rule(
@@ -166,7 +169,7 @@ class RuleTextTest {
                 )
             assertEquals(
                 "Payee is Noodle House or Notes contains lunch or Date is about Every month on the 5th",
-                mixed.conditions.load(),
+                mixed.conditions.load(maskNames = false),
             )
         }
 
@@ -193,20 +196,20 @@ class RuleTextTest {
             assertEquals(
                 "Notes has all tags #food #drink · Notes has any tag #trip · Account is on budget · Account is off budget · " +
                     "Imported payee is one of Cafe One or Cafe Two",
-                text.conditions.load(),
+                text.conditions.load(maskNames = false),
             )
-            assertEquals("has all tags", ruleOperatorLabel("hasTags").load())
+            assertEquals("has all tags", ruleOperatorLabel("hasTags").load(maskNames = false))
             val emptyPayee =
                 ruleText(
                     rule("""{"conditions":[{"field":"payee","op":"is","value":null},{"field":"payee","op":"isNot"}]}"""),
                     emptyMap(),
                     usd,
                 )
-            assertEquals("Payee is empty · Payee is not empty", emptyPayee.conditions.load())
+            assertEquals("Payee is empty · Payee is not empty", emptyPayee.conditions.load(maskNames = false))
             val unknownSchedule =
                 ruleText(rule("""{"conditions":[{"field":"schedule","op":"is","value":"gone"}]}"""), emptyMap(), usd)
-            assertEquals("Schedule is", unknownSchedule.conditions.load())
-            assertEquals("is off budget", ruleOperatorLabel("offBudget").load())
+            assertEquals("Schedule is", unknownSchedule.conditions.load(maskNames = false))
+            assertEquals("is off budget", ruleOperatorLabel("offBudget").load(maskNames = false))
         }
 
     @Test
@@ -226,7 +229,7 @@ class RuleTextTest {
                     usd,
                 )
 
-            assertEquals("Notes contains \"50 · Amount is \"50", text.conditions.load())
+            assertEquals("Notes contains \"50 · Amount is \"50", text.conditions.load(maskNames = false))
         }
 
     private fun rule(json: String): JsonObject = Json.parseToJsonElement(json.trimIndent()).jsonObject

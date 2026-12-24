@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
@@ -82,6 +83,7 @@ internal fun LinkBankAccountDialog(
                             stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
                         ).joinToString(" · "),
                         leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
+                        options = ListRowOptions(readable = true),
                         onClick = { onPick(account) },
                     )
                 }

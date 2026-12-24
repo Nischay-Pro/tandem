@@ -112,7 +112,7 @@ internal fun RetailOrdersScreen(
             when (read) {
                 is OrderFile.Read -> scope.launch { onImported(read.import.orders) }
                 is OrderFile.NeedsMapping -> mapping = read
-                else -> scope.launch { message = error?.load() ?: getString(Res.string.retail_orders_unreadable) }
+                else -> scope.launch { message = error?.load(maskNames = false) ?: getString(Res.string.retail_orders_unreadable) }
             }
         }
     val editable = !state.readOnlyMode

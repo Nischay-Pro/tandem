@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.categoryGroupIds
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
@@ -309,8 +310,8 @@ private fun DeleteCategoryGroupDialog(
     var showError by rememberSaveable(group.id) { mutableStateOf(false) }
     val destinationId = liveDestinationId(destinations, screen.deleteGroupDestinationId).takeIf { needsTransfer }
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.budget_delete_named, group.name),
-        message = if (needsTransfer) stringResource(Res.string.budget_delete_group_message, group.name) else null,
+        title = stringResource(Res.string.budget_delete_named, maskedName(group.name)),
+        message = if (needsTransfer) stringResource(Res.string.budget_delete_group_message, maskedName(group.name)) else null,
         confirmLabel = stringResource(Res.string.budget_delete),
         dismissLabel = stringResource(Res.string.budget_cancel),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,

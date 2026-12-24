@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
@@ -363,7 +364,7 @@ private fun CategoryUsageSheet(
                         navigation,
                         ActivitySearchField.CATEGORY,
                         category.id,
-                        uiText(Res.string.activity_search_category, category.name),
+                        uiText(Res.string.activity_search_category, named(category.name)),
                     )
                 },
                 rules = {

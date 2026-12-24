@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.bringsMoneyIn
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.ScheduleLeftToActualNotice
 import app.tandemforactual.ui.core.ui.TransactionSyncChip
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.mostUrgentSyncStatus
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
@@ -72,7 +73,7 @@ internal fun LazyListScope.upcomingScheduleItems(
                         mobileSession.schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id).map { it.status },
                     )
                 ListRow(
-                    schedule.name,
+                    maskedName(schedule.name),
                     schedule.paidOn(today)?.let { paidRowSubtitle(schedule, it, dateLabels) } ?: scheduleRowSubtitle(schedule, dateLabels),
                     amount,
                     leading = RowLeading.Icon(Lucide.CalendarDays),
@@ -97,7 +98,7 @@ private fun paidRowSubtitle(
         schedule.nextDate
             .takeIf { it != paidDate }
             ?.let { stringResource(Res.string.schedules_discovery_next, formatLiveDate(it, dateLabels.undated)) },
-        schedule.accountName,
+        schedule.accountName?.let { maskedName(it) },
     ).joinToString(" · ")
 
 /** The amount with the small tag of the change to the schedule that waits to sync under it. */

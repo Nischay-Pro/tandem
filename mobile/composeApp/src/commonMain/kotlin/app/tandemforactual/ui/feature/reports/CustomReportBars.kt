@@ -34,6 +34,7 @@ import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -105,7 +106,7 @@ private fun ReportBarRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                item.name,
+                maskedName(item.name),
                 Modifier.weight(1f).padding(end = TandemSpacing.small),
                 color = palette.text,
                 fontSize = TandemTypography.compactBody,

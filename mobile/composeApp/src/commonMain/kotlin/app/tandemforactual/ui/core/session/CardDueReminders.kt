@@ -118,7 +118,7 @@ object CardDueReminders {
                 .toSet()
         store.putValue(announcedKey, due.joinToString(",") { it.key })
         val fresh = due.filterNot { it.key in announced }
-        val message = cardDueMessage(fresh, policy.hideAmounts, formatAmount, policy::shownName)?.load() ?: return null
+        val message = cardDueMessage(fresh, policy.hideAmounts, formatAmount, policy::shownName)?.load(policy.hideNames) ?: return null
         return LocalAlert(AlertKind.CARD_DUE, getString(Res.string.session_card_due_title), message)
     }
 }

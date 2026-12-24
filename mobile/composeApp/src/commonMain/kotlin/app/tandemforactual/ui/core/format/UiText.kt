@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.format
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.allPluralStringResources
@@ -74,23 +75,26 @@ internal fun UiText.resolve(): String =
         }
     }
 
-internal suspend fun UiText.load(): String =
+/**
+ * The text in the device language. [maskNames] has no default, so every caller decides whether a [UiText.Named] shows.
+ */
+internal suspend fun UiText.load(maskNames: Boolean): String =
     when (this) {
         is UiText.Plain -> {
             text
         }
 
         is UiText.Named -> {
-            text
+            if (maskNames) MASKED_NAME else text
         }
 
         is UiText.Resource -> {
-            val resolved = args.map { if (it is UiText) it.load() else it }
+            val resolved = args.map { if (it is UiText) it.load(maskNames) else it }
             getString(resource, *resolved.toTypedArray())
         }
 
         is UiText.Plural -> {
-            val resolved = args.map { if (it is UiText) it.load() else it }
+            val resolved = args.map { if (it is UiText) it.load(maskNames) else it }
             getPluralString(resource, quantity, *resolved.toTypedArray())
         }
     }

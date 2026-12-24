@@ -116,7 +116,7 @@ internal fun ScheduledOccurrencesCard(
         shown.forEachIndexed { index, occurrence ->
             if (index > 0) DividerLine()
             ListRow(
-                occurrence.schedule.name,
+                maskedName(occurrence.schedule.name),
                 occurrence.statusLabel(dateLabels),
                 occurrence.schedule.amountLabel(state),
                 leading = RowLeading.Icon(Lucide.CalendarClock),

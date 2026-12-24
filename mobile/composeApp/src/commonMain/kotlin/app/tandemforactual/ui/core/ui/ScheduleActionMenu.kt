@@ -80,7 +80,7 @@ internal fun ScheduleSheetHeader(
     editing: Boolean,
     onClose: () -> Unit,
 ) {
-    val name = if (editing) stringResource(Res.string.schedule_menu_edit) else title
+    val name = if (editing) stringResource(Res.string.schedule_menu_edit) else maskedName(title)
     TandemModalHeader(name, onClose = onClose, enabled = !mobileSession.isPerformingBudgetAction)
 }
 

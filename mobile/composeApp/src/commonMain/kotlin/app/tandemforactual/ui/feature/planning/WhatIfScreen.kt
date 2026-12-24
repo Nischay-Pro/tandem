@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.state.planningInputs
 import app.tandemforactual.ui.core.state.selectedSpendingPeriodLabel
 import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -353,7 +354,7 @@ private fun WhatIfGoalsCard(
             if (index > 0) DividerLine()
             val months = timeline.goals[index].reachedMonth
             ListRow(
-                goal.name,
+                maskedName(goal.name),
                 stringResource(Res.string.planning_goals_amount_to_go, state.maskedCurrency(remaining[index])),
                 when (months) {
                     null -> stringResource(Res.string.planning_goals_not_yet)

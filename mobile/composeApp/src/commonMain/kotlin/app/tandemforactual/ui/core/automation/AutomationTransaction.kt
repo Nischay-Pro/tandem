@@ -127,8 +127,11 @@ data class AutomatedTransaction(
         if (sealed) {
             getString(Res.string.automation_added_sealed)
         } else {
-            listOfNotNull(summaryLead(hideAmounts).load(), payeeName.takeUnless { hideNames }, categoryName.takeUnless { hideNames })
-                .joinToString(" · ")
+            listOfNotNull(
+                summaryLead(hideAmounts).load(maskNames = false),
+                payeeName.takeUnless { hideNames },
+                categoryName.takeUnless { hideNames },
+            ).joinToString(" · ")
         }
 
     private fun summaryLead(hideAmounts: Boolean): UiText {

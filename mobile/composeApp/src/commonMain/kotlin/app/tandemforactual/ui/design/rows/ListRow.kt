@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,9 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -43,11 +39,11 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.hidingNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
@@ -78,18 +74,6 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A selected row's wash and the accent bar at its start, which stays visible where the wash alone is too faint. */
-private fun Modifier.selectedRowMark(
-    wash: Color,
-    bar: Color,
-): Modifier =
-    background(wash).drawBehind {
-        val width = SELECTED_BAR_WIDTH.toPx()
-        drawRect(bar, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f, 0f), Size(width, size.height))
-    }
-
-private val SELECTED_BAR_WIDTH = 4.dp
-
 @Composable
 internal fun ListRow(
     title: String,
@@ -102,6 +86,23 @@ internal fun ListRow(
     onClick: (() -> Unit)? = null,
     subtitleContent: (@Composable () -> Unit)? = null,
     trailingContent: (@Composable () -> Unit)? = null,
+) {
+    val shownTitle = if (LocalMaskNames.current && !options.readable && leading.names(title)) maskedName(title) else title
+    ListRowBody(shownTitle, subtitle, trailing, leading, options, modifier, onLongClick, onClick, subtitleContent, trailingContent)
+}
+
+@Composable
+private fun ListRowBody(
+    title: String,
+    subtitle: String?,
+    trailing: String?,
+    leading: RowLeading,
+    options: ListRowOptions,
+    modifier: Modifier,
+    onLongClick: (() -> Unit)?,
+    onClick: (() -> Unit)?,
+    subtitleContent: (@Composable () -> Unit)?,
+    trailingContent: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
     val titleColor = options.shownTitleColor(palette)
@@ -236,7 +237,7 @@ private fun ListRowLeadingTile(
 ) {
     val palette = tandemPalette
     val logos = LocalRowLogos.current
-    val shown = resolvedLeading(leading.hidingNames(LocalMaskNames.current), logos)
+    val shown = resolvedLeading(leading.hidingNames(LocalMaskNames.current && !options.readable), logos)
     val artwork = rememberLeadingArtwork(shown, logos)
     val resolvedPainter =
         when {

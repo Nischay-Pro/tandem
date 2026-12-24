@@ -239,7 +239,10 @@ private fun LazyListScope.pendingTransactionItems(
                 transactions.forEachIndexed { index, operation ->
                     val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
                     PendingChangeRow(
-                        title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
+                        title =
+                            transaction?.payee?.let(
+                                state.conflictPrivacy::name,
+                            ) ?: stringResource(Res.string.sync_transaction_fallback),
                         summary = pendingTransactionSummary(operation, transaction, state, mobileSession),
                         icon = ConceptIcons.transaction,
                         showDivider = index > 0,

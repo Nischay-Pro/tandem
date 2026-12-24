@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -26,7 +27,7 @@ internal fun openCategoryActivity(
             ActivitySearchFilter(
                 ActivitySearchField.CATEGORY,
                 if (state.selectedBudgetId.isBlank()) categoryName else categoryId.ifBlank { categoryName },
-                uiText(Res.string.activity_search_category, categoryName),
+                uiText(Res.string.activity_search_category, named(categoryName)),
             ),
             ActivitySearchFilter(
                 ActivitySearchField.DATE_MONTH,

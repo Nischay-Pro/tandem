@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -151,7 +152,7 @@ private fun PickPayment(
         rows.forEachIndexed { index, payment ->
             if (index > 0) DividerLine()
             ListRow(
-                title = payment.payee.ifBlank { noPayee },
+                title = maskedName(payment.payee).ifBlank { noPayee },
                 subtitle = candidateSubtitle(payment, member),
                 trailing = state.maskedCurrency(payment.amountMinor),
                 leading = RowLeading.None,

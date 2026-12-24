@@ -52,7 +52,7 @@ class AutomationException internal constructor(
     constructor(code: Int, message: String) : this(code, message.asUiText())
 
     /** The message in the device language. */
-    suspend fun loadMessage(): String = text.load()
+    suspend fun loadMessage(maskNames: Boolean): String = text.load(maskNames)
 }
 
 object AutomationErrorCode {
