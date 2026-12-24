@@ -1,10 +1,13 @@
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.design.sheets.ChoicePickerSheet
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -13,11 +16,13 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class AccountPickerDialogTest {
+@Config(qualifiers = "w411dp-h891dp")
+class AccountPickerContentTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
@@ -59,7 +64,7 @@ class AccountPickerDialogTest {
         var chosen: String? = null
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                AccountPickerDialog(true, accounts, "checking", { chosen = it.id }, {})
+                ChoicePickerSheet(true, accountPickerContent(accounts, "checking"), "checking", { chosen = it.id }, {})
             }
         }
 

@@ -10,7 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
-import app.tandemforactual.ui.core.ui.ChoiceSearchDialog
+import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -19,6 +19,8 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.sheets.ChoicePickerContent
+import app.tandemforactual.ui.design.sheets.ChoicePickerSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
@@ -110,14 +112,21 @@ private fun PayeeChoice(
     if (candidates.isEmpty()) return
     var expanded by remember { mutableStateOf(false) }
     ListRow(label, trailing = selected, leading = RowLeading.Icon(icon), onClick = { expanded = true })
-    ChoiceSearchDialog(
+    ChoicePickerSheet(
         expanded,
-        label,
-        stringResource(Res.string.rules_find_payee),
-        candidates.map { it.id to it.name },
-        selected.ifBlank { null },
-        onSelect,
-    ) { expanded = false }
+        ChoicePickerContent(
+            label,
+            stringResource(Res.string.rules_find_payee),
+            stringResource(Res.string.rules_find_payee),
+            candidates.map { SelectorItem(it.id, it.name) },
+        ),
+        candidates.firstOrNull { it.name == selected }?.id.orEmpty(),
+        {
+            onSelect(it.id)
+            expanded = false
+        },
+        { expanded = false },
+    )
 }
 
 private const val MAX_STRIPPED_SHOWN = 4

@@ -1,5 +1,9 @@
 package app.tandemforactual.ui
 
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -24,8 +28,9 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.accounts.owedAsPositive
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
-import app.tandemforactual.ui.feature.schedules.components.ScheduleEditForm
+import app.tandemforactual.ui.feature.schedules.components.ScheduleFormActions
 import app.tandemforactual.ui.feature.schedules.components.ScheduleFormOptions
+import app.tandemforactual.ui.feature.schedules.components.rememberScheduleFormSlots
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
 import app.tandemforactual.ui.generated.resources.Res
@@ -88,19 +93,22 @@ class UiAlignmentSweepTest {
         var cancelled = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ScheduleEditForm(
-                    AppState(),
-                    TandemMobileSession(TandemApiClient(), null, { 0L }),
-                    ScheduleEditDraft(ScheduleDraftValues(date = "2026-03-01")),
-                    ScheduleFormOptions(emptyList(), emptyList(), emptyList()),
-                    "Save schedule",
-                    onSave = { saved += 1 },
-                    onCancel = { cancelled += 1 },
-                )
+                val form =
+                    rememberScheduleFormSlots(
+                        AppState(),
+                        TandemMobileSession(TandemApiClient(), null, { 0L }),
+                        ScheduleEditDraft(ScheduleDraftValues(date = "2026-03-01")),
+                        ScheduleFormOptions(emptyList(), emptyList(), emptyList()),
+                        ScheduleFormActions("Save schedule") { saved += 1 },
+                    )
+                Column {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { form.body() }
+                    form.footer { cancelled += 1 }
+                }
             }
         }
 
-        composeTestRule.onNodeWithText("Save schedule").performClick()
+        composeTestRule.onNodeWithContentDescription("Save schedule").performClick()
         composeTestRule.onNodeWithText("Cancel").performClick()
         assertEquals(1, saved)
         assertEquals(1, cancelled)
