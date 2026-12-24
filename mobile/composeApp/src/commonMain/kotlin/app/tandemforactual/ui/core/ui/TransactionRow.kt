@@ -197,8 +197,9 @@ private fun transactionRowLeading(
 ): RowLeading =
     when {
         selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square, showsSelection = true)
-        activityStyle -> activityTransactionLeading(transaction)
+        activityStyle -> activityTransactionLeading(transaction, LocalMaskNames.current)
         transaction.isTransfer -> RowLeading.Account(maskedName(transaction.payee), fallback = Lucide.ArrowLeftRight)
+        LocalMaskNames.current -> RowLeading.Icon(transaction.categoryIcon ?: Lucide.Receipt)
         else -> RowLeading.Merchant(transaction.merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
     }
 
@@ -266,11 +267,19 @@ internal fun activityTransactionSubtitle(
     ).joinToString(" · ")
 }
 
-internal fun activityTransactionLeading(transaction: TransactionItem): RowLeading =
+internal fun activityTransactionLeading(
+    transaction: TransactionItem,
+    maskNames: Boolean = false,
+): RowLeading =
     if (transaction.isTransfer) {
         RowLeading.Account(transaction.payee, fallback = Lucide.ArrowLeftRight)
     } else {
-        payeeLeading(transaction.icon.ifBlank { transaction.payee }, transaction.merchantIcon, transaction.categoryIcon ?: Lucide.Receipt)
+        payeeLeading(
+            transaction.icon.ifBlank { transaction.payee },
+            transaction.merchantIcon,
+            transaction.categoryIcon ?: Lucide.Receipt,
+            maskNames,
+        )
     }
 
 internal fun activityAmountAccessibilityDescription(amountMinorUnits: Long): StringResource =

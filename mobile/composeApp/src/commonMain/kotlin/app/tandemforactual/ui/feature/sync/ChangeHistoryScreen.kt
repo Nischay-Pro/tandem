@@ -76,7 +76,7 @@ internal fun ChangeHistoryScreen(
         sources = mobileSession.automationSources(state.selectedBudgetId)
         loading = false
     }
-    val names = rememberRecordNames(mobileSession)
+    val names = rememberRecordNames(mobileSession, state.conflictPrivacy)
     val texts = ChangeTexts(ChangeDescriber(names, state), ExtensionChangeDescriber(names, state))
     val visible = (visibleChangeSets(history, filter) + visibleExtensionSets(extension, filter)).sortedByDescending { it.millis }
     PageLazyColumn(
@@ -115,10 +115,19 @@ internal fun ChangeHistoryScreen(
 
 /** Payee, category, account and schedule names by id, for describing changes. */
 @Composable
-private fun rememberRecordNames(mobileSession: TandemMobileSession): Map<String, String> =
-    remember(mobileSession.storedPayeeRecords, mobileSession.categoryRecords, mobileSession.accountRecords, mobileSession.scheduleRecords) {
+private fun rememberRecordNames(
+    mobileSession: TandemMobileSession,
+    privacy: ConflictPrivacy,
+): Map<String, String> =
+    remember(
+        mobileSession.storedPayeeRecords,
+        mobileSession.categoryRecords,
+        mobileSession.accountRecords,
+        mobileSession.scheduleRecords,
+        privacy,
+    ) {
         (mobileSession.storedPayeeRecords + mobileSession.categoryRecords + mobileSession.accountRecords + mobileSession.scheduleRecords)
-            .mapNotNull { record -> record.recordName()?.let { record.recordId to it } }
+            .mapNotNull { record -> record.recordName()?.let { record.recordId to privacy.name(it) } }
             .toMap()
     }
 

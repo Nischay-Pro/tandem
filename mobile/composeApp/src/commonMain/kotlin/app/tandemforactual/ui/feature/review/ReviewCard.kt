@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.AccountIconTile
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.icons.logoTileColor
@@ -180,7 +182,7 @@ private fun ReviewCardFace(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             AccountIconTile(item.account)
             Text(
-                item.account,
+                maskedName(item.account),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
@@ -194,7 +196,7 @@ private fun ReviewCardFace(
             style = tabularTextStyle,
         )
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            rememberMerchantArtwork(item.merchantIcon)?.let { logo ->
+            rememberMerchantArtwork(item.merchantIcon.takeUnless { LocalMaskNames.current })?.let { logo ->
                 Image(
                     logo,
                     contentDescription = null,
@@ -207,7 +209,7 @@ private fun ReviewCardFace(
                 )
             }
             Text(
-                item.payee,
+                maskedName(item.payee),
                 color = palette.text,
                 fontSize = TandemTypography.cardTitle,
                 fontWeight = FontWeight.SemiBold,
@@ -215,7 +217,7 @@ private fun ReviewCardFace(
         }
         if (item.notes.isNotBlank()) {
             Text(
-                item.notes,
+                maskedName(item.notes),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )

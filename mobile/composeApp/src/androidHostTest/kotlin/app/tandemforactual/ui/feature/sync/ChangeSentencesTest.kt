@@ -1,11 +1,14 @@
 package app.tandemforactual.ui.feature.sync
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.FieldChange
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.planning.DebtTerms
+import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -13,6 +16,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -41,25 +45,35 @@ class ChangeSentencesTest {
 
     private fun number(value: Long) = CrdtValue.Number(value.toDouble())
 
+    private val content = mutableStateOf<@Composable () -> Unit>({})
+    private var started = false
+
+    private fun show(body: @Composable () -> Unit) {
+        content.value = body
+        if (!started) {
+            started = true
+            composeTestRule.setContent { content.value() }
+        }
+        composeTestRule.waitForIdle()
+    }
+
     private fun describe(row: RowChange) = describeAll(listOf(row)).single()
 
     private fun describeAll(rows: List<RowChange>): List<Pair<String, List<Pair<String, String>>>> {
         var described = emptyList<Pair<String, List<Pair<String, String>>>>()
-        composeTestRule.setContent {
+        show {
             val describer = ChangeDescriber(names, state)
             described = rows.map { describer.title(ChangeSet("id", 0L, "node", listOf(it))) to describer.details(it) }
         }
-        composeTestRule.waitForIdle()
         return described
     }
 
     private fun describeExtension(rows: List<RowChange>): List<String> {
         var described = emptyList<String>()
-        composeTestRule.setContent {
+        show {
             val describer = ExtensionChangeDescriber(names, state)
             described = rows.map { describer.title(it) }
         }
-        composeTestRule.waitForIdle()
         return described
     }
 
@@ -313,5 +327,29 @@ class ChangeSentencesTest {
         assertEquals(listOf(nextDate), visibleRows(listOf(nextDate, mapping)))
         assertEquals(listOf(schedule), visibleRows(listOf(schedule, nextDate)))
         assertEquals(emptyList(), visibleRows(listOf(mapping)))
+    }
+
+    @Test
+    fun hideNamesTooMasksTheNameOfAnEditedRecordInBothKindsOfHistory() {
+        state.privacyModeEnabled = true
+        state.privacyMaskNames = true
+        val payee = RowChange("payees", "p", listOf(field("name", CrdtValue.Text("Taco Stand"))))
+        val goal = RowChange(SavingsGoal.TYPE, "g", listOf(field("name", CrdtValue.Text("\"Holiday fund\""))))
+
+        val budget = describe(payee).first
+        val extension = describeExtension(listOf(goal)).single()
+
+        assertEquals(false, "Taco Stand" in budget)
+        assertEquals(false, "Holiday fund" in extension)
+        assertTrue(state.conflictPrivacy.name("Taco Stand") in budget, "history: $budget")
+        assertTrue(state.conflictPrivacy.name("Holiday fund") in extension, "extension: $extension")
+    }
+
+    @Test
+    fun namesStayVisibleInHistoryWhenOnlyAmountsAreHidden() {
+        state.privacyModeEnabled = true
+        val payee = RowChange("payees", "p", listOf(field("name", CrdtValue.Text("Taco Stand"))))
+
+        assertEquals(true, "Taco Stand" in describe(payee).first)
     }
 }

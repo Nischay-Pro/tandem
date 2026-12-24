@@ -61,6 +61,7 @@ internal fun transactionDetailRows(
     accountName: (String) -> String?,
     categoryName: (String) -> String?,
     formatAmount: (Long) -> String,
+    note: (String) -> String = { it },
 ): List<TransactionDetailRow> {
     if (current == null) return emptyList()
     val unknownPayee = stringResource(Res.string.sync_value_unknown_payee)
@@ -74,6 +75,7 @@ internal fun transactionDetailRows(
             account = { accountName(it) ?: unknownAccount },
             category = { categoryName(it) ?: uncategorized },
             formatAmount = formatAmount,
+            note = note,
         )
 
     fun text(
@@ -104,6 +106,7 @@ private class DetailNames(
     val account: (String) -> String,
     val category: (String) -> String,
     val formatAmount: (Long) -> String,
+    val note: (String) -> String,
 )
 
 private fun detailText(
@@ -118,6 +121,7 @@ private fun detailText(
         CATEGORY_FIELD -> value.contentOrNull?.let(names.category)
         AMOUNT_FIELD -> value.longOrNull?.let(names.formatAmount)
         DATE_FIELD -> value.contentOrNull?.let(::formatLiveDate)
+        NOTES_FIELD -> value.contentOrNull?.takeIf(String::isNotBlank)?.let(names.note)
         else -> value.contentOrNull?.takeIf(String::isNotBlank)
     }
 }

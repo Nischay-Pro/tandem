@@ -17,9 +17,11 @@ import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.core.state.uncategorized
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.TransactionAmount
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.transactionRowSubtitle
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -102,9 +104,9 @@ internal fun ReviewInboxCard(
         items.take(REVIEW_PREVIEW_ROWS).forEachIndexed { index, item ->
             if (index > 0) DividerLine()
             ListRow(
-                item.payee,
-                listOf(item.dateLabel, item.account).filter(String::isNotBlank).joinToString(" · "),
-                leading = activityTransactionLeading(item),
+                maskedName(item.payee),
+                listOf(item.dateLabel, maskedName(item.account)).filter(String::isNotBlank).joinToString(" · "),
+                leading = activityTransactionLeading(item, LocalMaskNames.current),
                 trailingContent = { TransactionAmount(item, state.privacyModeEnabled, state.currencyFractionDigitsForDisplay) },
                 onClick = {
                     openTransaction(state, navigation, item, isLive = true)

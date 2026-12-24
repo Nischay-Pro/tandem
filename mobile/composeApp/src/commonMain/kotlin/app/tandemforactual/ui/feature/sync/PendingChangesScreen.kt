@@ -268,7 +268,7 @@ private fun LazyListScope.pendingScheduleItems(
                 schedules.forEachIndexed { index, operation ->
                     val schedule = liveSchedules.firstOrNull { it.id == operation.recordId }
                     PendingChangeRow(
-                        title = schedule?.name ?: stringResource(Res.string.sync_scheduled_payment),
+                        title = schedule?.name?.let(state.conflictPrivacy::name) ?: stringResource(Res.string.sync_scheduled_payment),
                         summary = pendingScheduleSummary(operation.action, schedule, state),
                         icon = Lucide.CalendarClock,
                         showDivider = index > 0,
@@ -413,18 +413,16 @@ private fun pendingTransactionSummary(
     mobileSession: TandemMobileSession,
 ): String {
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
+    val privacy = state.conflictPrivacy
     val details =
         buildList {
             patch?.longValue(AMOUNT_FIELD)?.let { add(state.maskedSignedCurrency(it)) }
             val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)
             categoryId?.let { id ->
-                add(
-                    mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
-                        ?: stringResource(Res.string.sync_value_uncategorized),
-                )
+                add(mobileSession.categoryRecords.shownName(id, privacy) ?: stringResource(Res.string.sync_value_uncategorized))
             }
             val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
-            payeeId?.let { id -> add(mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id) }
+            payeeId?.let { id -> add(mobileSession.storedPayeeRecords.shownName(id, privacy) ?: id) }
             patch?.stringValue(DATE_FIELD)?.let { add(formatLiveDate(it)) }
             if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_note_changed))
         }

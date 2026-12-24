@@ -15,6 +15,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -156,12 +157,12 @@ internal suspend fun TandemMobileSession.saveGoalWithUndo(
     if (delete) {
         deletePlanningWithUndo(
             budgetId,
-            uiText(Res.string.planning_goal_deleted, goal.name),
+            uiText(Res.string.planning_goal_deleted, named(goal.name)),
             delete = { planning.deleteSavingsGoal(budgetId, goal.id) },
             restore = { planning.saveSavingsGoal(budgetId, goal) },
         )
     } else {
-        savePlanningWithUndo(budgetId, uiText(Res.string.planning_goal_saved, goal.name)) {
+        savePlanningWithUndo(budgetId, uiText(Res.string.planning_goal_saved, named(goal.name))) {
             planning.saveSavingsGoal(budgetId, goal)
             true
         }
@@ -174,7 +175,7 @@ internal suspend fun TandemMobileSession.saveDebtTermsWithUndo(
     terms: DebtTerms,
     accountName: String,
 ) {
-    savePlanningWithUndo(budgetId, uiText(Res.string.planning_debt_saved, accountName)) {
+    savePlanningWithUndo(budgetId, uiText(Res.string.planning_debt_saved, named(accountName))) {
         planning.saveDebtTerms(budgetId, terms)
         true
     }

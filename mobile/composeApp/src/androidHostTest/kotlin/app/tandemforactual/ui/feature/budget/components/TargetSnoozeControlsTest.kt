@@ -14,6 +14,7 @@ import app.tandemforactual.data.planning.targetSnoozes
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.currentMonthId
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -86,7 +87,7 @@ class TargetSnoozeControlsTest {
         composeTestRule.onNodeWithText("Unsnooze target").assertExists()
         composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
         val notice = session.transactions.undoNotice!!
-        assertEquals(uiText(Res.string.budget_target_snoozed_notice, "Groceries"), notice.message)
+        assertEquals(uiText(Res.string.budget_target_snoozed_notice, named("Groceries")), notice.message)
 
         now = 60_000
         runBlocking { notice.undo!!.invoke() }

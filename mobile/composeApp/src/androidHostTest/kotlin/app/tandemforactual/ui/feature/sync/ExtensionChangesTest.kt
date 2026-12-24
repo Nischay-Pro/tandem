@@ -16,6 +16,7 @@ import app.tandemforactual.data.planning.savingsGoals
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
@@ -185,7 +186,7 @@ class ExtensionChangesTest {
         runBlocking {
             session.saveDebtTermsWithUndo(BUDGET, DebtTerms("d", "card", aprBasisPoints = 1_999), "Rewards credit card")
             val saved = session.transactions.undoNotice!!
-            assertEquals(uiText(Res.string.planning_debt_saved, "Rewards credit card"), saved.message)
+            assertEquals(uiText(Res.string.planning_debt_saved, named("Rewards credit card")), saved.message)
 
             now = 60_000
             saved.undo!!.invoke()

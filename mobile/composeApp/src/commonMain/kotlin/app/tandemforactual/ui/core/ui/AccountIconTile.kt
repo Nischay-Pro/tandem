@@ -37,7 +37,7 @@ internal fun AccountIconTile(
     modifier: Modifier = Modifier,
     network: CardNetwork? = null,
 ) {
-    val logos = LocalRowLogos.current
+    val logos = LocalRowLogos.current.takeUnless { LocalMaskNames.current }
     val chosen = logos?.chosenIcon?.invoke(accountName)
     val chosenArtworkResource = logos?.chosenArtwork?.invoke(accountName)
     val chosenArtwork = rememberMerchantArtwork(chosenArtworkResource)

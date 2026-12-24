@@ -20,7 +20,6 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.withQueuedEdit
-import app.tandemforactual.ui.core.ui.noteForDisplay
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_amount
@@ -56,7 +55,7 @@ internal fun newerBudgetVersions(
     val privacy = state.conflictPrivacy
     val versions =
         real.map { text ->
-            text?.let { if (isNote) noteForDisplay(it, state.privacyModeEnabled) else privacy.name(it) }
+            text?.let { if (isNote) privacy.note(it) else privacy.name(it) }
         }
     val label = stringResource(if (isNote) Res.string.sync_field_notes else Res.string.sync_history_field_name)
     return listOf(ConflictFieldComparison(label, versions[0] ?: none, versions[1] ?: none, differs = real[0] != real[1]))

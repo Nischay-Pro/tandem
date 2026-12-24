@@ -523,4 +523,37 @@ class ConflictPresentationTest {
         createdAtEpochMs = 0,
         updatedAtEpochMs = 0,
     )
+
+    @Test
+    fun notesFollowHideNamesAndHideAmountsLikeTheNewerVersionPath() {
+        val note = "- Reassigned \$5.00 from Food → Fun on 2026-12-01"
+        val shown = ConflictPrivacy(hideAmounts = false, hideNames = false)
+        val amountsHidden = ConflictPrivacy(hideAmounts = true, hideNames = false)
+        val namesHidden = ConflictPrivacy(hideAmounts = true, hideNames = true)
+
+        assertEquals(note, shown.note(note))
+        assertEquals("- Reassigned $HIDDEN_AMOUNT from Food → Fun on 2026-12-01", amountsHidden.note(note))
+        assertEquals(MASKED_NAME, namesHidden.note(note))
+    }
+
+    @Test
+    fun theConflictTableMasksNotesButStillListsThemWhenTheyDiffer() {
+        val edited = Json.parseToJsonElement("""{"notes":"Paid Dana back"}""").jsonObject
+        val actual = Json.parseToJsonElement("""{"notes":"Paid Sam back"}""").jsonObject
+
+        val notes =
+            composed {
+                conflictFieldComparisons(
+                    edited = edited,
+                    actual = actual,
+                    names = ConflictFieldNameLookup(),
+                    formatAmount = { "minor:$it" },
+                    formatDate = { it },
+                    userEditedFields = setOf("notes"),
+                    privacy = ConflictPrivacy(hideAmounts = true, hideNames = true),
+                )
+            }
+
+        assertEquals(listOf(ConflictFieldComparison("Notes", MASKED_NAME, MASKED_NAME, differs = true)), notes)
+    }
 }

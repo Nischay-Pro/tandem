@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.RESTART_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -121,7 +122,7 @@ internal suspend fun TandemMobileSession.postScheduleWithUndo(
             expectedPosted = alreadyPosted,
         )
     if (!posted) return false
-    val message = uiText(Res.string.schedule_posted_notice, schedule.name)
+    val message = uiText(Res.string.schedule_posted_notice, named(schedule.name))
     transactions.showApplyingUndoNotice(message, budgetId, applying(budgetId, schedule.id)) {
         schedules.undoSchedulePost(budgetId, schedule.id, schedule.nextDate, transaction, encryptionPassword)
     }
@@ -179,7 +180,7 @@ internal suspend fun TandemMobileSession.deleteScheduleWithUndo(
     encryptionPassword: String?,
 ): Boolean {
     if (!schedules.manageBudgetSchedule(budgetId, schedule.id, DELETE_ACTION, null, encryptionPassword)) return false
-    val message = uiText(Res.string.schedule_deleted_notice, schedule.name)
+    val message = uiText(Res.string.schedule_deleted_notice, named(schedule.name))
     transactions.showApplyingUndoNotice(message, budgetId, applying(budgetId, schedule.id)) {
         schedules.undoScheduleDelete(budgetId, schedule.id, encryptionPassword)
     }
@@ -204,7 +205,7 @@ internal suspend fun TandemMobileSession.skipScheduleWithUndo(
     ) {
         return false
     }
-    val message = uiText(Res.string.schedule_skipped_notice, schedule.name, formatLiveDate(skipped))
+    val message = uiText(Res.string.schedule_skipped_notice, named(schedule.name), formatLiveDate(skipped))
     transactions.showApplyingUndoNotice(message, budgetId, applying(budgetId, schedule.id)) {
         schedules.undoScheduleSkip(budgetId, schedule.id, skipped, encryptionPassword)
     }
@@ -221,7 +222,7 @@ internal suspend fun TandemMobileSession.toggleScheduleCompletedWithUndo(
     val action = if (restarted) RESTART_ACTION else COMPLETE_ACTION
     if (!schedules.manageBudgetSchedule(budgetId, schedule.id, action, null, encryptionPassword)) return false
     val notice = if (restarted) Res.string.schedule_restarted_notice else Res.string.schedule_completed_notice
-    transactions.showApplyingUndoNotice(uiText(notice, schedule.name), budgetId, applying(budgetId, schedule.id)) {
+    transactions.showApplyingUndoNotice(uiText(notice, named(schedule.name)), budgetId, applying(budgetId, schedule.id)) {
         schedules.undoScheduleCompletion(budgetId, schedule.id, restarted, encryptionPassword)
     }
     return true

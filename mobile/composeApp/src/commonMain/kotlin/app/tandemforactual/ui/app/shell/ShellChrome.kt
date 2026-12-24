@@ -58,6 +58,7 @@ import app.tandemforactual.ui.design.theme.WindowSizeInfo
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.feature.sync.conflictPayeeTitle
+import app.tandemforactual.ui.feature.sync.conflictPrivacy
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import app.tandemforactual.ui.generated.resources.sync_status_offline_title
@@ -239,7 +240,8 @@ internal fun ShellHeader(
         } else {
             null
         }
-    val conflictTitle = conflictPayeeTitle(conflictOperation, ctx.shell.liveTransactions, mobileSession)
+    val conflictTitle =
+        conflictPayeeTitle(conflictOperation, ctx.shell.liveTransactions, mobileSession)?.let(state.conflictPrivacy::name)
     Box(Modifier.scrolledHeaderSurface(scrolled, hairline = true).windowControlsPadding().reservesNoticeSpace(NoticeEdge.TOP)) {
         AppHeader(
             route = headerRoute,

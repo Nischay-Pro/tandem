@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.noteForDisplay
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_checking
 import app.tandemforactual.ui.generated.resources.sync_conflict_not_checked
@@ -52,13 +53,15 @@ internal data class ConflictFieldComparison(
 }
 
 /** What Hide budget amounts, and Hide names too, hide in a conflict's values. */
-internal class ConflictPrivacy(
+internal data class ConflictPrivacy(
     private val hideAmounts: Boolean,
     private val hideNames: Boolean,
 ) {
     fun amount(text: String): String = if (hideAmounts) HIDDEN_AMOUNT else text
 
     fun name(text: String): String = if (hideNames) MASKED_NAME else text
+
+    fun note(text: String): String = if (hideNames) MASKED_NAME else noteForDisplay(text, hideAmounts)
 }
 
 internal val AppState.conflictPrivacy: ConflictPrivacy
@@ -170,9 +173,8 @@ private fun conflictFieldValues(
         stringResource(Res.string.sync_field_date) to (snapshot.stringValue(DATE_FIELD)?.let(formatDate) ?: unavailable),
         stringResource(Res.string.sync_field_account) to
             privacy.name(conflictNamedValue(snapshot.stringValue(ACCOUNT_FIELD), names.accounts, unavailable)),
-        stringResource(
-            Res.string.sync_field_notes,
-        ) to (snapshot.stringValue(NOTES_FIELD) ?: stringResource(Res.string.sync_value_no_notes)),
+        stringResource(Res.string.sync_field_notes) to
+            (snapshot.stringValue(NOTES_FIELD)?.let(privacy::note) ?: stringResource(Res.string.sync_value_no_notes)),
         stringResource(Res.string.sync_field_cleared) to conflictClearedValue(snapshot),
     )
 }

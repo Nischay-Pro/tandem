@@ -1,14 +1,18 @@
 package app.tandemforactual.ui.feature.sync
 
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -81,5 +85,25 @@ class QueuedPayeeNamesInSyncScreensTest {
         assertEquals("Cafe Nero", listedName)
         assertEquals(listOf("Cafe Nero"), compared.map { it.editedValue })
         assertEquals(listOf("Cafe"), compared.map { it.actualValue })
+    }
+
+    @Test
+    fun queuedPayeeChangesHideTheirNamesWhileNamesAreHidden() {
+        val rename = move(BudgetReorderKind.RENAME_PAYEE, "Cafe Nero")
+        val session = sessionWith(rename)
+        var shown = emptyList<String>()
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalMaskNames provides true) {
+                shown =
+                    listOf(
+                        budgetMutationItemName(rename, null, session),
+                        budgetMutationChangeTitle(rename, "Cafe", AppState(), session),
+                    )
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(MASKED_NAME), shown.take(1))
+        assertTrue(shown.none { "Cafe" in it }, "shown: $shown")
     }
 }

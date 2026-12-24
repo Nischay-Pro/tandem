@@ -234,10 +234,7 @@ internal fun transactionIdentity(
             ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
     val date = transaction?.dateLabel ?: version?.stringValue(DATE_FIELD)?.let(::formatLiveDate)
     val amount = (transaction?.amountMinorUnits ?: version?.longValue(AMOUNT_FIELD))?.let(state::maskedSignedCurrency)
-    val account =
-        version?.stringValue(ACCOUNT_FIELD)?.let { id ->
-            mobileSession.accountRecords.firstOrNull { it.recordId == id }?.recordName()
-        }
+    val account = version?.stringValue(ACCOUNT_FIELD)?.let { id -> mobileSession.accountRecords.shownName(id, state.conflictPrivacy) }
     return listOfNotNull(date, amount, account).joinToString(" · ").ifBlank { null }
 }
 

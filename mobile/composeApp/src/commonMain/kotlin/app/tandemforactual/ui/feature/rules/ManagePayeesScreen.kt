@@ -24,6 +24,8 @@ import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
 import app.tandemforactual.ui.core.state.payeesInRules
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.payeeLeading
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
@@ -148,8 +150,8 @@ private fun LazyListScope.payeeItems(
         val (payeeId, name) = visiblePayees[index]
         SurfaceCard {
             ListRow(
-                name,
-                leading = payeeLeading(name, merchantIconMatcher?.iconFor(name)),
+                maskedName(name),
+                leading = payeeLeading(name, merchantIconMatcher?.iconFor(name), maskNames = LocalMaskNames.current),
                 onClick = {
                     payee.selectedPayeeId = payeeId
                     payee.sheetVisible = true

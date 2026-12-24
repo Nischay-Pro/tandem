@@ -119,7 +119,8 @@ internal fun ConflictChoiceSaved(
     BodyText(copy.body)
     if (nextConflict != null) {
         val nextTitle =
-            conflictPayeeTitle(nextConflict, liveTransactions, mobileSession) ?: stringResource(Res.string.sync_transaction_fallback)
+            conflictPayeeTitle(nextConflict, liveTransactions, mobileSession)?.let(state.conflictPrivacy::name)
+                ?: stringResource(Res.string.sync_transaction_fallback)
         SurfaceCard {
             ListRow(stringResource(Res.string.sync_conflict_next_up), nextTitle, leading = RowLeading.Icon(Lucide.StepForward), onClick = {
                 state.selectedConflictOperationId =
@@ -214,6 +215,7 @@ internal fun ConflictReviewSummary(
                 accountName = { id -> mobileSession.accountRecords.shownName(id, privacy) },
                 categoryName = { id -> mobileSession.categoryRecords.shownName(id, privacy) },
                 formatAmount = state::maskedSignedCurrency,
+                note = privacy::note,
             ),
     )
 }

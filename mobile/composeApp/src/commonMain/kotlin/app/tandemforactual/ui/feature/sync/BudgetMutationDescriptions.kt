@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FORCE_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
@@ -31,6 +32,8 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_to_budget
@@ -109,24 +112,11 @@ internal fun budgetMutationItemName(
                 group.categories.firstOrNull { it.id == id }?.name
             }
         }
-    val budgetType =
-        if (mutation != null && mutation.kind == BudgetReorderKind.SET_BUDGET_TYPE) {
-            stringResource(
-                if (mutationPayload(mutation)?.stringValue(TYPE_FIELD) == TRACKING_BUDGET_TYPE) {
-                    Res.string.sync_mutation_budget_type_item_tracking
-                } else {
-                    Res.string.sync_mutation_budget_type_item_envelope
-                },
-            )
-        } else {
-            null
-        }
-    val imported =
-        (mutation?.takeIf { it.kind == BudgetReorderKind.IMPORT_STATEMENT }?.let(::mutationPayload)?.get(TRANSACTIONS_FIELD) as? JsonArray)
-            ?.size
-            ?.let { pluralStringResource(Res.plurals.sync_mutation_import_transaction_count, it, formatInteger(it)) }
+    val budgetType = mutation?.let { budgetTypeItemText(it) }
+    val imported = mutation?.let { importedItemText(it) }
     val queuedName = mobileSession.unsyncedNameIn(mutation, itemId) ?: mutation?.name
-    return storedName ?: monthName ?: budgetType ?: imported ?: queuedName ?: stringResource(Res.string.sync_mutation_budget_change)
+    val named = (storedName ?: monthName ?: queuedName)?.let { maskedName(it) }
+    return named ?: budgetType ?: imported ?: stringResource(Res.string.sync_mutation_budget_change)
 }
 
 @Composable
@@ -140,7 +130,9 @@ internal fun budgetMutationChangeTitle(
     val month = budgetMutationMonthLabel(payload?.stringValue(MONTH_FIELD))
     val target = payload?.longValue(AMOUNT_MINOR_FIELD)?.let(state::maskedCurrency)
     val money = target ?: stringResource(Res.string.sync_mutation_money_fallback)
-    val newName = payload?.stringValue(NAME_FIELD) ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_fallback)
+    val newName =
+        (payload?.stringValue(NAME_FIELD) ?: mutation.name)?.let { maskedName(it) }
+            ?: stringResource(Res.string.sync_mutation_new_name_fallback)
     val change = BudgetMonthChange(mutation, itemName, payload, month, money)
     return budgetMoneyChangeTitle(change, mobileSession) ?: budgetTemplateChangeTitle(change)
         ?: when (mutation.kind) {
@@ -275,8 +267,9 @@ private fun budgetStructureChangeTitle(
     mobileSession: TandemMobileSession,
 ): String {
     val groupFallback = stringResource(Res.string.sync_mutation_group_fallback)
+    val maskNames = LocalMaskNames.current
     val groupName: (String?) -> String = { id ->
-        id?.let(mobileSession::categoryGroupName) ?: groupFallback
+        id?.let(mobileSession::categoryGroupName)?.let { if (maskNames) MASKED_NAME else it } ?: groupFallback
     }
     val namedTitle = budgetStructureTitleResource(mutation.kind)
     if (namedTitle != null) return stringResource(namedTitle, itemName).withDeleteTransfer(mutation, mobileSession)
@@ -296,6 +289,13 @@ private fun budgetStructureChangeTitle(
     }
 }
 
+@Composable
+private fun renamedTo(
+    payload: JsonObject?,
+    mutation: QueuedBudgetReorder,
+    itemName: String,
+): String = (payload?.stringValue(NAME_FIELD) ?: mutation.name)?.let { maskedName(it) } ?: itemName
+
 /** The title of a change to an account, a payee, the budget type or an import. */
 @Composable
 private fun budgetRecordChangeTitle(
@@ -305,11 +305,11 @@ private fun budgetRecordChangeTitle(
 ): String =
     when (mutation.kind) {
         BudgetReorderKind.RENAME_ACCOUNT -> {
-            stringResource(Res.string.sync_mutation_change_rename_account, payload?.stringValue(NAME_FIELD) ?: mutation.name ?: itemName)
+            stringResource(Res.string.sync_mutation_change_rename_account, renamedTo(payload, mutation, itemName))
         }
 
         BudgetReorderKind.RENAME_PAYEE -> {
-            stringResource(Res.string.sync_mutation_change_rename_payee, payload?.stringValue(NAME_FIELD) ?: mutation.name ?: itemName)
+            stringResource(Res.string.sync_mutation_change_rename_payee, renamedTo(payload, mutation, itemName))
         }
 
         BudgetReorderKind.MERGE_PAYEE -> {

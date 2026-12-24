@@ -46,6 +46,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.hidingNames
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.Badge
@@ -234,7 +236,7 @@ private fun ListRowLeadingTile(
 ) {
     val palette = tandemPalette
     val logos = LocalRowLogos.current
-    val shown = resolvedLeading(leading, logos)
+    val shown = resolvedLeading(leading.hidingNames(LocalMaskNames.current), logos)
     val artwork = rememberLeadingArtwork(shown, logos)
     val resolvedPainter =
         when {

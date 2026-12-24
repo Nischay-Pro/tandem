@@ -38,6 +38,8 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.uncategorized
+import app.tandemforactual.ui.core.ui.maskedWhen
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -114,7 +116,13 @@ internal fun TransactionReviewScreen(
             }
             val name = categoryName(categoryId)
             mobileSession.transactions.showUndoNotice(
-                uiText(Res.string.review_categorized, listOfNotNull(item.payee, name).joinToString(" → ")),
+                uiText(
+                    Res.string.review_categorized,
+                    listOfNotNull(item.payee, name)
+                        .map {
+                            it.maskedWhen(state.namesHidden)
+                        }.joinToString(" → "),
+                ),
                 budgetId,
             ) {
                 queue = queue.restore(id)

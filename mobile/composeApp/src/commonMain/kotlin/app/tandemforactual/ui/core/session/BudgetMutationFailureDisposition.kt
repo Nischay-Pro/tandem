@@ -17,7 +17,7 @@ import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
 import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_restore_changed
@@ -133,12 +133,12 @@ internal fun budgetMutationFailureMessage(
 ): UiText =
     when {
         errorCode == INVALID_REQUEST_ERROR_CODE && isBudgetOrderMutation(kind) -> {
-            val name = itemName?.takeIf(String::isNotBlank)?.asUiText() ?: uiText(Res.string.session_mutation_this_item)
+            val name = itemName?.takeIf(String::isNotBlank)?.let(::named) ?: uiText(Res.string.session_mutation_this_item)
             uiText(Res.string.session_mutation_reorder_rejected, name)
         }
 
         errorCode == INVALID_REQUEST_ERROR_CODE && kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            val categoryName = itemName?.takeIf(String::isNotBlank)?.asUiText() ?: uiText(Res.string.session_mutation_this_category)
+            val categoryName = itemName?.takeIf(String::isNotBlank)?.let(::named) ?: uiText(Res.string.session_mutation_this_category)
             uiText(Res.string.session_mutation_hidden_category_missing, categoryName)
         }
 

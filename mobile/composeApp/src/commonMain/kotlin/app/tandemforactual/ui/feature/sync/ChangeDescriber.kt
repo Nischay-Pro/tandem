@@ -134,7 +134,7 @@ internal class ChangeDescriber(
             TRANSACTIONS_FIELD -> transactionSubject(row)
             TAGS_TABLE -> (row.written(TAG_COLUMN) ?: row.current[TAG_COLUMN])?.let { "#$it" }
             SCHEDULES_NEXT_DATE_TABLE -> row.current[SCHEDULE_ID_COLUMN]?.let(names::get)
-            else -> row.written(NAME_FIELD) ?: row.current[NAME_FIELD] ?: names[row.row]
+            else -> (row.written(NAME_FIELD) ?: row.current[NAME_FIELD])?.let(state.conflictPrivacy::name) ?: names[row.row]
         }
 
     private fun transactionSubject(row: RowChange): String? {
