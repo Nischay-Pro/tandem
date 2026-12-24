@@ -1,4 +1,5 @@
 import { statusFor } from "./phone-test.mjs";
+import { recordPhoneTest } from "./phone-test.mjs";
 import {
   ANDROID_JOB,
   chooseReleaseCommit,
@@ -7,7 +8,9 @@ import {
   parseTarget,
 } from "./release-commit.mjs";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { URL } from "node:url";
 
 const a = "a".repeat(40);
 const b = "b".repeat(40);
@@ -81,7 +84,7 @@ test("each rule blocks a commit", () => {
     [{ onMain: [] }, /not on main/],
     [{ released: [a] }, /already released/],
     [{ olderThanReleased: [a] }, /older than the newest release/],
-    [{ ciPassed: [] }, /CI did not pass/],
+    [{ ciPassed: [] }, /no successful CI run on main/],
     [{ phoneTest: {} }, /no passing "Phone test"/],
   ];
   for (const [overrides, reason] of cases) {
@@ -110,4 +113,70 @@ test("the phone test status carries no device details", () => {
     description: "Passed on nightly 44",
   });
   assert.equal(statusFor(run(44, a), true).state, "failure");
+});
+
+test("the nightly job names exist in nightly.yml", () => {
+  const workflow = readFileSync(
+    new URL("../.github/workflows/nightly.yml", import.meta.url),
+    "utf8",
+  );
+  for (const name of [ANDROID_JOB, IOS_JOB]) {
+    assert.ok(workflow.includes(`    name: ${name}\n`), name);
+  }
+});
+
+test("a renamed nightly job is an error, not a skipped week", () => {
+  assert.throws(
+    () =>
+      chooseReleaseCommit(facts({ runs: [run(44, a, { Other: "success" })] })),
+    /was a job renamed/,
+  );
+  assert.equal(chooseReleaseCommit(facts({ runs: [] })).sha, "");
+});
+
+test("any complete nightly of a commit counts, even next to a newer failed one", () => {
+  const failed = run(45, a, { [ANDROID_JOB]: "failure", [IOS_JOB]: "skipped" });
+  assert.equal(
+    chooseReleaseCommit(facts({ runs: [run(44, a), failed] })).sha,
+    a,
+  );
+});
+
+function deps(compare, calls = []) {
+  return {
+    fetchRuns: () => [
+      run(44, a),
+      run(45, b, { [ANDROID_JOB]: "success", [IOS_JOB]: "in_progress" }),
+    ],
+    compare: () => compare,
+    setStatus: (...args) => calls.push(args),
+    calls,
+  };
+}
+
+test("phone-test refuses an incomplete nightly and a commit off main", () => {
+  assert.throws(
+    () => recordPhoneTest([b], "o/r", deps("behind")),
+    /not complete/,
+  );
+  assert.throws(
+    () => recordPhoneTest([a], "o/r", deps("diverged")),
+    /not on main/,
+  );
+  assert.throws(
+    () => recordPhoneTest([a, "--bad"], "o/r", deps("behind")),
+    /Usage/,
+  );
+});
+
+test("phone-test sets the status, and a dry run writes nothing", () => {
+  const dry = deps("behind");
+  assert.match(
+    recordPhoneTest([a, "--dry-run"], "o/r", dry),
+    /^Would set Phone test: success/,
+  );
+  assert.equal(dry.calls.length, 0);
+  const real = deps("identical");
+  recordPhoneTest(["2026.12.16-nightly.44", "--failed"], "o/r", real);
+  assert.equal(real.calls[0][2].state, "failure");
 });

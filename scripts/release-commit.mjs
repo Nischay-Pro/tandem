@@ -57,14 +57,26 @@ export function chooseReleaseCommit({
   olderThanReleased,
   onMain,
 }) {
+  if (
+    runs.length > 0 &&
+    !runs.some((run) => ANDROID_JOB in run.jobs || IOS_JOB in run.jobs)
+  ) {
+    throw new Error(
+      `No nightly run has the jobs "${ANDROID_JOB}" or "${IOS_JOB}"; was a job renamed in nightly.yml?`,
+    );
+  }
   const notes = [];
   const seen = new Set();
   const ordered = [...runs].sort((a, b) => b.runNumber - a.runNumber);
-  for (const run of ordered) {
-    if (seen.has(run.sha)) {
+  for (const first of ordered) {
+    if (seen.has(first.sha)) {
       continue;
     }
-    seen.add(run.sha);
+    seen.add(first.sha);
+    const run =
+      ordered.find(
+        (other) => other.sha === first.sha && nightlyComplete(other),
+      ) ?? first;
     let reason = "";
     if (!nightlyComplete(run)) {
       reason = "its nightly is not complete on Android and iOS";
@@ -75,7 +87,7 @@ export function chooseReleaseCommit({
     } else if (olderThanReleased.includes(run.sha)) {
       reason = "it is older than the newest release";
     } else if (!ciPassed.includes(run.sha)) {
-      reason = "CI did not pass on main";
+      reason = "no successful CI run on main";
     } else if (phoneTest[run.sha] !== "success") {
       reason = `it has no passing "${PHONE_TEST}" status${phoneTest[run.sha] ? ` (${phoneTest[run.sha]})` : ""}`;
     }
@@ -115,8 +127,11 @@ function isAncestor(sha, ref) {
       stdio: "ignore",
     });
     return true;
-  } catch {
-    return false;
+  } catch (error) {
+    if (error.status === 1) {
+      return false;
+    }
+    throw error;
   }
 }
 
@@ -160,9 +175,10 @@ export function fetchNightlyRuns(
 function phoneTestState(repo, sha) {
   const [state] = gh([
     "api",
+    "--paginate",
     `repos/${repo}/commits/${sha}/statuses?per_page=100`,
     "--jq",
-    `[.[] | select(.context == "${PHONE_TEST}")][0].state // empty`,
+    `.[] | select(.context == "${PHONE_TEST}") | .state`,
   ]).split("\n");
   return state;
 }

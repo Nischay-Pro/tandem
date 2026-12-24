@@ -19,11 +19,32 @@ export function statusFor(run, failed) {
   };
 }
 
-function main() {
-  const [input, flag] = process.argv.slice(2);
+const real = {
+  fetchRuns: fetchNightlyRuns,
+  compare: (repo, sha) =>
+    execFileSync(
+      "gh",
+      ["api", `repos/${repo}/compare/main...${sha}`, "--jq", ".status"],
+      { encoding: "utf8" },
+    ).trim(),
+  setStatus: (repo, sha, { state, context, description }) =>
+    execFileSync("gh", [
+      "api",
+      `repos/${repo}/statuses/${sha}`,
+      "-f",
+      `state=${state}`,
+      "-f",
+      `context=${context}`,
+      "-f",
+      `description=${description}`,
+      "--silent",
+    ]),
+};
+
+export function recordPhoneTest(args, repo, deps = real) {
+  const [input, flag] = args;
   const failed = flag === "--failed";
   const dryRun = flag === "--dry-run";
-  const repo = process.env.GITHUB_REPOSITORY ?? "Nischay-Pro/tandem";
   if (!input || (flag && !failed && !dryRun)) {
     throw new Error(
       "Usage: phone-test.mjs <nightly version or commit sha> [--failed|--dry-run]",
@@ -32,41 +53,27 @@ function main() {
   const target = parseTarget(input);
   const run = findNightly(
     target,
-    fetchNightlyRuns(
+    deps.fetchRuns(
       repo,
       target.sha ? `&head_sha=${target.sha}` : "",
       (found) => (target.sha ? true : found.runNumber === target.runNumber),
     ),
   );
-  const status = execFileSync(
-    "gh",
-    ["api", `repos/${repo}/compare/main...${run.sha}`, "--jq", ".status"],
-    { encoding: "utf8" },
-  ).trim();
+  const status = deps.compare(repo, run.sha);
   if (status !== "behind" && status !== "identical") {
     throw new Error(`${run.sha} is not on main.`);
   }
-  const { state, context, description } = statusFor(run, failed);
+  const result = statusFor(run, failed);
   if (dryRun) {
-    process.stdout.write(
-      `Would set ${context}: ${state} on ${run.sha} (nightly ${run.runNumber}).\n`,
-    );
-    return;
+    return `Would set ${result.context}: ${result.state} on ${run.sha} (nightly ${run.runNumber}).`;
   }
-  execFileSync("gh", [
-    "api",
-    `repos/${repo}/statuses/${run.sha}`,
-    "-f",
-    `state=${state}`,
-    "-f",
-    `context=${context}`,
-    "-f",
-    `description=${description}`,
-    "--silent",
-  ]);
-  process.stdout.write(
-    `${context}: ${state} on ${run.sha} (nightly ${run.runNumber}).\n`,
-  );
+  deps.setStatus(repo, run.sha, result);
+  return `${result.context}: ${result.state} on ${run.sha} (nightly ${run.runNumber}).`;
+}
+
+function main() {
+  const repo = process.env.GITHUB_REPOSITORY ?? "Nischay-Pro/tandem";
+  process.stdout.write(`${recordPhoneTest(process.argv.slice(2), repo)}\n`);
 }
 
 if (

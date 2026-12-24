@@ -91,7 +91,7 @@ an existing release to Google Play again.
 A commit is released only when all of these hold:
 
 - it is on `main` and newer than the newest release, and isn't released yet;
-- its CI run on `main` passed;
+- its CI push run on `main` succeeded;
 - a nightly built it completely, Android and iOS;
 - its newest `Phone test` commit status is `success`.
 
@@ -107,7 +107,13 @@ The script takes the nightly version or the full commit sha, refuses a nightly
 that is missing, incomplete or not on `main`, and sets the status. The newest
 status per context counts, so `--failed` overrides an earlier pass. Add
 `--dry-run` to only check. The status isn't a required check, so it can't
-block a pull request. Each run's summary lists why newer commits were skipped.
+block a pull request, and anyone with write access to the repository can set it. Each run's summary lists why
+newer commits were skipped. Only the 30 newest nightly runs are considered.
+
+A commit whose CI run was cancelled (a newer push supersedes it) is skipped
+with "no successful CI run on main". Re-run that push run of `ci.yml` with
+`gh run rerun <run id>`: a success replaces the run's conclusion. A manual
+start of `ci.yml` doesn't help, as it runs on the newest commit.
 
 A hotfix follows the same path: merge the fix, let the nightly build it, test
 that nightly, record the pass, then start `release.yml` by hand on `main`.
