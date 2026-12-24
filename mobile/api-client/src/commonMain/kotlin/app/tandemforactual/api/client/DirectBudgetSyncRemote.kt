@@ -1,16 +1,13 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.OperationOutcome
 import app.tandemforactual.data.actual.OperationStatus
 import app.tandemforactual.data.actual.TANDEM_ID_PREFIX
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.data.store.BudgetChange
 import app.tandemforactual.data.store.BudgetSyncRemote
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.data.store.BudgetSyncTransportException
 import app.tandemforactual.data.store.RemoteBudgetChangePage
-import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.RemoteBudgetSnapshotPage
 import app.tandemforactual.data.store.RemoteOperationResult
@@ -19,10 +16,14 @@ import app.tandemforactual.data.store.RemoteTransactionRecord
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
-class DirectBudgetSyncRemote(
+class DirectBudgetSyncRemote internal constructor(
     client: TandemApiClient,
+    snapshotPage: Int,
+    maxChanges: Int,
 ) : BudgetSyncRemote {
-    private val budgets = DirectBudgetCalls(client)
+    constructor(client: TandemApiClient) : this(client, SNAPSHOT_PAGE, MAX_CHANGES)
+
+    private val budgets = DirectBudgetCalls(client, snapshotPage, maxChanges)
 
     override suspend fun readSnapshot(
         budgetId: String,
@@ -80,38 +81,25 @@ class DirectBudgetSyncRemote(
 
 private class DirectBudgetCalls(
     private val client: TandemApiClient,
+    private val snapshotPage: Int,
+    private val maxChanges: Int,
 ) : BudgetSyncRemote {
     private val pages = Mutex()
-    private var staged: RemoteBudgetSnapshot? = null
+    private var staged: DirectProjection? = null
 
+    /** Every record of a fresh snapshot, read page by page; only for callers that want it all at once. */
     private suspend fun snapshot(
         budgetId: String,
         password: String?,
-    ): RemoteBudgetSnapshot = checkNotNull(projection(budgetId, password, null)).snapshot
-
-    /** A fresh projection with its cursor in the cache's form, or null when the one served at [servedCursor] is current. */
-    private suspend fun projection(
-        budgetId: String,
-        password: String?,
-        servedCursor: String?,
-    ): DirectProjection? {
-        val budget = client.budget(budgetId, password)
-        val fresh = client.call { budget.refreshProjection(client.today(), servedCursor) } ?: return null
-        val projection = fresh.snapshot
-        val synced = ActualTimestamp.parse(projection.cursor)
-        val cursor = synced?.let { (it.millis * 65_536 + it.counter).toString() } ?: "0"
-        return DirectProjection(
-            projection.copy(
-                cursor = cursor,
-                records =
-                    projection.records.sortedWith(
-                        compareBy<RemoteBudgetRecord> {
-                            it.recordType
-                        }.thenBy { it.recordId },
-                    ),
-            ),
-            fresh.state,
-        )
+    ): RemoteBudgetSnapshot {
+        var page = readSnapshotPage(budgetId, null, null, null, null, snapshotPage, password)
+        val first = page
+        val records = page.records.toMutableList()
+        while (page.hasMore) {
+            page = readSnapshotPage(budgetId, page.generation, page.cursor, page.nextAfterType, page.nextAfterId, snapshotPage, password)
+            records += page.records
+        }
+        return RemoteBudgetSnapshot(budgetId, first.generation, first.cursor, records, first.displaySettings)
     }
 
     override suspend fun readSnapshot(
@@ -129,48 +117,24 @@ private class DirectBudgetCalls(
         encryptionPassword: String?,
     ): RemoteBudgetSnapshotPage =
         pages.withLock {
-            val continuing =
-                staged?.takeIf { afterType != null && it.budgetId == budgetId && it.generation == generation && it.cursor == cursor }
-            if (afterType != null && continuing == null) {
-                return@withLock restartSnapshot(budgetId, generation, cursor)
-            }
-            val current =
-                continuing
-                    ?: checkNotNull(projection(budgetId, encryptionPassword, null)).let { fresh ->
-                        fresh.snapshot.also {
-                            staged = it
-                            client.budget(budgetId, encryptionPassword).saveServedProjection(
-                                it.cursor,
-                                fresh.state,
-                                it.records.associate { record ->
-                                    (
-                                        record.recordType to
-                                            record.recordId
-                                    ) to
-                                        record.revision
-                                },
-                            )
-                        }
-                    }
-            val start =
-                if (afterType == null) {
-                    0
-                } else {
-                    current.records.indexOfFirst { it.recordType == afterType && it.recordId == afterId } + 1
-                }
-            if (afterType != null && start == 0) return@withLock restartSnapshot(budgetId, generation, cursor)
-            val page = current.records.drop(start).take(limit)
-            val hasMore = start + page.size < current.records.size
-            if (!hasMore) staged = null
+            val budget = client.budget(budgetId, encryptionPassword)
+            val resumed = staged?.takeIf { afterType != null && generation == budget.cacheGeneration && it.cursor == cursor }
+            if (afterType != null && resumed == null) return@withLock restartSnapshot(budgetId, generation, cursor)
+            val current = resumed ?: checkNotNull(client.call { budget.refreshProjection(client.today(), null) })
+            val read =
+                budget.stagedPage(current, afterType, afterId, limit, first = resumed == null)
+                    ?: return@withLock restartSnapshot(budgetId, generation, cursor)
+            staged = current.takeIf { read.second }
+            val page = read.first
             RemoteBudgetSnapshotPage(
                 budgetId = budgetId,
-                generation = current.generation,
+                generation = budget.cacheGeneration,
                 cursor = current.cursor,
                 records = page,
-                hasMore = hasMore,
+                hasMore = read.second,
                 resetRequired = false,
-                nextAfterType = page.lastOrNull()?.recordType.takeIf { hasMore },
-                nextAfterId = page.lastOrNull()?.recordId.takeIf { hasMore },
+                nextAfterType = page.lastOrNull()?.recordType.takeIf { read.second },
+                nextAfterId = page.lastOrNull()?.recordId.takeIf { read.second },
                 displaySettings = current.displaySettings,
             )
         }
@@ -201,58 +165,38 @@ private class DirectBudgetCalls(
         encryptionPassword: String?,
     ): RemoteBudgetChangePage {
         val budget = client.budget(budgetId, encryptionPassword)
-        val unchanged = cursor.takeIf { generation == budget.cacheGeneration }
-        val projection =
-            projection(budgetId, encryptionPassword, unchanged)
-                ?: return RemoteBudgetChangePage(budgetId, generation, cursor, cursor, cursor, false, false, emptyList())
-        val fresh = projection.snapshot
-        val (servedCursor, served) = budget.servedProjection()
-        val stale =
-            fresh.generation != generation ||
-                servedCursor != cursor ||
-                fresh.cursor.toLong() < (cursor.toLongOrNull() ?: Long.MAX_VALUE)
-        return if (stale) {
-            RemoteBudgetChangePage(
-                budgetId,
-                fresh.generation,
-                fresh.cursor,
-                fresh.cursor,
-                fresh.cursor,
-                hasMore = false,
-                resetRequired = true,
-                changes = emptyList(),
-            )
-        } else {
-            changePage(budget, budgetId, generation, projection, served)
-        }
-    }
+        return when (val found = client.call { budget.changesSince(client.today(), generation, cursor, maxChanges) }) {
+            ProjectedChanges.Unchanged -> {
+                RemoteBudgetChangePage(budgetId, generation, cursor, cursor, cursor, false, false, emptyList())
+            }
 
-    private suspend fun changePage(
-        budget: ActualDirectBudget,
-        budgetId: String,
-        generation: String,
-        projection: DirectProjection,
-        served: Map<Pair<String, String>, String>,
-    ): RemoteBudgetChangePage {
-        val fresh = projection.snapshot
-        val current = fresh.records.associateBy { it.recordType to it.recordId }
-        val changes =
-            current.values.filter { served[it.recordType to it.recordId] != it.revision }.map { BudgetChange.Upsert(it) } +
-                served.keys.filter { it !in current }.map { (type, id) ->
-                    BudgetChange.Delete(budgetId, type, id, served.getValue(type to id))
-                }
-        budget.saveServedProjection(fresh.cursor, projection.state, current.mapValues { it.value.revision })
-        return RemoteBudgetChangePage(
-            budgetId,
-            generation,
-            fresh.cursor,
-            fresh.cursor,
-            fresh.cursor,
-            hasMore = false,
-            resetRequired = false,
-            changes = changes,
-            displaySettings = fresh.displaySettings,
-        )
+            is ProjectedChanges.Reset -> {
+                RemoteBudgetChangePage(
+                    budgetId,
+                    budget.cacheGeneration,
+                    found.cursor,
+                    found.cursor,
+                    found.cursor,
+                    hasMore = false,
+                    resetRequired = true,
+                    changes = emptyList(),
+                )
+            }
+
+            is ProjectedChanges.Changes -> {
+                RemoteBudgetChangePage(
+                    budgetId,
+                    generation,
+                    found.cursor,
+                    found.cursor,
+                    found.cursor,
+                    hasMore = false,
+                    resetRequired = false,
+                    changes = found.changes,
+                    displaySettings = found.displaySettings,
+                )
+            }
+        }
     }
 
     override suspend fun submitOperation(
@@ -312,6 +256,9 @@ private class DirectBudgetCalls(
     ): RemoteTransactionRecord? =
         client.budget(budgetId, encryptionPassword).transactionRecord(transactionId)?.let(BudgetSyncJson::directTransaction)
 }
+
+private const val MAX_CHANGES = 2_000
+private const val SNAPSHOT_PAGE = 2_000
 
 private fun result(
     operation: OutboxOperationEntity,

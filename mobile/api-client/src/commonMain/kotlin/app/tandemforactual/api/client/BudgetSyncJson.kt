@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualRecord
 import app.tandemforactual.data.actual.ActualSnapshot
 import app.tandemforactual.data.actual.jsMathRound
 import app.tandemforactual.data.json.longOrNull
@@ -30,6 +31,12 @@ object BudgetSyncJson {
             records = snapshot.records.map { it.body.toRemoteRecord(groupId, it.type, it.id, it.revision, generation) },
             displaySettings = snapshot.displaySettings,
         )
+
+    internal fun remoteRecord(
+        record: ActualRecord,
+        groupId: String,
+        generation: String,
+    ): RemoteBudgetRecord = record.body.toRemoteRecord(groupId, record.type, record.id, record.revision, generation)
 
     internal fun directTransaction(record: app.tandemforactual.data.actual.ActualRecord): RemoteTransactionRecord =
         RemoteTransactionRecord(

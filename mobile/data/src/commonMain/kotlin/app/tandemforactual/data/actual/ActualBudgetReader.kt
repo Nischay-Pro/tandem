@@ -27,6 +27,15 @@ class ActualBudgetReader(
 ) {
     /** [today] is the device's local date as `YYYY-MM-DD`; it sets the current month. */
     fun read(today: String): ActualSnapshot {
+        val records = mutableListOf<ActualRecord>()
+        return ActualSnapshot(records, forEachRecord(today, records::add))
+    }
+
+    /** Hands every record to [action] in [read]'s order, transactions a batch at a time, and returns the display settings. */
+    fun forEachRecord(
+        today: String,
+        action: (ActualRecord) -> Unit,
+    ): BudgetDisplaySettings {
         val preferences = preferences()
         val lists = ActualListRecords(db)
         val budget = ActualCategoryRecords(db, release())
@@ -49,8 +58,9 @@ class ActualBudgetReader(
             records +=
                 budgetRecord("budget-month", body, month)
         }
-        records += ActualTransactionRecords(db).all()
-        return ActualSnapshot(records, budgetDisplaySettings(preferences))
+        records.forEach(action)
+        ActualTransactionRecords(db).streamTo(action)
+        return budgetDisplaySettings(preferences)
     }
 
     internal fun preferences(): Map<String, String?> =

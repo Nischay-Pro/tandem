@@ -16,8 +16,8 @@ import app.tandemforactual.data.actual.MessageArrivals
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.planning.PlanningKeys
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetReadOnlyException
-import app.tandemforactual.data.store.RemoteBudgetSnapshot
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.budgetErasures
@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -217,11 +218,20 @@ class ActualDirectBudget private constructor(
             val groupId = checkedGroupId(info.groupId, expectedGroupId)
             val keyInfo = info.encryptMeta?.let { server.keyInfo(fileId) }
             val key = keyInfo?.let { unlock(it) }
-            val archive = server.download(fileId).let { bytes -> if (key != null) key.decrypt(bytes, info.encryptMeta) else bytes }
-            val data = ZipArchive.read(archive)["db.sqlite"] ?: throw ActualServerException("invalid-budget-archive")
+            val data = databaseOf(server.download(fileId), key, info.encryptMeta)
             val db = if (key != null && installSealed != null) installSealed(data, key, keyInfo) else install(data)
             if (keyInfo != null) saveKeyInfo(db, keyInfo)
             return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
+        }
+
+        /** The database inside a downloaded archive; the archive and its decrypted copy are unreachable once this returns. */
+        private fun databaseOf(
+            download: ByteArray,
+            key: ActualBudgetKey?,
+            encryptMeta: JsonObject?,
+        ): ByteArray {
+            val archive = if (key != null) key.decrypt(download, checkNotNull(encryptMeta)) else download
+            return ZipArchive.read(archive)["db.sqlite"] ?: throw ActualServerException("invalid-budget-archive")
         }
 
         /** The key of an encrypted budget's device copy, bound to the budget and derived from its Actual key. */
@@ -332,9 +342,12 @@ internal suspend fun <T> withoutBudgetsInUse(erase: () -> T): T =
 internal fun ActualDatabase.confirmedThrough(): Long? =
     if (hasConfirmedColumn()) first("SELECT confirmed FROM tandem_direct_sync WHERE id = 1")?.get("confirmed") as Long? else null
 
-internal class DirectProjection(
-    val snapshot: RemoteBudgetSnapshot,
+internal data class DirectProjection(
+    val cursor: String,
+    val displaySettings: BudgetDisplaySettings,
     val state: String,
+    /** Names the refresh that staged this projection; only that refresh may read the stage. */
+    val token: String,
 )
 
 private class ProcessLockHeld : AbstractCoroutineContextElement(ProcessLockHeld) {
