@@ -46,9 +46,16 @@ interface BudgetTransactionQueries {
     )
     suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
 
+    /**
+     * Without the body the server sent: a budget nobody has categorized yet lists every transaction here, and the screens
+     * read the cached columns and the body of an edit waiting on this device, never the server's.
+     */
     @Query(
         """
-    SELECT * FROM budget_records
+    SELECT budgetId, recordType, recordId, NULL AS remoteJson, remoteRevision, localJson, localDeleted, remoteDeleted,
+           syncGeneration, recordDate, accountId, categoryId, payeeId, amountMinor, budgetMonth, displayName, notes,
+           cleared, reconciled, approved, matched, transfer, isParent, sortOrder, parentId
+    FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))

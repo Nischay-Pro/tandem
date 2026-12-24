@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -109,6 +110,16 @@ internal fun JsonObject.displayInt(name: String): Int? =
 
 internal fun JsonObject.displayBoolean(name: String): Boolean =
     (this[name] as? JsonPrimitive)?.let { it.booleanOrNull ?: (it.contentOrNull == "true") } ?: false
+
+/**
+ * [stabilized] for lists too large to keep a second copy of: it holds no earlier value to compare with, so a change that
+ * leaves the list equal reaches the collector too, which keeps what it has when [transform]'s result is equal.
+ */
+@OptIn(FlowPreview::class)
+internal fun <T, R> Flow<T>.stabilizedWithoutHistory(transform: (T) -> R): Flow<R> =
+    debounce(STABLE_AFTER_MS)
+        .map(transform)
+        .flowOn(Dispatchers.Default)
 
 @OptIn(FlowPreview::class)
 internal fun <T> Flow<T>.stabilized(): Flow<T> =

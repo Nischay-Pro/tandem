@@ -13,7 +13,7 @@ fun LocalBudgetRepository.observeRecords(
 ): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeVisible(budgetId, recordType).stabilized()
 
 fun LocalBudgetRepository.observeSearchableTransactions(budgetId: String): Flow<List<SearchableBudgetTransaction>> =
-    database.budgetRecordDao().observeSearchableTransactions(budgetId).stabilized()
+    database.budgetRecordDao().observeSearchableTransactions(budgetId).stabilizedWithoutHistory { it.sharingValues() }
 
 fun LocalBudgetRepository.observeRecordIds(
     budgetId: String,
