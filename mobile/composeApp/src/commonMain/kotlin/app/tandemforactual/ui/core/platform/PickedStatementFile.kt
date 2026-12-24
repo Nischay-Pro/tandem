@@ -6,5 +6,4 @@ internal class PickedStatementFile(
     val name: String,
     val contents: String?,
     val errorMessage: UiText? = null,
-    val bytes: ByteArray? = null,
 )

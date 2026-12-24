@@ -74,7 +74,7 @@ class PlanningInputsTest {
     private fun backedUp(inputs: PlanningInputs?): OpenedBackup.Contents =
         createTempFile(suffix = ".json").toFile().let { file ->
             file.writeText(planningBackupJson(emptyList(), source, inputs?.toJson()))
-            BackupArchive.openFile(file.path, null, file.parent).also { file.delete() } as OpenedBackup.Contents
+            BackupArchive.openFile(file.path, null, file.parent.orEmpty()).also { file.delete() } as OpenedBackup.Contents
         }
 
     @Test

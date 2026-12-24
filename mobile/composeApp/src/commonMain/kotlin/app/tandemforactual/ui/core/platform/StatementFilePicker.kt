@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.BYTE_MASK
-import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 
 private const val BITS_PER_BYTE = 8
 private const val BOM_HIGH_BYTE = 0xFE
@@ -78,9 +77,6 @@ private fun utf16BigEndian(
         else -> null
     }
 
-/** Picks a file; a [binary] pick keeps the raw bytes, up to [MAX_BINARY_FILE_BYTES], instead of decoding text. */
+/** Picks a statement file and decodes its text. */
 @Composable
-internal expect fun rememberStatementFilePicker(
-    binary: Boolean = false,
-    onPicked: (PickedStatementFile) -> Unit,
-): () -> Unit
+internal expect fun rememberStatementFilePicker(onPicked: (PickedStatementFile) -> Unit): () -> Unit

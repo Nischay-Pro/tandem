@@ -843,6 +843,9 @@
     <string name="backup_check_holds_made_from">This backup opens correctly. It holds %1$s, made on %2$s from %3$s.</string>
     <string name="backup_check_nothing">nothing Tandem can restore</string>
     <string name="backup_choose_folder">Choose a folder</string>
+    <string name="backup_copying">Copying the backup</string>
+    <string name="backup_copying_cancel">Cancel</string>
+    <string name="backup_copying_progress">%1$s of %2$s</string>
     <string name="backup_damaged">This backup is damaged and can’t be opened.</string>
     <string name="backup_default_budget_name">Budget</string>
     <string name="backup_encrypt">Encrypt backups</string>
@@ -881,6 +884,7 @@
     <string name="backup_not_enough_storage">There isn’t enough free storage to open this backup.</string>
     <string name="backup_nothing_restored">Nothing was restored. Open the budget and try again.</string>
     <string name="backup_now">Back up now</string>
+    <string name="backup_open_again">The app was locked. Enter the passphrase again to open this backup.</string>
     <string name="backup_open_encrypted_detail">This backup is encrypted. Enter the passphrase it was made with.</string>
     <string name="backup_open_title">Open backup</string>
     <string name="backup_passphrase">Backup passphrase</string>

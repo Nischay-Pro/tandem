@@ -78,7 +78,7 @@ private fun readWithAccess(
 ): PickedStatementFile {
     val scoped = url.startAccessingSecurityScopedResource()
     return try {
-        readStatementFile(path, filename, binary = false)
+        readStatementFile(path, filename)
     } finally {
         if (scoped) url.stopAccessingSecurityScopedResource()
     }

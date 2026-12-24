@@ -79,7 +79,7 @@ internal fun ExportScreen(
                 stringResource(Res.string.backup_restore_from_file),
                 stringResource(Res.string.backup_restore_from_file_detail),
                 leading = RowLeading.Icon(Lucide.ArchiveRestore),
-                onClick = backup::startRestore.takeUnless { backup.opening },
+                onClick = backup.pick.takeUnless { backup.opening || backup.copying != null },
                 trailingContent =
                     if (backup.opening) {
                         { TandemLoadingIndicator(Modifier.size(TandemIconSize.small), tandemPalette.accent, 2.dp) }
@@ -87,6 +87,12 @@ internal fun ExportScreen(
                         null
                     },
             )
+            backup.copying?.let { copying ->
+                BackupCopyingRow(copying) {
+                    copying.cancelled = true
+                    backup.copying = null
+                }
+            }
         }
         SectionCard(stringResource(Res.string.export_section)) {
             ListRow(
@@ -98,7 +104,7 @@ internal fun ExportScreen(
         }
     }
     ExportCsvDialog(exporting, state, mobileSession, share, onDone = { exporting = false }) { message = it }
-    BackupPassphraseDialog(backup.askingPassphrase, backup.error, backup.opening, backup::dismiss, backup::submit)
+    BackupPassphraseDialog(backup.askingPassphrase, backup.error, backup.opening, backup.passphraseAgain, backup::dismiss, backup::submit)
     RestoreBackupSheet(backup, state.selectedBudget)
 }
 

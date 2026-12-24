@@ -12,13 +12,17 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.planning.PeriodKind
+import app.tandemforactual.data.planning.PickedBackup
 import app.tandemforactual.data.planning.UnpackedDatabase
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.CopyingBackup
 import app.tandemforactual.ui.core.session.BackupSecrets
+import app.tandemforactual.ui.core.session.HELD_BACKUP_LOCKED_LIMIT_MILLIS
+import app.tandemforactual.ui.core.session.HeldBackup
 import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planningBackupJson
@@ -53,11 +57,13 @@ import app.tandemforactual.ui.generated.resources.backup_size_mb
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
 import java.io.File
+import kotlin.io.path.createTempFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
@@ -85,6 +91,7 @@ class PlanningBackupRestoreTest {
                 .unpackDatabase(checkNotNull(backup.backupPath), passphrase, BackupIntake.temporaryDirectory, backup.databaseSize)
                 .also { if (it is UnpackedDatabase.Ready) made(it.path) }
         },
+        held: HeldBackup = session.pickedBackup,
         restoreBudget: suspend (
             OpenedBackup.Contents,
             String,
@@ -108,7 +115,117 @@ class PlanningBackupRestoreTest {
             restoreBudget(backup, database, name, password)
         },
         unpackDatabase = unpack,
+        held = held,
     )
+
+    /** A pick of [bytes], which the file picker would have copied to a file. */
+    private fun BackupFlow.onPicked(bytes: ByteArray?) =
+        onPicked(
+            if (bytes == null) {
+                PickedBackup.Unreadable
+            } else {
+                PickedBackup.Copied(createTempFile(suffix = ".backup").toFile().apply { writeBytes(bytes) }.path)
+            },
+        )
+
+    @Test
+    fun aPickThatFinishesWhileAnotherBackupIsOpeningIsDeletedAndACancelledCopyIsIgnored(): Unit =
+        runBlocking {
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
+            coroutineScope {
+                val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
+                val copying = CopyingBackup(10L shl 20)
+                flow.copying = copying
+                flow.onPicked(PickedBackup.Cancelled)
+                assertSame(copying, flow.copying)
+                assertTrue(reports.isEmpty())
+                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, "correct horse"))
+                assertTrue(flow.opening)
+                val second = createTempFile(suffix = ".backup").toFile().apply { writeBytes(byteArrayOf(1)) }
+                flow.copying = CopyingBackup(null)
+                flow.onPicked(PickedBackup.Copied(second.path))
+                assertFalse(second.exists())
+                assertNull(flow.copying)
+                flow.settle()
+                assertTrue(flow.askingPassphrase)
+            }
+        }
+
+    @Test
+    fun aPickedBackupStaysThroughTheAppLockAndIsGoneWhenLeftOrLockedTooLong(): Unit =
+        runBlocking {
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
+            var now = 0L
+            val held = HeldBackup { now }
+            val session = TandemMobileSession(TandemApiClient(), null, { 100L })
+            val plain = BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null)
+            coroutineScope {
+                val flow = flow(session, this, reports, held = held)
+                flow.onPicked(plain)
+                flow.settle()
+                val file = File(assertNotNull(held.path))
+                assertNotNull(flow.pendingRestore)
+
+                held.lockChanged(true)
+                now += HELD_BACKUP_LOCKED_LIMIT_MILLIS - 1
+                held.lockChanged(false)
+                assertTrue(file.exists())
+                val back = flow(session, this, reports, held = held)
+                back.resume()
+                back.settle()
+                assertNotNull(back.pendingRestore)
+
+                held.lockChanged(true)
+                assertFalse(held.expireIfStale())
+                now += HELD_BACKUP_LOCKED_LIMIT_MILLIS
+                held.lockChanged(false)
+                assertFalse(file.exists())
+                assertNull(held.path)
+
+                flow.onPicked(plain)
+                flow.settle()
+                val left = File(assertNotNull(held.path))
+                held.forget()
+                assertFalse(left.exists())
+                held.lockChanged(true)
+                assertFalse(held.expireIfStale())
+            }
+        }
+
+    @Test
+    fun aSealedBackupKeptThroughTheLockAsksForItsPassphraseAgainAndSaysWhy(): Unit =
+        runBlocking {
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
+            val held = HeldBackup { 0L }
+            val session = TandemMobileSession(TandemApiClient(), null, { 100L })
+            coroutineScope {
+                val flow = flow(session, this, reports, held = held)
+                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, "correct horse"))
+                flow.settle()
+                flow.submit("correct horse")
+                flow.settle()
+                assertEquals("correct horse", held.passphrase)
+                held.lockChanged(true)
+                assertNull(held.passphrase)
+                held.lockChanged(false)
+                val back = flow(session, this, reports, held = held)
+                assertFalse(back.passphraseAgain)
+                back.resume()
+                back.settle()
+                assertTrue(back.askingPassphrase && back.passphraseAgain)
+                back.dismiss()
+                assertFalse(back.passphraseAgain)
+                assertNull(held.path)
+            }
+        }
+
+    @Test
+    fun aSmallKnownCopyIsNotWorthShowingUntilItIsSlow() {
+        assertFalse(CopyingBackup(1L shl 20).worthShowing(0L))
+        assertTrue(CopyingBackup(1L shl 20).worthShowing(CopyingBackup.SHOWN_AFTER_MILLIS))
+        assertTrue(CopyingBackup(null).worthShowing(0L))
+        assertTrue(CopyingBackup(CopyingBackup.SHOWN_FROM_BYTES).worthShowing(0L))
+    }
 
     private suspend fun BackupFlow.settle() {
         while (restoring || opening) delay(5)
@@ -207,7 +324,7 @@ class PlanningBackupRestoreTest {
                 val flow =
                     flow(session, this, reports) { _, unpacked, name, password ->
                         databaseFile = File(unpacked)
-                        assertTrue(databaseFile!!.readBytes().contentEquals(TEST_DATABASE))
+                        assertTrue(File(unpacked).readBytes().contentEquals(TEST_DATABASE))
                         uploads += name to password
                         RestoredBudget("b9", name, encrypted = false)
                     }
