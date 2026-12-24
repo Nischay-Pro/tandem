@@ -137,7 +137,7 @@ internal fun ForeignAmountDetails(
     }
 }
 
-/** Asks for the rate when none could be found, with the rate field focused and ready to type in. */
+/** Asks for the rate when none could be found, with the rate field ready to type in. */
 @Composable
 internal fun ForeignRatePrompt(
     state: AppState,
