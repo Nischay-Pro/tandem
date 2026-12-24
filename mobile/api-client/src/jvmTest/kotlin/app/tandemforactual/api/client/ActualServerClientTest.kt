@@ -80,7 +80,7 @@ class ActualServerClientTest {
                 assertEquals(1, scratch.list().orEmpty().size)
                 response.release()
                 assertEquals(0, scratch.list().orEmpty().size)
-                scratch.delete()
+                assertTrue(scratch.delete())
             }
         }
 
@@ -98,7 +98,7 @@ class ActualServerClientTest {
                 assertFailsWith<ProtocolException> { client.sync(SyncRequest(emptyList(), "file", "group", "", "since")) }
 
                 assertEquals(0, scratch.list().orEmpty().size)
-                scratch.delete()
+                assertTrue(scratch.delete())
             }
         }
 
