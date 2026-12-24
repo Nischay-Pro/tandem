@@ -37,8 +37,9 @@ internal fun ScheduleDetailSheet(
     selectedSchedule: LiveScheduleSummary?,
     scope: CoroutineScope,
     editChanged: Boolean,
-    editForm: @Composable () -> Unit,
+    editForm: ScheduleFormSlots,
 ) {
+    val cancelEdit = rememberDiscardChangesGuard(dialog.dialogMode == EDIT_ACTION && editChanged) { dialog.dialogMode = "menu" }
     val dismiss =
         rememberDiscardChangesGuard(dialog.dialogMode == EDIT_ACTION && editChanged) {
             selection.showScheduleEditor = false
@@ -63,6 +64,7 @@ internal fun ScheduleDetailSheet(
                 header = {
                     ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, dismiss)
                 },
+                actions = if (dialog.dialogMode == EDIT_ACTION) ({ editForm.footer(cancelEdit) }) else null,
             ) {
                 ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
             }
@@ -80,24 +82,30 @@ internal fun ScheduleDetailPane(
     selectedSchedule: LiveScheduleSummary,
     scope: CoroutineScope,
     editChanged: Boolean,
-    editForm: @Composable () -> Unit,
+    editForm: ScheduleFormSlots,
 ) {
+    val cancelEdit = rememberDiscardChangesGuard(dialog.dialogMode == EDIT_ACTION && editChanged) { dialog.dialogMode = "menu" }
     val close =
         rememberDiscardChangesGuard(dialog.dialogMode == EDIT_ACTION && editChanged) {
             selection.showScheduleEditor = false
             state.pendingScheduleToOpenId = null
             dialog.dialogMode = "menu"
         }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-    ) {
-        ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
-        CompositionLocalProvider(*rowsAmongFields) {
-            ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        ) {
+            ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
+            CompositionLocalProvider(*rowsAmongFields) {
+                ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+            }
+        }
+        if (dialog.dialogMode == EDIT_ACTION) {
+            Column(Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium)) { editForm.footer(cancelEdit) }
         }
     }
 }
@@ -110,7 +118,7 @@ private fun ScheduleDetailBody(
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary,
     scope: CoroutineScope,
-    editForm: @Composable () -> Unit,
+    editForm: ScheduleFormSlots,
 ) {
     when (dialog.dialogMode) {
         DELETE_ACTION -> {
@@ -118,7 +126,7 @@ private fun ScheduleDetailBody(
         }
 
         EDIT_ACTION -> {
-            editForm()
+            editForm.body()
         }
 
         else -> {

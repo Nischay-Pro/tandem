@@ -17,6 +17,8 @@ internal suspend fun BudgetEditQueue.remapCreatedIds(
     }
     if (createdPayeeIdAfterAction != null) {
         host.repository?.remapPendingPayeeReferences(request.budgetId, request.itemId, createdPayeeIdAfterAction)
+        host.schedules.refreshScheduleActionQueue(request.budgetId)
+        host.schedules.retryQueuedScheduleActions()
         request.name?.let { host.repository?.saveLocalPayee(request.budgetId, createdPayeeIdAfterAction, it) }
     }
     if (createdAccountIdAfterAction != null) {

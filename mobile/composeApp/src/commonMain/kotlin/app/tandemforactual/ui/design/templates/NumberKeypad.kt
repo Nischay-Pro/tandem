@@ -40,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_number_decimals
 import app.tandemforactual.ui.generated.resources.templates_number_too_large
 import app.tandemforactual.ui.generated.resources.templates_paste_refused
+import app.tandemforactual.ui.generated.resources.templates_paste_use_decimal_mark
 import kotlin.math.abs
 
 /**
@@ -135,6 +136,7 @@ internal class NumberKeypadState(
     var height by mutableIntStateOf(0)
     internal var moneyNegative by mutableStateOf(moneyNegative)
     private val clients = mutableMapOf<String, NumberClient>()
+    internal var sumBase: String? = null
 
     val active: NumberClient? get() = activeId?.let(clients::get)
 
@@ -155,7 +157,8 @@ internal class NumberKeypadState(
 
     internal fun unregister(id: String) {
         if (activeId == id) {
-            commit()
+            if (!commit()) clients[id]?.write?.invoke(sumBase)
+            money.resetCalculator()
             activeId = null
             draft = null
         }
@@ -180,6 +183,15 @@ internal class NumberKeypadState(
         val client = active ?: return true
         return client.spec.kind != NumberKind.MONEY || !money.sumWaiting || money.finishAmountSum(targetFor(client))
     }
+
+    /** The action for a form's Save: it works out a waiting sum first and saves nothing while that can't be done. */
+    fun saving(save: () -> Unit): () -> Unit =
+        {
+            if (commit()) {
+                close()
+                save()
+            }
+        }
 
     fun close() {
         if (!commit()) return
@@ -253,6 +265,7 @@ internal class NumberKeypadState(
                         with(AmountEntryState.Saver) { save(it.money) } ?: "",
                         it.selected,
                         it.moneyNegative,
+                        it.sumBase.orEmpty(),
                     )
                 },
                 restore = {
@@ -261,7 +274,7 @@ internal class NumberKeypadState(
                         (it[1] as? List<*>)?.let(AmountEntryState.Saver::restore) ?: AmountEntryState(keypadVisible = true),
                         it[2] as Boolean,
                         it[3] as Boolean,
-                    )
+                    ).also { state -> state.sumBase = (it[4] as String).ifEmpty { null } }
                 },
             )
     }
@@ -275,14 +288,18 @@ private fun refusalFor(
     val limits = client.spec.pasteLimits
     val wide = NumberLimits(limits.integerDigits, WIDE_FRACTION_DIGITS, limits.negative)
     val tooLong = parsePastedNumber(pasted, client.separators, wide, client.spec.pasteRules) is PastedNumber.Value
-    return if (tooLong) {
-        pluralUiText(
-            Res.plurals.templates_number_decimals,
-            limits.fractionDigits,
-            limits.fractionDigits,
-        )
-    } else {
-        uiText(Res.string.templates_paste_refused)
+    return when {
+        tooLong -> {
+            pluralUiText(Res.plurals.templates_number_decimals, limits.fractionDigits, limits.fractionDigits)
+        }
+
+        client.separators.grouping.toString() in pasted -> {
+            uiText(Res.string.templates_paste_use_decimal_mark, client.separators.decimal.toString())
+        }
+
+        else -> {
+            uiText(Res.string.templates_paste_refused)
+        }
     }
 }
 
@@ -327,7 +344,14 @@ internal fun NumberKeypadState.actionsFor(client: NumberClient): AmountKeypadAct
     val spec = client.spec
     val live = { active ?: client }
     return if (spec.kind == NumberKind.MONEY) {
-        val keys = money.keypadActions(targetFor(client), ::next).typingZeroOnAnEmptyFieldKeepsIt(live, money)
+        val plain = money.keypadActions(targetFor(client), ::next).typingZeroOnAnEmptyFieldKeepsIt(live, money)
+        val keys =
+            plain.withOperator(hasNext) { operator ->
+                val before = live().value
+                val waiting = money.sumWaiting
+                plain.onOperator(operator)
+                if (!waiting && money.sumWaiting) sumBase = before
+            }
         val signed = if (spec.negative) keys.withSign { flipMoneySign(live()) } else keys
         if (spec.fractionDigits > 0) signed else signed.withoutDecimal()
     } else {
@@ -343,6 +367,12 @@ private fun NumberKeypadState.flipMoneySign(client: NumberClient) {
         ?.canonicalNumber()
         ?.let(client.write)
 }
+
+private fun AmountKeypadActions.withOperator(
+    hasNext: Boolean,
+    onOperator: (String) -> Unit,
+): AmountKeypadActions =
+    AmountKeypadActions(onDigit, onDelete, onOperator, onEquals, onDone, onDecimal, onClear, calculates, onSign, hasNext)
 
 private fun AmountKeypadActions.withSign(onSign: () -> Unit): AmountKeypadActions =
     AmountKeypadActions(

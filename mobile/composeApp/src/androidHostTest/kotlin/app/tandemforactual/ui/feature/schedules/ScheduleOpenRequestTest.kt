@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.schedules
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.AccountKind
@@ -68,7 +69,7 @@ class ScheduleOpenRequestTest {
         val state = editRequest()
         show(state)
 
-        composeTestRule.onNodeWithText("Save schedule").assertExists()
+        composeTestRule.onNodeWithContentDescription("Save schedule").assertExists()
         composeTestRule.onNodeWithText("Post now").assertDoesNotExist()
         assertNull(state.pendingScheduleEditId)
     }
@@ -83,7 +84,7 @@ class ScheduleOpenRequestTest {
         schedules.value = listOf(rent)
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Save schedule").assertExists()
+        composeTestRule.onNodeWithContentDescription("Save schedule").assertExists()
         assertNull(state.pendingScheduleEditId)
     }
 
@@ -93,7 +94,7 @@ class ScheduleOpenRequestTest {
         val state = editRequest()
         show(state)
 
-        composeTestRule.onNodeWithText("Save schedule").assertExists()
+        composeTestRule.onNodeWithContentDescription("Save schedule").assertExists()
         composeTestRule.onNodeWithText("Post now").assertDoesNotExist()
     }
 }

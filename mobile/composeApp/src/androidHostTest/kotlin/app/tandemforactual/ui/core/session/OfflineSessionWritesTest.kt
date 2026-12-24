@@ -9,10 +9,16 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
+import app.tandemforactual.data.store.remapPendingPayeeReferences
+import app.tandemforactual.ui.core.PAYEE_NOT_CREATED
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
+import app.tandemforactual.ui.core.session.budget.remapCreatedIds
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.session.schedules.rejectActionsWaitingForPayee
+import app.tandemforactual.ui.core.session.schedules.schedulePayeeId
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.updateSplit
@@ -114,6 +120,172 @@ class OfflineSessionWritesTest {
 
                 assertEquals(localPayeeId, restoredSession.payeeRecords.single().recordId)
                 assertEquals("Corner Market", restoredSession.payeeRecords.single().displayName)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aScheduleUsingAPayeeCreatedOfflineSwapsInTheRealPayeeOnceItExists() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                assertFalse(session.isAuthenticated)
+
+                val localPayeeId = session.budgetEdits.createBudgetPayee("budget-1", "Corner Market", null)
+                assertNotNull(localPayeeId)
+                assertTrue(
+                    session.queueSchedule(
+                        "schedule-new",
+                        "create",
+                        fields = Json.parseToJsonElement("""{"name":"Rent","payeeId":"$localPayeeId"}""").jsonObject,
+                    ),
+                )
+                assertTrue(
+                    session.queueSchedule(
+                        "schedule-other",
+                        "create",
+                        fields = Json.parseToJsonElement("""{"name":"Gym","payeeId":"other-payee"}""").jsonObject,
+                    ),
+                )
+                assertTrue(
+                    repository.readBudgetMutationQueue().items.any {
+                        decodeBudgetReorderQueue(it.patchJson).moves.any { move -> move.kind == BudgetReorderKind.CREATE_PAYEE }
+                    },
+                )
+
+                assertEquals(1, repository.remapPendingPayeeReferences("budget-1", localPayeeId, "real-payee"))
+
+                val payees =
+                    repository.readScheduleActionQueue().associate { operation ->
+                        operation.recordId to
+                            Json
+                                .parseToJsonElement(operation.patchJson)
+                                .jsonObject
+                                .getValue("fields")
+                                .jsonObject
+                                .getValue("payeeId")
+                                .jsonPrimitive.content
+                    }
+                assertEquals(mapOf("schedule-new" to "real-payee", "schedule-other" to "other-payee"), payees)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aRejectedPayeeCreationEndsTheSchedulesWaitingForItAndLeavesTheOthers() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Corner Market", null))
+                session.queueSchedule(
+                    "schedule-new",
+                    "create",
+                    Json.parseToJsonElement("""{"name":"Rent","payeeId":"$localPayeeId"}""").jsonObject,
+                )
+                session.queueSchedule(
+                    "schedule-other",
+                    "create",
+                    Json.parseToJsonElement("""{"name":"Gym","payeeId":"other-payee"}""").jsonObject,
+                )
+                session.schedules.refreshScheduleActionQueue("budget-1")
+
+                session.schedules.rejectActionsWaitingForPayee(repository, "budget-1", localPayeeId)
+
+                val statuses = session.schedules.pendingScheduleActions.associate { it.recordId to it.status }
+                assertEquals(mapOf("schedule-new" to "rejected", "schedule-other" to "queued"), statuses)
+                assertEquals(
+                    PAYEE_NOT_CREATED,
+                    session.schedules.pendingScheduleActions
+                        .single { it.recordId == "schedule-new" }
+                        .lastErrorCode,
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aScheduleUsingAnOfflinePayeeIsHeldBackFromTheSenderUntilThePayeeIsRemapped() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Corner Market", null))
+                session.queueSchedule(
+                    "schedule-new",
+                    "create",
+                    Json.parseToJsonElement("""{"name":"Rent","payeeId":"$localPayeeId"}""").jsonObject,
+                )
+                session.schedules.refreshScheduleActionQueue("budget-1")
+
+                val before = session.schedules.pendingScheduleActions.single()
+                assertEquals(localPayeeId, before.schedulePayeeId())
+
+                repository.remapPendingPayeeReferences("budget-1", localPayeeId, "real-payee")
+                session.schedules.refreshScheduleActionQueue("budget-1")
+
+                assertEquals(
+                    "real-payee",
+                    session.schedules.pendingScheduleActions
+                        .single()
+                        .schedulePayeeId(),
+                )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aCreatedPayeeRefreshesTheWaitingScheduleQueueAndWakesTheSender() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Corner Market", null))
+                session.queueSchedule(
+                    "schedule-new",
+                    "create",
+                    Json.parseToJsonElement("""{"name":"Rent","payeeId":"$localPayeeId"}""").jsonObject,
+                )
+                session.schedules.refreshScheduleActionQueue("budget-1")
+                val before = session.schedules.scheduleActionRetrySignal
+                val request =
+                    QueuedBudgetReorder(
+                        "budget-1",
+                        "payees",
+                        BudgetReorderKind.CREATE_PAYEE,
+                        localPayeeId,
+                        null,
+                        emptyList(),
+                        null,
+                        name = "Corner Market",
+                    )
+
+                session.budgetQueue.remapCreatedIds(request, null, "real-payee", null)
+
+                assertEquals(
+                    "real-payee",
+                    session.schedules.pendingScheduleActions
+                        .single()
+                        .schedulePayeeId(),
+                )
+                assertTrue(session.schedules.scheduleActionRetrySignal > before)
             } finally {
                 database.close()
             }

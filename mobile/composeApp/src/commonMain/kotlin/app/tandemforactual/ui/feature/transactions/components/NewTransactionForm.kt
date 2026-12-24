@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.inputs.isValidTransferDestination
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
+import app.tandemforactual.ui.design.templates.FormCancelButton
 import app.tandemforactual.ui.design.templates.dismissKeypadAction
 import app.tandemforactual.ui.design.templates.rememberAmountEntryState
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
@@ -174,21 +175,6 @@ internal fun NewTransactionTools(
     NewTransactionReceiptPhoto(state)
 }
 
-/** The form's Cancel, the same width whether adding or editing. */
-@Composable
-internal fun TransactionFormCancelButton(onCancel: () -> Unit) {
-    TandemActionButton(
-        stringResource(Res.string.setup_cancel),
-        TandemActionButtonTone.NEUTRAL,
-        Modifier
-            .widthIn(min = 112.dp)
-            .heightIn(min = 56.dp)
-            .width(IntrinsicSize.Max)
-            .fillMaxWidth(),
-        onClick = onCancel,
-    )
-}
-
 /** Cancel on the left, save on the right; long-pressing save is a shortcut for Save and add another. */
 @Composable
 private fun NewTransactionActionBar(
@@ -198,7 +184,7 @@ private fun NewTransactionActionBar(
     onSave: (addAnother: Boolean) -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        TransactionFormCancelButton(onCancel)
+        FormCancelButton(onCancel)
         Spacer(Modifier.weight(1f))
         FloatingTransactionSave(
             enabled = saveEnabled,

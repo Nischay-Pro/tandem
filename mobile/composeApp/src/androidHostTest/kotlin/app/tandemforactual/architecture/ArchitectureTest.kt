@@ -112,18 +112,16 @@ class ArchitectureTest {
     }
 
     /**
-     * Number fields use Tandem's own keypad, never the phone's number keyboard. The schedule form keeps the phone's keyboard,
-     * with the two shared parts it still builds on.
+     * Number fields use Tandem's own keypad, never the phone's number keyboard; only the text field card names those keyboard
+     * types, to tell number fields apart.
      */
     @Test
     fun numberFieldsDoNotUseThePhonesKeyboard() {
-        val schedulePackage = "$root.feature.schedules.components"
-        val sharedParts = listOf("TextFieldCard", "MoneyAmountInput")
-        val phoneKeyboard = Regex("""KeyboardType\s*\.\s*(\w+\s*\.\s*)?(Number|Decimal|NumberPassword)\b|\bMoneyAmountInput\(""")
+        val phoneKeyboard = Regex("""KeyboardType\s*\.\s*(\w+\s*\.\s*)?(Number|Decimal|NumberPassword)\b""")
         check(
             "number-keyboard",
             files
-                .filter { f -> f.pkg() != schedulePackage && f.name !in sharedParts }
+                .filter { f -> f.name != "TextFieldCard" }
                 .filter { phoneKeyboard.containsMatchIn(it.text) }
                 .map { it.name },
         )

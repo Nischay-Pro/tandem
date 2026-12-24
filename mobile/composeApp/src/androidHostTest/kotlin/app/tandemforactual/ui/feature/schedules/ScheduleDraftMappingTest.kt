@@ -172,6 +172,75 @@ class ScheduleDraftMappingTest {
     }
 
     @Test
+    fun anUnchangedEditSendsTheFieldsTheScheduleAlreadyHad() {
+        val schedule =
+            LiveScheduleSummary(
+                "rent",
+                "Rent",
+                "2026-12-03",
+                """{"frequency":"monthly","start":"2026-11-03","interval":1}""",
+                "checking",
+                "Checking",
+                "landlord",
+                null,
+                -120_000L to -120_000L,
+                "is",
+                true,
+                postsTransaction = true,
+            )
+        val date = Json.parseToJsonElement(schedule.dateValueJson).jsonObject
+        val draft = ScheduleEditDraft(scheduleDraftValues(schedule, date, "housing", ::format))
+
+        assertFalse(draft.hasChanges)
+        val fields = draft.scheduleFields(date, 120_000, 120_000, creating = false)
+
+        assertEquals("\"Rent\"", fields["name"].toString())
+        assertEquals("\"landlord\"", fields["payeeId"].toString())
+        assertEquals("\"checking\"", fields["accountId"].toString())
+        assertEquals("\"housing\"", fields["categoryId"].toString())
+        assertEquals("-120000", fields["amountMinor"].toString())
+        assertEquals("true", fields["postsTransaction"].toString())
+    }
+
+    private val monthlyRule =
+        """{"frequency":"monthly","start":"2026-11-03","interval":2,"patterns":[{"type":"day","value":5},{"type":"day","value":20}],"skipWeekend":true,"weekendSolveMode":"before","endMode":"after_n_occurrences","endOccurrences":6}"""
+
+    private fun monthlySchedule() =
+        LiveScheduleSummary(
+            "rent",
+            "Rent",
+            "2026-12-03",
+            monthlyRule,
+            "checking",
+            "Checking",
+            "landlord",
+            null,
+            -120_000L to -120_000L,
+            "is",
+            true,
+        )
+
+    @Test
+    fun anUnchangedEditKeepsTheWholeDateRule() {
+        val schedule = monthlySchedule()
+        val date = Json.parseToJsonElement(monthlyRule).jsonObject
+        val draft = ScheduleEditDraft(scheduleDraftValues(schedule, date, null, ::format))
+
+        assertEquals(date, draft.scheduleFields(date, 120_000, 120_000, creating = false)["date"])
+    }
+
+    @Test
+    fun editingTheIntervalChangesOnlyThatKeyOfTheDateRule() {
+        val schedule = monthlySchedule()
+        val date = Json.parseToJsonElement(monthlyRule).jsonObject
+        val draft = ScheduleEditDraft(scheduleDraftValues(schedule, date, null, ::format))
+        draft.intervalDraft = "3"
+
+        val expected = JsonObject(date + ("interval" to Json.parseToJsonElement("3")))
+        assertEquals(expected, draft.scheduleFields(date, 120_000, 120_000, creating = false)["date"])
+    }
+
+    @Test
     fun theDraftKnowsWhenItWasEdited() {
         val draft = ScheduleEditDraft(ScheduleDraftValues(amount = "45.00"))
         assertFalse(draft.hasChanges)

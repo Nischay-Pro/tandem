@@ -94,7 +94,12 @@ internal fun NumberField(
             separators,
             prominentTone,
             fieldError,
-            modifier.bringIntoViewRequester(bringIntoView),
+            modifier
+                .bringIntoViewRequester(bringIntoView)
+                .onGloballyPositioned {
+                    top = it.positionInRoot().y
+                    left = it.positionInRoot().x
+                },
         )
         return
     }

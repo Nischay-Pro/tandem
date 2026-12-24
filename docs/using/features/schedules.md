@@ -56,7 +56,7 @@ The form has:
 - **Name**: optional for a new schedule (when empty, Actual uses the payee). Required when editing. Up to 100 characters, and each schedule needs a different name.
 - **Money out** or **Money in**: the direction. Type the amount without a sign, in the large amount field.
 - **Amount** and **Amount rule**: see [Amount matching](#amount-matching).
-- **Payee**: required. Transfer payees show as **Transfer:** and the account, at the end of the list.
+- **Payee**: required. Transfer payees show as **Transfer:** and the account, at the end of the list. If no payee has the name you typed, the picker offers **Add** and the name, which creates the payee and picks it. Offline, Tandem keeps the new payee and the schedule together and sends the payee first. When nothing matches a search, the picker says **No matches** and shows nothing else.
 - **Category**: the category posted transactions get, or **No category**. The picker groups categories under their groups, as the transaction form's does. Hidden categories aren't offered.
 - **Account**: an open account. Required. The picker lists accounts under **On budget** and **Off budget**, as the transaction form's does.
 - **Repeats** and its settings: see [Repeat options](#repeat-options).
@@ -64,7 +64,9 @@ The form has:
 
 Payee, category and account sit together in one card, with the same rows, icons and pickers as a transaction. The other choices, such as **Amount rule**, **Repeats** and **Ends**, are rows of the same kind, and **Starts** has the same **Previous day** and **Next day** arrows as a transaction's date.
 
-If something is missing or wrong, Tandem points at the field, for example **Choose a payee.** or **The end date must be on or after the start date.**
+The amounts, **Every** and **Ends after** use Tandem's own keypad, the same one as a transaction. A sum still waiting, such as `15 + 2`, is worked out when you tap **Save schedule** or close the keypad.
+
+If something is missing or wrong, Tandem points at the field, only after you have typed in it or tried to save, for example **Choose a payee.** or **The end date must be on or after the start date.**
 
 ### Make a schedule from a transaction
 

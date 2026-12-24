@@ -24,9 +24,9 @@ import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
-import app.tandemforactual.ui.core.ui.AccountPickerDialog
 import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.SelectorSearchField
+import app.tandemforactual.ui.core.ui.accountPickerContent
 import app.tandemforactual.ui.core.ui.selectorChoices
 import app.tandemforactual.ui.core.ui.selectorSearchDone
 import app.tandemforactual.ui.core.ui.selectorSections
@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.ChoicePickerSheet
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.TransactionTypeChip
 import app.tandemforactual.ui.design.templates.transactionTypeColor
@@ -150,5 +151,5 @@ internal fun TransactionAccountPickerDialog(
     onSelect: (SelectorItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AccountPickerDialog(visible, accounts, selectedId, { onSelect(SelectorItem(it.id, it.name)) }, onDismiss)
+    ChoicePickerSheet(visible, accountPickerContent(accounts, selectedId), selectedId, onSelect, onDismiss)
 }

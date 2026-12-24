@@ -34,12 +34,14 @@ import app.tandemforactual.ui.core.EXPECTED_POSTED_FIELD
 import app.tandemforactual.ui.core.FIELDS_FIELD
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
+import app.tandemforactual.ui.core.LOCAL_PAYEE_ID_PREFIX
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_RESULT_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
+import app.tandemforactual.ui.core.PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.QUEUE_RESTORE_RETRY_MILLIS
 import app.tandemforactual.ui.core.RESTORE_ACTION
@@ -54,6 +56,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.booleanOrNull
@@ -124,11 +127,10 @@ internal class ScheduleActionSender(
         val cacheOwner = host.activeBudgetCacheOwner()
         val actions = controller.pendingScheduleActions
         val elsewhere = actions.map { it.budgetId }.distinct().filter { host.writeLock.serverReasonFor(it) != null }
-        return nextQueuedScheduleAction(actions) { it.budgetId in elsewhere || !canSendNow(it, cacheOwner) }
+        return nextScheduleActionToSend(actions, elsewhere.toSet()) { canSendNow(it, cacheOwner) }
     }
 
-    private fun queuedPayload(request: OutboxOperationEntity): JsonObject? =
-        runCatching { Json.parseToJsonElement(request.patchJson).jsonObject }.getOrNull()
+    private fun queuedPayload(request: OutboxOperationEntity): JsonObject? = queuedScheduleActionPayload(request)
 
     /** Whether this action's budget is on the server, signed in and unlocked on this device. */
     private fun canSendNow(
@@ -319,3 +321,24 @@ private fun restoreQueuedBehind(
 ): Boolean =
     delete.action == DELETE_ACTION &&
         pending.any { it.action == RESTORE_ACTION && it.status == QUEUED_STATUS && it.recordId == delete.recordId }
+
+internal fun queuedScheduleActionPayload(request: OutboxOperationEntity): JsonObject? =
+    try {
+        Json.parseToJsonElement(request.patchJson) as? JsonObject
+    } catch (_: SerializationException) {
+        null
+    }
+
+/** The payee a queued schedule create or edit names, if any. */
+internal fun OutboxOperationEntity.schedulePayeeId(): String? =
+    ((queuedScheduleActionPayload(this)?.get(FIELDS_FIELD)) as? JsonObject)?.get(PAYEE_ID_FIELD)?.jsonPrimitive?.contentOrNull
+
+/** The next action to send: not for a budget held elsewhere, not one that can't go yet, and not one whose payee Actual hasn't created. */
+internal fun nextScheduleActionToSend(
+    actions: List<OutboxOperationEntity>,
+    elsewhere: Set<String>,
+    canSend: (OutboxOperationEntity) -> Boolean,
+): OutboxOperationEntity? = nextQueuedScheduleAction(actions) { it.budgetId in elsewhere || !canSend(it) || it.waitsForNewPayee() }
+
+/** A schedule that names a payee still only on this device waits until Actual has created that payee. */
+private fun OutboxOperationEntity.waitsForNewPayee(): Boolean = schedulePayeeId()?.startsWith(LOCAL_PAYEE_ID_PREFIX) == true

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.EDIT_ACTION
+import app.tandemforactual.ui.core.LOCAL_PAYEE_ID_PREFIX
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.NAME_FIELD
@@ -99,7 +100,7 @@ private suspend fun BudgetEdits.queueNewPayee(
     encryptionPassword: String?,
     messageOwner: AppRouteEntry?,
 ): String? {
-    val localPayeeId = "local-payee-${Uuid.random()}"
+    val localPayeeId = "$LOCAL_PAYEE_ID_PREFIX${Uuid.random()}"
     val queued =
         queue.persistBudgetReorderQueueMutation { queue ->
             queue.enqueueIfMissing(

@@ -192,6 +192,52 @@ class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun remapPendingPayeeReferencesRewritesQueuedSchedulesAndRejectsAnUnreadableOne() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+
+                fun schedule(
+                    id: String,
+                    payload: String,
+                ) = LocalScheduleActionOutboxItem(id, BUDGET, "schedule-$id", "create", payload, 100L)
+                repository.enqueueScheduleAction(schedule("a", """{"fields":{"payeeId":"temporary-payee","name":"Rent"}}"""))
+                repository.enqueueScheduleAction(schedule("b", """{"fields":{"payeeId":"other-payee"}}"""))
+                repository.enqueueScheduleAction(schedule("c", """{"fields":{"name":"No payee"}}"""))
+                repository.enqueueScheduleAction(schedule("d", "not json"))
+                repository.enqueueScheduleAction(
+                    LocalScheduleActionOutboxItem(
+                        "e",
+                        "other-budget",
+                        "schedule-e",
+                        "create",
+                        """{"fields":{"payeeId":"temporary-payee"}}""",
+                        100L,
+                    ),
+                )
+
+                assertEquals(1, repository.remapPendingPayeeReferences(BUDGET, "temporary-payee", "actual-payee"))
+
+                assertEquals(
+                    """{"fields":{"payeeId":"actual-payee","name":"Rent"}}""",
+                    assertNotNull(database.outboxDao().find("a")).patchJson,
+                )
+                assertEquals(
+                    """{"fields":{"payeeId":"temporary-payee"}}""",
+                    assertNotNull(database.outboxDao().find("e")).patchJson,
+                )
+                assertEquals("queued", assertNotNull(database.outboxDao().find("b")).status)
+                assertEquals("queued", assertNotNull(database.outboxDao().find("c")).status)
+                val unreadable = assertNotNull(database.outboxDao().find("d"))
+                assertEquals("rejected", unreadable.status)
+                assertEquals(UNREADABLE_SCHEDULE_ACTION, unreadable.lastErrorCode)
+            } finally {
+                database.close()
+            }
+        }
+
     private suspend fun LocalBudgetRepository.queueReference(
         name: String,
         recordId: String,

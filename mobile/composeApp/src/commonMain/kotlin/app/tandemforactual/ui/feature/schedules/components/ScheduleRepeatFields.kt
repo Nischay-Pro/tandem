@@ -4,19 +4,17 @@ package app.tandemforactual.ui.feature.schedules.components
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.upcomingScheduleDates
-import app.tandemforactual.ui.core.START_FIELD
 import app.tandemforactual.ui.core.format.ordinal
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -28,8 +26,7 @@ import app.tandemforactual.ui.design.feedback.FeedbackPresentation
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.NumberKeypadState
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -123,7 +120,11 @@ private fun List<Pair<String, StringResource>>.labelled(): List<Pair<String, Str
 
 /** How often the schedule repeats, from when, on which days of the month, around weekends and until when. */
 @Composable
-internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
+internal fun ScheduleRepeatFields(
+    state: AppState,
+    draft: ScheduleEditDraft,
+    keypad: NumberKeypadState,
+) {
     val frequencies = FREQUENCIES.labelled()
     SectionCard(title = "") {
         ScheduleChoiceRow(
@@ -131,46 +132,40 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
             frequencies.labelFor(draft.frequencyDraft),
             Lucide.Repeat,
             frequencies,
+            onOpen = keypad::close,
         ) {
             draft.frequencyDraft = it
             if (draft.editErrorField in setOf("interval", "occurrences", "startDate", "endDate")) draft.clearEditError()
         }
-        DividerLine()
-        ScheduleDateRow(
-            stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
-            stringResource(Res.string.date_picker_choose_date),
-            draft.dateDraft,
-            draft.rowProblem("startDate"),
-            onStep = {
-                draft.dateDraft = it
-                draft.clearEditError("startDate")
-            },
-        ) {
-            draft.datePickerTarget = START_FIELD
-        }
     }
     if (draft.frequencyDraft != "once") {
-        TextFieldCard(
+        ScheduleWholeField(
+            state,
+            "interval",
             stringResource(intervalLabel(draft.frequencyDraft)),
             draft.intervalDraft,
-            {
-                draft.intervalDraft = it.filter(Char::isDigit).take(INTERVAL_DIGITS)
-                draft.clearEditError("interval")
-            },
-            TextFieldOptions(
-                placeholder = "1",
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-            ),
-        )
-        ScheduleFieldError(draft, "interval")
+            INTERVAL_DIGITS,
+            "1",
+            draft.problemText("interval"),
+        ) {
+            draft.intervalDraft = it
+            draft.clearEditError("interval")
+        }
     }
-    if (draft.frequencyDraft == "monthly") SchedulePatternFields(draft)
-    if (draft.frequencyDraft != "once") ScheduleWeekendAndEndFields(draft)
+    if (draft.frequencyDraft == "monthly") SchedulePatternFields(draft, keypad)
+    if (draft.frequencyDraft != "once") ScheduleWeekendAndEndFields(state, draft, keypad)
 }
 
 @Composable
-private fun ScheduleWeekendAndEndFields(draft: ScheduleEditDraft) {
-    ToggleRow(stringResource(Res.string.schedules_skip_weekends), checked = draft.skipWeekendDraft) { draft.skipWeekendDraft = it }
+private fun ScheduleWeekendAndEndFields(
+    state: AppState,
+    draft: ScheduleEditDraft,
+    keypad: NumberKeypadState,
+) {
+    ToggleRow(stringResource(Res.string.schedules_skip_weekends), checked = draft.skipWeekendDraft) {
+        keypad.close()
+        draft.skipWeekendDraft = it
+    }
     if (draft.skipWeekendDraft) {
         val before = stringResource(Res.string.schedules_weekend_before)
         val after = stringResource(Res.string.schedules_weekend_after)
@@ -180,10 +175,11 @@ private fun ScheduleWeekendAndEndFields(draft: ScheduleEditDraft) {
                 if (draft.weekendModeDraft == "before") before else after,
                 Lucide.CalendarArrowUp,
                 listOf("before" to before, "after" to after),
+                onOpen = keypad::close,
             ) { draft.weekendModeDraft = it }
         }
     }
-    ScheduleEndFields(draft)
+    ScheduleEndFields(state, draft, keypad)
 }
 
 private fun intervalLabel(frequency: String): StringResource =
@@ -205,7 +201,10 @@ private fun ScheduleEditDraft.replacePattern(
 
 /** Actual's "Add specific days" list: each row is a day of the month or an nth weekday. */
 @Composable
-private fun SchedulePatternFields(draft: ScheduleEditDraft) {
+private fun SchedulePatternFields(
+    draft: ScheduleEditDraft,
+    keypad: NumberKeypadState,
+) {
     val patternValues = patternValues()
     val patternTypes = PATTERN_TYPES.labelled()
     draft.patternsDraft.forEachIndexed { index, pattern ->
@@ -216,6 +215,7 @@ private fun SchedulePatternFields(draft: ScheduleEditDraft) {
                     patternValues.labelFor(pattern.value.toString()),
                     Lucide.Hash,
                     patternValues,
+                    onOpen = keypad::close,
                     trailing = {
                         TandemIconButton(
                             Lucide.X,
@@ -236,6 +236,7 @@ private fun SchedulePatternFields(draft: ScheduleEditDraft) {
                     patternTypes.labelFor(pattern.type),
                     Lucide.CalendarDays,
                     patternTypes,
+                    onOpen = keypad::close,
                 ) {
                     draft.replacePattern(index, pattern.copy(type = it))
                 }
@@ -260,7 +261,11 @@ private fun SchedulePatternFields(draft: ScheduleEditDraft) {
 }
 
 @Composable
-private fun ScheduleEndFields(draft: ScheduleEditDraft) {
+private fun ScheduleEndFields(
+    state: AppState,
+    draft: ScheduleEditDraft,
+    keypad: NumberKeypadState,
+) {
     val never = stringResource(Res.string.bank_sync_never)
     val afterRepeats = stringResource(Res.string.schedules_ends_after_repeats)
     val onDate = stringResource(Res.string.schedules_ends_on_date)
@@ -274,6 +279,7 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
             },
             Lucide.CalendarX2,
             listOf("never" to never, "after_n_occurrences" to afterRepeats, "on_date" to onDate),
+            onOpen = keypad::close,
         ) {
             draft.endModeDraft = it
             if (draft.editErrorField in setOf("occurrences", "endDate")) draft.clearEditError()
@@ -289,20 +295,25 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
                     draft.endDateDraft = it
                     draft.clearEditError("endDate")
                 },
-            ) { draft.datePickerTarget = "end" }
+            ) {
+                keypad.close()
+                draft.datePickerTarget = "end"
+            }
         }
     }
     if (draft.endModeDraft == "after_n_occurrences") {
-        TextFieldCard(
+        ScheduleWholeField(
+            state,
+            "occurrences",
             stringResource(Res.string.schedules_number_of_repeats),
             draft.endOccurrencesDraft,
-            {
-                draft.endOccurrencesDraft = it.filter(Char::isDigit).take(OCCURRENCES_DIGITS)
-                draft.clearEditError("occurrences")
-            },
-            TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
-        )
-        ScheduleFieldError(draft, "occurrences")
+            OCCURRENCES_DIGITS,
+            "",
+            draft.problemText("occurrences"),
+        ) {
+            draft.endOccurrencesDraft = it
+            draft.clearEditError("occurrences")
+        }
     }
 }
 

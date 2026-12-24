@@ -1988,7 +1988,6 @@
     <string name="field_choose">Choose %1$s</string>
     <string name="field_clear">Clear %1$s</string>
     <string name="field_hide_secret">Hide %1$s</string>
-    <string name="field_selected">Selected</string>
     <string name="field_show_secret">Show %1$s</string>
     <string name="foreign_fee_amount">Foreign transaction fee in %1$s</string>
     <string name="foreign_fee_ask_amount">%1$s · %2$s</string>
@@ -4673,7 +4672,6 @@
     <string name="schedules_repeat_which">Which</string>
     <string name="schedules_repeats">Repeats</string>
     <string name="schedules_save_schedule">Save schedule</string>
-    <string name="schedules_saving">Saving…</string>
     <string name="schedules_skip_weekends">Skip weekends</string>
     <string name="schedules_starts">Starts</string>
     <string name="schedules_transfer_payee">Transfer: %1$s</string>
@@ -6811,6 +6809,7 @@
     <string name="templates_number_too_large">That number is too large.</string>
     <string name="templates_open_number_keypad">Open number keypad</string>
     <string name="templates_paste_refused">That isn’t a number in this budget’s number format.</string>
+    <string name="templates_paste_use_decimal_mark">Use %1$s for decimals.</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>

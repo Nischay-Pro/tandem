@@ -28,12 +28,16 @@ internal fun ScheduleCreateSheet(
     mobileSession: TandemMobileSession,
     selection: ScheduleSelectionState,
     hasChanges: Boolean = false,
-    form: @Composable () -> Unit,
+    form: ScheduleFormSlots,
 ) {
     val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { selection.creating = false }
     val close = { if (!mobileSession.isPerformingBudgetAction) requestDismiss() }
     TandemTaskSheet(visible = selection.creating, onDismissRequest = close, onDismissed = { selection.linkTransactionId = null }) {
-        SheetCard(maxWidth = 520.dp, header = { ScheduleCreateHeader(mobileSession, selection, close) }) { form() }
+        SheetCard(
+            maxWidth = 520.dp,
+            header = { ScheduleCreateHeader(mobileSession, selection, close) },
+            actions = { form.footer(close) },
+        ) { form.body() }
     }
 }
 
@@ -43,18 +47,22 @@ internal fun ScheduleCreatePane(
     mobileSession: TandemMobileSession,
     selection: ScheduleSelectionState,
     hasChanges: Boolean = false,
-    form: @Composable () -> Unit,
+    form: ScheduleFormSlots,
 ) {
     val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { selection.creating = false }
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-    ) {
-        ScheduleCreateHeader(mobileSession, selection) { if (!mobileSession.isPerformingBudgetAction) requestDismiss() }
-        form()
+    val close = { if (!mobileSession.isPerformingBudgetAction) requestDismiss() }
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        ) {
+            ScheduleCreateHeader(mobileSession, selection, close)
+            form.body()
+        }
+        Column(Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium)) { form.footer(close) }
     }
 }
 
