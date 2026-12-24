@@ -71,8 +71,14 @@ class DebtTermsNumberFieldsTest {
             }
         }
 
-        listOf("APR (%)", "Minimum payment", "Due day of the month", "Statement closes on day", "Credit limit").forEach { label ->
-            assertEquals("$label (optional)", composeTestRule.numberFieldText(label))
+        mapOf(
+            "APR (%)" to "0",
+            "Minimum payment" to "0.00",
+            "Due day of the month" to "1 to 31",
+            "Statement closes on day" to "1 to 31",
+            "Credit limit" to "0.00",
+        ).forEach { (label, hint) ->
+            assertEquals("$label (optional): Empty ($hint)", composeTestRule.numberFieldText(label))
         }
         composeTestRule.onAllNodesWithText("0.00", useUnmergedTree = true).assertCountEquals(2)
         composeTestRule.onAllNodesWithText("1 to 31", useUnmergedTree = true).assertCountEquals(2)

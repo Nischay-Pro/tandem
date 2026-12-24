@@ -104,8 +104,8 @@ class AccountForeignFeeSectionTest {
         composeTestRule.onNodeWithText("Fee and how it’s recorded").performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals("Percent of each purchase (optional)", composeTestRule.numberFieldText("Percent of each purchase"))
-        assertEquals("Flat fee per purchase in USD (optional)", composeTestRule.numberFieldText("Flat fee per purchase"))
+        assertEquals("Percent of each purchase (optional): Empty (0)", composeTestRule.numberFieldText("Percent of each purchase"))
+        assertEquals("Flat fee per purchase in USD (optional): Empty (0.00)", composeTestRule.numberFieldText("Flat fee per purchase"))
         composeTestRule.onAllNodesWithText("0.00", useUnmergedTree = true).assertCountEquals(1)
     }
 }

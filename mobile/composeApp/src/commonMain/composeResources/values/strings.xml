@@ -6819,6 +6819,7 @@
         <item quantity="one">Up to %1$d decimal here.</item>
         <item quantity="other">Up to %1$d decimals here.</item>
     </plurals>
+    <string name="templates_number_empty">Empty (%1$s)</string>
     <string name="templates_number_optional">%1$s (optional)</string>
     <string name="templates_number_too_large">That number is too large.</string>
     <string name="templates_open_number_keypad">Open number keypad</string>

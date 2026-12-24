@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shortcuts_grid_copy
 import app.tandemforactual.ui.generated.resources.shortcuts_grid_paste
+import app.tandemforactual.ui.generated.resources.templates_number_empty
 import app.tandemforactual.ui.generated.resources.templates_number_optional
 import app.tandemforactual.ui.generated.resources.templates_open_number_keypad
 import app.tandemforactual.ui.generated.resources.templates_picker_description
@@ -100,7 +101,8 @@ internal fun NumberField(
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
-    val spoken = shown?.let { stringResource(Res.string.templates_picker_description, title, it + unit) } ?: title
+    val said = shown?.plus(unit) ?: hint.ifEmpty { null }?.let { stringResource(Res.string.templates_number_empty, it) }
+    val spoken = said?.let { stringResource(Res.string.templates_picker_description, title, it) } ?: title
     if (prominentTone != null && spec.kind == NumberKind.MONEY) {
         ProminentMoney(
             keypad,

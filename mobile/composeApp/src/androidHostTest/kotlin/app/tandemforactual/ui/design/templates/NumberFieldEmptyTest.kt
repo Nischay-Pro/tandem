@@ -30,10 +30,10 @@ class NumberFieldEmptyTest {
     }
 
     @Test
-    fun anEmptyFieldIsAnnouncedWithoutAValueButShowsItsHint() {
+    fun anEmptyFieldIsAnnouncedAsEmptyWithItsHint() {
         show(null)
 
-        assertEquals("Credit limit (optional)", composeTestRule.numberFieldText("Credit limit"))
+        assertEquals("Credit limit (optional): Empty (0.00)", composeTestRule.numberFieldText("Credit limit"))
         composeTestRule.onAllNodesWithText("0.00", useUnmergedTree = true).assertCountEquals(1)
     }
 
