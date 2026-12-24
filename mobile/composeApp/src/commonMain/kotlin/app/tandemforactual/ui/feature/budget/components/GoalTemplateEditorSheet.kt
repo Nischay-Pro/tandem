@@ -26,6 +26,7 @@ import app.tandemforactual.data.actual.noteWithTemplateLine
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.HALF_YEAR_MONTHS
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.MAX_BULK_ADJUST_PERCENT
 import app.tandemforactual.ui.core.MAX_TEMPLATE_NUMBER_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_LENGTH
@@ -300,7 +301,7 @@ private fun AverageFields(
     FormNumberField(
         "template.adjust",
         stringResource(Res.string.budget_template_adjust_optional),
-        percentSpec(MAX_ADJUST_PERCENT, negative = true),
+        percentSpec(MAX_BULK_ADJUST_PERCENT, negative = true),
         draft.adjustPercent.ifEmpty { null },
         { onChange(draft.copy(adjustPercent = it.orEmpty())) },
         placeholder = stringResource(Res.string.budget_template_adjust_placeholder),
@@ -397,8 +398,6 @@ private fun CapFields(
     }
     ToggleRow(stringResource(Res.string.budget_template_keep_extra), checked = draft.hold) { onChange(draft.copy(hold = it)) }
 }
-
-private const val MAX_ADJUST_PERCENT = 1000
 
 /** The line the template adds to the category's note, in Actual's syntax, set apart like code. */
 @Composable
