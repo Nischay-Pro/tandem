@@ -3,26 +3,29 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
-/** The payees that move money to a budget account. Actual gives such a transfer no category, whether or not it is linked. */
-private const val BUDGET_TRANSFER_PAYEES =
-    """
-    SELECT payee.recordId FROM budget_records payee
-    JOIN budget_records account ON account.budgetId = payee.budgetId AND account.recordType = 'account'
-      AND account.recordId = json_extract(COALESCE(payee.localJson, payee.remoteJson), '$.transfer_acct')
-    WHERE payee.budgetId = :budgetId AND payee.recordType = 'payee' AND payee.remoteDeleted = 0 AND account.remoteDeleted = 0
-      AND COALESCE(json_extract(COALESCE(account.localJson, account.remoteJson), '$.offbudget'), 0) = 0
-    """
-
 /** The budget's off-budget accounts, read like the screens do: a flag that is `true` or the text "true". Their transactions carry no category. */
 private const val OFF_BUDGET_ACCOUNTS =
     """
     SELECT recordId FROM (
-      SELECT recordId, COALESCE(localJson, remoteJson) AS body FROM budget_records
+      SELECT recordId, CASE WHEN json_valid(COALESCE(localJson, remoteJson)) THEN COALESCE(localJson, remoteJson) END AS body
+      FROM budget_records
       WHERE budgetId = :budgetId AND recordType = 'account')
     WHERE json_type(body, '$.offbudget') = 'true'
       OR (json_type(body, '$.offbudget') = 'text' AND json_extract(body, '$.offbudget') = 'true')
       OR json_type(body, '$.offBudget') = 'true'
       OR (json_type(body, '$.offBudget') = 'text' AND json_extract(body, '$.offBudget') = 'true')
+    """
+
+/** The payees that move money to a budget account. Actual gives such a transfer no category, whether or not it is linked. */
+private const val BUDGET_TRANSFER_PAYEES =
+    """
+    SELECT payee.recordId FROM budget_records payee
+    JOIN budget_records account ON account.budgetId = payee.budgetId AND account.recordType = 'account'
+      AND account.recordId = json_extract(
+        CASE WHEN json_valid(COALESCE(payee.localJson, payee.remoteJson)) THEN COALESCE(payee.localJson, payee.remoteJson) END,
+        '$.transfer_acct')
+    WHERE payee.budgetId = :budgetId AND payee.recordType = 'payee' AND payee.remoteDeleted = 0 AND account.remoteDeleted = 0
+      AND account.recordId NOT IN ($OFF_BUDGET_ACCOUNTS)
     """
 
 /** A new split becomes a parent only once Actual has it. Until then its lines, which carry the categories, are in its own body. */

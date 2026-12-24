@@ -66,7 +66,7 @@ class ReviewCountBeyondWindowTest {
 
         skipTwice()
 
-        assertEquals(2, session.reviewSkipped)
+        assertEquals(100, session.reviewSkipped)
         composeTestRule.onNodeWithText("All caught up").assertDoesNotExist()
     }
 

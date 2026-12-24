@@ -172,7 +172,10 @@ private fun ReviewScreenBody(
         ) {
             ReviewHeader(pendingCount)
             if (current == null) {
-                if (reading) return@Column
+                if (reading) {
+                    ReviewReading()
+                    return@Column
+                }
                 AllCaughtUp(skippedCount, onRevisit = onRevisit, onDone = onDone)
                 return@Column
             }

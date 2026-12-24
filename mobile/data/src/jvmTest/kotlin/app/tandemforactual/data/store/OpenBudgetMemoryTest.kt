@@ -149,7 +149,9 @@ class OpenBudgetMemoryTest : LocalBudgetRepositoryFixtures() {
                 assertTrue(window.none { it.recordId.startsWith("tracked") })
                 assertEquals(450L, repository.countUncategorized(BUDGET))
                 assertEquals(450L, repository.observeUncategorizedCount(BUDGET).first())
-                assertEquals(window.map { it.recordDate }.sortedDescending(), window.map { it.recordDate })
+                val dates = window.mapNotNull { it.recordDate }
+                assertEquals(window.size, dates.size)
+                assertEquals(dates.sortedDescending(), dates)
             } finally {
                 database.close()
             }
@@ -202,16 +204,53 @@ class OpenBudgetMemoryTest : LocalBudgetRepositoryFixtures() {
                     )
                 val accounts =
                     flags.map { (id, flag) -> RemoteBudgetRecord(BUDGET, "account", id, "r", """{"id":"$id",$flag}""", GENERATION) }
+                val readable = RemoteBudgetRecord(BUDGET, "account", "broken", "r", """{"id":"broken"}""", GENERATION)
                 val rows =
-                    flags.keys.map {
+                    (flags.keys + "broken").map {
                         transaction(recordId = "t-$it", accountId = it, categoryId = null, bodyJson = """{"id":"t-$it"}""")
                     }
-                repository.applySnapshot(BUDGET, GENERATION, "c1", accounts + rows)
+                repository.applySnapshot(BUDGET, GENERATION, "c1", accounts + readable + rows)
+                val stored = repository.findRecords(BUDGET, "account").single { it.recordId == "broken" }
+                database.budgetRecordDao().put(stored.copy(remoteJson = """{"id":"broken","offbudget":"""))
 
                 val listed = repository.findUncategorizedTransactions(BUDGET).map { it.accountId }.toSet()
 
-                assertEquals(setOf("checking", "savings"), listed)
-                assertEquals(2L, repository.countUncategorized(BUDGET))
+                assertEquals(setOf("checking", "savings", "broken"), listed)
+                assertEquals(3L, repository.countUncategorized(BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aTransferToAnOffBudgetAccountStillNeedsACategoryWhateverTheFlagIsCalled() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+
+                fun record(
+                    type: String,
+                    id: String,
+                    extra: String = "",
+                ) = RemoteBudgetRecord(BUDGET, type, id, "r", """{"id":"$id"$extra}""", GENERATION)
+
+                fun toPayee(id: String) = transaction(recordId = "t-$id", payeeId = id, categoryId = null, bodyJson = """{"id":"t-$id"}""")
+                val records =
+                    listOf(
+                        record("account", "checking"),
+                        record("account", "savings"),
+                        record("account", "brokerage", ""","offBudget":true"""),
+                        record("payee", "to-savings", ""","transfer_acct":"savings""""),
+                        record("payee", "to-brokerage", ""","transfer_acct":"brokerage""""),
+                        toPayee("to-savings"),
+                        toPayee("to-brokerage"),
+                    )
+                repository.applySnapshot(BUDGET, GENERATION, "c1", records)
+
+                val listed = repository.findUncategorizedTransactions(BUDGET).map { it.recordId }
+
+                assertEquals(listOf("t-to-brokerage"), listed)
             } finally {
                 database.close()
             }
