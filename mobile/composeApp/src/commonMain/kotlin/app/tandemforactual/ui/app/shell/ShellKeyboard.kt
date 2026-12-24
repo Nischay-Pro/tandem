@@ -48,7 +48,10 @@ internal fun ShellContext.runShortcut(
     shortcut: Shortcut,
     tabs: List<AppRoute>,
 ): Boolean {
-    if (shortcut.action == ShortcutAction.ESCAPE_BACK) return dispatchEscapeAsBack()
+    if (shortcut.action == ShortcutAction.ESCAPE_BACK) {
+        if (!dispatchEscapeAsBack()) runShellCommand(ShortcutAction.BACK)
+        return true
+    }
     state.menuOpen = false
     return when (shortcut.action) {
         ShortcutAction.NEW_TRANSACTION -> {

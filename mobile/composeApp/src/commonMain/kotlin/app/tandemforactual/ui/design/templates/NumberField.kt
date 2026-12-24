@@ -150,6 +150,7 @@ private fun NumberFieldFrame(
         label,
         modifier =
             Modifier
+                .closesKeypadOnEscape(keypad)
                 .combinedClickable(onLongClick = { menu = true }, onClickLabel = openLabel, onClick = { keypad.open(id) })
                 .clearAndSetSemantics {
                     contentDescription = spoken

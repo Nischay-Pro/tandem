@@ -111,6 +111,7 @@ private fun NewTransactionFormContent(
         amountEntry.keypadVisible,
         state.budgetDisplaySettings.numberSeparators(),
         onNumberKeypadOpen = dismissKeypad,
+        onEscapeKeypad = dismissKeypad.takeIf { amountMinorUnits != 0L },
         keypad = foreign.keypad(state, layout, editing = false, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {

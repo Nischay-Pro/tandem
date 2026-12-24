@@ -2,12 +2,18 @@
 
 package app.tandemforactual.ui.feature.retirement
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MAX_AGE_DIGITS
@@ -114,6 +120,7 @@ internal fun outlookOrProblem(fields: OutlookFields): Pair<RetirementOutlook?, S
 }
 
 /** Edits the retirement simulation's assumptions; they're kept in Tandem's encrypted planning records only. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RetirementOutlookSheet(
     visible: Boolean,
@@ -126,6 +133,9 @@ internal fun RetirementOutlookSheet(
 ) {
     val fields = remember(visible) { OutlookFields(outlook, currentAge) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
+    var attempts by remember(visible) { mutableIntStateOf(0) }
+    val errorInView = remember { BringIntoViewRequester() }
+    LaunchedEffect(attempts) { if (error != null) errorInView.bringIntoView() }
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
             SheetCard(
@@ -138,6 +148,7 @@ internal fun RetirementOutlookSheet(
                             if (!keypad.commit()) return@SheetActions
                             val (saved, problem) = outlookOrProblem(fields)
                             error = problem
+                            attempts++
                             saved?.let(onSave)
                         },
                         enabled = saving.enabled,
@@ -146,7 +157,7 @@ internal fun RetirementOutlookSheet(
                 },
             ) {
                 OutlookFieldRows(fields, settings)
-                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR, Modifier.bringIntoViewRequester(errorInView)) }
                 Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
         }

@@ -23,7 +23,7 @@ Tap the menu button in the header to open the **App Menu**:
 
 - **Settings** and **Switch budget**: always at the top, next to the close button.
 - **Budget card**: the budget's name, which also opens **Settings**, and its sync state, which opens the **Sync Center**.
-- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it. So do the Budget tab's tools: `template` or `overwrite` finds **Plan templates**, and **Copy last month**, **Auto-assign** and **Hold for next month** turn up the same way. So do hidden categories and groups, which open their hidden list.
+- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it. So do the Budget tab's tools: `template` or `overwrite` finds **Plan templates**, and **Copy last month**, **Auto-assign** and **Hold for next month** turn up the same way. So do hidden categories and groups, which open their hidden list. In a short window, such as a phone on its side, the budget card steps aside while you search so the results have the room.
 - **Pinned**: tap **Edit**, or the pin next to a search result, to keep the tools you use most at the top. Tap **Done** when you're finished.
 - **All features**: expand it to browse every other feature in one list.
 - **Advanced**: switch between Minimal and Advanced mode.
@@ -91,8 +91,8 @@ Use `⌘` on iPad and `Ctrl` on Android:
 - `⌘/Ctrl + F`: search activity.
 - `⌘/Ctrl + K`: **Quick jump**. Type a few letters of a screen, an account, a category or a command, such as **Sync now**, to find it. The letters only have to appear in order, so `evchk` finds **Everyday checking**. Press the up and down arrows to move through the results, `Enter` to open the highlighted one and `Esc` to close. Commands that would change the budget are left out while it's read-only.
 - `⌘/Ctrl + R`: sync now.
-- `⌘/Ctrl + 1` to `5`: switch tabs.
-- `⌘/Ctrl + [` or `Esc`: go back or close the form.
+- `⌘/Ctrl + 1` to `5`: switch tabs. A number past the last tab does nothing.
+- `⌘/Ctrl + [` or `Esc`: go back or close the form. With a keypad open, `Esc` closes only the keypad, wherever the focus is, and the next `Esc` closes the form. On a new transaction the amount keypad is open from the start, so `Esc` closes the form at once until you type an amount. A form with unsaved input asks **Discard changes?** first.
 - `⌘/Ctrl + ,`: open Settings.
 - `⌘/Ctrl + S` or `⌘/Ctrl + Enter`: save the form.
 - `Enter` in a dialog or sheet: confirm.

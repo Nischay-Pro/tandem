@@ -57,6 +57,42 @@ internal class FormSubmitActions {
 
 internal val LocalFormSubmitActions = staticCompositionLocalOf<FormSubmitActions?> { null }
 
+/** What Esc closes inside a sheet before the sheet itself, the latest opened first, wherever focus sits. */
+internal class EscapeLayers {
+    private val layers = mutableListOf<() -> Unit>()
+
+    fun add(layer: () -> Unit) {
+        layers += layer
+    }
+
+    fun remove(layer: () -> Unit) {
+        layers -= layer
+    }
+
+    fun closeLatest(): Boolean {
+        val layer = layers.lastOrNull() ?: return false
+        layer()
+        return true
+    }
+}
+
+internal val LocalEscapeLayers = staticCompositionLocalOf<EscapeLayers?> { null }
+
+/** While [open], the sheet's Esc closes this first, such as a keypad, and only the next Esc closes the sheet. */
+@Composable
+internal fun RegisterEscapeLayer(
+    open: Boolean,
+    onClose: () -> Unit,
+) {
+    val layers = LocalEscapeLayers.current
+    val latest = rememberUpdatedState(onClose)
+    DisposableEffect(layers, open) {
+        val layer = { latest.value() }
+        if (open) layers?.add(layer)
+        onDispose { layers?.remove(layer) }
+    }
+}
+
 /** Lets the keyboard press this primary button: ⌘S, ⌘Enter, or Enter when no field handled it. */
 @Composable
 internal fun RegisterFormSubmit(
@@ -77,7 +113,7 @@ internal fun RegisterFormSubmit(
 
 /**
  * Keyboard handling for a sheet: save shortcuts reach the sheet's single primary button, and [onEscape] closes it. The
- * sheet takes focus when nothing inside it has, so a hardware keyboard works before any field is touched.
+ * sheet takes focus whenever nothing inside it has, so a hardware keyboard works before any field is touched.
  */
 @Composable
 internal fun FormShortcutHost(
@@ -86,14 +122,15 @@ internal fun FormShortcutHost(
     content: @Composable () -> Unit,
 ) {
     val actions = remember { FormSubmitActions() }
+    val layers = remember { EscapeLayers() }
     val focusRequester = remember { FocusRequester() }
     val hasFocus = remember { mutableStateOf(false) }
     val currentOnEscape = rememberUpdatedState(onEscape)
-    LaunchedEffect(focusRequester) {
+    LaunchedEffect(focusRequester, hasFocus.value) {
         withFrameNanos {}
         if (!hasFocus.value) runCatching { focusRequester.requestFocus() }
     }
-    CompositionLocalProvider(LocalFormSubmitActions provides actions) {
+    CompositionLocalProvider(LocalFormSubmitActions provides actions, LocalEscapeLayers provides layers) {
         Box(
             modifier
                 .onPreviewKeyEvent { event -> event.formAction(ShortcutScope.TEXT_FIELD) == ShortcutAction.SAVE && actions.submit() }
@@ -105,8 +142,7 @@ internal fun FormShortcutHost(
 
                         ShortcutAction.CLOSE -> {
                             val close = currentOnEscape.value
-                            close?.invoke()
-                            close != null
+                            layers.closeLatest() || (close != null).also { close?.invoke() }
                         }
 
                         else -> {

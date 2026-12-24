@@ -77,13 +77,14 @@ internal fun TandemTaskSheet(
 ) {
     val visibleState = rememberSheetVisibility(visible, onDismissed)
     val floats = fullScreen && currentWindowSizeInfo().floatsEditors
+    val drawsInWindow = inWindow && !secure && taskSheetsDrawInWindow
     if (!visibleState.currentState && !visibleState.targetState) return
     LaunchedEffect(visible) { if (visible) drag.reset() }
     val scrim = rememberSheetScrim(visibleState.targetState, if (floats) TandemMotion.REVEAL_MILLIS else TandemMotion.SHEET_MILLIS)
     val scrimAlpha = { sheetScrimAlpha(scrim.value, drag.fraction) }
     val sheet: @Composable () -> Unit = {
         FormShortcutHost(
-            onEscape = onDismissRequest.takeIf { dismissOnBackPress && escapeClosesSheetsInCompose },
+            onEscape = onDismissRequest.takeIf { dismissOnBackPress && (escapeClosesSheetsInCompose || drawsInWindow) },
             Modifier.fillMaxSize().ignoringFloatingKeyboard(),
         ) {
             if (floats) {
@@ -101,7 +102,7 @@ internal fun TandemTaskSheet(
             }
         }
     }
-    if (inWindow && !secure && taskSheetsDrawInWindow) {
+    if (drawsInWindow) {
         WindowSheetLayer(onBack = onDismissRequest.takeIf { dismissOnBackPress }, scrimAlpha = scrimAlpha, sheet = sheet)
     } else {
         Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) {

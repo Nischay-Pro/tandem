@@ -26,6 +26,7 @@ import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class AppMenuTest {
@@ -121,6 +122,27 @@ class AppMenuTest {
         composeTestRule.onNode(hasSetTextAction()).performTextInput("zzz")
         composeTestRule.onNodeWithText("Nothing matches “zzz”").assertExists()
         composeTestRule.onAllNodesWithText("Pinned").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp")
+    fun aSearchInAShortWindowGivesTheRoomToTheResults() {
+        show()
+
+        composeTestRule.onNodeWithText("Couldn’t reach the server").assertExists()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("conf")
+        composeTestRule.onNodeWithText("Conflicts").assertExists()
+        composeTestRule.onAllNodesWithText("Couldn’t reach the server").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aSearchInATallWindowKeepsTheBudgetAndSyncRow() {
+        show()
+
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("conf")
+        composeTestRule.onNodeWithText("Conflicts").assertExists()
+        composeTestRule.onNodeWithText("Couldn’t reach the server").assertExists()
     }
 
     @Test

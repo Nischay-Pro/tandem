@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
+import app.tandemforactual.ui.design.sheets.RegisterEscapeLayer
 import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
 import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.AmountKeypad
@@ -102,16 +103,21 @@ internal fun CollapseKeypadWhenShort(
     }
 }
 
-/** The form and its action bar, with the amount keypad under them, or beside them in a wide window. */
+/**
+ * The form and its action bar, with the amount keypad under them, or beside them in a wide window. Esc closes the
+ * amount keypad first when [onEscapeKeypad] is given.
+ */
 @Composable
 internal fun TransactionFormScaffold(
     layout: TransactionFormLayout,
     keypadVisible: Boolean,
     separators: DecimalSeparators,
     onNumberKeypadOpen: () -> Unit,
+    onEscapeKeypad: (() -> Unit)?,
     keypad: @Composable (Modifier) -> Unit,
     form: @Composable ColumnScope.() -> Unit,
 ) {
+    RegisterEscapeLayer(keypadVisible && onEscapeKeypad != null) { onEscapeKeypad?.invoke() }
     ProvideNumberKeypad(separators) { numberKeypad ->
         LaunchedEffect(numberKeypad.activeId) { if (numberKeypad.activeId != null) onNumberKeypadOpen() }
         LaunchedEffect(keypadVisible) { if (keypadVisible) numberKeypad.close() }
@@ -129,10 +135,7 @@ private fun TransactionFormLayoutBody(
     val reduceMotion = tandemReduceMotion
     if (layout.keypadBeside) {
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                form()
-                NumberKeypadSlot()
-            }
+            Column(Modifier.weight(1f).fillMaxHeight()) { form() }
             AnimatedVisibility(
                 visible = keypadVisible,
                 enter = expandHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeEnter(reduceMotion),
@@ -141,6 +144,9 @@ private fun TransactionFormLayoutBody(
                 Box(Modifier.fillMaxHeight().padding(vertical = TandemSpacing.large), contentAlignment = Alignment.BottomCenter) {
                     keypad(Modifier.width(KEYPAD_SIDE_WIDTH))
                 }
+            }
+            Box(Modifier.fillMaxHeight().padding(vertical = TandemSpacing.large), contentAlignment = Alignment.BottomCenter) {
+                NumberKeypadSlot(Modifier.width(KEYPAD_SIDE_WIDTH), layout.keypadHeight)
             }
         }
     } else {
