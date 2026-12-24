@@ -18,8 +18,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
@@ -43,12 +46,27 @@ internal fun newRowId(): Int = ++lastRowId
 @Composable
 internal fun currentNumberKeypad(): NumberKeypadState = requireNotNull(LocalNumberContext.current).keypad
 
-/** Whether a [ProvideNumberKeypad] is above, so a keypad may open in the buttons of this sheet or page. */
-@Composable
-internal fun hasNumberKeypad(): Boolean = LocalNumberContext.current != null
-
 /** The column of a sheet's buttons, so a keypad in it shrinks to what the buttons leave instead of pushing them out of view. */
 internal val LocalButtonsColumn = compositionLocalOf<ColumnScope?> { null }
+
+/** What a keypad in a sheet's buttons leaves for the field above it when the window is short. */
+private val FIELD_ROOM = 96.dp
+
+/** The most room the keypad takes: all the buttons leave less [FIELD_ROOM], but never under one key row. */
+private fun Modifier.leaveRoomForField(): Modifier =
+    layout { measurable, constraints ->
+        val least = minOf(MIN_TOUCH_TARGET.roundToPx(), constraints.maxHeight)
+        val room =
+            if (constraints.hasBoundedHeight) {
+                (constraints.maxHeight - FIELD_ROOM.roundToPx()).coerceAtLeast(
+                    least,
+                )
+            } else {
+                constraints.maxHeight
+            }
+        val placeable = measurable.measure(constraints.copy(maxHeight = room))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
 
 /** Gives the fields below it one number keypad; the caller places it with [NumberKeypadSlot]. */
 @Composable
@@ -72,7 +90,10 @@ internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
     }
     AnimatedVisibility(
         visible = context.keypad.activeId != null,
-        modifier = modifier.fillMaxWidth().then(LocalButtonsColumn.current?.run { Modifier.weight(1f, fill = false) } ?: Modifier),
+        modifier =
+            modifier.fillMaxWidth().then(
+                LocalButtonsColumn.current?.run { Modifier.weight(1f, fill = false).leaveRoomForField() } ?: Modifier,
+            ),
         enter = tandemRevealEnter(reduceMotion),
         exit = tandemRevealExit(reduceMotion),
     ) {

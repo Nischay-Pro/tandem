@@ -16,7 +16,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -24,7 +23,6 @@ import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.templates.LocalButtonsColumn
-import app.tandemforactual.ui.design.templates.hasNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 
@@ -70,7 +68,7 @@ internal fun SheetCard(
             actions?.let {
                 SheetCardSection(
                     spacing,
-                    Modifier.leaveRoomForBody(hasNumberKeypad()).drawBehind {
+                    Modifier.drawBehind {
                         if (scroll.canScrollForward) {
                             val y = -spacing.toPx() / 2
                             drawLine(divider, Offset(0f, y), Offset(size.width, y), 1.dp.toPx())
@@ -83,23 +81,6 @@ internal fun SheetCard(
         }
     }
 }
-
-/** With a keypad in the buttons, a short window keeps this much for the body, so the field being typed stays in view. */
-private val BODY_ROOM = 96.dp
-
-private fun Modifier.leaveRoomForBody(keypad: Boolean): Modifier =
-    if (!keypad) {
-        this
-    } else {
-        layout { measurable, constraints ->
-            val room = if (constraints.hasBoundedHeight) BODY_ROOM.roundToPx() else 0
-            val placeable =
-                measurable.measure(
-                    constraints.copy(maxHeight = (constraints.maxHeight - room).coerceAtLeast(constraints.minHeight)),
-                )
-            layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-        }
-    }
 
 @Composable
 private fun SheetCardSection(
