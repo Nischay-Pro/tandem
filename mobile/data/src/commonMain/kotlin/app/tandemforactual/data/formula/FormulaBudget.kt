@@ -79,6 +79,8 @@ internal fun JsonObject.flag(key: String): Boolean? = (this[key] as? JsonPrimiti
 
 internal fun JsonObject.amount(key: String): Double? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
 
+private val NAME_KEYS = listOf("account", "payee", "category", "category_group")
+
 /** A transaction's account, payee, category and group names, looked up when a filter asks and kept as four references. */
 internal class RowNames(
     private val account: String?,
@@ -101,10 +103,6 @@ internal class RowNames(
             "category_group" -> group
             else -> null
         }
-
-    private companion object {
-        val NAME_KEYS = listOf("account", "payee", "category", "category_group")
-    }
 }
 
 /**
