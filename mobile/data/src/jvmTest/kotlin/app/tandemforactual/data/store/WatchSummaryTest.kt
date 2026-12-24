@@ -148,6 +148,14 @@ class WatchSummaryTest {
 
         val json = encodeWatchSummary(summary.withoutNames())
 
+        assertTrue(
+            Json
+                .parseToJsonElement(json)
+                .jsonObject
+                .getValue("nh")
+                .jsonPrimitive.content == "true",
+        )
+        assertFalse("nh" in Json.parseToJsonElement(encodeWatchSummary(summary)).jsonObject)
         listOf("Groceries", "Green Market", "Internet", "Checking", "Corner", "Dining").forEach { assertFalse(it in json, json) }
         assertTrue("Household" in json && "groceries" in json && "checking" in json && "dining" in json, json)
     }

@@ -37,6 +37,12 @@ final class WatchSummaryTests: XCTestCase {
         XCTAssertNil(summary.statusMessage)
     }
 
+    func testHiddenNamesAreReadFromTheSummary() throws {
+        let hidden = try summary(#"{"v":1,"s":"hidden","g":1,"k":"budget","b":"Home","nh":true,"q":{"on":true}}"#)
+        XCTAssertEqual(hidden.namesHidden, true)
+        XCTAssertNil(try summary(ready).namesHidden)
+    }
+
     func testPerDaySplitsWhatIsLeftAndHidesWithTheAmounts() throws {
         let split = try summary(#"{"v":1,"s":"ready","g":1,"b":"Home","l":"$842.65","pd":"$93.62","dl":9}"#)
         XCTAssertEqual(split.perDayText, "$93.62 a day · 9 days left")

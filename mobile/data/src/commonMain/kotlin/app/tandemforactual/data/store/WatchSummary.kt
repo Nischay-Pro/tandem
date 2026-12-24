@@ -66,11 +66,13 @@ data class WatchSummary(
     val bills: List<WatchBill> = emptyList(),
     val quickAdd: WatchQuickAdd = WatchQuickAdd(open = false),
     val lockedByAppLock: Boolean = false,
+    val namesHidden: Boolean = false,
 )
 
 /** [this] with every name but the budget's replaced by the mask, and no payees, which a quick add would send back as text. */
 fun WatchSummary.withoutNames(): WatchSummary =
     copy(
+        namesHidden = true,
         categories =
             categories.map {
                 it.copy(
@@ -159,6 +161,7 @@ private fun encode(summary: WatchSummary): String =
         put("v", 1)
         put("s", summary.state.code)
         if (summary.lockedByAppLock) put("al", true)
+        if (summary.namesHidden) put("nh", true)
         put("g", summary.generatedAtEpochMs)
         summary.budgetId?.let { put("k", it) }
         summary.budgetName?.let { put("b", it) }

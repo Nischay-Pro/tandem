@@ -161,8 +161,7 @@ private suspend fun addToSharedBudget(
                 null
             } else {
                 added.notificationSummary(
-                    hideAmounts =
-                        preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                    hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
                     hideNames = preferences.hidesNames(),
                 )
             }
