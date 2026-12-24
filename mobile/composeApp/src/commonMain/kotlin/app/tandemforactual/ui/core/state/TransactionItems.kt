@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.POSTED_BILL_FIELD
 import app.tandemforactual.data.store.transactionTakesCategory
 import app.tandemforactual.ui.core.SPLIT_CATEGORY
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
@@ -78,6 +79,7 @@ internal fun buildLiveTransactionItems(
     val offBudget = offBudgetAccountIds(accountRecords)
     val transferPayees = transferPayeesOffBudget(records, payeeRecords, offBudget)
     val payeeIconCache = mutableMapOf<String, DrawableResource?>()
+    val postedBy = records.mapNotNull { it.postedByOperation()?.let { operation -> it.recordId to operation } }.toMap()
     return records.mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
         val payeeName = record.payeeId?.let(payees::get)
@@ -115,6 +117,7 @@ internal fun buildLiveTransactionItems(
             isPendingSplit = pendingSplit,
             takesCategory = transactionTakesCategory(record.accountId in offBudget, transferToOffBudget),
             transferOwnerId = record.takeIf { it.localJson != null }?.recordBody()?.stringValue(TRANSFER_ID_FIELD),
+            postedByOperationId = record.postedByOperation() ?: record.parentId?.let(postedBy::get),
         )
     }
 }
@@ -131,6 +134,8 @@ private fun transferPayeesOffBudget(
         .mapNotNull { payee -> payee.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN)?.let { payee.recordId to (it in offBudgetAccounts) } }
         .toMap()
 }
+
+internal fun BudgetRecordEntity.postedByOperation(): String? = takeIf { it.localJson != null }?.recordBody()?.stringValue(POSTED_BILL_FIELD)
 
 private fun BudgetRecordEntity.payeeLabel(missing: MissingNames): String = payeeId?.let { missing.deletedPayee } ?: missing.payee
 

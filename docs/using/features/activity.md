@@ -10,7 +10,7 @@ The **Activity** tab lists every transaction in your budget. Search it, filter i
 - Each part of a split shows as its own row. Tapping one opens the whole transaction, as in Actual.
 - A transaction in an off-budget account shows no category, as in Actual.
 - A row shows its sync status, such as **Waiting** or **Unconfirmed**, until Actual has it. See [Sync status names](../sync-status.md). A receipt icon means it has a receipt photo.
-- When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
+- When changes are waiting, a card at the top says how many. A bill posted offline counts as one, and the transactions it adds are listed and marked as waiting. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
 - Pull down to sync. More transactions load as you scroll. If loading fails, tap **Retry**.
 - Tap a transaction to open its [details](transactions.md#transaction-details).
 - Swipe a transaction to delete it. Deleting one part of a split keeps the other parts and leaves its amount to assign, as in Actual. Deleting the last part leaves one transaction without a category. You can undo from the notice, before or after the budget syncs. If the delete is still being sent, Undo waits for it, or says it is still sending and stays so you can tap it again. If Undo fails, the notice stays too. A reconciled one asks **Delete a reconciled transaction?** first.
@@ -76,7 +76,7 @@ Saved searches belong to the budget and are kept with your encrypted planning de
 
 ## Running balance
 
-When you open an account's transactions, the search has that account as its only filter. With **Newest first** and no text, each row also shows the account's balance after that transaction. As in Actual, the balance already counts future-dated transactions, so the newest row shows the account's balance. The account's scheduled transactions show above the list. See [Accounts](accounts.md#account-register-and-organization).
+When you open an account's transactions, the search has that account as its only filter. With **Newest first** and no text, each row also shows the account's balance after that transaction. As in Actual, the balance already counts future-dated transactions, so the newest row shows the account's balance, with changes still waiting to sync, such as a bill posted offline, already in it. The account's scheduled transactions show above the list. See [Accounts](accounts.md#account-register-and-organization).
 
 ## Select transactions
 

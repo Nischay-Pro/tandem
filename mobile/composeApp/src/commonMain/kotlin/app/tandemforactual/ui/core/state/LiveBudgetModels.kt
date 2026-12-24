@@ -112,6 +112,7 @@ internal fun liveAccountSummaries(
             accountGroupId = accountGroupId,
             accountGroupName = accountGroupId?.let(groupNames::get),
             sortOrder = body.doubleValue(SORT_ORDER_COLUMN),
+            balanceOnDevice = ledgerBalances != null,
         )
     }
 }

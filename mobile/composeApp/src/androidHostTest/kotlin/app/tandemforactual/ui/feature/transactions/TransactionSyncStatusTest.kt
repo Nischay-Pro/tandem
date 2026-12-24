@@ -69,6 +69,26 @@ class TransactionSyncStatusTest {
     }
 
     @Test
+    fun aBillPostedWhileOfflineIsAWaitingChangeShownOnTheRowsItCreates() {
+        val operations =
+            transactionSyncOperations(
+                listOf(
+                    operation("post-1", "s1", "queued", recordType = "schedule-action", action = "post"),
+                    operation("post-2", "s2", "conflict", recordType = "schedule-action", action = "post"),
+                    operation("post-3", "s3", "committed", recordType = "schedule-action", action = "post"),
+                    operation("skip-1", "s4", "queued", recordType = "schedule-action", action = "skip"),
+                    operation("edit-1", "t1", "queued"),
+                ),
+            )
+
+        assertEquals(setOf("post-1", "post-2", "t1"), operations.keys)
+        val line = TransactionItem("Rent", "Bills", "Nov 25", -90_000L, "R", recordId = "bill-1:split:0", postedByOperationId = "post-1")
+        assertEquals("post-1", transactionSyncOperation(operations, line)?.operationId)
+        assertNull(transactionSyncOperation(operations, line.copy(postedByOperationId = "post-3")))
+        assertEquals(2, operations.values.count { it.recordType == "schedule-action" })
+    }
+
+    @Test
     fun rowsShowTheirSyncStateNextToTheAmount() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
@@ -149,13 +169,14 @@ class TransactionSyncStatusTest {
         recordId: String,
         status: String,
         recordType: String = "transaction",
+        action: String = "UPDATE",
     ) = OutboxOperationEntity(
         operationId = operationId,
         idempotencyKey = "key-$operationId",
         budgetId = "budget-1",
         recordType = recordType,
         recordId = recordId,
-        action = "UPDATE",
+        action = action,
         baseRevision = "revision-1",
         baseSnapshotJson = "{}",
         patchJson = "{}",

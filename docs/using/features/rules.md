@@ -102,6 +102,8 @@ Comparisons: **is**, **is about** (within two days either way), **is between** (
 
 A rule can set each field only once. Two actions that set the same field show **Each field can only be set once in a rule.**
 
+Rules are saved to Actual straight away, so adding, changing or deleting one offline shows **Rules need a connection.** and keeps nothing.
+
 ## Preview
 
 While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. Tap **Show all** to list all of them, up to 50. When the rule sets a category, payee or account, each match shows what it has now and what the rule would set, such as **Groceries → Eating out**, or **Already Eating out**. The preview only checks conditions. It doesn't change anything.

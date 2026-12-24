@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -43,12 +42,11 @@ import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUn
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.ScheduledOccurrence
 import app.tandemforactual.ui.core.state.formatCurrency
-import app.tandemforactual.ui.core.state.longValue
-import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
@@ -95,6 +93,7 @@ internal fun ActivitySearchScreen(
     navigation: AppNavigation,
     merchantIconMatcher: MerchantIconMatcherPack?,
     onActivitySelectionTotalChanged: (Long?) -> Unit,
+    liveAccounts: List<LiveAccountSummary>,
     autoFocusSearch: Boolean,
 ) {
     val scope = rememberCoroutineScope()
@@ -144,6 +143,7 @@ internal fun ActivitySearchScreen(
                 evaluation,
                 selection,
                 resultsListState,
+                liveAccounts,
             ) {
                 ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
                 ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
@@ -203,6 +203,7 @@ private fun ColumnScope.ActivitySearchResults(
     evaluation: ActivitySearchEvaluationState,
     selection: ActivitySelectionState,
     resultsListState: LazyListState,
+    liveAccounts: List<LiveAccountSummary>,
     header: @Composable ColumnScope.() -> Unit,
 ) {
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
@@ -212,9 +213,7 @@ private fun ColumnScope.ActivitySearchResults(
     val balanceNow =
         registerAccount
             ?.takeIf { state.activitySortOrder == ActivitySortOrder.NEWEST_FIRST }
-            ?.let { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id } }
-            ?.recordBody()
-            ?.longValue(BALANCE_CURRENT_COLUMN)
+            ?.let { id -> registerBalanceNow(liveAccounts, id) }
     val body = activitySearchBody(isLiveBudget && !index.isReady(mobileSession, state.selectedBudgetId), evaluation)
     val emptyTitle = if (filters.isEmpty() && search.isBlank()) Res.string.activity_empty_title else Res.string.activity_search_no_matches
     val emptyMessage = stringResource(emptyTitle)

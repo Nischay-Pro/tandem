@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalRecordProjection
@@ -23,7 +24,10 @@ import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
+import app.tandemforactual.ui.core.session.budget.createBudgetRule
+import app.tandemforactual.ui.core.session.budget.deleteBudgetRule
 import app.tandemforactual.ui.core.session.budget.disableAutoHold
+import app.tandemforactual.ui.core.session.budget.editBudgetRule
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.importStatementTransactions
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
@@ -56,6 +60,7 @@ import app.tandemforactual.ui.feature.budget.components.restoreHeldAmount
 import app.tandemforactual.ui.feature.budget.components.undoMoneyMove
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
+import app.tandemforactual.ui.generated.resources.session_rule_needs_connection
 import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
@@ -70,6 +75,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -422,44 +430,9 @@ class SessionBudgetWritesTest {
     fun bankSyncAndStatementPreviewRequireTandemWhenTheServerIsOffline() =
         runBlocking {
             val database = newDatabase()
-            val serverUrl = "http://127.0.0.1:1"
-            val engine = MockEngine { throw kotlinx.io.IOException("offline") }
-            val files =
-                object : app.tandemforactual.data.database.ActualBudgetFiles {
-                    override fun open(budgetId: String) = null
-
-                    override fun install(
-                        budgetId: String,
-                        bytes: ByteArray,
-                    ) = error("offline")
-
-                    override fun remove(budgetId: String) = Unit
-
-                    override fun snapshot(
-                        budgetId: String,
-                        write: (path: String) -> Unit,
-                    ) = error("offline")
-
-                    override fun retire(
-                        budgetId: String,
-                        label: String,
-                    ) = Unit
-                }
             try {
-                val preferences = AppPreferencesStore(database)
                 val repository = LocalBudgetRepository(database) { 1_000L }
-                seedCachedBudget(repository, preferences, withPendingWrite = false)
-                preferences.putValue("internal:budget-cache-owner-v1", cacheOwner(serverUrl, "principal-old"))
-                val credentialStore = memoryCredentialStore(storedSession(serverUrl, "principal-old"))
-                val session =
-                    TandemMobileSession(
-                        TandemApiClient(allowInsecurePrivateNetwork = true, http = HttpClient(engine), budgetFiles = files),
-                        database,
-                        { 1_000L },
-                        credentialStore,
-                    )
-                assertEquals(serverUrl, session.restoreStoredSession())
-                session.feedback.setBudgetActionRoute(AppRouteEntry(AppRoute.BUDGET, 1))
+                val session = signedInOfflineSession(database, repository)
 
                 assertFalse(session.banking.runBankSync("budget-1", null))
 
@@ -481,6 +454,68 @@ class SessionBudgetWritesTest {
                 database.close()
             }
         }
+
+    @Test
+    fun aRuleSavedOfflineSaysRulesNeedAConnection() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val session = signedInOfflineSession(database, LocalBudgetRepository(database) { 1_000L })
+                val rule = buildJsonObject { put("stage", JsonNull) }
+
+                assertFalse(session.budgetEdits.createBudgetRule("budget-1", rule, null))
+                assertEquals(uiText(Res.string.session_rule_needs_connection), session.budgetActionMessage)
+                assertFalse(session.budgetEdits.editBudgetRule("budget-1", "rule-1", rule, null))
+                assertEquals(uiText(Res.string.session_rule_needs_connection), session.budgetActionMessage)
+                assertFalse(session.budgetEdits.deleteBudgetRule("budget-1", "rule-1", null))
+                assertEquals(uiText(Res.string.session_rule_needs_connection), session.budgetActionMessage)
+            } finally {
+                database.close()
+            }
+        }
+
+    private suspend fun signedInOfflineSession(
+        database: TandemDatabase,
+        repository: LocalBudgetRepository,
+    ): TandemMobileSession {
+        val serverUrl = "http://127.0.0.1:1"
+        val engine = MockEngine { throw kotlinx.io.IOException("offline") }
+        val files =
+            object : app.tandemforactual.data.database.ActualBudgetFiles {
+                override fun open(budgetId: String) = null
+
+                override fun install(
+                    budgetId: String,
+                    bytes: ByteArray,
+                ) = error("offline")
+
+                override fun remove(budgetId: String) = Unit
+
+                override fun snapshot(
+                    budgetId: String,
+                    write: (path: String) -> Unit,
+                ) = error("offline")
+
+                override fun retire(
+                    budgetId: String,
+                    label: String,
+                ) = Unit
+            }
+        val preferences = AppPreferencesStore(database)
+        seedCachedBudget(repository, preferences, withPendingWrite = false)
+        preferences.putValue("internal:budget-cache-owner-v1", cacheOwner(serverUrl, "principal-old"))
+        val credentialStore = memoryCredentialStore(storedSession(serverUrl, "principal-old"))
+        val session =
+            TandemMobileSession(
+                TandemApiClient(allowInsecurePrivateNetwork = true, http = HttpClient(engine), budgetFiles = files),
+                database,
+                { 1_000L },
+                credentialStore,
+            )
+        assertEquals(serverUrl, session.restoreStoredSession())
+        session.feedback.setBudgetActionRoute(AppRouteEntry(AppRoute.BUDGET, 1))
+        return session
+    }
 
     private suspend fun queueMonthAndAccountEdits(session: TandemMobileSession) {
         assertTrue(session.budgetEdits.setBudgetCategoryAmount("budget-1", "category-1", "2026-11", 12_500, null))
