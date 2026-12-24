@@ -382,6 +382,7 @@ internal fun PendingChangeRow(
                     amountChanges.forEach { change ->
                         AmountTransitionLine(change)
                     }
+                    if (amountChanges.any { it.hidden }) HiddenValuesNote()
                 } else {
                     Text(
                         title,

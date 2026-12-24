@@ -47,16 +47,19 @@ internal fun newerBudgetVersions(
     val payload = mutationPayload(mutation)
     val none = stringResource(Res.string.sync_value_none)
     val isNote = mutation.kind in noteKinds
-    val versions =
+    val real =
         if (isNote) {
-            listOf(payload?.stringValue(NOTE_FIELD), actual.recordBody()?.stringValue(NOTE_FIELD)).map { note ->
-                note?.let { noteForDisplay(it, state.privacyModeEnabled) }
-            }
+            listOf(payload?.stringValue(NOTE_FIELD), actual.recordBody()?.stringValue(NOTE_FIELD))
         } else {
             listOf(payload?.stringValue(NAME_FIELD) ?: mutation.name, actual.recordName())
         }
+    val privacy = state.conflictPrivacy
+    val versions =
+        real.map { text ->
+            text?.let { if (isNote) noteForDisplay(it, state.privacyModeEnabled) else privacy.name(it) }
+        }
     val label = stringResource(if (isNote) Res.string.sync_field_notes else Res.string.sync_history_field_name)
-    return listOf(ConflictFieldComparison(label, versions[0] ?: none, versions[1] ?: none))
+    return listOf(ConflictFieldComparison(label, versions[0] ?: none, versions[1] ?: none, differs = real[0] != real[1]))
 }
 
 private val noteKinds =
@@ -91,10 +94,14 @@ internal fun newerScheduleVersions(
     val accounts = mobileSession.accountRecords.names()
     val payees = mobileSession.storedPayeeRecords.names()
     val mine = actual.withQueuedEdit(fields, accounts)
-    return scheduleDetails(mine, state, accounts, payees)
-        .zip(scheduleDetails(actual, state, accounts, payees)) { (label, edited), (_, current) ->
-            ConflictFieldComparison(label, edited, current)
-        }.filter { it.editedValue != it.actualValue }
+    val privacy = state.conflictPrivacy
+    val real = scheduleDetails(mine, state, accounts, payees, null).zip(scheduleDetails(actual, state, accounts, payees, null))
+    val shown = scheduleDetails(mine, state, accounts, payees, privacy).zip(scheduleDetails(actual, state, accounts, payees, privacy))
+    return real.zip(shown).mapNotNull { (raw, masked) ->
+        val (label, edited) = masked.first
+        ConflictFieldComparison(label, edited, masked.second.second, differs = raw.first.second != raw.second.second)
+            .takeIf { it.differs }
+    }
 }
 
 private fun List<BudgetRecordEntity>.names(): Map<String, String> =
@@ -106,14 +113,16 @@ private fun scheduleDetails(
     state: AppState,
     accounts: Map<String, String>,
     payees: Map<String, String>,
+    privacy: ConflictPrivacy?,
 ): List<Pair<String, String>> {
     val none = stringResource(Res.string.sync_value_none)
+    val name = { text: String -> privacy?.name(text) ?: text }
     return listOf(
-        stringResource(Res.string.sync_history_field_name) to schedule.name,
-        stringResource(Res.string.sync_field_amount) to schedule.amountLabel(state),
+        stringResource(Res.string.sync_history_field_name) to name(schedule.name),
+        stringResource(Res.string.sync_field_amount) to schedule.amountLabel(state, hidden = privacy != null),
         stringResource(Res.string.sync_field_date) to scheduleRepeatLabel(schedule.dateValueJson).resolve(),
-        stringResource(Res.string.sync_field_payee) to (schedule.payeeId?.let(payees::get) ?: none),
-        stringResource(Res.string.sync_field_account) to (schedule.accountId?.let(accounts::get) ?: none),
+        stringResource(Res.string.sync_field_payee) to (schedule.payeeId?.let(payees::get)?.let(name) ?: none),
+        stringResource(Res.string.sync_field_account) to (schedule.accountId?.let(accounts::get)?.let(name) ?: none),
         stringResource(Res.string.sync_history_field_posts_transaction) to
             stringResource(if (schedule.postsTransaction) Res.string.sync_mutation_on else Res.string.sync_mutation_off),
     )

@@ -6048,6 +6048,7 @@
     <string name="sync_conflict_showing_cached">Showing the last synced version. It’s checked again before applying.</string>
     <string name="sync_conflict_this_device">This device</string>
     <string name="sync_conflict_until_choose">until you choose a version.</string>
+    <string name="sync_conflict_values_hidden">Hidden values differ. Turn off Hide budget amounts to compare them.</string>
     <string name="sync_conflict_your_edit">Your edit</string>
     <string name="sync_deleted_transaction">Deleted transaction</string>
     <string name="sync_done">Done</string>

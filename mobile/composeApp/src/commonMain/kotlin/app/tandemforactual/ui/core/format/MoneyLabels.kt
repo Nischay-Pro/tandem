@@ -15,7 +15,6 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.amount_range
 import app.tandemforactual.ui.generated.resources.schedules_amount_varies
@@ -70,9 +69,13 @@ internal fun TandemMobileSession.approximateInBudgetCurrency(
 }
 
 @Composable
-internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
+internal fun LiveScheduleSummary.amountLabel(
+    state: AppState,
+    hidden: Boolean = true,
+): String =
     when {
-        amountMinor != null -> state.maskedScheduledAmount(amountMinor, bringsMoneyIn())
+        amountMinor != null -> state.maskedScheduledAmount(amountMinor, bringsMoneyIn(), hidden)
+        amountRangeMinor != null && !hidden -> state.formatCurrencyRange(amountRangeMinor, bringsMoneyIn())
         amountRangeMinor != null -> state.maskAmount(state.formatCurrencyRange(amountRangeMinor, bringsMoneyIn()))
         else -> stringResource(Res.string.schedules_amount_varies)
     }
@@ -81,7 +84,11 @@ internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
 internal fun AppState.maskedScheduledAmount(
     minorUnits: Long,
     incoming: Boolean,
-): String = if (incoming) maskedSignedCurrency(minorUnits) else maskedCurrency(minorUnits)
+    hidden: Boolean = true,
+): String {
+    val amount = if (incoming) formatSignedCurrency(minorUnits) else formatCurrency(minorUnits)
+    return if (hidden) maskAmount(amount) else amount
+}
 
 /** Both ends with their own sign, in the order Actual keeps and shows them. */
 @Composable
