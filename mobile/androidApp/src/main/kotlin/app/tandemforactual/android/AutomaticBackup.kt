@@ -15,6 +15,7 @@ import androidx.work.PeriodicWorkRequest
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.data.database.TandemDatabase
@@ -46,6 +47,9 @@ internal const val BACKUP_WEBDAV_STORE = "automatic_backup_webdav"
 internal object AutomaticBackupScheduler {
     internal const val UNIQUE_WORK_NAME = "tandem-automatic-backup"
     internal const val UPLOAD_WORK_NAME = "tandem-automatic-backup-upload"
+    internal const val FIRST_WORK_NAME = "tandem-automatic-backup-first"
+    internal const val SETTINGS_SAVED_SECONDS = 5L
+    internal const val FIRST_CHECK = "first-check"
     private const val CHECKS_PER_INTERVAL = 4
 
     fun schedule(
@@ -59,8 +63,12 @@ internal object AutomaticBackupScheduler {
                 ExistingPeriodicWorkPolicy.UPDATE,
                 periodicRequest(settings.intervalHours),
             )
+            if (settings.destination != null) {
+                workManager.enqueueUniqueWork(FIRST_WORK_NAME, ExistingWorkPolicy.APPEND_OR_REPLACE, firstBackupRequest())
+            }
         } else {
             workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
+            workManager.cancelUniqueWork(FIRST_WORK_NAME)
         }
     }
 
@@ -83,6 +91,17 @@ internal object AutomaticBackupScheduler {
 
     internal fun periodicRequest(intervalHours: Int): PeriodicWorkRequest =
         PeriodicWorkRequestBuilder<AutomaticBackupWorker>(checkHours(intervalHours), TimeUnit.HOURS).build()
+
+    /**
+     * One check soon after a change, once the choices are saved, so a new folder gets its backup without a wait. It is
+     * appended to a check that is already running, never replacing it, so a backup being written is not cut off and the
+     * last choice still gets its own check, which reads the settings when it starts.
+     */
+    internal fun firstBackupRequest(): OneTimeWorkRequest =
+        OneTimeWorkRequestBuilder<AutomaticBackupWorker>()
+            .setInitialDelay(SETTINGS_SAVED_SECONDS, TimeUnit.SECONDS)
+            .setInputData(workDataOf(FIRST_CHECK to true))
+            .build()
 
     internal fun checkHours(intervalHours: Int): Long = (intervalHours / CHECKS_PER_INTERVAL).coerceAtLeast(1).toLong()
 
@@ -118,7 +137,8 @@ class AutomaticBackupWorker(
         if (result != null && BackupDestination.WEBDAV in result.waiting) {
             AutomaticBackupScheduler.queueUpload(applicationContext, settings.network)
         }
-        return if (result?.outcome == AutomaticBackupResult.Outcome.FAILED) Result.retry() else Result.success()
+        val retry = result?.retryLater == true && !inputData.getBoolean(AutomaticBackupScheduler.FIRST_CHECK, false)
+        return if (retry) Result.retry() else Result.success()
     }
 }
 

@@ -29,6 +29,7 @@ sealed interface OpenedBackup {
         val budgetName: String?,
         val createdOn: String?,
         val exportedAt: Long?,
+        val planningInputs: JsonObject? = null,
     ) : OpenedBackup {
         override fun equals(other: Any?): Boolean =
             other is Contents &&
@@ -38,7 +39,8 @@ sealed interface OpenedBackup {
                 budgetId == other.budgetId &&
                 budgetName == other.budgetName &&
                 createdOn == other.createdOn &&
-                exportedAt == other.exportedAt
+                exportedAt == other.exportedAt &&
+                planningInputs == other.planningInputs
 
         override fun hashCode(): Int = database.contentHashCode() * 31 + planningRecords.hashCode()
     }
@@ -59,6 +61,7 @@ sealed interface OpenedBackup {
  */
 object BackupArchive {
     const val PLANNING_FORMAT = "tandem-planning-backup"
+    const val INPUTS_FIELD = "inputs"
     private val SQLITE_HEADER = "SQLite format 3\u0000".encodeToByteArray()
     private val ZIP_SIGNATURE = "PK".encodeToByteArray()
     private val RECORD_PREFIXES = listOf("planning.", "profile.")
@@ -101,7 +104,16 @@ object BackupArchive {
 
     private fun planningOnly(text: String): OpenedBackup? {
         val planning = readPlanning(text) ?: return null
-        return OpenedBackup.Contents(null, null, planning.records, planning.budgetId, planning.budgetName, planning.createdOn, null)
+        return OpenedBackup.Contents(
+            null,
+            null,
+            planning.records,
+            planning.budgetId,
+            planning.budgetName,
+            planning.createdOn,
+            null,
+            planning.inputs,
+        )
     }
 
     private fun openZip(zip: ByteArray): OpenedBackup {
@@ -120,6 +132,7 @@ object BackupArchive {
             budgetName = planning?.budgetName ?: metadata?.text("budgetName"),
             createdOn = planning?.createdOn,
             exportedAt = (metadata?.get("exportedAt") as? JsonPrimitive)?.longOrNull,
+            planningInputs = planning?.inputs,
         )
     }
 
@@ -128,6 +141,7 @@ object BackupArchive {
         val budgetId: String?,
         val budgetName: String?,
         val createdOn: String?,
+        val inputs: JsonObject?,
     )
 
     private fun readPlanning(text: String): PlanningBackup? =
@@ -147,6 +161,7 @@ object BackupArchive {
                 root.text("budgetId"),
                 root.text("budgetName"),
                 root.text("createdOn"),
+                root[INPUTS_FIELD] as? JsonObject,
             )
         }.getOrNull()
 

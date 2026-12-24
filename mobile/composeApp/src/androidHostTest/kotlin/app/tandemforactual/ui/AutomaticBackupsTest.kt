@@ -52,6 +52,37 @@ class AutomaticBackupsTest {
     }
 
     @Test
+    fun backsUpAtOnceWhenBackupsGoSomewhereElse() {
+        assertFalse(AutomaticBackups.due(on, 10 * hour, 11 * hour, on.destination))
+        assertTrue(AutomaticBackups.due(on, 10 * hour, 11 * hour, "content://tree/Old"))
+        assertTrue(AutomaticBackups.due(on, 10 * hour, 11 * hour, null))
+        assertEquals("content://tree/Documents", on.destination)
+        assertEquals("content://tree/Documents|https://cloud.example/dav", on.copy(webDavUrl = "https://cloud.example/dav").destination)
+        assertEquals("https://cloud.example/dav", on.copy(folder = null, webDavUrl = "https://cloud.example/dav").destination)
+        assertNull(on.copy(folder = null).destination)
+    }
+
+    @Test
+    fun saysWhenTheNextBackupIsDue() {
+        assertEquals(34 * hour, AutomaticBackups.nextDue(on, 10 * hour))
+        assertNull(AutomaticBackups.nextDue(on, null))
+        assertNull(AutomaticBackups.nextDue(on.copy(enabled = false), 10 * hour))
+        assertNull(AutomaticBackups.nextDue(on.copy(folder = null), 10 * hour))
+    }
+
+    @Test
+    fun aRunRemembersWhereItsBackupWent() {
+        val saved = AutomaticBackupResult(AutomaticBackupResult.Outcome.SAVED, savedTo = setOf(BackupDestination.FOLDER))
+        val waiting = AutomaticBackupResult(AutomaticBackupResult.Outcome.SAVED, waiting = setOf(BackupDestination.WEBDAV))
+        val failed = AutomaticBackupResult.failed(BackupProblem.FOLDER)
+
+        assertEquals("here", saved.preferences(5, "here")[AutomaticBackupSettings.LAST_DESTINATION])
+        assertEquals("here", waiting.preferences(5, "here")[AutomaticBackupSettings.LAST_DESTINATION])
+        assertNull(failed.preferences(5, "here")[AutomaticBackupSettings.LAST_DESTINATION])
+        assertNull(saved.preferences(5)[AutomaticBackupSettings.LAST_DESTINATION])
+    }
+
+    @Test
     fun namesBackupsAndKeepsOnlyTheNewest() {
         assertEquals(
             "tandem-backup-our-home-9ba332f2-2026-11-24-0930.zip",

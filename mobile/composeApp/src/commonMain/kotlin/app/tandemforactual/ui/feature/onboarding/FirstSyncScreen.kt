@@ -184,6 +184,7 @@ private fun FirstSyncStatusText(
                 Modifier.fillMaxWidth(),
             ) {
                 state.pendingBudgetSelectionOrigin = null
+                state.connectionsAsked = true
                 selectLatestCachedMonth(state, mobileSession.budgetMonthIds, mobileSession.transactionRecords)
                 navigation.selectTab(AppRoute.HOME)
             }

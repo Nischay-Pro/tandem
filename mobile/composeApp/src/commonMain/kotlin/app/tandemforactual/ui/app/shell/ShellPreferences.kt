@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.localBudgetIdsOnDevice
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.planningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.dropInputsOfRemovedSamples
 import app.tandemforactual.ui.core.state.rememberBudgetNames
 import app.tandemforactual.ui.core.state.settingsReadRetryDelayMillis
 import app.tandemforactual.ui.core.state.syncPreferences
@@ -79,6 +80,7 @@ internal fun AppSettingsEffects(
     LaunchedEffect(mobileSession.budgetCatalogVersion, state.settingsStorageReady) {
         if (mobileSession.budgetCatalogVersion > 0 && state.settingsStorageReady) {
             val saved = expectedResult { mobileSession.localBudgetIdsOnDevice() }.getOrDefault(emptySet())
+            state.dropInputsOfRemovedSamples(saved)
             state.cachedBudgetCatalogJson = rememberBudgetNames(state.cachedBudgetCatalogJson, mobileSession.budgets, saved)
         }
     }

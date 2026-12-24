@@ -7,7 +7,11 @@ import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 
 class AppPreferencesStoreTest {
     @Test
@@ -31,6 +35,31 @@ class AppPreferencesStoreTest {
                     ),
                     store.read(),
                 )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun observingNamesFollowsOnlyThoseValues() =
+        runBlocking {
+            val database =
+                openTandemDatabase(
+                    Room
+                        .inMemoryDatabaseBuilder<TandemDatabase>()
+                        .setQueryCoroutineContext(Dispatchers.IO),
+                )
+            try {
+                val store = AppPreferencesStore(database)
+                val seen = mutableListOf<Map<String, String>>()
+                val job = launch(Dispatchers.IO) { store.observe(listOf("a", "b")).collect { seen += it } }
+                withTimeout(WAIT) { while (seen.isEmpty()) delay(POLL) }
+                store.putValue("other", "x")
+                store.putValue("a", "1")
+                withTimeout(WAIT) { while (seen.lastOrNull() != mapOf("a" to "1")) delay(POLL) }
+                job.cancelAndJoin()
+
+                assertEquals(listOf(emptyMap(), mapOf("a" to "1")), seen)
             } finally {
                 database.close()
             }
@@ -84,4 +113,9 @@ class AppPreferencesStoreTest {
                 .databaseBuilder<TandemDatabase>(name = path)
                 .setQueryCoroutineContext(Dispatchers.IO),
         )
+
+    private companion object {
+        const val WAIT = 5_000L
+        const val POLL = 10L
+    }
 }

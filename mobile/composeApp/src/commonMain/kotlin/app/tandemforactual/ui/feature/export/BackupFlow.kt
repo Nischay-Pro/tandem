@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.restorePlanningInputs
 import app.tandemforactual.ui.core.state.updateBackupLog
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
@@ -265,6 +266,7 @@ internal class BackupFlow(
             pendingRestore = null
             scope.launch {
                 val count = session.restoredExtras(targetBudgetId, backup)
+                if (count > 0 || backup.extras.isEmpty()) state.restorePlanningInputs(targetBudgetId, backup.planningInputs)
                 report(
                     if (count == 0) {
                         uiText(Res.string.backup_nothing_restored) to InlineMessageKind.ERROR
@@ -283,8 +285,10 @@ internal class BackupFlow(
                     val restored = restoreAsNewBudget(backup, budgetPassword) ?: return@launch
                     pendingRestore = null
                     needsBudgetPassword = false
+                    val extrasRestored = session.restoreExtrasInto(restored.budgetId, backup)
+                    if (extrasRestored) state.restorePlanningInputs(restored.budgetId, backup.planningInputs)
                     report(
-                        if (session.restoreExtrasInto(restored.budgetId, backup)) {
+                        if (extrasRestored) {
                             uiText(Res.string.backup_restored_as_new, restored.name) to InlineMessageKind.SUCCESS
                         } else {
                             uiText(Res.string.backup_restored_without_extras, restored.name) to InlineMessageKind.WARNING
