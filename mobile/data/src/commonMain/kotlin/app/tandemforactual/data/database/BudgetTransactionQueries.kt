@@ -71,20 +71,6 @@ interface BudgetTransactionQueries {
 
     @Query(
         """
-    SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, notes,
-           cleared, reconciled, approved, matched, transfer, isParent,
-           CASE WHEN isParent = 1 THEN COALESCE(localJson, remoteJson) END AS splitJson
-    FROM budget_records
-    WHERE budgetId = :budgetId AND recordType = 'transaction'
-      AND localDeleted = 0
-      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
-    """,
-    )
-    suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
-
-    @Query(
-        """
     SELECT * FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT

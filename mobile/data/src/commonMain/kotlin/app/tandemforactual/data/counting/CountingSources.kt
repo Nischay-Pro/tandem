@@ -120,25 +120,36 @@ private fun countedCategory(
     return CountedCategory(id, income, ownHidden || group in hiddenGroups, startingBalances, group, ownHidden)
 }
 
-private class RowReader(
+internal class RowReader(
     payees: List<JsonObject>,
 ) {
     private val payees = payees.mapNotNull { payee -> payee.text("id")?.let { it to payee } }.toMap()
 
-    fun read(row: SearchableBudgetTransaction): CountedTransaction? {
-        val date = row.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return null
-        val amount = row.amountMinor ?: return null
-        val payee = row.payeeId?.let(payees::get)
+    fun read(row: SearchableBudgetTransaction): CountedTransaction? =
+        read(row.recordId, row.recordDate, row.accountId, row.categoryId, row.payeeId, row.amountMinor, row.isParent)
+
+    fun read(
+        id: String,
+        recordDate: String?,
+        accountId: String?,
+        categoryId: String?,
+        payeeId: String?,
+        amountMinor: Long?,
+        isParent: Boolean,
+    ): CountedTransaction? {
+        val date = recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return null
+        val amount = amountMinor ?: return null
+        val payee = payeeId?.let(payees::get)
         return CountedTransaction(
-            id = row.recordId,
-            accountId = row.accountId,
+            id = id,
+            accountId = accountId,
             date = IsoText.date(date),
             amountMinor = amount,
-            categoryId = row.categoryId,
+            categoryId = categoryId,
             transferAccountId = payee?.text(TRANSFER_ACCOUNT_KEYS),
-            isParent = row.isParent,
+            isParent = isParent,
             startingBalance = payee.isStartingBalance(),
-            payeeId = row.payeeId,
+            payeeId = payeeId,
         )
     }
 }

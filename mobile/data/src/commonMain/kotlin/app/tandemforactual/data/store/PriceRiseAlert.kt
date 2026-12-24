@@ -18,7 +18,7 @@ suspend fun priceRiseAlert(
 ): LocalAlert? {
     val risen =
         RecurringCharges
-            .find(repository.database.budgetRecordDao().findSearchableTransactions(budgetId), today)
+            .findInRows(repository.readChargeRows(budgetId), today)
             .filter { !it.stopped && it.priceRise != null }
     val key = "internal:announced-price-rises:$budgetId"
     val announced = preferences.announcedIds(key)
