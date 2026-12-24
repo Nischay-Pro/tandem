@@ -46,13 +46,32 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
-/** A form's picker row. With a [problem] its icon, label and message are in the error colour, in one tap area. */
+/** What a screen reader says for a picker row: its name and choice, or just its prompt while empty, then any problem. */
+@Composable
+private fun pickerDescription(
+    value: String,
+    placeholder: String,
+    label: String?,
+    spokenName: String?,
+    problem: String?,
+): String {
+    val named =
+        if (value.isBlank() && label == null && spokenName == null) {
+            placeholder
+        } else {
+            stringResource(Res.string.templates_picker_description, spokenName ?: label ?: placeholder, value.ifBlank { placeholder })
+        }
+    return listOfNotNull(named, problem).joinToString(". ")
+}
+
+/** A form's picker row; [spokenName] is what a screen reader calls it. With a [problem] its icon, label and message are in the error colour, in one tap area. */
 @Composable
 internal fun TransactionPickerRow(
     value: String,
     placeholder: String,
     icon: ImageVector,
     label: String? = null,
+    spokenName: String? = null,
     problem: RowProblem? = null,
     trailing: (@Composable RowScope.() -> Unit)? = null,
     onClick: () -> Unit,
@@ -60,8 +79,7 @@ internal fun TransactionPickerRow(
     val palette = tandemPalette
     val shown = value.ifBlank { placeholder }
     val wrong = problem?.message != null
-    val named = stringResource(Res.string.templates_picker_description, label ?: placeholder, shown)
-    val description = listOfNotNull(named, problem?.message).joinToString(". ")
+    val description = pickerDescription(value, placeholder, label, spokenName, problem?.message)
     Row(
         modifier =
             Modifier

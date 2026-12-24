@@ -52,8 +52,8 @@ import app.tandemforactual.ui.generated.resources.transactions_split_incomplete
 import app.tandemforactual.ui.generated.resources.transactions_split_left
 import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_split_over
+import app.tandemforactual.ui.generated.resources.transactions_split_part_number
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
-import app.tandemforactual.ui.generated.resources.transactions_split_this_part
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
@@ -106,6 +106,7 @@ internal fun TransactionSplitCard(
             SplitLineRow(
                 state,
                 line,
+                number = index + 1,
                 leftMinor = remaining,
                 totalMinor = totalMinor,
             ) {
@@ -169,6 +170,7 @@ private fun splitStatus(
 private fun SplitLineRow(
     state: AppState,
     line: SplitLine,
+    number: Int,
     leftMinor: Long,
     totalMinor: Long,
     onChooseCategory: () -> Unit,
@@ -177,15 +179,14 @@ private fun SplitLineRow(
     val id = "split.${line.key}"
     val transferLabel = stringResource(Res.string.transactions_type_transfer)
     val partName = line.categoryName.ifBlank { if (line.budgetTransfer) transferLabel else "" }
+    val partNumber = stringResource(Res.string.transactions_split_part_number, number)
+    val partLabel = partName.ifBlank { partNumber }
     Column(Modifier.padding(bottom = TandemSpacing.small), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        SplitLineHeader(state, line, partName, transferLabel, keypad, onChooseCategory)
+        SplitLineHeader(state, line, SplitPartNames(partName, partLabel, partNumber, transferLabel), keypad, onChooseCategory)
         AmountTextField(
             state.budgetDisplaySettings,
             id,
-            stringResource(
-                Res.string.transactions_split_amount_for,
-                partName.ifBlank { stringResource(Res.string.transactions_split_this_part) },
-            ),
+            stringResource(Res.string.transactions_split_amount_for, partLabel),
             line.amountText,
             { state.transactionSplit = state.transactionSplit?.setAmount(line.key, it) },
             Modifier.padding(horizontal = TandemSpacing.medium),
@@ -212,12 +213,19 @@ private fun SplitLineRow(
     }
 }
 
+/** A part's category or transfer name, what to call it aloud, its number and the word for a transfer. */
+private class SplitPartNames(
+    val shown: String,
+    val spoken: String,
+    val number: String,
+    val transfer: String,
+)
+
 @Composable
 private fun SplitLineHeader(
     state: AppState,
     line: SplitLine,
-    partName: String,
-    transferLabel: String,
+    names: SplitPartNames,
     keypad: NumberKeypadState,
     onChooseCategory: () -> Unit,
 ) {
@@ -229,8 +237,8 @@ private fun SplitLineHeader(
         Box(Modifier.weight(1f)) {
             if (line.budgetTransfer) {
                 ListRow(
-                    partName,
-                    subtitle = transferLabel.takeIf { it != partName },
+                    names.shown,
+                    subtitle = names.transfer.takeIf { it != names.shown },
                     leading = RowLeading.Icon(Lucide.ArrowLeftRight),
                     options = ListRowOptions(dense = true, showChevron = false),
                 )
@@ -239,11 +247,11 @@ private fun SplitLineHeader(
                     line.categoryName,
                     stringResource(Res.string.route_choose_category),
                     ConceptIcons.category,
+                    spokenName = names.number,
                     onClick = onChooseCategory,
                 )
             }
         }
-        val removedName = partName.ifBlank { stringResource(Res.string.transactions_split_this_part) }
         IconButton(
             onClick = {
                 keypad.close()
@@ -252,7 +260,7 @@ private fun SplitLineHeader(
         ) {
             Icon(
                 Lucide.X,
-                contentDescription = stringResource(Res.string.transactions_split_remove, removedName),
+                contentDescription = stringResource(Res.string.transactions_split_remove, names.spoken),
                 tint = tandemPalette.muted,
             )
         }

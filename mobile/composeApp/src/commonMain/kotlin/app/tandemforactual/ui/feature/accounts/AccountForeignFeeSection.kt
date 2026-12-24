@@ -187,7 +187,7 @@ private fun ForeignFeeFormFields(
         percentSpec(),
         form.percent,
         { form.percent = it },
-        placeholder = "3",
+        optional = true,
     )
     FormNumberField(
         "fee.flat",
@@ -195,6 +195,7 @@ private fun ForeignFeeFormFields(
         budgetMoneySpec(settings),
         form.flat,
         { form.flat = it },
+        optional = true,
     )
     Text(stringResource(Res.string.foreign_fee_split), color = tandemPalette.text, fontSize = TandemTypography.body)
     WrappingFilterPills(

@@ -76,7 +76,7 @@ internal fun Modifier.leadingTileSurface(
 ): Modifier {
     val palette = tandemPalette
     if (checkbox != null) {
-        val borderColor = if (checkbox) palette.accent.copy(alpha = 0.55f) else palette.outline.copy(alpha = 0.45f)
+        val borderColor = if (checkbox) palette.accent else palette.outline
         val fillColor = if (checkbox) palette.accentSurface else palette.raised
         return border(1.dp, borderColor, shape).background(fillColor)
     }

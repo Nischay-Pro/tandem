@@ -35,7 +35,12 @@ internal fun ComposeContentTestRule.pressNumber(
     }
     field.performClick()
     keys.forEach { key ->
-        val name = if (key == '.') DECIMAL_KEY_NAME else key.toString()
+        val name =
+            when (key) {
+                '.' -> DECIMAL_KEY_NAME
+                '+' -> "Plus"
+                else -> key.toString()
+            }
         onNode(hasContentDescription(name) and hasClickAction()).performClick()
     }
 }

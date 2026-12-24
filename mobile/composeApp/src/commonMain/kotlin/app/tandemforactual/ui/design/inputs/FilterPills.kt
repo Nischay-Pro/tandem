@@ -5,6 +5,7 @@ package app.tandemforactual.ui.design.inputs
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -160,6 +161,7 @@ internal fun <T> PillGrid(
 }
 
 private val PILL_GRID_MIN_CELL = 52.dp
+private val SELECTED_OUTLINE_WIDTH = 1.5.dp
 
 /** Pills where several can be on at once, wrapping onto more rows so every choice and its state stays in view. */
 @OptIn(ExperimentalLayoutApi::class)
@@ -236,11 +238,13 @@ private fun FilterPill(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        val shape = RoundedCornerShape(TandemShapes.control)
         val decoration =
             (if (compact) Modifier.fillMaxWidth() else Modifier)
-                .clip(RoundedCornerShape(TandemShapes.control))
+                .clip(shape)
                 .background(background)
-                .pointerHighlight(palette.text, RoundedCornerShape(TandemShapes.control), tandemReduceMotion)
+                .then(if (selected) Modifier.border(SELECTED_OUTLINE_WIDTH, palette.accent, shape) else Modifier)
+                .pointerHighlight(palette.text, shape, tandemReduceMotion)
                 .indication(interactions, LocalIndication.current)
                 .heightIn(min = 40.dp)
                 .padding(horizontal = if (compact) TandemSpacing.extraSmall else TandemSpacing.large, vertical = 10.dp)

@@ -25,6 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -40,6 +43,7 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -72,6 +76,18 @@ import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
 
+/** A selected row's wash and the accent bar at its start, which stays visible where the wash alone is too faint. */
+private fun Modifier.selectedRowMark(
+    wash: Color,
+    bar: Color,
+): Modifier =
+    background(wash).drawBehind {
+        val width = SELECTED_BAR_WIDTH.toPx()
+        drawRect(bar, Offset(if (layoutDirection == LayoutDirection.Rtl) size.width - width else 0f, 0f), Size(width, size.height))
+    }
+
+private val SELECTED_BAR_WIDTH = 4.dp
+
 @Composable
 internal fun ListRow(
     title: String,
@@ -100,8 +116,13 @@ internal fun ListRow(
                 .fillMaxWidth()
                 .defaultMinSize(minHeight = rowMinHeight)
                 .rowJumpTarget(title, onClick)
-                .then(if (options.selected) Modifier.background(palette.accentSurface).semantics { selected = true } else Modifier)
                 .then(
+                    if (options.selected) {
+                        Modifier.selectedRowMark(palette.accentSurface, palette.accent).semantics { selected = true }
+                    } else {
+                        Modifier
+                    },
+                ).then(
                     listRowClicks(
                         ListRowClickLabels(title, selectLabel, options.choice),
                         palette.text,
@@ -452,9 +473,11 @@ internal fun ListRowTrailingText(
             tabularFigures = true,
         )
     } else if (looksLikeAmount(trailing)) {
+        val spoken = options.trailingDescription
         PrivacyAmountText(
             trailing,
             privacyModeEnabled = false,
+            modifier = spoken?.let { Modifier.semantics { contentDescription = it } } ?: Modifier,
             color = color,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
