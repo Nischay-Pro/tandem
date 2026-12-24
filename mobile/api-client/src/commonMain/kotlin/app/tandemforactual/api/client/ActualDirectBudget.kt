@@ -34,6 +34,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
@@ -217,11 +218,20 @@ class ActualDirectBudget private constructor(
             val groupId = checkedGroupId(info.groupId, expectedGroupId)
             val keyInfo = info.encryptMeta?.let { server.keyInfo(fileId) }
             val key = keyInfo?.let { unlock(it) }
-            val archive = server.download(fileId).let { bytes -> if (key != null) key.decrypt(bytes, info.encryptMeta) else bytes }
-            val data = ZipArchive.read(archive)["db.sqlite"] ?: throw ActualServerException("invalid-budget-archive")
+            val data = databaseOf(server.download(fileId), key, info.encryptMeta)
             val db = if (key != null && installSealed != null) installSealed(data, key, keyInfo) else install(data)
             if (keyInfo != null) saveKeyInfo(db, keyInfo)
             return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
+        }
+
+        /** The database inside a downloaded archive; the archive and its decrypted copy are unreachable once this returns. */
+        private fun databaseOf(
+            download: ByteArray,
+            key: ActualBudgetKey?,
+            encryptMeta: JsonObject?,
+        ): ByteArray {
+            val archive = if (key != null) key.decrypt(download, checkNotNull(encryptMeta)) else download
+            return ZipArchive.read(archive)["db.sqlite"] ?: throw ActualServerException("invalid-budget-archive")
         }
 
         /** The key of an encrypted budget's device copy, bound to the budget and derived from its Actual key. */
