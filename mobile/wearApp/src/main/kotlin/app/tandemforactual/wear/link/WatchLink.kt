@@ -98,7 +98,7 @@ object WatchLink {
         retryAt = 0
         firstSummaryDue = true
         pairings.update { it + 1 }
-        WatchStore.load(context).linked(environment.now())
+        withContext(environment.work) { WatchStore.load(context).linked(environment.now()) }
         SummaryPulls.schedule(context)
         return credentials
     }
@@ -223,7 +223,7 @@ object WatchLink {
         }
     }
 
-    private fun failed(
+    private suspend fun failed(
         context: Context,
         error: IOException,
     ) {
@@ -237,8 +237,8 @@ object WatchLink {
     }
 
     /** Drops the link here. Credentials that fail to clear stay unused, and the next pairing replaces them. */
-    private fun forget(context: Context) {
-        WatchStore.load(context).unlinked()
+    private suspend fun forget(context: Context) {
+        withContext(environment.work) { WatchStore.load(context).unlinked() }
         SummaryPulls.cancel(context)
         try {
             environment.keys(context).forget()

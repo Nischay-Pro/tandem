@@ -20,6 +20,7 @@ import app.tandemforactual.watch.link.SystemLinkEntropy
 import app.tandemforactual.watch.link.currentLinkVersions
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.CoroutineContext
 import kotlin.coroutines.EmptyCoroutineContext
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.launch
@@ -99,10 +100,11 @@ class TestPhone(
     /** Points the watch's link at this phone, with keys kept in [context]'s preferences unsealed. */
     internal fun environment(
         context: Context,
+        work: CoroutineContext = EmptyCoroutineContext,
         now: () -> Long,
     ): LinkEnvironment {
         val store = WatchLinkStore(context.getSharedPreferences("test-link", Context.MODE_PRIVATE), PlainWrapper())
-        return LinkEnvironment(keys = { store }, transport = { _, _ -> transport }, now = now, work = EmptyCoroutineContext)
+        return LinkEnvironment(keys = { store }, transport = { _, _ -> transport }, now = now, work = work)
     }
 
     suspend fun pairWatch(

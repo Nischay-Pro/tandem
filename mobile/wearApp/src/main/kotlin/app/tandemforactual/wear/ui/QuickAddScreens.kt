@@ -165,7 +165,7 @@ fun SentScreen(
     onDone: () -> Unit,
 ) {
     LaunchedEffect(Unit) {
-        delay(if (delivery == QuickAddDelivery.FULL) FULL_SHOWN_MS else SENT_SHOWN_MS)
+        delay(if (delivery.sent) SENT_SHOWN_MS else FULL_SHOWN_MS)
         onDone()
     }
     ScreenScaffold {
@@ -174,7 +174,7 @@ fun SentScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            if (delivery != QuickAddDelivery.FULL) {
+            if (delivery.sent) {
                 Icon(
                     painterResource(R.drawable.ic_check),
                     contentDescription = null,
@@ -201,3 +201,5 @@ fun SentScreen(
 
 private const val SENT_SHOWN_MS = 1_600L
 private const val FULL_SHOWN_MS = 3_200L
+
+private val QuickAddDelivery.sent: Boolean get() = this == QuickAddDelivery.SENT || this == QuickAddDelivery.SAVED

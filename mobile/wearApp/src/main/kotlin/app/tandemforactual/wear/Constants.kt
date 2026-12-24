@@ -7,6 +7,8 @@ internal const val STORE_QUEUE = "queue"
 internal const val STORE_COMPLICATION = "complication-"
 internal const val STORE_LINK_STATUS = "link-status"
 internal const val STORE_LAST_CONTACT = "last-contact"
+internal const val STORE_LOST_COUNT = "lost-count"
+internal const val STORE_LOST_MAYBE = "lost-maybe"
 
 internal const val LINK_FILE = "tandem_watch_link"
 internal const val LINK_ID = "link-id"

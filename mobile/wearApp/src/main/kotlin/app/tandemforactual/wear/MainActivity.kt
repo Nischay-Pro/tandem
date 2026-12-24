@@ -30,7 +30,14 @@ class MainActivity : ComponentActivity() {
             TandemWearApp(
                 summaryFlow = store.summary,
                 queueFlow = store.queue,
-                linkFlows = LinkFlows(store.linkStatus, store.lastContactAt, store.connected),
+                linkFlows =
+                    LinkFlows(
+                        store.linkStatus,
+                        store.lastContactAt,
+                        store.connected,
+                        store.unlinkLosses.lost,
+                        store.unlinkLosses::dismiss,
+                    ),
                 quickAddRequest = quickAddRequests.intValue,
                 onAdd = { amount, categoryId, payee -> QuickAdds.add(this, amount, categoryId, payee) },
                 onRefresh = { lifecycleScope.launch { WatchLink.pull(this@MainActivity, force = true) } },

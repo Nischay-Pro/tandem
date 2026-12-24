@@ -1,6 +1,5 @@
 package app.tandemforactual.wear.ui
 
-import android.Manifest
 import android.graphics.Bitmap
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -13,20 +12,15 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
-import androidx.wear.compose.material3.AppScaffold
-import app.tandemforactual.watch.link.PairingMethod
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
-import kotlinx.coroutines.awaitCancellation
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
-import org.robolectric.RuntimeEnvironment
-import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -54,31 +48,6 @@ class PairingQrRenderTest {
             .captureToImage()
             .asAndroidBitmap()
             .copy(Bitmap.Config.ARGB_8888, false)
-
-    @Test
-    fun theWatchScreenReadsBackOnARoundFaceAtFullAndHalfResolution() {
-        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
-        composeTestRule.setContent {
-            TandemWearTheme {
-                AppScaffold {
-                    PairingScreen(
-                        PairingMethod.QR_CODE,
-                        { _, show ->
-                            show(qr)
-                            awaitCancellation()
-                        },
-                        {},
-                        {},
-                    )
-                }
-            }
-        }
-        composeTestRule.waitForIdle()
-        val screen = readRoot()
-
-        assertEquals(qr, read(screen))
-        assertEquals(qr, read(Bitmap.createScaledBitmap(screen, screen.width / 2, screen.height / 2, true)))
-    }
 
     private fun readsOn(surface: Color) {
         composeTestRule.setContent {

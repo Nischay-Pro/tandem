@@ -1,8 +1,10 @@
 package app.tandemforactual.wear.link
 
+import android.content.Context
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.testing.WorkManagerTestInitHelper
+import app.tandemforactual.wear.STORE_FILE
 import app.tandemforactual.wear.data.WatchStore
 import java.util.concurrent.TimeUnit
 import org.junit.Assert.assertEquals
@@ -22,7 +24,8 @@ class SummaryPullsTest {
     @Before
     fun clean() {
         WorkManagerTestInitHelper.initializeTestWorkManager(context)
-        WatchStore.load(context).unlinked()
+        WatchStore.load(context).restoreFrom(context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE))
+        WatchStore.unlinked()
     }
 
     private fun work(name: String): List<WorkInfo> = WorkManager.getInstance(context).getWorkInfosForUniqueWork(name).get()
