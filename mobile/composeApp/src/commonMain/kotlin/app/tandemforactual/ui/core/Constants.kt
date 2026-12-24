@@ -427,6 +427,13 @@ internal const val ORDER_FIELD = "order"
 internal const val PARENT_ID_FIELD = "parentId"
 internal const val PAYEE_FIELD = "payee"
 internal const val PAYEE_ID_FIELD = "payeeId"
+
+/** What a payee id starts with while the payee is only on this device, before Actual has created it. */
+internal const val LOCAL_PAYEE_ID_PREFIX = "local-payee-"
+
+/** Why a queued schedule was ended: the payee it names was refused or never created. */
+internal const val PAYEE_NOT_CREATED = "payee-not-created"
+
 internal const val PAYEE_NAME_FIELD = "payeeName"
 internal const val POSTS_TRANSACTION_FIELD = "postsTransaction"
 internal const val RECONCILED_FIELD = "reconciled"

@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isSignInFailureStatus
 import app.tandemforactual.ui.core.session.queuedMutationFailureMessage
 import app.tandemforactual.ui.core.session.recordWhileSending
+import app.tandemforactual.ui.core.session.schedules.rejectActionsWaitingForPayee
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
@@ -385,6 +386,9 @@ private suspend fun BudgetEditQueue.failRejected(
     if (actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) return settleStoppedByNewerChange(request)
     val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
     updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
+    if (request.kind == BudgetReorderKind.CREATE_PAYEE) {
+        host.repository?.let { host.schedules.rejectActionsWaitingForPayee(it, request.budgetId, request.itemId) }
+    }
     if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {
         host.withoutBudgetActionFeedback {
             host.synchronize(request.budgetId, request.encryptionPassword, retryQueuedBudgetMutations = false, background = true)

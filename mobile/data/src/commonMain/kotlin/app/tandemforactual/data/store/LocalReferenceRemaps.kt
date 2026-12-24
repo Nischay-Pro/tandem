@@ -2,6 +2,7 @@ package app.tandemforactual.data.store
 
 import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.BudgetRecordEntity
+import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -87,6 +88,25 @@ suspend fun LocalBudgetRepository.remapPendingPayeeReferences(
                     records.put(localRecord.copy(localJson = optimistic, payeeId = actualPayeeId))
                 }
                 updatedCount += 1
+            }
+        outbox
+            .findByRecordType(SCHEDULE_ACTION_RECORD_TYPE)
+            .filter { it.budgetId == budgetId && it.status == LocalWriteStatus.QUEUED.name.lowercase() }
+            .forEach { operation ->
+                val rewritten = rewriteSchedulePayee(operation.patchJson, temporaryPayeeId, actualPayeeId)
+                if (rewritten is SchedulePayeeRewrite.Unreadable) {
+                    outbox.put(
+                        operation.copy(
+                            status = LocalWriteStatus.REJECTED.name.lowercase(),
+                            lastErrorCode = UNREADABLE_SCHEDULE_ACTION,
+                            updatedAtEpochMs = now(),
+                        ),
+                    )
+                }
+                if (rewritten is SchedulePayeeRewrite.Changed) {
+                    outbox.put(operation.copy(patchJson = rewritten.patch, updatedAtEpochMs = now()))
+                    updatedCount += 1
+                }
             }
         records.deleteLocalOverlay(budgetId, "payee", temporaryPayeeId)
         updatedCount
@@ -221,3 +241,33 @@ private fun LocalBudgetRepository.rewriteReference(
         if ((body[field] as? JsonPrimitive)?.contentOrNull != temporaryId) return@runCatching null
         JsonObject(body + (field to JsonPrimitive(actualId))).toString()
     }.getOrNull()
+
+internal const val UNREADABLE_SCHEDULE_ACTION = "invalid-queued-action"
+
+private sealed interface SchedulePayeeRewrite {
+    data object Unchanged : SchedulePayeeRewrite
+
+    data object Unreadable : SchedulePayeeRewrite
+
+    class Changed(
+        val patch: String,
+    ) : SchedulePayeeRewrite
+}
+
+private fun rewriteSchedulePayee(
+    payloadJson: String,
+    temporaryPayeeId: String,
+    actualPayeeId: String,
+): SchedulePayeeRewrite {
+    val payload =
+        try {
+            Json.parseToJsonElement(payloadJson) as? JsonObject
+        } catch (_: SerializationException) {
+            null
+        } ?: return SchedulePayeeRewrite.Unreadable
+    val fields = payload["fields"] as? JsonObject ?: return SchedulePayeeRewrite.Unchanged
+    if ((fields["payeeId"] as? JsonPrimitive)?.contentOrNull != temporaryPayeeId) return SchedulePayeeRewrite.Unchanged
+    return SchedulePayeeRewrite.Changed(
+        JsonObject(payload + ("fields" to JsonObject(fields + ("payeeId" to JsonPrimitive(actualPayeeId))))).toString(),
+    )
+}

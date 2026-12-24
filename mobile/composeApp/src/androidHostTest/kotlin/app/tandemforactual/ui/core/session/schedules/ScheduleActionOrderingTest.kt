@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.schedules
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.LOCAL_PAYEE_ID_PREFIX
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -44,12 +45,26 @@ class ScheduleActionOrderingTest {
         assertNull(nextQueuedScheduleAction(listOf(waiting, later)) { it == waiting })
     }
 
+    @Test
+    fun anActionWhoseNewPayeeIsNotCreatedYetWaitsAndTheRealIdGoes() {
+        val waiting = scheduleAction("waiting", status = "queued", createdAtEpochMs = 1, payeeId = LOCAL_PAYEE_ID_PREFIX + "1")
+        val ready = scheduleAction("ready", status = "queued", scheduleId = "schedule-2", createdAtEpochMs = 2, payeeId = "real-payee")
+        val later = scheduleAction("later", status = "queued", createdAtEpochMs = 3, payeeId = "real-payee")
+
+        assertEquals(ready, nextScheduleActionToSend(listOf(waiting, ready, later), emptySet()) { true })
+        assertNull(nextScheduleActionToSend(listOf(waiting, later), emptySet()) { true })
+        assertEquals(later, nextScheduleActionToSend(listOf(later), emptySet()) { true })
+    }
+
+    private fun payload(payeeId: String) = """{"fields":{"payeeId":"$payeeId"}}"""
+
     private fun scheduleAction(
         id: String,
         status: String,
         scheduleId: String = "schedule-1",
         createdAtEpochMs: Long,
         budgetId: String = "budget-1",
+        payeeId: String? = null,
     ) = OutboxOperationEntity(
         operationId = id,
         idempotencyKey = id,
@@ -59,7 +74,7 @@ class ScheduleActionOrderingTest {
         action = "post",
         baseRevision = null,
         baseSnapshotJson = null,
-        patchJson = "{}",
+        patchJson = payeeId?.let(::payload) ?: "{}",
         optimisticJson = null,
         optimisticRecordDate = null,
         optimisticAccountId = null,
