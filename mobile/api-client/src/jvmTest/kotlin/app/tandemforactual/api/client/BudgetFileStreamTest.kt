@@ -206,7 +206,7 @@ class BudgetFileStreamTest {
         runBlocking {
             val failure =
                 assertFailsWith<ActualServerException> {
-                    server { it.respond(archive) }.fetch { _, _ -> throw BrokenDownloadException("not a database") }
+                    server { it.respond(archive) }.fetch { _, _ -> throw BrokenDownloadException("not a database", null) }
                 }
             assertEquals("invalid-budget-archive", failure.reason)
         }
@@ -271,7 +271,7 @@ class BudgetFileStreamTest {
                         budgetId: String,
                         path: String,
                         sealed: SealedKey?,
-                    ): ActualDatabase = throw BrokenDownloadException("damaged")
+                    ): ActualDatabase = throw BrokenDownloadException("damaged", null)
                 }
             val client = TandemApiClient(http = FakeActualServer().http, budgetFiles = damaged, today = { "2026-11-21" })
             client.signInWithPassword("https://budget.example", "test", "Phone")
