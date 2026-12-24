@@ -232,15 +232,11 @@ class ActualDirectBudget private constructor(
                 server.download(fileId, archive)
                 if (key != null) storage { key.decryptFile(archive, archive, checkNotNull(info.encryptMeta)) }
                 unpackDatabase(archive, database)
-                val db = install(database, if (key != null && sealedCopy != null) sealedCopy(key, keyInfo) else null)
+                val db = storage { install(database, if (key != null && sealedCopy != null) sealedCopy(key, keyInfo) else null) }
                 if (keyInfo != null) saveKeyInfo(db, keyInfo)
                 return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
             } finally {
-                try {
-                    storage { SystemFileSystem.delete(Path(database), mustExist = false) }
-                } finally {
-                    storage { SystemFileSystem.delete(Path(archive), mustExist = false) }
-                }
+                deleteAll(archive, database)
             }
         }
 

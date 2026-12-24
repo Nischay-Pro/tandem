@@ -4882,6 +4882,7 @@
     <string name="session_api_budget_password_attempts_exceeded">Too many wrong passwords. Try again in a few minutes.</string>
     <string name="session_api_budget_password_required">This budget is encrypted. Enter its password.</string>
     <string name="session_api_budget_sync_failed">Couldn’t refresh this budget from Actual.</string>
+    <string name="session_api_budget_too_large">This budget is too large for Tandem to open.</string>
     <string name="session_api_budget_unavailable">This budget is no longer in Actual. Choose another budget.</string>
     <string name="session_api_certificate_untrusted">This server’s certificate isn’t one this device trusts. Check its fingerprint below before trusting it.</string>
     <string name="session_api_device_offline">You’re offline. Connect and try again.</string>
@@ -4890,6 +4891,7 @@
     <string name="session_api_host_unreachable">Can’t reach %1$s. Check the address and server.</string>
     <string name="session_api_idempotency_key_reused">This change clashes with another request. Refresh, then try again.</string>
     <string name="session_api_invalid_api_key">Actual rejected that API key. Check it or make a new one.</string>
+    <string name="session_api_invalid_budget_archive">The downloaded budget is damaged. Try again.</string>
     <string name="session_api_invalid_budget_password">Wrong budget password. Try again.</string>
     <string name="session_api_invalid_credentials">Wrong Actual password for this server.</string>
     <string name="session_api_invalid_device_credential">Your sign-in is no longer active. Sign in again.</string>

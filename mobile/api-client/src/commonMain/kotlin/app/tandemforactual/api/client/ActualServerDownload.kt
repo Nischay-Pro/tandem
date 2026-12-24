@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ZipArchive
+import app.tandemforactual.data.database.BrokenDownloadException
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.bodyAsChannel
@@ -32,7 +33,7 @@ suspend fun ActualServerClient.download(
                     val read = channel.readAvailable(chunk, 0, chunk.size)
                     if (read < 0) break
                     received += read
-                    if (received > limit) throw ActualServerException("invalid-budget-archive")
+                    if (received > limit) throw ActualServerException("budget-too-large")
                     storage { sink.write(chunk, 0, read) }
                 }
             }
@@ -46,8 +47,21 @@ private const val DOWNLOAD_CHUNK_BYTES = 1 shl 16
 internal inline fun <T> storage(block: () -> T): T =
     try {
         block()
+    } catch (error: BrokenDownloadException) {
+        throw ActualServerException("invalid-budget-archive", cause = error)
     } catch (error: IOException) {
         throw ActualServerException(STORAGE_FAILED, cause = error)
     }
+
+/** Deletes every file in [paths], each on its own; one that can't go is left for the cleanup at the next start. */
+internal fun deleteAll(vararg paths: String) {
+    for (path in paths) {
+        try {
+            SystemFileSystem.delete(Path(path), mustExist = false)
+        } catch (_: IOException) {
+            continue
+        }
+    }
+}
 
 internal const val STORAGE_FAILED = "storage-failed"

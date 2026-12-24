@@ -43,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsuppo
 import app.tandemforactual.ui.generated.resources.session_api_budget_password_attempts_exceeded
 import app.tandemforactual.ui.generated.resources.session_api_budget_password_required
 import app.tandemforactual.ui.generated.resources.session_api_budget_sync_failed
+import app.tandemforactual.ui.generated.resources.session_api_budget_too_large
 import app.tandemforactual.ui.generated.resources.session_api_budget_unavailable
 import app.tandemforactual.ui.generated.resources.session_api_certificate_untrusted
 import app.tandemforactual.ui.generated.resources.session_api_device_offline
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.session_api_duplicate_imported
 import app.tandemforactual.ui.generated.resources.session_api_file_has_new_key
 import app.tandemforactual.ui.generated.resources.session_api_host_unreachable
 import app.tandemforactual.ui.generated.resources.session_api_idempotency_key_reused
+import app.tandemforactual.ui.generated.resources.session_api_invalid_budget_archive
 import app.tandemforactual.ui.generated.resources.session_api_invalid_budget_password
 import app.tandemforactual.ui.generated.resources.session_api_invalid_credentials
 import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
@@ -139,6 +141,8 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "statement_preview_failed" to Res.string.session_api_statement_preview_failed,
         "actual_operation_failed" to Res.string.session_api_actual_operation_failed,
         "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
+        "budget_too_large" to Res.string.session_api_budget_too_large,
+        "invalid_budget_archive" to Res.string.session_api_invalid_budget_archive,
         "storage_failed" to Res.string.session_api_storage_failed,
         BUDGET_PASSWORD_REQUIRED_ERROR_CODE to Res.string.session_api_budget_password_required,
         BUDGET_PASSWORD_INCORRECT_ERROR_CODE to Res.string.session_api_invalid_budget_password,
