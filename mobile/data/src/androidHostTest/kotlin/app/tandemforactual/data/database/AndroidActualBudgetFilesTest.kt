@@ -81,6 +81,22 @@ class AndroidActualBudgetFilesTest {
     }
 
     @Test
+    fun everyFileOfTheOldCopyComesBackWhenTheNewOneCantBeSealed() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual")
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        files.install("budget-19", sqlite(19)).close()
+        actual.resolve("budget-19.sqlite-wal").writeText("waiting changes")
+        val staged = java.io.File(files.scratchDirectory, "sealed.sqlite").apply { writeBytes(sqlite(20)) }
+
+        assertFailsWith<IllegalStateException> { files.installFile("budget-19", staged.path, SealedKey(ByteArray(32), "info")) }
+
+        assertEquals(true, actual.resolve("budget-19.sqlite").isFile)
+        assertEquals("waiting changes", actual.resolve("budget-19.sqlite-wal").readText())
+        assertEquals(emptyList(), actual.list().orEmpty().filter { it.endsWith(".previous") })
+    }
+
+    @Test
     fun aFailureWhileSettingTheOldCopyAsideMovesTheMainFileBack() {
         val context = RuntimeEnvironment.getApplication()
         val actual = context.noBackupFilesDir.resolve("actual")

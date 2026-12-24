@@ -1,7 +1,6 @@
 package app.tandemforactual.data.database
 
 import android.content.Context
-import android.database.SQLException
 import android.util.AtomicFile
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteException
@@ -290,17 +289,13 @@ private fun AndroidBudgetPaths.seal(
             throw IOException("Could not save the encrypted budget copy.")
         }
     } catch (error: SQLiteException) {
-        sealFailed(error)
-    } catch (error: SQLException) {
-        sealFailed(error)
+        throw IOException("Could not save the encrypted budget copy.", error)
     } finally {
         plain.close()
         deleteWithSidecars(next)
         pending.delete()
     }
 }
-
-private fun sealFailed(cause: Throwable): Nothing = throw IOException("Could not save the encrypted budget copy.", cause)
 
 private fun deleteWithSidecars(file: File) {
     sidecarSuffixes.forEach { File(file.path + it).delete() }
