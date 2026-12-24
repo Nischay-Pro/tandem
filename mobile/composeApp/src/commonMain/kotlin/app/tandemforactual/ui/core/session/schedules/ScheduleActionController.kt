@@ -167,17 +167,18 @@ internal class ScheduleActionController(
         val localRepository = host.repository ?: return
         // The posts are what show or hide a bill's transactions, so a change in them changes the rows the lists show.
         val posts = { actions: List<OutboxOperationEntity> ->
-            actions.filter { it.action == POST_ACTION || it.action == UNPOST_ACTION }.map { it.operationId to it.status }
+            actions.filter { it.action == POST_ACTION || it.action == UNPOST_ACTION }.associateBy { it.operationId to it.status }
         }
-        val postsChanged =
+        val changedBudgets =
             scheduleActionQueueMutex.withLock {
                 val before = posts(pendingScheduleActions)
                 pendingScheduleActions = localRepository.readScheduleActionQueue()
                 scheduleActionQueueLoaded = true
                 if (!budgetId.isNullOrBlank()) host.replacePendingWrites(localRepository.readPendingWrites(budgetId))
-                before != posts(pendingScheduleActions)
+                val after = posts(pendingScheduleActions)
+                ((before - after.keys).values + (after - before.keys).values).map { it.budgetId }.toSet()
             }
-        if (postsChanged && !budgetId.isNullOrBlank()) host.loadLocalRecords(budgetId)
+        changedBudgets.forEach { host.loadLocalRecords(it) }
     }
 
     fun retryQueuedScheduleActions() {

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.cancelQueuedScheduleAction
 import app.tandemforactual.data.store.findTransactionPage
 import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.observeAccountBalances
@@ -30,8 +31,10 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -140,6 +143,42 @@ class OfflineBillsInActivityTest {
                     .toSet(),
             )
             assertTrue(afterDiscard.size < afterReject.size, "$afterReject $afterDiscard")
+        }
+
+    @Test
+    fun theUndoButtonOfAWaitingPostTakesItsRowsOutOfTheActivityList() =
+        postedOffline { session, repository ->
+            val before = session.activity.activityTransactionRecords.size
+            session.schedules.performScheduleActionStatusAction(repository.readScheduleActionQueue().first { it.action == "post" })
+            withTimeout(10_000) {
+                while (session.activity.activityTransactionRecords.size >= before) delay(50)
+            }
+            assertEquals(
+                repository
+                    .findTransactionPage(BUDGET)
+                    .map { it.recordId }
+                    .toSet(),
+                session.activity.activityTransactionRecords
+                    .map { it.recordId }
+                    .toSet(),
+            )
+        }
+
+    @Test
+    fun anIdleRefreshAfterAnOutsideChangeReloadsTheActivityList() =
+        postedOffline { session, repository ->
+            val post = repository.readScheduleActionQueue().first { it.action == "post" }
+            assertTrue(repository.cancelQueuedScheduleAction(post.operationId))
+            session.schedules.refreshScheduleActionQueue()
+            assertEquals(
+                repository
+                    .findTransactionPage(BUDGET)
+                    .map { it.recordId }
+                    .toSet(),
+                session.activity.activityTransactionRecords
+                    .map { it.recordId }
+                    .toSet(),
+            )
         }
 
     private fun postedOffline(check: suspend (TandemMobileSession, LocalBudgetRepository) -> Unit): Unit =
