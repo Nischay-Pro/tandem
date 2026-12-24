@@ -159,6 +159,81 @@ class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    private fun payeeRecord(
+        name: String,
+        revision: String,
+    ) = RemoteBudgetRecord(
+        budgetId = BUDGET,
+        recordType = "payee",
+        recordId = "payee-1",
+        revision = revision,
+        bodyJson = """{"id":"payee-1","name":"$name"}""",
+        generation = GENERATION,
+    )
+
+    @Test
+    fun aChangePageRenamesAPayeeCreatedOnThisDevice() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c1", "c2", emptyList()))
+                assertEquals("Pay56A", repository.findRecord(BUDGET, "payee", "payee-1")?.displayName)
+
+                val page = BudgetChangePage(BUDGET, GENERATION, "c2", "c3", listOf(BudgetChange.Upsert(payeeRecord("Pay56AC", "r2"))))
+                repository.applyChangePage(page)
+                val renamed = assertNotNull(repository.findRecord(BUDGET, "payee", "payee-1"))
+                assertEquals("Pay56AC", renamed.displayName)
+                assertEquals(null, renamed.localJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aPayeeThatIsAlreadyStaleHealsOnTheNextSyncEvenWhenItsRecordIsUnchanged() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(payeeRecord("Pay56AC", "r2")))
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+                assertEquals("Pay56A", repository.findRecord(BUDGET, "payee", "payee-1")?.displayName)
+
+                repository.applyChangePage(BudgetChangePage(BUDGET, GENERATION, "c1", "c2", emptyList()))
+                val healed = assertNotNull(repository.findRecord(BUDGET, "payee", "payee-1"))
+                assertEquals("Pay56AC", healed.displayName)
+                assertEquals(null, healed.localJson)
+
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+                repository.applySnapshot(BUDGET, GENERATION, "c3", listOf(payeeRecord("Pay56AC", "r2")))
+                assertEquals("Pay56AC", repository.findRecord(BUDGET, "payee", "payee-1")?.displayName)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aPayeeStaysVisibleWhileItsRecordHasNotComeBack() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", emptyList())
+                repository.saveLocalPayee(BUDGET, "payee-1", "Pay56A")
+
+                repository.applySnapshot(BUDGET, GENERATION, "c2", emptyList())
+                val kept = assertNotNull(repository.findRecord(BUDGET, "payee", "payee-1"))
+                assertEquals("Pay56A", kept.displayName)
+                assertEquals("""{"id":"payee-1","name":"Pay56A"}""", kept.localJson)
+            } finally {
+                database.close()
+            }
+        }
+
     @Test
     fun remapPendingAccountReferencesRewritesQueuedTransactionsAfterOfflineAccountCreate() =
         runBlocking {
