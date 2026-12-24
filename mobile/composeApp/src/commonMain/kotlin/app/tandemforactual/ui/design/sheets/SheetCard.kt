@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.rowsAmongFields
+import app.tandemforactual.ui.design.templates.LocalButtonsColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 
@@ -74,6 +75,7 @@ internal fun SheetCard(
                         }
                     },
                     it,
+                    provideColumn = true,
                 )
             }
         }
@@ -85,12 +87,14 @@ private fun SheetCardSection(
     spacing: Dp,
     modifier: Modifier,
     content: @Composable ColumnScope.() -> Unit,
+    provideColumn: Boolean = false,
 ) {
     CompositionLocalProvider(*rowsAmongFields) {
         Column(
             modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(spacing),
-            content = content,
-        )
+        ) {
+            if (provideColumn) CompositionLocalProvider(LocalButtonsColumn provides this) { content() } else content()
+        }
     }
 }

@@ -1,11 +1,14 @@
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.material.Text
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -16,6 +19,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -236,5 +240,22 @@ class AmountKeypadKeysTest {
         assertEquals("+", calcEntry.expression.operators.last())
         calcActions.onEquals()
         assertEquals(uiText(Res.string.transactions_largest_amount, "$10,000,000.00"), calcEntry.amountEntryMessage)
+    }
+
+    @Test
+    fun aKeypadInATallSheetBodyDoesNotScrollTheBodyAwayFromItsTop() {
+        val state = AppState()
+        val entry = AmountEntryState(keypadVisible = true)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SheetCard {
+                    Text("First row")
+                    repeat(16) { Text("Row $it") }
+                    AmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("First row").assertIsDisplayed()
     }
 }

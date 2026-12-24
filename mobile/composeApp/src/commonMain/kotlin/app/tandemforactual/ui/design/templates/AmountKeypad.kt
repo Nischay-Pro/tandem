@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.design.templates
 
-import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusTarget
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -69,7 +69,7 @@ internal fun AmountKeypad(
                 .testTag(AMOUNT_KEYPAD_TAG)
                 .focusRequester(focus)
                 .onKeyEvent { handleClipboardKey(it, onPaste, onCopy) || handleAmountKeypadKey(it, actions) }
-                .focusable(),
+                .focusTarget(),
         color = tandemPalette.surface,
     ) {
         BoxWithConstraints(if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
@@ -89,9 +89,10 @@ internal fun AmountKeypad(
                     ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
                 }
             val rowHeight = maxOf(MIN_TOUCH_TARGET, ((height?.let { maxHeight } ?: AMOUNT_KEYPAD_HEIGHT) - endPadding * 2) / rows.size)
+            val scrolls = height != null || constraints.hasBoundedHeight
             Column(
                 (if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
-                    .verticalScroll(rememberScrollState())
+                    .then(if (scrolls) Modifier.verticalScroll(rememberScrollState()) else Modifier)
                     .padding(horizontal = sidePadding, vertical = endPadding),
             ) {
                 rows.forEach { row ->
