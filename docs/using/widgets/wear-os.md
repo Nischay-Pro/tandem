@@ -25,7 +25,7 @@ The watch says **Linked** when it's done, and your budget appears a moment later
 - While **Send summary only after unlock** holds back new numbers, or Tandem can't read an encrypted budget in the background, the watch keeps what it shows. Quick adds still go through.
 - When the phone hasn't answered for an hour, the glance says **Phone out of reach** and when it last updated.
 
-With **Hide names too** on in [Privacy mode](../security/privacy-mode.md), the watch gets no account, category, payee or bill names, only dots, and quick add shows no recent payees. The budget name stays.
+With **Hide names too** on in [Privacy mode](../security/privacy-mode.md), the watch gets no account, category, payee or bill names, only dots, and quick add skips the category and payee steps, because a list of identical dots can't be chosen from. The expense is added without a category and shows as uncategorized in Tandem, and the confirm screen says “No category: names are hidden”. The budget name stays.
 
 ## Glance view and Quick Add
 

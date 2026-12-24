@@ -92,6 +92,7 @@
   <string name="watch_no_bills">Nothing due in the next month</string>
   <string name="watch_no_budget">Open Tandem on your phone to choose a budget</string>
   <string name="watch_no_category">No category</string>
+  <string name="watch_no_category_hidden">No category: names are hidden</string>
   <string name="watch_none">None</string>
   <string name="watch_open">Open</string>
   <string name="watch_out_of_reach">Phone out of reach · updated %1$s</string>

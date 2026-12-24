@@ -143,7 +143,9 @@ fun TandemWearApp(
                     CategoryScreen(summary, summary?.categories?.firstOrNull { it.id == entry.arguments?.getString("id") })
                 }
                 composable(Routes.AMOUNT) {
-                    AmountScreen(draft, summary) { navController.navigate(Routes.CATEGORY_CHOICE) }
+                    AmountScreen(draft, summary) {
+                        navController.navigate(if (summary?.namesHidden == true) Routes.CONFIRM else Routes.CATEGORY_CHOICE)
+                    }
                 }
                 composable(Routes.CATEGORY_CHOICE) { CategoryChoiceRoute(summary, draft, navController) }
                 composable(Routes.PAYEE) {

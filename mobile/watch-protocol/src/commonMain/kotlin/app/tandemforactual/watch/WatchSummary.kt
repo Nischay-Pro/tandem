@@ -102,6 +102,8 @@ data class WatchSummary(
     /** How many more bills are due than [bills] carries. */
     @SerialName("bm") val billsMore: Int = 0,
     @SerialName("q") val quickAdd: Boolean = true,
+    /** Names are masked on the phone, so the watch adds without a category or payee instead of asking for one. */
+    @SerialName("nh") val namesHidden: Boolean = false,
     @SerialName("f") val money: WatchMoneyFormat = WatchMoneyFormat(),
     /** An opaque id of the budget this summary shows, which entries made under it carry back; null from a phone that sends none. */
     @SerialName("bt") val budgetTag: String? = null,

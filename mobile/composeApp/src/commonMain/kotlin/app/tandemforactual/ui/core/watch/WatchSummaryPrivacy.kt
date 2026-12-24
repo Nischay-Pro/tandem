@@ -17,6 +17,7 @@ internal fun WatchSummary.forPrivacy(preferences: Map<String, String>): WatchSum
 /** [this] with every name but the budget's masked, and no payees, which a quick add would send back as text. */
 fun WatchSummary.withoutNames(): WatchSummary =
     copy(
+        namesHidden = true,
         categories = categories.map { it.copy(name = MASKED_NAME) },
         quickCategories = quickCategories.map { it.copy(name = MASKED_NAME) },
         recentPayees = emptyList(),

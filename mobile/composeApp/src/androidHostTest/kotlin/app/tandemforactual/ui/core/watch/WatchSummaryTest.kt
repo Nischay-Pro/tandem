@@ -407,6 +407,7 @@ class WatchSummaryTest {
             assertTrue(summary.quickCategories.all { it.name == "•••••" })
             assertTrue(summary.recentPayees.isEmpty())
             assertEquals("•••••", summary.accountName)
+            assertTrue(summary.namesHidden)
             assertEquals(listOf("•••••"), summary.bills.map { it.name })
             listOf(
                 "Groceries",
@@ -426,6 +427,7 @@ class WatchSummaryTest {
 
             assertEquals(listOf("Groceries", "Dining"), summary.categories.map { it.name })
             assertEquals("Checking", summary.accountName)
+            assertFalse(summary.namesHidden)
         }
 
     @Test
