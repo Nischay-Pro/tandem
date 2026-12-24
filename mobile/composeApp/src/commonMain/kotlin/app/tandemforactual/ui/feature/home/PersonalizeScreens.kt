@@ -23,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.module_accounts
 import app.tandemforactual.ui.generated.resources.module_accounts_detail
 import app.tandemforactual.ui.generated.resources.module_budget_summary
 import app.tandemforactual.ui.generated.resources.module_budget_summary_detail
+import app.tandemforactual.ui.generated.resources.module_budget_summary_tracking_detail
 import app.tandemforactual.ui.generated.resources.module_card_readiness
 import app.tandemforactual.ui.generated.resources.module_card_readiness_detail
 import app.tandemforactual.ui.generated.resources.module_category_progress
@@ -94,6 +95,9 @@ internal fun HomeModule.title(): StringResource =
         HomeModule.SHARED_BILLS -> Res.string.module_shared_bills
         HomeModule.SAFE_TO_SPEND -> Res.string.module_safe_to_spend
     }
+
+internal fun HomeModule.detail(tracking: Boolean): StringResource =
+    if (tracking && this == HomeModule.BUDGET_SUMMARY) Res.string.module_budget_summary_tracking_detail else detail()
 
 internal fun HomeModule.detail(): StringResource =
     when (this) {

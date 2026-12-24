@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -11,7 +12,9 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -33,6 +36,7 @@ import app.tandemforactual.ui.feature.budget.components.categoryRowSummary
 import app.tandemforactual.ui.feature.budget.components.savedAgainstPlanLabel
 import app.tandemforactual.ui.feature.budget.components.savedLabel
 import app.tandemforactual.ui.feature.budget.components.savingsProjected
+import app.tandemforactual.ui.feature.home.BudgetSummaryCard
 import app.tandemforactual.ui.feature.home.homeBudgetFigure
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount_budgeted
@@ -240,5 +244,30 @@ class TrackingBudgetTest {
         composeTestRule.onNodeWithText("Keep tracking").performClick()
         composeTestRule.onAllNodesWithText("Switch to envelope?").assertCountEquals(0)
         composeTestRule.onNodeWithText("Retirement accounts").performScrollTo().assertExists()
+    }
+
+    private fun showHomeCard(state: AppState) {
+        val navigation =
+            AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                BudgetSummaryCard(HomeModule.BUDGET_SUMMARY, state, navigation, null) { BasicText("$it") }
+            }
+        }
+    }
+
+    @Test
+    fun theHomeCardOfATrackingBudgetDoesNotTalkAboutWhatIsLeftToBudget() {
+        showHomeCard(trackingState())
+
+        composeTestRule.onAllNodesWithText("What\u2019s left to budget this month").assertCountEquals(0)
+        composeTestRule.onNodeWithText("Income minus spending this month").assertExists()
+    }
+
+    @Test
+    fun theHomeCardOfAnEnvelopeBudgetStillSaysWhatIsLeftToBudget() {
+        showHomeCard(AppState())
+
+        composeTestRule.onNodeWithText("What\u2019s left to budget this month").assertExists()
     }
 }

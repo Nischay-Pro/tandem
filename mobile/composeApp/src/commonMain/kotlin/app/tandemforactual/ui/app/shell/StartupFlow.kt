@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.resolveAppStartupDestination
 import app.tandemforactual.ui.core.state.startPage
 import app.tandemforactual.ui.core.state.stopBackgroundSync
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
+import app.tandemforactual.ui.feature.onboarding.setupUnfinished
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -186,7 +187,13 @@ private fun leaveStartupRoute(
                 state.selectedBudget = cachedBudgetName(state.selectedBudgetId, state.selectedBudget, firstCachedBudget)
                 state.selectedBudgetId = firstCachedBudget.budgetId
                 state.selectedBudgetEncrypted = firstCachedBudget.isEncrypted
-                openStartPage(state, shell, navigator)
+                if (setupUnfinished(state)) {
+                    state.connectionsAsked = true
+                    backStack.clear()
+                    backStack.add(navigator.newRouteEntry(AppRoute.FIRST_SYNC))
+                } else {
+                    openStartPage(state, shell, navigator)
+                }
             }
         }
 

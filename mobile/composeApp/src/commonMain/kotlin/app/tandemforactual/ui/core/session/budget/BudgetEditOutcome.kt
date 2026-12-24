@@ -6,11 +6,7 @@ import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.markBudgetMutationConflict
 import app.tandemforactual.data.store.markBudgetMutationRejected
 import app.tandemforactual.data.store.markBudgetMutationUncertain
-import app.tandemforactual.data.store.remapPendingAccountReferences
-import app.tandemforactual.data.store.remapPendingCategoryReferences
-import app.tandemforactual.data.store.remapPendingPayeeReferences
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
-import app.tandemforactual.data.store.saveLocalPayee
 import app.tandemforactual.ui.core.GROUP_FIELD
 import app.tandemforactual.ui.core.GROUP_ID_COLUMN
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
@@ -50,6 +46,8 @@ import app.tandemforactual.ui.generated.resources.session_queue_saved_waiting_re
 import app.tandemforactual.ui.generated.resources.session_queue_sign_in_to_send
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection_refresh
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_recovery
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
 
 /** After an edit is sent: records the ids Actual gave anything new, marks the stored mutation, and moves the queue on. */
 internal suspend fun BudgetEditQueue.settleAfterSend(
@@ -63,22 +61,14 @@ internal suspend fun BudgetEditQueue.settleAfterSend(
     createdAccountId: String?,
 ) {
     remapCreatedIds(request, createdCategoryId, createdPayeeId, createdAccountId)
-    val outcome = recordStoredOutcome(request, moved, isRefreshOnlyRequest, actionOutcome)
-    var settledAsCreatedRecord = false
-    updateBudgetReorderQueue { queue ->
-        createdRecordQueue(
-            queue,
-            request,
-            moved,
-            outcome.refreshFailed,
-            createdCategoryGroupId,
-            createdCategoryId,
-            createdPayeeId,
-            createdAccountId,
-        )?.also { settledAsCreatedRecord = true } ?: queue
+    val resultRefreshSucceeded = refreshForOutcome(request, actionOutcome)
+    // Once Actual has the edit, the stored outcome and the queue step go together, so a cancelled sender can't leave a done edit at the head.
+    val created = CreatedIds(createdCategoryGroupId, createdCategoryId, createdPayeeId, createdAccountId)
+    if (moved) {
+        withContext(NonCancellable) { settleStored(request, moved, isRefreshOnlyRequest, actionOutcome, resultRefreshSucceeded, created) }
+    } else {
+        settleStored(request, moved, isRefreshOnlyRequest, actionOutcome, resultRefreshSucceeded, created)
     }
-    val heldForReplacedBudget = !outcome.refreshFailed && host.replacedBudgets.report(request.budgetId, actionOutcome.errorCode)
-    if (!settledAsCreatedRecord && !heldForReplacedBudget) advanceQueueAfterSend(request, moved, outcome, actionOutcome)
     if (moved &&
         request.kind in
         setOf(
@@ -93,45 +83,63 @@ internal suspend fun BudgetEditQueue.settleAfterSend(
     }
 }
 
-private suspend fun BudgetEditQueue.remapCreatedIds(
+private class CreatedIds(
+    val groupId: String?,
+    val categoryId: String?,
+    val payeeId: String?,
+    val accountId: String?,
+)
+
+private suspend fun BudgetEditQueue.settleStored(
     request: QueuedBudgetReorder,
-    createdCategoryIdAfterAction: String?,
-    createdPayeeIdAfterAction: String?,
-    createdAccountIdAfterAction: String?,
+    moved: Boolean,
+    isRefreshOnlyRequest: Boolean,
+    actionOutcome: BudgetActionOutcome,
+    resultRefreshSucceeded: Boolean,
+    created: CreatedIds,
 ) {
-    if (createdCategoryIdAfterAction != null) {
-        host.repository?.remapPendingCategoryReferences(request.budgetId, request.itemId, createdCategoryIdAfterAction)
+    val outcome = recordStoredOutcome(request, moved, isRefreshOnlyRequest, actionOutcome, resultRefreshSucceeded)
+    var settledAsCreatedRecord = false
+    updateBudgetReorderQueue { queue ->
+        createdRecordQueue(
+            queue,
+            request,
+            moved,
+            outcome.refreshFailed,
+            created.groupId,
+            created.categoryId,
+            created.payeeId,
+            created.accountId,
+        )?.also { settledAsCreatedRecord = true } ?: queue
     }
-    if (createdPayeeIdAfterAction != null) {
-        host.repository?.remapPendingPayeeReferences(request.budgetId, request.itemId, createdPayeeIdAfterAction)
-        request.name?.let { host.repository?.saveLocalPayee(request.budgetId, createdPayeeIdAfterAction, it) }
-    }
-    if (createdAccountIdAfterAction != null) {
-        host.repository?.remapPendingAccountReferences(request.budgetId, request.itemId, createdAccountIdAfterAction)
-        edits.remapQueuedAccountReferences(request.operationId, request.itemId, createdAccountIdAfterAction)
-        host.planning.moveAccountKind(request.budgetId, request.itemId, createdAccountIdAfterAction)
-    }
+    val heldForReplacedBudget = !outcome.refreshFailed && host.replacedBudgets.report(request.budgetId, actionOutcome.errorCode)
+    if (!settledAsCreatedRecord && !heldForReplacedBudget) advanceQueueAfterSend(request, moved, outcome, actionOutcome)
 }
+
+private suspend fun BudgetEditQueue.refreshForOutcome(
+    request: QueuedBudgetReorder,
+    actionOutcome: BudgetActionOutcome,
+): Boolean =
+    budgetMutationNeedsRefresh(actionOutcome.errorCode) &&
+        host.withoutBudgetActionFeedback {
+            host.synchronize(
+                request.budgetId,
+                request.encryptionPassword,
+                retryQueuedBudgetMutations = false,
+                background = true,
+            ) != null
+        }
 
 private suspend fun BudgetEditQueue.recordStoredOutcome(
     request: QueuedBudgetReorder,
     moved: Boolean,
     isRefreshOnlyRequest: Boolean,
     actionOutcome: BudgetActionOutcome,
+    resultRefreshSucceeded: Boolean,
 ): BudgetSendOutcome {
     val refreshFailed = actionOutcome.appliedButRefreshFailed
     val operationOutcomeUncertain = actionOutcome.leftOutcomeUncertain()
     val operationResultUnavailable = budgetMutationNeedsRefresh(actionOutcome.errorCode)
-    val resultRefreshSucceeded =
-        operationResultUnavailable &&
-            host.withoutBudgetActionFeedback {
-                host.synchronize(
-                    request.budgetId,
-                    request.encryptionPassword,
-                    retryQueuedBudgetMutations = false,
-                    background = true,
-                ) != null
-            }
     val completed =
         shouldCompleteBudgetMutationAfterOutcome(
             mutationApplied = moved,

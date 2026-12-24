@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
+import app.tandemforactual.ui.core.session.transactions.deleteSelectionWithUndo
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
@@ -73,6 +74,29 @@ class BulkTransactionEditsTest {
         suspend fun queued(): List<OutboxOperationEntity> = repository.readPendingWrites(BUDGET).filter { it.status == "queued" }
 
         suspend fun undo() = checkNotNull(session.transactions.undoNotice?.undo).invoke()
+    }
+
+    private suspend fun Budget.putWaitingBill() {
+        val body = """{"id":"b1","date":"2026-11-02","account":"checking","amount":-700,"postedBillOperation":"op-1"}"""
+        database.budgetRecordDao().put(
+            BudgetRecordEntity(
+                BUDGET,
+                "transaction",
+                "b1",
+                null,
+                null,
+                body,
+                false,
+                false,
+                "generation-1",
+                "2026-11-02",
+                "checking",
+                null,
+                null,
+                -700L,
+                "2026-11",
+            ),
+        )
     }
 
     private fun withBudget(block: suspend Budget.() -> Unit) =
@@ -263,28 +287,11 @@ class BulkTransactionEditsTest {
     @Test
     fun deletingSeveralLeavesOutABillWaitingToSyncWhereverItIsInTheSelectionAndSaysHowMany() =
         withBudget {
-            val body = """{"id":"b1","date":"2026-11-02","account":"checking","amount":-700,"postedBillOperation":"op-1"}"""
-            database.budgetRecordDao().put(
-                BudgetRecordEntity(
-                    BUDGET,
-                    "transaction",
-                    "b1",
-                    null,
-                    null,
-                    body,
-                    false,
-                    false,
-                    "generation-1",
-                    "2026-11-02",
-                    "checking",
-                    null,
-                    null,
-                    -700L,
-                    "2026-11",
-                ),
-            )
+            putWaitingBill()
             for (order in listOf(listOf("b1", "t1", "t2"), listOf("t1", "b1", "t2"), listOf("t1", "t2", "b1"))) {
-                assertFalse(session.transactions.deleteTransactionsWithUndo(BUDGET, order.toSet()))
+                val outcome = session.transactions.deleteSelectionWithUndo(BUDGET, order.toSet())
+                assertFalse(outcome.done)
+                assertEquals(setOf("b1"), outcome.remaining)
                 assertEquals(setOf("t1", "t2"), queued().map { it.recordId }.toSet())
                 assertEquals(
                     uiText(
@@ -297,6 +304,17 @@ class BulkTransactionEditsTest {
                 session.transactions.undoTransactionDeletes(assertNotNull(session.transactions.undoNotice))
                 assertEquals(emptyList(), queued())
             }
+        }
+
+    @Test
+    fun deletingAWholeSplitAndLeavingOutABillKeepsOnlyTheBillSelected() =
+        withBudget {
+            putWaitingBill()
+            val outcome = session.transactions.deleteSelectionWithUndo(BUDGET, linkedSetOf("c1", "b1", "c2"))
+
+            assertFalse(outcome.done)
+            assertEquals(setOf("b1"), outcome.remaining)
+            assertEquals(setOf("p1"), queued().map { it.recordId }.toSet())
         }
 
     @Test

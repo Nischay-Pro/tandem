@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.ServerUpdateNotice
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.budget_sign_in
 import app.tandemforactual.ui.generated.resources.budget_sign_in_to_sync
 import app.tandemforactual.ui.generated.resources.budget_sign_in_to_sync_detail
 import app.tandemforactual.ui.generated.resources.budget_try_again
+import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_detail
 import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_title
 import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_detail
@@ -72,7 +74,11 @@ internal fun LazyListScope.budgetOverviewItems(
     onPlanTemplates: () -> Unit,
 ) {
     if (isLiveBudget) {
-        if (!mobileSession.isAuthenticated) {
+        if (isDemoBudgetId(state.selectedBudgetId)) {
+            item(key = "budget-sample-note") {
+                InlineMessage(stringResource(Res.string.shell_sample_caption), InlineMessageKind.INFO)
+            }
+        } else if (!mobileSession.isAuthenticated) {
             item(key = "budget-reauthentication-alert") {
                 AnimatedReveal(visible = true) {
                     AttentionBanner(

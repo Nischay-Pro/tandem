@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.session.planning.planningExchangeLock
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.PlanningInputs
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.clearErasedBudgets
 import app.tandemforactual.ui.generated.resources.Res
@@ -411,6 +412,7 @@ class DeviceErasureTest {
         backgroundStyle = "Gradient"
         extensionSyncAnswered = setOf("https://budget.example")
         dismissedActualVersions = setOf("26.12.0")
+        planningInputsByBudget = mapOf("budget-1" to PlanningInputs(goalMonthly = "200", extraMoney = "Household"))
     }
 
     @Test
@@ -476,6 +478,7 @@ class DeviceErasureTest {
                 "cardDueAlerts",
                 "colorVision",
                 "conflictReviewAlerts",
+                "connectionsAsked",
                 "cryptoPricesEnabled",
                 "encryptedAlertDetails",
                 "exchangeRatesEnabled",

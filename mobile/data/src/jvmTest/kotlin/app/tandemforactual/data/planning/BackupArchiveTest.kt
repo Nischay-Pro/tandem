@@ -35,6 +35,21 @@ class BackupArchiveTest {
         assertEquals(opened.copy(planningRecords = null, createdOn = null), budgetOnly)
     }
 
+    private fun inputsOf(bytes: ByteArray) = (BackupArchive.open(bytes, null) as OpenedBackup.Contents).planningInputs
+
+    @Test
+    fun opensTheInputsATypedBackupCarriesAndOlderBackupsWithoutThem() {
+        val withInputs = planning.replace(""""records":""", """"inputs":{"goalMonthly":"300"},"records":""")
+        val inputs = JsonObject(mapOf("goalMonthly" to JsonPrimitive("300")))
+
+        assertEquals(inputs, inputsOf(withInputs.toByteArray()))
+        assertEquals(inputs, inputsOf(BudgetBackupFile.build(database, metadata, withInputs, null)))
+        assertNull(inputsOf(planning.toByteArray()))
+        assertNull(inputsOf(BudgetBackupFile.build(database, metadata, planning, null)))
+        assertNotEquals(opened, opened.copy(planningInputs = inputs))
+        assertNull(inputsOf(planning.replace(""""records":""", """"inputs":[1],"records":""").toByteArray()))
+    }
+
     @Test
     fun opensSealedBudgetBackupsWithTheirPassphrase() {
         val sealed = BudgetBackupFile.build(database, metadata, planning, "correct horse")

@@ -1,6 +1,5 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.actual.ActualRecurrence
 import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.actual.SCHEDULE_POST_DATE_FIELD
 import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
@@ -21,10 +20,9 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-/** What a bill waiting to be posted adds: [transactions] it creates, the bill's own first, and the [schedule] as posting leaves it. */
+/** What a bill waiting to be posted adds: the [transactions] it creates, the bill's own first. */
 internal class PostedBillPlan(
     val transactions: List<JsonObject>,
-    val schedule: JsonObject?,
 )
 
 /**
@@ -38,7 +36,6 @@ internal class PostedBillPlan(
 internal suspend fun LocalBudgetRepository.postedBillPlans(
     budgetId: String,
     syncedAtEpochMs: Long?,
-    today: Day,
 ): Map<String, PostedBillPlan> {
     val all = database.outboxDao().findCountableForBudget(budgetId, SCHEDULE_ACTION_RECORD_TYPE)
     val undone =
@@ -72,7 +69,7 @@ internal suspend fun LocalBudgetRepository.postedBillPlans(
     val bills = PostedBills(bodies[0], bodies[1], bodies[2], bodies[3], bodies[4])
     return waiting
         .mapNotNull { (operationId, request) ->
-            bills.plan(request.scheduleId, request.transactionId, request.date, request.dueDate, today)?.let { operationId to it }
+            bills.plan(request.scheduleId, request.transactionId, request.date)?.let { operationId to it }
         }.toMap()
 }
 
@@ -80,7 +77,7 @@ internal suspend fun LocalBudgetRepository.postedBillPlans(
 internal suspend fun LocalBudgetRepository.postedBillTransactions(
     budgetId: String,
     syncedAtEpochMs: Long?,
-): Map<String, JsonObject> = postedBillPlans(budgetId, syncedAtEpochMs, Day.parse(today())).mapValues { it.value.transactions.first() }
+): Map<String, JsonObject> = postedBillPlans(budgetId, syncedAtEpochMs).mapValues { it.value.transactions.first() }
 
 /** The transactions posting each open bill among [schedules] creates, with the budget's [rules] run on them. */
 internal class PostedBills(
@@ -94,7 +91,6 @@ internal class PostedBills(
     private val simulated by lazy {
         ForecastRules(rules, schedules, FormulaBudget(emptyList(), categories, emptyList(), payees, accounts, emptyList(), ""))
     }
-    private val scheduleBodies = schedules.associateBy { it.field("id") }
     private val transferAccounts = transferAccountsByPayee(payees)
     private val offBudget = accounts.filter { it.isOffBudget() }.mapNotNullTo(HashSet()) { it.field("id") }
 
@@ -103,18 +99,13 @@ internal class PostedBills(
         scheduleId: String,
         transactionId: String,
         date: String,
-    ): JsonObject? = plan(scheduleId, transactionId, date, date, Day(0))?.transactions?.first()
+    ): JsonObject? = plan(scheduleId, transactionId, date)?.transactions?.first()
 
-    /**
-     * The plan for posting [scheduleId] on [date], which was due on [dueDate]. A bill posted before [today] reaches
-     * its date moves the schedule on to its following date, as Actual does, or completes it when it has none.
-     */
+    /** The plan for posting [scheduleId] on [date]. */
     fun plan(
         scheduleId: String,
         transactionId: String,
         date: String,
-        dueDate: String,
-        today: Day,
     ): PostedBillPlan? {
         val schedule = open[scheduleId]?.takeIf { it.account != UNASSIGNED_ACCOUNT } ?: return null
         val bill =
@@ -138,10 +129,7 @@ internal class PostedBills(
         val partner = target?.takeIf { it != schedule.account }?.let { partnerOf(source, it, schedule.amount) }
         val sameSide = partner != null && (target in offBudget) == (schedule.account in offBudget)
         val linked = if (partner == null) source else JsonObject(source + ("transferId" to partner.getValue("id")) + clearedIf(sameSide))
-        return PostedBillPlan(
-            listOfNotNull(linked, partner?.let { JsonObject(it + clearedIf(sameSide)) }),
-            advanced(schedule, dueDate, today),
-        )
+        return PostedBillPlan(listOfNotNull(linked, partner?.let { JsonObject(it + clearedIf(sameSide)) }))
     }
 
     private fun clearedIf(sameSide: Boolean): Map<String, JsonElement> = if (sameSide) mapOf("category" to JsonNull) else emptyMap()
@@ -166,27 +154,6 @@ internal class PostedBills(
             put("subtransactions", JsonArray(emptyList()))
         }
     }
-
-    private fun advanced(
-        schedule: ForecastSchedule,
-        dueDate: String,
-        today: Day,
-    ): JsonObject? {
-        val next = Day.parse(dueDate)
-        if (next <= today) return null
-        val body = scheduleBodies.getValue(schedule.id)
-        val following = ActualRecurrence.nextDateAfter(schedule.date, next)?.takeIf { it > next }
-        return JsonObject(
-            body +
-                if (following !=
-                    null
-                ) {
-                    mapOf("next_date" to JsonPrimitive(following.toString()))
-                } else {
-                    mapOf("completed" to JsonPrimitive(true))
-                },
-        )
-    }
 }
 
 private class PostRequest(
@@ -196,7 +163,7 @@ private class PostRequest(
     val dueDate: String,
 )
 
-private fun OutboxOperationEntity.countsAsPosted(syncedAtEpochMs: Long?): Boolean =
+internal fun OutboxOperationEntity.countsAsPosted(syncedAtEpochMs: Long?): Boolean =
     when (status) {
         "queued", "sending" -> true
         "committed" -> syncedAtEpochMs == null || updatedAtEpochMs > syncedAtEpochMs
@@ -213,7 +180,7 @@ private fun postRequest(post: OutboxOperationEntity): PostRequest? {
 }
 
 /** This record as the synced months hold it, so a waiting overlay of a post never feeds the next plan. */
-private fun BudgetRecordEntity.syncedBody(): JsonObject? = (remoteJson ?: localJson)?.let(::parseObject)
+internal fun BudgetRecordEntity.syncedBody(): JsonObject? = (remoteJson ?: localJson)?.let(::parseObject)
 
 /** The ids among [ids] whose records the synced months hold, live or deleted. */
 private suspend fun LocalBudgetRepository.findHeldTransactionIds(
@@ -253,5 +220,5 @@ private fun Map<*, *>.asLine(): JsonObject {
     }
 }
 
-private const val POST_ACTION = "post"
-private const val UNPOST_ACTION = "unpost"
+internal const val POST_ACTION = "post"
+internal const val UNPOST_ACTION = "unpost"

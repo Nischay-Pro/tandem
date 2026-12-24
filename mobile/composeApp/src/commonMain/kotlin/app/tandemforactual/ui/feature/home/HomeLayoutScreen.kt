@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.state.HomeLayoutItem
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.homeLayout
+import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.reorderItemToIndex
 import app.tandemforactual.ui.core.state.withHomeLayout
 import app.tandemforactual.ui.core.state.withSuggestedHome
@@ -119,7 +120,7 @@ internal fun HomeLayoutScreen(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        homeLayoutRowItems(shownLayout, drag, reduceMotion, state.interfaceMode, ::save, ::move, ::drop)
+        homeLayoutRowItems(shownLayout, drag, reduceMotion, state.interfaceMode, state.isTrackingBudget, ::save, ::move, ::drop)
         item(key = "home-layout-more") {
             HomeLayoutMoreSection(
                 showReset = settings.moduleOrder.isNotEmpty() || settings.hiddenModules.isNotEmpty(),
@@ -139,6 +140,7 @@ private fun LazyListScope.homeLayoutRowItems(
     drag: DragReorderState,
     reduceMotion: Boolean,
     interfaceMode: InterfaceMode,
+    tracking: Boolean,
     onSave: (List<HomeLayoutItem>) -> Unit,
     onMove: (HomeModule, Int) -> Unit,
     onDrop: () -> Unit,
@@ -155,6 +157,7 @@ private fun LazyListScope.homeLayoutRowItems(
             HomeLayoutRow(
                 item = item,
                 advancedOnlyHint = item.module.advancedOnly && interfaceMode == InterfaceMode.MINIMAL,
+                tracking = tracking,
                 canMoveUp = index > 0,
                 canMoveDown = index < shownLayout.lastIndex,
                 modifier =
@@ -226,6 +229,7 @@ private fun HomeLayoutMoreSection(
 private fun HomeLayoutRow(
     item: HomeLayoutItem,
     advancedOnlyHint: Boolean,
+    tracking: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     modifier: Modifier,
@@ -262,7 +266,7 @@ private fun HomeLayoutRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             ) {
-                HomeLayoutRowLabel(item, title, advancedOnlyHint, contentAlpha)
+                HomeLayoutRowLabel(item, title, advancedOnlyHint, tracking, contentAlpha)
                 Box(Modifier.sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET), contentAlignment = Alignment.Center) {
                     TandemSwitchTrack(item.shown)
                 }
@@ -288,6 +292,7 @@ private fun RowScope.HomeLayoutRowLabel(
     item: HomeLayoutItem,
     title: String,
     advancedOnlyHint: Boolean,
+    tracking: Boolean,
     contentAlpha: Float,
 ) {
     val palette = tandemPalette
@@ -313,7 +318,7 @@ private fun RowScope.HomeLayoutRowLabel(
                         Res.string.home_layout_advanced_only,
                     )
                 } else {
-                    stringResource(item.module.detail())
+                    stringResource(item.module.detail(tracking))
                 },
                 color = palette.muted,
                 fontSize = TandemTypography.caption,

@@ -40,8 +40,9 @@ suspend fun ActualDirectBudget.fileImportFlip(
 suspend fun <T> ActualDirectBudget.goalTemplates(
     today: String,
     release: ActualRelease,
+    waitingNotes: Map<String, String> = emptyMap(),
     block: (GoalTemplateEngine) -> T,
-): T = locked { block(GoalTemplateEngine(db, today, release)) }
+): T = locked { block(GoalTemplateEngine(db, today, release, waitingNotes)) }
 
 suspend fun ActualDirectBudget.dataHealth(today: String): List<HealthIssue> {
     syncWhenPossible()

@@ -68,12 +68,12 @@ class OwnerChangeTest {
     }
 
     @Test
-    fun switchingServersDropsWhatWasTyped() {
+    fun switchingServersKeepsWhatWasTypedForBudgetsThatStay() {
         state.selectedBudgetId = "budget-1"
 
         useSwitchedServer(state, SwitchedServer("https://actual.example.com", ""))
 
         assertEquals("", state.selectedBudgetId)
-        assertEquals(emptyMap(), state.planningInputsByBudget)
+        assertEquals(typed, state.planningInputsByBudget)
     }
 }

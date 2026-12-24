@@ -861,6 +861,7 @@
     <string name="backup_interval_weekly">Weekly</string>
     <string name="backup_intro">Backups hold your Actual budget plus goals, debt details, reimbursements and saved reports.</string>
     <string name="backup_last">Last backup: %1$s</string>
+    <string name="backup_last_automatic">Last backup: %1$s, automatic</string>
     <string name="backup_made_when_open">Backups are made when Tandem opens or refreshes in the background</string>
     <string name="backup_needs_passphrase">Encrypted budgets need an encrypted backup. Set a passphrase.</string>
     <string name="backup_network_any">Wi-Fi or mobile data</string>
@@ -868,6 +869,8 @@
     <string name="backup_network_title">Back up using</string>
     <string name="backup_network_webdav">%1$s for WebDAV uploads</string>
     <string name="backup_network_wifi">Wi-Fi only</string>
+    <string name="backup_next">Next backup after %1$s</string>
+    <string name="backup_next_soon">Next backup soon</string>
     <string name="backup_none_yet">No backup yet</string>
     <string name="backup_not_a_backup">That file isn’t a Tandem backup.</string>
     <string name="backup_not_encrypted">Not encrypted</string>
@@ -888,7 +891,7 @@
     <string name="backup_restore_as_new_action">Restore as new budget</string>
     <string name="backup_restore_as_new_detail">Uploads a copy to your Actual server and opens it here</string>
     <string name="backup_restore_extras_action">Restore extras</string>
-    <string name="backup_restore_extras_message">Brings the Tandem extras into “%1$s” and replaces the matching ones on every device that shares this budget. The budget itself isn’t changed.</string>
+    <string name="backup_restore_extras_message">Brings the Tandem extras into “%1$s” and replaces the matching ones on every device that shares this budget. It also replaces the amounts typed in this budget’s plans on this device. The budget itself isn’t changed.</string>
     <string name="backup_restore_extras_only">Restore only the Tandem extras</string>
     <string name="backup_restore_extras_only_detail">Into “%1$s”, leaving the budget as it is</string>
     <string name="backup_restore_failed">Couldn’t restore. Nothing changed.</string>
@@ -2647,6 +2650,7 @@
     <string name="module_accounts_detail">Balances across your accounts</string>
     <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">What’s left to budget this month</string>
+    <string name="module_budget_summary_tracking_detail">Income minus spending this month</string>
     <string name="module_card_readiness">Card payments</string>
     <string name="module_card_readiness_detail">What’s set aside for each credit card and what’s carried as debt</string>
     <string name="module_category_progress">Spending at a glance</string>
@@ -4478,6 +4482,7 @@
     <string name="rules_this_rule">this rule</string>
     <string name="rules_to">To</string>
     <string name="rules_using">Using %1$s</string>
+    <string name="rules_value_empty">empty</string>
     <string name="savings_goal_date">Target date (optional)</string>
     <string name="savings_goal_delete_confirm">Delete goal</string>
     <string name="savings_goal_delete_dismiss">Keep goal</string>
@@ -4499,6 +4504,7 @@
     <string name="savings_goals_saved_of_target_monthly">%1$s of %2$s · about %3$s a month</string>
     <string name="savings_goals_target">Target %1$s</string>
     <string name="savings_goals_target_by">Target %1$s by %2$s</string>
+    <string name="schedule_actions_wait_for_sync">A waiting change must sync first.</string>
     <string name="schedule_completed_notice">Completed %1$s</string>
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
@@ -4999,7 +5005,6 @@
     <string name="session_category_restore_name_taken">Another category has this name. Rename it, then add this one.</string>
     <string name="session_category_restore_unavailable">Can’t undo after a restart. Add the category again.</string>
     <string name="session_category_update_failed">Couldn’t update this category. Try again.</string>
-    <string name="session_change_no_longer_pending">This change is no longer pending.</string>
     <string name="session_change_save_failed">Couldn’t save this change on this device.</string>
     <string name="session_change_storage_unavailable">Can’t save this change. Restart the app.</string>
     <string name="session_check_change_failed">Tandem couldn’t check this change. Try again.</string>
@@ -5210,10 +5215,10 @@
     <string name="session_queue_saved_refreshing_item">Saved in Actual. Refreshing the new budget item.</string>
     <string name="session_queue_saved_waiting_refresh">Saved in Actual. Waiting for the budget to refresh.</string>
     <string name="session_queue_sign_in_to_send">Saved on this device. Sign in again to send it.</string>
-    <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Tandem.</string>
+    <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Actual.</string>
     <string name="session_queue_waiting_connection_refresh">Waiting for a connection to refresh this category group.</string>
     <string name="session_queue_waiting_read_only">Waiting on this device until read-only is off.</string>
-    <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Tandem to recover.</string>
+    <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Actual to recover.</string>
     <string name="session_queue_waiting_refresh_retry">Saved here. Waiting to refresh Actual before retrying.</string>
     <string name="session_queue_waiting_server_update">Saved here. Waiting for your Tandem server to update.</string>
     <string name="session_read_only_actual">This Actual version is no longer supported. Update Actual to make changes.</string>
@@ -5613,6 +5618,7 @@
     <string name="setup_sample_envelope_detail">Give every dollar a job each month</string>
     <string name="setup_sample_failed">Tandem couldn’t set up the sample budget. Try again.</string>
     <string name="setup_sample_opening">Setting up the sample…</string>
+    <string name="setup_sample_removed_on_connect">Connecting to a server removes the sample from this device.</string>
     <string name="setup_sample_title">Try with sample data</string>
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>

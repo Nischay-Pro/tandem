@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.FinancialGoal
+import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.recommendedEmphasis
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.buttons.TandemBackButton
@@ -342,6 +343,7 @@ private fun ToolsStep(
 ) {
     val experience = state.experience ?: return
     val palette = tandemPalette
+    val tracking = state.isTrackingBudget
     StepScaffold(
         PersonalizeStep.TOOLS,
         onBack,
@@ -390,7 +392,7 @@ private fun ToolsStep(
                         fontSize = TandemTypography.action,
                         fontWeight = FontWeight.SemiBold,
                     )
-                    Text(stringResource(module.detail()), color = palette.muted, fontSize = TandemTypography.compactBody)
+                    Text(stringResource(module.detail(tracking)), color = palette.muted, fontSize = TandemTypography.compactBody)
                 }
                 AddChip(added)
             }

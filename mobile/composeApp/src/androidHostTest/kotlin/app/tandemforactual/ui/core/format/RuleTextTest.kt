@@ -60,7 +60,7 @@ class RuleTextTest {
                     usd,
                 )
 
-            assertEquals("Amount is between · Notes is", text.conditions.load())
+            assertEquals("Amount is between · Notes is empty", text.conditions.load())
             assertEquals("No actions", text.actions.load())
             assertEquals("Runs last", text.stage?.load())
         }
@@ -196,6 +196,16 @@ class RuleTextTest {
                 text.conditions.load(),
             )
             assertEquals("has all tags", ruleOperatorLabel("hasTags").load())
+            val emptyPayee =
+                ruleText(
+                    rule("""{"conditions":[{"field":"payee","op":"is","value":null},{"field":"payee","op":"isNot"}]}"""),
+                    emptyMap(),
+                    usd,
+                )
+            assertEquals("Payee is empty · Payee is not empty", emptyPayee.conditions.load())
+            val unknownSchedule =
+                ruleText(rule("""{"conditions":[{"field":"schedule","op":"is","value":"gone"}]}"""), emptyMap(), usd)
+            assertEquals("Schedule is", unknownSchedule.conditions.load())
             assertEquals("is off budget", ruleOperatorLabel("offBudget").load())
         }
 

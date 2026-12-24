@@ -13,25 +13,47 @@ private const val SCHEDULE_RECORD_TYPE = "schedule"
 
 /**
  * Keeps what this device shows for bills waiting to be posted in step with the posts: each one that counts
- * ([postedBillPlans]) has the transaction it creates, its transfer's other side and the schedule as posting leaves it
- * shown like any waiting transaction, marked with the post's operation. Overlays of posts that stopped counting go away,
- * and so do those the synced months replace.
+ * ([postedBillPlans]) has the transaction it creates and its transfer's other side shown like any waiting transaction,
+ * marked with the post's operation, and a schedule that waiting skips, posts or undos move shows its moved date
+ * ([scheduleMoves]). Overlays that stopped counting go away, and so do those the synced months replace.
  */
 internal suspend fun LocalBudgetRepository.reconcilePostedBills(budgetId: String) {
     val dao = database.budgetRecordDao()
     val marked = dao.findLocalOverlays(budgetId).filter { it.localJson?.contains(POSTED_BILL_FIELD) == true }
     val syncedAt = database.budgetSyncStateDao().find(budgetId)?.lastSyncedAtEpochMs
-    val plans = postedBillPlans(budgetId, syncedAt, Day.parse(today()))
-    marked.filter { it.postedBy() !in plans }.forEach { dropOverlay(dao, it) }
-    val kept = marked.filter { it.postedBy() in plans }.mapTo(HashSet()) { "${it.recordType}/${it.recordId}/${it.postedBy()}" }
-    plans.forEach { (operationId, plan) ->
-        val records =
-            plan.transactions.map { TRANSACTION_RECORD_TYPE to it } + listOfNotNull(plan.schedule?.let { SCHEDULE_RECORD_TYPE to it })
-        records.filter { (type, body) -> "$type/${body.field("id")}/$operationId" !in kept }.forEach { (type, body) ->
-            showOverlay(dao, budgetId, operationId, type, body)
-        }
+    val plans = postedBillPlans(budgetId, syncedAt)
+    val moves = scheduleMoves(budgetId, syncedAt, Day.parse(today()), plans.keys)
+    val wanted =
+        plans.flatMap { (operationId, plan) -> plan.transactions.map { WantedOverlay(TRANSACTION_RECORD_TYPE, operationId, it) } } +
+            moves.map { (id, move) -> WantedOverlay(SCHEDULE_RECORD_TYPE, move.operationId, move.body, id) }
+    val byKey = wanted.associateBy(WantedOverlay::key)
+    val (live, stale) = marked.partition { row -> byKey[overlayKey(row.recordType, row.recordId, row.postedBy())]?.isShownBy(row) == true }
+    stale.forEach { dropOverlay(dao, it) }
+    val kept = live.mapTo(HashSet()) { overlayKey(it.recordType, it.recordId, it.postedBy()) }
+    wanted.filter { it.key !in kept }.forEach { showOverlay(dao, budgetId, it.operationId, it.type, it.body) }
+}
+
+/** An overlay [body] this device should show for [type] and [id], on behalf of the operation [operationId]. */
+private class WantedOverlay(
+    val type: String,
+    val operationId: String,
+    val body: JsonObject,
+    val id: String? = body.field("id"),
+) {
+    val key = overlayKey(type, id, operationId)
+
+    /** Whether [row] holds every value wanted, so a change made elsewhere to the record is shown again. */
+    fun isShownBy(row: BudgetRecordEntity): Boolean {
+        val shown = row.localJson?.let(::parseObject) ?: return false
+        return body.all { (name, value) -> shown[name] == value }
     }
 }
+
+private fun overlayKey(
+    type: String,
+    id: String?,
+    operationId: String?,
+) = "$type/$id/$operationId"
 
 private fun BudgetRecordEntity.postedBy(): String? = localJson?.let(::parseObject)?.field(POSTED_BILL_FIELD)
 
