@@ -5,6 +5,7 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -131,6 +132,7 @@ internal class NumberKeypadState(
     var message by mutableStateOf<UiText?>(null)
     var selected by mutableStateOf(selected)
     var draft by mutableStateOf<String?>(null)
+    var height by mutableIntStateOf(0)
     internal var moneyNegative by mutableStateOf(moneyNegative)
     private val clients = mutableMapOf<String, NumberClient>()
 
@@ -432,7 +434,7 @@ private fun NumberKeypadState.textActions(client: NumberClient): AmountKeypadAct
 internal fun NumberKeypad(
     state: NumberKeypadState,
     modifier: Modifier = Modifier,
-    height: Dp = AMOUNT_KEYPAD_HEIGHT,
+    height: Dp? = null,
 ) {
     val client = state.active ?: return
     val clipboard = rememberTextClipboard()

@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -28,8 +29,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.DateField
-import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -43,8 +44,9 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -100,20 +102,22 @@ internal fun SharedBillPaymentScreen(
     }
     var source by rememberSaveable { mutableStateOf(PaymentSource.ACCOUNTS) }
     val error = mobileSession.transactionWriteMessage?.resolve()
-    PageColumn(verticalSpacing = TandemSpacing.large) {
-        InlineMessage(stringResource(Res.string.shared_bills_payment_intro, member.name), InlineMessageKind.INFO)
-        WrappingFilterPills(
-            listOf(
-                PaymentSource.ACCOUNTS to stringResource(Res.string.shared_bills_source_account),
-                PaymentSource.CASH to stringResource(Res.string.shared_bills_source_cash),
-            ),
-            source,
-            { source = it },
-        )
-        error?.let { InlineMessage(it, InlineMessageKind.ERROR, onDismiss = { mobileSession.reportTransactionWriteMessage(null) }) }
-        when (source) {
-            PaymentSource.ACCOUNTS -> PickPayment(state, mobileSession, navigation, bill, member, liveTransactions)
-            PaymentSource.CASH -> RecordPayment(state, mobileSession, navigation, bill, member, liveAccounts)
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) {
+        PageColumn(verticalSpacing = TandemSpacing.large) {
+            InlineMessage(stringResource(Res.string.shared_bills_payment_intro, member.name), InlineMessageKind.INFO)
+            WrappingFilterPills(
+                listOf(
+                    PaymentSource.ACCOUNTS to stringResource(Res.string.shared_bills_source_account),
+                    PaymentSource.CASH to stringResource(Res.string.shared_bills_source_cash),
+                ),
+                source,
+                { source = it },
+            )
+            error?.let { InlineMessage(it, InlineMessageKind.ERROR, onDismiss = { mobileSession.reportTransactionWriteMessage(null) }) }
+            when (source) {
+                PaymentSource.ACCOUNTS -> PickPayment(state, mobileSession, navigation, bill, member, liveTransactions)
+                PaymentSource.CASH -> RecordPayment(state, mobileSession, navigation, bill, member, liveAccounts)
+            }
         }
     }
 }
@@ -235,12 +239,7 @@ private fun RecordPayment(
                 how,
                 { how = it },
             )
-            TextFieldCard(
-                stringResource(Res.string.budget_amount),
-                amount,
-                { amount = it },
-                settings.amountOptions(),
-            )
+            AmountTextField(settings, "payment.amount", stringResource(Res.string.budget_amount), amount, { amount = it })
             DateField(
                 stringResource(Res.string.payment_part_date),
                 date.ifBlank { null },
@@ -250,14 +249,16 @@ private fun RecordPayment(
         }
     }
     val amountMinor = cashPaymentMinor(amount, settings)
+    val keypad = currentNumberKeypad()
     TandemActionButton(
         stringResource(Res.string.shared_bills_add_payment),
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
-        enabled = accountId.isNotBlank() && amountMinor != null && date.isNotBlank() && !state.readOnlyMode,
+        enabled = accountId.isNotBlank() && (amountMinor != null || keypad.sumWaiting) && date.isNotBlank() && !state.readOnlyMode,
         loading = submit.running || mobileSession.isSavingTransaction,
     ) {
-        val paid = amountMinor ?: return@TandemActionButton
+        if (!keypad.commit()) return@TandemActionButton
+        val paid = cashPaymentMinor(amount, settings) ?: return@TandemActionButton
         submit.attempt {
             if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, note)) navigation.back()
         }

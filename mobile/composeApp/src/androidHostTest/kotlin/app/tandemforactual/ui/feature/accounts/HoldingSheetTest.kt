@@ -23,22 +23,19 @@ class HoldingSheetTest {
     ) = HoldingDraft(name, units, cost, price, currency)
 
     @Test
-    fun unitsAcceptACommaAsTheDecimalMark() {
-        assertEquals("12.5", parseUnits(" 12,5 "))
-        assertEquals("1200.5", parseUnits("1,200.5"))
-        assertEquals("1000", parseUnits("1,000"))
-        assertEquals("1234567", parseUnits("1,234,567"))
-        assertEquals("1200.5", parseUnits("1.200,5"))
-        assertEquals("0.500", parseUnits("0,500"))
-        assertNull(parseUnits("0"))
-        assertNull(parseUnits("lots"))
+    fun unitsKeepEveryTypedDecimal() {
+        assertEquals("12.5", plainUnits("12.5"))
+        assertEquals("0.5", plainUnits("0.5"))
+        assertEquals("0.123456789", plainUnits("0.123456789"))
+        assertNull(plainUnits("0"))
+        assertNull(plainUnits(""))
     }
 
     @Test
     fun theFormGivesAHoldingPricedTodayWhenThePriceChanges() {
-        val holding = holdingFrom(null, "brokerage", "EUR", draft(price = "90", currency = "usd"), null, today).getOrThrow()
+        val holding = holdingFrom(null, "brokerage", "EUR", draft(price = "90", currency = "usd"), today).getOrThrow()
         assertEquals(Holding(holding.id, "brokerage", "vwrl", "12.5", 100_000, 9_000, "USD", today), holding)
-        val unpriced = holdingFrom(null, "brokerage", "EUR", draft(currency = "EUR"), null, today).getOrThrow()
+        val unpriced = holdingFrom(null, "brokerage", "EUR", draft(currency = "EUR"), today).getOrThrow()
         assertNull(unpriced.priceMinor)
         assertNull(unpriced.currency)
         assertNull(unpriced.pricedOn)
@@ -47,16 +44,16 @@ class HoldingSheetTest {
     @Test
     fun anUnchangedPriceKeepsItsDateAndSource() {
         val fetched = Holding("h", "brokerage", "VWRL", "1", 0, 9_000, "USD", "2026-11-01", priceFetched = true)
-        val kept = holdingFrom(fetched, "brokerage", "EUR", draft(units = "2", price = "90", currency = "USD"), null, today).getOrThrow()
+        val kept = holdingFrom(fetched, "brokerage", "EUR", draft(units = "2", price = "90", currency = "USD"), today).getOrThrow()
         assertEquals(fetched.copy(name = "vwrl", units = "2", costBasisMinor = 100_000), kept)
-        val changed = holdingFrom(fetched, "brokerage", "EUR", draft(price = "95", currency = "USD"), null, today).getOrThrow()
+        val changed = holdingFrom(fetched, "brokerage", "EUR", draft(price = "95", currency = "USD"), today).getOrThrow()
         assertEquals(today, changed.pricedOn)
         assertEquals(false, changed.priceFetched)
     }
 
     @Test
     fun theFormSaysWhatToFix() {
-        fun problem(draft: HoldingDraft) = (holdingFrom(null, "a", "EUR", draft, null, today).exceptionOrNull() as? HoldingProblem)?.text
+        fun problem(draft: HoldingDraft) = (holdingFrom(null, "a", "EUR", draft, today).exceptionOrNull() as? HoldingProblem)?.text
         assertEquals(Res.string.holding_sheet_name_problem, problem(draft(name = " ")))
         assertEquals(Res.string.holding_sheet_units_problem, problem(draft(units = "-1")))
         assertEquals(Res.string.holding_sheet_cost_problem, problem(draft(cost = "")))

@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.rules
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -25,6 +26,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -45,6 +47,9 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.templates.readablePadding
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -90,13 +95,21 @@ internal fun RuleEditorPane(
     val close = rememberDiscardChangesGuard(hasChanges) { closeRuleEditor(state, mobileSession) }
     val back = rememberBackProgress(active = true)
     TandemBackHandler(enabled = true, onBack = close, onBackProgress = back::update)
-    Column(Modifier.fillMaxSize().backProgress(back)) {
-        TandemModalHeader(
-            title = ruleEditorTitle(ruleId),
-            onClose = close,
-            modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
-        )
-        RuleEditorContent(state, mobileSession, ruleId, { hasChanges = it }, onEditSchedule, onDone = { state.ruleEditorRuleId = null })
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+        Column(Modifier.fillMaxSize().backProgress(back)) {
+            TandemModalHeader(
+                title = ruleEditorTitle(ruleId),
+                onClose = close,
+                modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
+            )
+            Box(Modifier.weight(1f)) {
+                RuleEditorContent(state, mobileSession, ruleId, { hasChanges = it }, onEditSchedule, onDone = {
+                    state.ruleEditorRuleId =
+                        null
+                })
+            }
+            NumberKeypadSlot()
+        }
     }
 }
 
@@ -117,16 +130,20 @@ internal fun RuleEditorSheet(
         onDismissed = {},
         fullScreen = true,
     ) {
-        Column(Modifier.fillMaxSize().background(tandemPalette.background)) {
-            TandemModalHeader(
-                title = ruleEditorTitle(shownRuleId),
-                onClose = close,
-                modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
-            )
-            RuleEditorContent(state, mobileSession, shownRuleId, { hasChanges = it }, onEditSchedule, onDone = {
-                state.ruleEditorRuleId =
-                    null
-            })
+        ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+            Column(Modifier.fillMaxSize().background(tandemPalette.background)) {
+                TandemModalHeader(
+                    title = ruleEditorTitle(shownRuleId),
+                    onClose = close,
+                    modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
+                )
+                Box(Modifier.weight(1f)) {
+                    RuleEditorContent(state, mobileSession, shownRuleId, { hasChanges = it }, onEditSchedule, onDone = {
+                        state.ruleEditorRuleId = null
+                    })
+                }
+                NumberKeypadSlot()
+            }
         }
     }
 }
@@ -164,7 +181,7 @@ private fun RuleEditorContent(
         when {
             scheduleId != null -> RuleOwnedByScheduleNotice(scheduleId, mobileSession.scheduleRecords, onEditSchedule)
             unsupported -> InlineMessage(stringResource(Res.string.rules_editor_unsupported), InlineMessageKind.WARNING)
-            else -> RuleDraftEditor(state, mobileSession, ruleId, draft, canAct, { draft = it }, { savedDraft = it }, onDone)
+            else -> RuleDraftEditor(state, mobileSession, ruleId, { draft }, canAct, { draft = it }, { savedDraft = it }, onDone)
         }
         if (ruleId.isNotBlank()) {
             RuleManageActions(state, mobileSession, ruleId, canAct, deletable = scheduleId == null) {
@@ -208,12 +225,14 @@ private fun RuleDraftEditor(
     state: AppState,
     mobileSession: TandemMobileSession,
     ruleId: String,
-    draft: RuleDraft,
+    draftNow: () -> RuleDraft,
     canAct: Boolean,
     onDraftChange: (RuleDraft) -> Unit,
     onSaved: (RuleDraft) -> Unit,
     onDone: () -> Unit,
 ) {
+    val draft = draftNow()
+    val keypad = currentNumberKeypad()
     var error by remember(ruleId) { mutableStateOf<UiText?>(null) }
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
@@ -221,19 +240,21 @@ private fun RuleDraftEditor(
     val dateRanges = ActualRelease.of(mobileSession.serverVersions?.actual).dateRanges
     val apply = rememberApplyRuleOffer(state, mobileSession)
     RuleStageCard(draft, onDraftChange)
-    RuleConditionsCard(draft, choices, dateRanges, onDraftChange, { error = null })
+    RuleConditionsCard(draft, choices, dateRanges, state.budgetDisplaySettings, onDraftChange, { error = null })
     RuleActionsCard(draft, choices, onDraftChange, { error = null })
     RulePreview(state, mobileSession, draft, choices)
     RuleEditorMessages(error, mobileSession)
     SaveRuleButton(isNew = ruleId.isBlank(), enabled = canAct, busy = mobileSession.isPerformingBudgetAction) {
+        if (!keypad.commit()) return@SaveRuleButton
+        val saved = draftNow()
         val body =
-            draft.toRequestBody { text -> state.parseAmountMinorUnits(text) }.getOrElse {
+            saved.toRequestBody { text -> state.parseAmountMinorUnits(text) }.getOrElse {
                 error = (it as? RuleDraftProblem)?.text ?: uiText(Res.string.rules_problem_unreadable)
                 return@SaveRuleButton
             }
         scope.launch {
             if (saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password)) {
-                onSaved(draft)
+                onSaved(saved)
                 apply.offer(body, onDone)
             }
         }

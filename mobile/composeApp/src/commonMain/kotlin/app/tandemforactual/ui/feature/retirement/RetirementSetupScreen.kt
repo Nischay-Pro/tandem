@@ -57,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.retirement_optional
 import app.tandemforactual.ui.generated.resources.retirement_setup_about_you
 import app.tandemforactual.ui.generated.resources.retirement_setup_about_you_detail
 import app.tandemforactual.ui.generated.resources.retirement_setup_birth_year
+import app.tandemforactual.ui.generated.resources.retirement_setup_birth_year_range
 import app.tandemforactual.ui.generated.resources.retirement_setup_family
 import app.tandemforactual.ui.generated.resources.retirement_setup_finish
 import app.tandemforactual.ui.generated.resources.retirement_setup_health_coverage
@@ -223,7 +224,7 @@ private fun needsFamilyCoverage(planIds: Set<String>): Boolean =
 private class AboutYouAnswers(
     existing: Map<String, RetirementProfile>,
     status: MaritalStatus?,
-    private val thisYear: Int,
+    val thisYear: Int,
 ) {
     var birthYear by mutableStateOf(savedBirthYear(existing.values))
     var family by mutableStateOf(existing.values.any { it.family })
@@ -231,6 +232,8 @@ private class AboutYouAnswers(
     var hsaShare by mutableStateOf<String?>((existing[Hsa.id]?.familySharePercent ?: RetirementPlan.EVEN_SHARE).toString())
 
     val validBirthYear: Int? get() = birthYear?.toIntOrNull()?.takeIf { it in EARLIEST_TYPED_YEAR..thisYear }
+
+    val birthYearOutOfRange: Boolean get() = birthYear?.length == YEAR_LENGTH && validBirthYear == null
 
     /** True when a spouse shares the HSA family limit, so the split is asked. */
     val sharesFamilyLimit: Boolean get() = family && status != null && status != MaritalStatus.SINGLE
@@ -274,6 +277,12 @@ private fun AboutYouStep(
         answers.birthYear,
         { answers.birthYear = it },
         placeholder = stringResource(Res.string.retirement_optional),
+        error =
+            if (answers.birthYearOutOfRange) {
+                stringResource(Res.string.retirement_setup_birth_year_range, EARLIEST_TYPED_YEAR, answers.thisYear)
+            } else {
+                null
+            },
     )
     if (showFamily) {
         Text(stringResource(Res.string.retirement_setup_health_coverage), color = palette.muted, fontSize = TandemTypography.label)

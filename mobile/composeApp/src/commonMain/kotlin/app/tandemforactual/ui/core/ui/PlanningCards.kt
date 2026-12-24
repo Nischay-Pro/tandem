@@ -2,19 +2,16 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.BASIS_POINTS_PER_PERCENT
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -33,7 +30,6 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.currency_missing_rates
 import app.tandemforactual.ui.generated.resources.debt_overview_add_terms
@@ -61,16 +57,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
-
-internal fun BudgetDisplaySettings?.amountOptions() =
-    TextFieldOptions(
-        placeholder = "0",
-        currencySymbol = this?.currencySymbol ?: "$",
-        currencySymbolAfter = this?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
-        currencySymbolSpace = this?.currencySpaceBetweenAmountAndSymbol == true,
-        amountFractionDigits = this?.currencyFractionDigits ?: 2,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
 
 /** Parses a percentage such as "19.99" into basis points exactly, without floating point. */
 internal fun parseRateBasisPoints(value: String): Int? {

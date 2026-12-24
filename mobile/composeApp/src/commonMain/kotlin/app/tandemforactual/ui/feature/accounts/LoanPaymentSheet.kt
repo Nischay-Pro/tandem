@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.OFFBUDGET_FIELD
 import app.tandemforactual.ui.core.OFF_BUDGET_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -28,7 +29,6 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
@@ -48,18 +48,15 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_close_category
 import app.tandemforactual.ui.generated.resources.accounts_loan_choose_account
-import app.tandemforactual.ui.generated.resources.accounts_loan_escrow
-import app.tandemforactual.ui.generated.resources.accounts_loan_escrow_optional
-import app.tandemforactual.ui.generated.resources.accounts_loan_interest
 import app.tandemforactual.ui.generated.resources.accounts_loan_paid_from
 import app.tandemforactual.ui.generated.resources.accounts_loan_payment_explainer
-import app.tandemforactual.ui.generated.resources.accounts_loan_principal
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_amount
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_title
 import app.tandemforactual.ui.generated.resources.accounts_uncategorized
@@ -67,10 +64,6 @@ import app.tandemforactual.ui.generated.resources.loan_payment_note_escrow
 import app.tandemforactual.ui.generated.resources.loan_payment_note_interest
 import app.tandemforactual.ui.generated.resources.loan_payment_note_transfer
 import app.tandemforactual.ui.generated.resources.loan_payment_partly_recorded
-import com.composables.icons.lucide.Landmark
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.Percent
-import com.composables.icons.lucide.ShieldCheck
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -214,50 +207,46 @@ internal fun LoanPaymentSheet(
     var escrowText by state.paneMemory.rememberAcrossPanes("loan-payment-escrow", loan.id, visible) { mutableStateOf("") }
     val started = PendingLoanPayments.attempt(budgetId, loan.id)
     val submitting = PendingLoanPayments.isRunning(budgetId, loan.id)
-    val payment = started?.payment ?: split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L)
+    val paymentNow = { started?.payment ?: split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L) }
+
+    val payment = paymentNow()
     val transferPayee = transferPayeeFor(mobileSession.payeeRecords, loan.id)
-    TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.accounts_loan_record_title), onClose = onDismiss) },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
-                    onClick = {
-                        val attempt = LoanPaymentAttempt(sourceId, payment, categoryId = categoryId)
-                        recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
-                    },
-                    enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
-                    loading = submitting,
-                )
-            },
-        ) {
-            if (started == null) {
-                SourcePicker(sources, sourceId) { sourceId = it }
-                LoanCategoryPicker(mobileSession, sourceId, transferPayee, categoryId) { categoryId = it }
-            } else {
-                PaymentRow(
-                    stringResource(Res.string.accounts_loan_paid_from),
-                    sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
-                    ConceptIcons.account,
-                )
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(stringResource(Res.string.accounts_loan_record_title), onClose = onDismiss) },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
+                        onClick = {
+                            if (!keypad.commit()) return@SheetActions
+                            val attempt = LoanPaymentAttempt(sourceId, paymentNow(), categoryId = categoryId)
+                            recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
+                        },
+                        enabled =
+                            sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+                        loading = submitting,
+                    )
+                },
+            ) {
+                if (started == null) {
+                    SourcePicker(sources, sourceId) { sourceId = it }
+                    LoanCategoryPicker(mobileSession, sourceId, transferPayee, categoryId) { categoryId = it }
+                } else {
+                    PaymentRow(
+                        stringResource(Res.string.accounts_loan_paid_from),
+                        sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
+                        ConceptIcons.account,
+                    )
+                }
+                LoanPaymentAmounts(state, payment, escrowText, started == null) { escrowText = it }
+                BodyText(stringResource(Res.string.accounts_loan_payment_explainer, loan.name))
+                if (started != null) {
+                    InlineMessage(stringResource(Res.string.loan_payment_partly_recorded, loan.name), InlineMessageKind.WARNING)
+                }
+                mobileSession.transactionWriteMessage?.let { BodyText(it.resolve()) }
             }
-            PaymentRow(stringResource(Res.string.accounts_loan_principal), state.maskedCurrency(payment.principalMinor), Lucide.Landmark)
-            PaymentRow(stringResource(Res.string.accounts_loan_interest), state.maskedCurrency(payment.interestMinor), Lucide.Percent)
-            if (started == null) {
-                MoneyAmountInput(
-                    stringResource(Res.string.accounts_loan_escrow_optional),
-                    escrowText,
-                    state.formatCurrency(0),
-                    { escrowText = it },
-                )
-            } else {
-                PaymentRow(stringResource(Res.string.accounts_loan_escrow), state.maskedCurrency(payment.escrowMinor), Lucide.ShieldCheck)
-            }
-            BodyText(stringResource(Res.string.accounts_loan_payment_explainer, loan.name))
-            if (started != null) {
-                InlineMessage(stringResource(Res.string.loan_payment_partly_recorded, loan.name), InlineMessageKind.WARNING)
-            }
-            mobileSession.transactionWriteMessage?.let { BodyText(it.resolve()) }
         }
     }
 }
@@ -367,7 +356,7 @@ private fun LoanCategoryPicker(
 }
 
 @Composable
-private fun PaymentRow(
+internal fun PaymentRow(
     title: String,
     amount: String,
     icon: ImageVector,

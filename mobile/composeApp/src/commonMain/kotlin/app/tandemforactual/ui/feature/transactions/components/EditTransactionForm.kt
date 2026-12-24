@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -50,11 +51,13 @@ private fun EditTransactionDetails(
     state: AppState,
     navigation: AppNavigation,
     pickers: TransactionFormPickerState,
-    offBudget: Boolean,
-    takesCategory: Boolean,
+    mobileSession: TandemMobileSession,
+    liveAccounts: List<LiveAccountSummary>,
     amountMinorUnits: Long,
     onDismissKeypad: () -> Unit,
 ) {
+    val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
+    val takesCategory = rememberFormTakesCategory(state, mobileSession, offBudget)
     val splittable = state.transactionType != TRANSFER && !offBudget
     if (splittable && state.transactionSplit == null) TransactionToolsRow { TransactionSplitButton(state, onDismissKeypad) }
     TransactionFormDetailsCard(
@@ -154,20 +157,13 @@ private fun EditTransactionFormContent(
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
+        state.budgetDisplaySettings.numberSeparators(),
+        onNumberKeypadOpen = dismissKeypad,
         keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad, true)
-            val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
-            EditTransactionDetails(
-                state,
-                navigation,
-                pickers,
-                offBudget,
-                rememberFormTakesCategory(state, mobileSession, offBudget),
-                amountMinorUnits,
-                dismissKeypad,
-            )
+            EditTransactionDetails(state, navigation, pickers, mobileSession, liveAccounts, amountMinorUnits, dismissKeypad)
             TransactionNotesField(state, mobileSession) { focused ->
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false

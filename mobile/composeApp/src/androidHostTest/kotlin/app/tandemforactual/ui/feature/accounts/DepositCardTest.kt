@@ -26,15 +26,15 @@ class DepositCardTest {
 
     @Test
     fun theFormGivesTermsOrSaysWhatToFix() {
-        val terms = depositTermsFrom("d", "fd", "7.25", Compounding.QUARTERLY, "50", "2028-06-30", null).getOrThrow()
+        val terms = depositTermsFrom("d", "fd", "7.25", Compounding.QUARTERLY, "50", "2028-06-30").getOrThrow()
         assertEquals(DepositTerms("d", "fd", 725, Compounding.QUARTERLY, 5_000, "2028-06-30"), terms)
-        assertEquals(0L, depositTermsFrom("d", "fd", "5", Compounding.YEARLY, "", "", null).getOrThrow().monthlyContributionMinor)
+        assertEquals(0L, depositTermsFrom("d", "fd", "5", Compounding.YEARLY, "", "").getOrThrow().monthlyContributionMinor)
 
         fun problem(
             rate: String,
             amount: String,
             date: String,
-        ) = (depositTermsFrom("d", "fd", rate, Compounding.MONTHLY, amount, date, null).exceptionOrNull() as? DepositTermsProblem)?.text
+        ) = (depositTermsFrom("d", "fd", rate, Compounding.MONTHLY, amount, date).exceptionOrNull() as? DepositTermsProblem)?.text
         assertEquals(Res.string.accounts_deposit_rate_problem, problem("abc", "", ""))
         assertEquals(Res.string.accounts_deposit_amount_problem, problem("5", "-3", ""))
         assertEquals(Res.string.accounts_deposit_date_problem, problem("5", "", "June 2028"))

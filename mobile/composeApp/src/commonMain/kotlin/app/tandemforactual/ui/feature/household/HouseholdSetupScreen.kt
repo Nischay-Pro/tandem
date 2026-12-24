@@ -6,21 +6,21 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.budgetPeople
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.ui.core.MAX_PEOPLE
 import app.tandemforactual.ui.core.MAX_PERSON_NAME_LENGTH
+import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -35,9 +35,13 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.CheckBoxRow
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.wholePercentSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -103,25 +107,27 @@ internal fun HouseholdSetupScreen(
             }
         }
     }
-    PageColumn(verticalSpacing = TandemSpacing.large) {
-        PeopleCard(draft)
-        AccountsCard(draft, accounts.filter { !it.offBudget && !it.closed })
-        SharedCostsCard(draft, groups.filter { !it.isIncome })
-        TandemActionButton(
-            stringResource(Res.string.household_setup_save),
-            TandemActionButtonTone.PRIMARY,
-            Modifier.fillMaxWidth(),
-            enabled = draft.valid && !state.readOnlyMode,
-            loading = saving,
-        ) { if (!saving) finish(draft.build()) }
-        if (existing != null) {
+    NumberKeypadPage(platformDeviceSeparators()) { keypad ->
+        PageColumn(verticalSpacing = TandemSpacing.large) {
+            PeopleCard(draft)
+            AccountsCard(draft, accounts.filter { !it.offBudget && !it.closed })
+            SharedCostsCard(draft, groups.filter { !it.isIncome })
             TandemActionButton(
-                stringResource(Res.string.household_setup_stop),
-                TandemActionButtonTone.DESTRUCTIVE,
+                stringResource(Res.string.household_setup_save),
+                TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth(),
-                enabled = !state.readOnlyMode && !saving,
-                icon = Lucide.Trash2,
-            ) { confirmingStop = true }
+                enabled = draft.valid && !state.readOnlyMode,
+                loading = saving,
+            ) { if (!saving && keypad.commit()) finish(draft.build()) }
+            if (existing != null) {
+                TandemActionButton(
+                    stringResource(Res.string.household_setup_stop),
+                    TandemActionButtonTone.DESTRUCTIVE,
+                    Modifier.fillMaxWidth(),
+                    enabled = !state.readOnlyMode && !saving,
+                    icon = Lucide.Trash2,
+                ) { confirmingStop = true }
+            }
         }
     }
     if (confirmingStop) {
@@ -143,30 +149,35 @@ private fun PeopleCard(draft: HouseholdDraft) {
     val people = draft.people
     SectionCard(stringResource(Res.string.household_setup_people), stringResource(Res.string.household_setup_people_detail)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+            val keypad = currentNumberKeypad()
             people.forEachIndexed { index, person ->
-                if (index > 0) DividerLine()
-                TextFieldCard(
-                    stringResource(Res.string.household_setup_name),
-                    person.name,
-                    { person.name = it.take(MAX_PERSON_NAME_LENGTH) },
-                    TextFieldOptions(placeholder = stringResource(Res.string.household_unnamed_person, index + 1)),
-                )
-                TextFieldCard(
-                    stringResource(Res.string.household_setup_share),
-                    person.share,
-                    { person.share = it.filter(Char::isDigit).take(MAX_SHARE_DIGITS) },
-                    TextFieldOptions(
+                key(person.id) {
+                    if (index > 0) DividerLine()
+                    TextFieldCard(
+                        stringResource(Res.string.household_setup_name),
+                        person.name,
+                        { person.name = it.take(MAX_PERSON_NAME_LENGTH) },
+                        TextFieldOptions(placeholder = stringResource(Res.string.household_unnamed_person, index + 1)),
+                    )
+                    FormNumberField(
+                        "share.${person.id}",
+                        stringResource(Res.string.household_setup_share),
+                        wholePercentSpec(),
+                        person.share.ifEmpty { null },
+                        { person.share = it.orEmpty() },
                         placeholder = stringResource(Res.string.household_setup_share_placeholder),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                    ),
-                )
-                if (people.size > 2) {
-                    TandemActionButton(
-                        stringResource(Res.string.household_setup_remove_person),
-                        TandemActionButtonTone.NEUTRAL,
-                        Modifier.fillMaxWidth(),
-                        icon = Lucide.Trash2,
-                    ) { draft.remove(person) }
+                    )
+                    if (people.size > 2) {
+                        TandemActionButton(
+                            stringResource(Res.string.household_setup_remove_person),
+                            TandemActionButtonTone.NEUTRAL,
+                            Modifier.fillMaxWidth(),
+                            icon = Lucide.Trash2,
+                        ) {
+                            keypad.close()
+                            draft.remove(person)
+                        }
+                    }
                 }
             }
             if (!draft.sharesValid) {
@@ -225,5 +236,3 @@ private fun SharedCostsCard(
         }
     }
 }
-
-private const val MAX_SHARE_DIGITS = 3

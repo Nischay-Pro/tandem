@@ -17,27 +17,27 @@ class CryptoHoldingFormTest {
 
     private fun draft(
         coin: CryptoCoin? = bitcoin,
-        quantity: String = "0,25",
+        quantity: String = "0.25",
         value: String = "",
         accountId: String = "",
     ) = CryptoDraft(coin?.id.orEmpty(), coin?.symbol.orEmpty(), coin?.name.orEmpty(), quantity, value, accountId)
 
     @Test
     fun theFormGivesAHoldingAndKeepsThePriceWhileTheCoinStays() {
-        val added = cryptoHoldingFrom(null, draft(value = "100", accountId = "wallet"), null).getOrThrow()
+        val added = cryptoHoldingFrom(null, draft(value = "100", accountId = "wallet")).getOrThrow()
         assertEquals(CryptoHolding(added.id, "90", "BTC", "Bitcoin", "0.25", "wallet", 10_000, null, null), added)
-        val edited = cryptoHoldingFrom(priced, draft(), null).getOrThrow()
+        val edited = cryptoHoldingFrom(priced, draft()).getOrThrow()
         assertEquals(priced.copy(quantity = "0.25", accountId = null), edited)
-        val switched = cryptoHoldingFrom(priced, draft(CryptoCoin("80", "ETH", "Ethereum", 2)), null).getOrThrow()
+        val switched = cryptoHoldingFrom(priced, draft(CryptoCoin("80", "ETH", "Ethereum", 2))).getOrThrow()
         assertNull(switched.priceUsd)
         assertNull(switched.pricedAtEpochMillis)
-        val typed = cryptoHoldingFrom(null, draft().withCoin(CryptoCoin("", "My token", "My token", null)), null).getOrThrow()
+        val typed = cryptoHoldingFrom(null, draft().withCoin(CryptoCoin("", "My token", "My token", null))).getOrThrow()
         assertEquals("", typed.coinId)
     }
 
     @Test
     fun theFormSaysWhatToFix() {
-        fun problem(draft: CryptoDraft) = (cryptoHoldingFrom(null, draft, null).exceptionOrNull() as HoldingProblem).text
+        fun problem(draft: CryptoDraft) = (cryptoHoldingFrom(null, draft).exceptionOrNull() as HoldingProblem).text
         assertEquals(Res.string.crypto_sheet_coin_problem, problem(draft(coin = null)))
         assertEquals(Res.string.crypto_sheet_quantity_problem, problem(draft(quantity = "0")))
         assertEquals(Res.string.crypto_sheet_value_problem, problem(draft(value = "lots")))

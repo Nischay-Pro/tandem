@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
+import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
@@ -33,6 +34,8 @@ import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
 import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.AmountKeypad
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -104,13 +107,32 @@ internal fun CollapseKeypadWhenShort(
 internal fun TransactionFormScaffold(
     layout: TransactionFormLayout,
     keypadVisible: Boolean,
+    separators: DecimalSeparators,
+    onNumberKeypadOpen: () -> Unit,
+    keypad: @Composable (Modifier) -> Unit,
+    form: @Composable ColumnScope.() -> Unit,
+) {
+    ProvideNumberKeypad(separators) { numberKeypad ->
+        LaunchedEffect(numberKeypad.activeId) { if (numberKeypad.activeId != null) onNumberKeypadOpen() }
+        LaunchedEffect(keypadVisible) { if (keypadVisible) numberKeypad.close() }
+        TransactionFormLayoutBody(layout, keypadVisible, keypad, form)
+    }
+}
+
+@Composable
+private fun TransactionFormLayoutBody(
+    layout: TransactionFormLayout,
+    keypadVisible: Boolean,
     keypad: @Composable (Modifier) -> Unit,
     form: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceMotion = tandemReduceMotion
     if (layout.keypadBeside) {
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxHeight(), content = form)
+            Column(Modifier.weight(1f).fillMaxHeight()) {
+                form()
+                NumberKeypadSlot()
+            }
             AnimatedVisibility(
                 visible = keypadVisible,
                 enter = expandHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeEnter(reduceMotion),
@@ -124,6 +146,7 @@ internal fun TransactionFormScaffold(
     } else {
         Column(Modifier.fillMaxSize()) {
             form()
+            NumberKeypadSlot()
             AnimatedVisibility(
                 visible = keypadVisible,
                 enter = tandemRevealEnter(reduceMotion),

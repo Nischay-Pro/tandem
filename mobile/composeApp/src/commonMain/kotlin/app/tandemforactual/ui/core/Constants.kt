@@ -587,7 +587,6 @@ internal const val MAX_PERSON_NAME_LENGTH = 30
 internal const val MAX_SAVED_SEARCH_NAME_LENGTH = 80
 internal const val MUTED_LOGO_ALPHA = 0.48f
 internal const val QUARTER_MONTHS = 3
-internal const val RATE_INPUT_MAX_LENGTH = 6
 
 // Features B
 internal const val EARLIEST_TYPED_YEAR = 1900
@@ -598,6 +597,11 @@ internal const val MAX_PLAN_WHOLE_UNITS = 999_999_999L
 internal const val MAX_BALANCE_WHOLE_UNITS = 9_999_999_999L
 internal const val MAX_MATCH_RATE_PERCENT = 999
 internal const val MAX_SHORT_NUMBER_DIGITS = 2
+internal const val MAX_TEMPLATE_NUMBER_DIGITS = 3
+internal const val MAX_BULK_ADJUST_PERCENT = 1000
+internal const val UNITS_FRACTION_DIGITS = 9
+internal const val RATE_FRACTION_DIGITS = 17
+internal const val RATE_INTEGER_DIGITS = 9
 internal const val MAX_AGE_DIGITS = 3
 internal const val MAX_MONTHLY_WHOLE_UNITS = 9_999_999L
 internal const val MAX_PERCENT_DIGITS = 3

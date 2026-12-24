@@ -4035,6 +4035,7 @@
     <string name="retirement_setup_about_you">A little about you</string>
     <string name="retirement_setup_about_you_detail">Your birth year sets catch-up limits. It stays in this budget’s encrypted planning data.</string>
     <string name="retirement_setup_birth_year">Year you were born</string>
+    <string name="retirement_setup_birth_year_range">Enter a year from %1$d to %2$d.</string>
     <plurals name="retirement_setup_browse_countries">
         <item quantity="one">Browse %1$d more country</item>
         <item quantity="other">Browse %1$d more countries</item>

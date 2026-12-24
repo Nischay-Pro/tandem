@@ -5,8 +5,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -22,7 +22,6 @@ import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
-import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.USD
@@ -42,6 +41,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
+import app.tandemforactual.ui.pressTopNumber
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
@@ -64,7 +64,7 @@ class ForeignTransactionFeeTest {
     private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
     private val observing = databases.scope()
     private val saves = mutableListOf<Boolean>()
-    private val focusedRate = hasContentDescription("1 EUR in USD") and isFocused()
+    private val rateField = hasContentDescription("1 EUR in USD", substring = true) and hasClickAction()
     private val state =
         AppState().apply {
             selectedBudgetId = BUDGET
@@ -85,7 +85,7 @@ class ForeignTransactionFeeTest {
 
         assertEquals("47.28", state.transactionAmount)
         assertEquals("Dinner [FX EUR 42.50 @ 1.08 USD + 1.38 Foreign transaction fee · 3%]", state.transactionNotes)
-        composeTestRule.onNodeWithContentDescription("Foreign transaction fee in USD").performScrollTo()
+        composeTestRule.onNode(hasContentDescription("Foreign transaction fee in USD", substring = true)).performScrollTo()
         composeTestRule.onNodeWithText("Not chosen for this card yet. Tandem asks when you save.").assertExists()
 
         composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
@@ -215,8 +215,8 @@ class ForeignTransactionFeeTest {
         composeTestRule.onNodeWithContentDescription("Amount in USD. Change the currency").performClick()
         composeTestRule.onNodeWithContentDescription("Search currencies").performTextReplacement("EUR")
         composeTestRule.onNodeWithText("EUR · ", substring = true).performClick()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(focusedRate).fetchSemanticsNodes().isNotEmpty() }
-        composeTestRule.onNode(focusedRate).performTextReplacement("1.08")
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(rateField).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.pressTopNumber("1 EUR in USD", "1.08")
         composeTestRule.onNodeWithText("Use this rate").performClick()
         composeTestRule.waitForIdle()
     }

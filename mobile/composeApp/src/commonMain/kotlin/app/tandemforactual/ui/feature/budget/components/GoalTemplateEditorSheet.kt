@@ -23,11 +23,15 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.noteWithTemplateLine
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.HALF_YEAR_MONTHS
 import app.tandemforactual.ui.core.IS_INCOME_COLUMN
+import app.tandemforactual.ui.core.MAX_BULK_ADJUST_PERCENT
+import app.tandemforactual.ui.core.MAX_TEMPLATE_NUMBER_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.QUARTER_MONTHS
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -36,16 +40,22 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.DateField
-import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.SheetSecondary
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -90,6 +100,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -104,6 +115,22 @@ internal fun GoalTemplateEditorSheet(
     scope: CoroutineScope,
     onClose: () -> Unit,
 ) {
+    ProvideNumberKeypad(mobileSession.budgetDisplaySettings.numberSeparators()) {
+        GoalTemplateEditorContent(visible, state, mobileSession, category, note, scope, onClose)
+    }
+}
+
+@Composable
+private fun GoalTemplateEditorContent(
+    visible: Boolean,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    category: LiveCategorySummary,
+    note: String,
+    scope: CoroutineScope,
+    onClose: () -> Unit,
+) {
+    val keypad = currentNumberKeypad()
     var draft by remember(visible, category.id) { mutableStateOf(GoalTemplateDraft()) }
     val line = draft.line()
     val busy = mobileSession.isPerformingBudgetAction
@@ -114,10 +141,12 @@ internal fun GoalTemplateEditorSheet(
             maxWidth = 560.dp,
             header = { BudgetSheetTitle(stringResource(Res.string.budget_add_template), mobileSession, close) },
             actions = {
+                NumberKeypadSlot()
                 SheetActions(
                     label = stringResource(Res.string.budget_add),
                     onClick = {
-                        val added = line ?: return@SheetActions
+                        if (!keypad.commit()) return@SheetActions
+                        val added = draft.line() ?: return@SheetActions
                         scope.launch {
                             val saved =
                                 mobileSession.budgetEdits.setBudgetCategoryNote(
@@ -129,7 +158,7 @@ internal fun GoalTemplateEditorSheet(
                             if (saved) onClose()
                         }
                     },
-                    enabled = line != null && !state.readOnlyMode && !busy,
+                    enabled = (line != null || keypad.sumWaiting) && !state.readOnlyMode && !busy,
                     icon = Lucide.Check,
                     secondary = SheetSecondary(stringResource(Res.string.budget_cancel), { close() }, !busy),
                 )
@@ -155,17 +184,28 @@ private fun GoalTemplateFields(
     mobileSession: TandemMobileSession,
     onChange: (GoalTemplateDraft) -> Unit,
 ) {
-    val decimal = mobileSession.budgetDisplaySettings.amountOptions()
+    val settings = mobileSession.budgetDisplaySettings
     when (draft.kind) {
         GoalTemplateKind.FIXED -> {
-            val eachMonth = stringResource(Res.string.budget_template_each_month)
-            TextFieldCard(eachMonth, draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
-            val noLimit = decimal.copy(placeholder = stringResource(Res.string.budget_template_no_limit))
-            TextFieldCard(stringResource(Res.string.budget_template_up_to_optional), draft.cap, { onChange(draft.copy(cap = it)) }, noLimit)
+            TemplateMoneyField(
+                "template.monthly",
+                Res.string.budget_template_each_month,
+                draft.amount,
+                settings,
+            ) { onChange(draft.copy(amount = it)) }
+            TemplateMoneyField(
+                "template.cap",
+                Res.string.budget_template_up_to_optional,
+                draft.cap,
+                settings,
+                Res.string.budget_template_no_limit,
+            ) {
+                onChange(draft.copy(cap = it))
+            }
         }
 
         GoalTemplateKind.BY_DATE -> {
-            ByDateFields(draft, decimal, onChange)
+            ByDateFields(draft, settings, onChange)
         }
 
         GoalTemplateKind.PERCENT -> {
@@ -181,37 +221,68 @@ private fun GoalTemplateFields(
         }
 
         GoalTemplateKind.CAP -> {
-            CapFields(draft, decimal, onChange)
+            CapFields(draft, settings, onChange)
         }
 
         GoalTemplateKind.REMAINDER -> {
-            TextFieldCard(
-                stringResource(Res.string.budget_template_weight),
+            TemplateWholeField(
+                "template.weight",
+                Res.string.budget_template_weight,
                 draft.weight,
-                { onChange(draft.copy(weight = it)) },
-                numberTemplateFieldOptions("1"),
-            )
+                "1",
+            ) { onChange(draft.copy(weight = it)) }
         }
 
         GoalTemplateKind.GOAL -> {
-            TextFieldCard(
-                stringResource(Res.string.budget_template_balance_to_reach),
-                draft.amount,
-                { onChange(draft.copy(amount = it)) },
-                decimal,
-            )
+            TemplateMoneyField("template.goal", Res.string.budget_template_balance_to_reach, draft.amount, settings) {
+                onChange(draft.copy(amount = it))
+            }
         }
     }
     if (draft.kind != GoalTemplateKind.REMAINDER && draft.kind != GoalTemplateKind.GOAL) {
-        TextFieldCard(
-            stringResource(Res.string.budget_template_priority_optional),
-            draft.priority,
-            { onChange(draft.copy(priority = it)) },
-            numberTemplateFieldOptions(""),
-        )
+        TemplateWholeField("template.priority", Res.string.budget_template_priority_optional, draft.priority, "") {
+            onChange(draft.copy(priority = it))
+        }
         val priorityHint = stringResource(Res.string.budget_template_priority_placeholder)
         Text(priorityHint, color = tandemPalette.muted, fontSize = TandemTypography.caption)
     }
+}
+
+@Composable
+private fun TemplateMoneyField(
+    id: String,
+    label: StringResource,
+    value: String,
+    settings: BudgetDisplaySettings?,
+    placeholder: StringResource? = null,
+    onChange: (String) -> Unit,
+) {
+    FormNumberField(
+        id,
+        stringResource(label),
+        budgetMoneySpec(settings),
+        value.ifEmpty { null },
+        { onChange(it.orEmpty()) },
+        placeholder = placeholder?.let { stringResource(it) }.orEmpty(),
+    )
+}
+
+@Composable
+private fun TemplateWholeField(
+    id: String,
+    label: StringResource,
+    value: String,
+    placeholder: String,
+    onChange: (String) -> Unit,
+) {
+    FormNumberField(
+        id,
+        stringResource(label),
+        wholeSpec(MAX_TEMPLATE_NUMBER_DIGITS),
+        value.ifEmpty { null },
+        { onChange(it.orEmpty()) },
+        placeholder = placeholder,
+    )
 }
 
 @Composable
@@ -227,11 +298,13 @@ private fun AverageFields(
         { onChange(draft.copy(months = it)) },
         columns = 3,
     )
-    TextFieldCard(
+    FormNumberField(
+        "template.adjust",
         stringResource(Res.string.budget_template_adjust_optional),
-        draft.adjustPercent,
-        { onChange(draft.copy(adjustPercent = it)) },
-        decimalTemplateFieldOptions(stringResource(Res.string.budget_template_adjust_placeholder)),
+        percentSpec(MAX_BULK_ADJUST_PERCENT, negative = true),
+        draft.adjustPercent.ifEmpty { null },
+        { onChange(draft.copy(adjustPercent = it.orEmpty())) },
+        placeholder = stringResource(Res.string.budget_template_adjust_placeholder),
     )
 }
 
@@ -256,10 +329,10 @@ private fun ScheduleFields(
 @Composable
 private fun ByDateFields(
     draft: GoalTemplateDraft,
-    decimal: TextFieldOptions,
+    settings: BudgetDisplaySettings?,
     onChange: (GoalTemplateDraft) -> Unit,
 ) {
-    TextFieldCard(stringResource(Res.string.budget_template_target), draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
+    TemplateMoneyField("template.target", Res.string.budget_template_target, draft.amount, settings) { onChange(draft.copy(amount = it)) }
     TextFieldCard(
         stringResource(Res.string.budget_template_by_month),
         draft.month,
@@ -282,11 +355,13 @@ private fun PercentFields(
         mobileSession.categoryRecords
             .filter { (it.recordBody()?.get(IS_INCOME_COLUMN) as? JsonPrimitive)?.booleanOrNull == true }
             .mapNotNull { it.recordName() }
-    TextFieldCard(
+    FormNumberField(
+        "template.percent",
         stringResource(Res.string.budget_template_percent),
-        draft.percent,
-        { onChange(draft.copy(percent = it)) },
-        decimalTemplateFieldOptions("10"),
+        percentSpec(),
+        draft.percent.ifEmpty { null },
+        { onChange(draft.copy(percent = it.orEmpty())) },
+        placeholder = "10",
     )
     val sources =
         listOf("all income" to stringResource(Res.string.budget_template_all_income)) + incomes.map { it to it } +
@@ -301,10 +376,10 @@ private fun PercentFields(
 @Composable
 private fun CapFields(
     draft: GoalTemplateDraft,
-    money: TextFieldOptions,
+    settings: BudgetDisplaySettings?,
     onChange: (GoalTemplateDraft) -> Unit,
 ) {
-    TextFieldCard(stringResource(Res.string.budget_template_up_to), draft.cap, { onChange(draft.copy(cap = it)) }, money)
+    TemplateMoneyField("template.upTo", Res.string.budget_template_up_to, draft.cap, settings) { onChange(draft.copy(cap = it)) }
     val periods =
         listOf(
             "monthly" to stringResource(Res.string.budget_template_period_month),
@@ -323,12 +398,6 @@ private fun CapFields(
     }
     ToggleRow(stringResource(Res.string.budget_template_keep_extra), checked = draft.hold) { onChange(draft.copy(hold = it)) }
 }
-
-private fun decimalTemplateFieldOptions(placeholder: String = "0") =
-    TextFieldOptions(placeholder = placeholder, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-
-private fun numberTemplateFieldOptions(placeholder: String) =
-    TextFieldOptions(placeholder = placeholder, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 
 /** The line the template adds to the category's note, in Actual's syntax, set apart like code. */
 @Composable

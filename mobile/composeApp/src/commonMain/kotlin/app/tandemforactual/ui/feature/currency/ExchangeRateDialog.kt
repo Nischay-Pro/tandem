@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.currency
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,10 +10,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.rateHistory
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ISO_DATE
+import app.tandemforactual.ui.core.RATE_FRACTION_DIGITS
+import app.tandemforactual.ui.core.RATE_INTEGER_DIGITS
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DateField
@@ -27,8 +29,10 @@ import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.decimalSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -53,6 +57,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun ExchangeRateDialog(
     currency: String?,
     budgetCurrency: String,
+    settings: BudgetDisplaySettings?,
     rates: List<ExchangeRate>,
     onDismiss: () -> Unit,
     onSave: (ExchangeRate, Boolean) -> Unit,
@@ -62,45 +67,55 @@ internal fun ExchangeRateDialog(
     var rate by remember(currency) { mutableStateOf(existing?.value?.let(::editableRate).orEmpty()) }
     var date by remember(currency) { mutableStateOf(platformTodayIsoDate()) }
     var error by remember(currency) { mutableStateOf<StringResource?>(null) }
-    TandemChoiceDialog(visible = currency != null, onDismissRequest = onDismiss) {
-        SheetCard(
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.currency_rate_title, currency.orEmpty(), budgetCurrency),
-                    onClose = onDismiss,
-                )
-            },
-            actions = {
-                TandemActionButton(stringResource(Res.string.currency_save_rate), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                    val typed = typedRate(rate)
-                    error = rateError(typed, date)
-                    if (error == null && typed != null && currency != null) {
-                        onSave(ExchangeRate(currency, budgetCurrency, typed, date.trim()), false)
+    ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
+        TandemChoiceDialog(visible = currency != null, onDismissRequest = onDismiss) {
+            SheetCard(
+                header = {
+                    TandemModalHeader(
+                        stringResource(Res.string.currency_rate_title, currency.orEmpty(), budgetCurrency),
+                        onClose = onDismiss,
+                    )
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    TandemActionButton(
+                        stringResource(Res.string.currency_save_rate),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.fillMaxWidth(),
+                    ) {
+                        if (!keypad.commit()) return@TandemActionButton
+                        val typed = typedRate(rate)
+                        error = rateError(typed, date)
+                        if (error == null && typed != null && currency != null) {
+                            onSave(ExchangeRate(currency, budgetCurrency, typed, date.trim()), false)
+                        }
                     }
-                }
-                if (existing != null && currency != null) {
-                    RemoveRateButton(currency, existing) { onSave(existing, true) }
-                }
-            },
-        ) {
-            Text(
-                stringResource(Res.string.exchange_rate_explainer, budgetCurrency, currency.orEmpty()),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.compactBody,
-            )
-            TextFieldCard(
-                stringResource(Res.string.exchange_rate_field, currency.orEmpty(), budgetCurrency),
-                rate,
-                { rate = it.take(MAX_RATE_LENGTH) },
-                TextFieldOptions(placeholder = "1.08", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
-            )
-            DateField(
-                stringResource(Res.string.exchange_rate_as_of),
-                date.ifBlank { null },
-                stringResource(Res.string.exchange_rate_choose_date),
-            ) { date = it.orEmpty() }
-            if (history.size > 1) EarlierRates(history, budgetCurrency)
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+                    if (existing != null && currency != null) {
+                        RemoveRateButton(currency, existing) { onSave(existing, true) }
+                    }
+                },
+            ) {
+                Text(
+                    stringResource(Res.string.exchange_rate_explainer, budgetCurrency, currency.orEmpty()),
+                    color = tandemPalette.muted,
+                    fontSize = TandemTypography.compactBody,
+                )
+                FormNumberField(
+                    "rate",
+                    stringResource(Res.string.exchange_rate_field, currency.orEmpty(), budgetCurrency),
+                    decimalSpec(RATE_FRACTION_DIGITS, RATE_INTEGER_DIGITS),
+                    rate.ifEmpty { null },
+                    { rate = it.orEmpty() },
+                    placeholder = "1.08",
+                )
+                DateField(
+                    stringResource(Res.string.exchange_rate_as_of),
+                    date.ifBlank { null },
+                    stringResource(Res.string.exchange_rate_choose_date),
+                ) { date = it.orEmpty() }
+                if (history.size > 1) EarlierRates(history, budgetCurrency)
+                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+            }
         }
     }
 }
@@ -158,5 +173,3 @@ private fun EarlierRates(
         fontSize = TandemTypography.compactBody,
     )
 }
-
-private const val MAX_RATE_LENGTH = 14

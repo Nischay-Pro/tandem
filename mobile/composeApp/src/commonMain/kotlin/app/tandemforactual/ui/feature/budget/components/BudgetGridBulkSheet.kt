@@ -18,7 +18,9 @@ import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.CATEGORY_GROUPS_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
+import app.tandemforactual.ui.core.MAX_BULK_ADJUST_PERCENT
 import app.tandemforactual.ui.core.format.monthIdOf
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -32,13 +34,17 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.waitingActivityFor
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.wholePercentSpec
 import app.tandemforactual.ui.feature.budget.BudgetMonthsView
 import app.tandemforactual.ui.feature.budget.grid.BudgetGridData
 import app.tandemforactual.ui.feature.budget.grid.BulkFill
@@ -90,54 +96,73 @@ internal fun BudgetGridBulkSheet(
     var amountText by remember(open) { mutableStateOf("") }
     var percentText by remember(open) { mutableStateOf("") }
     val edited = remember(open, fill) { mutableStateMapOf<GridKey, String>() }
-    val percent = percentText.trim().toLongOrNull() ?: 0L
-    val amount = state.parseAmountMinorUnits(amountText)
 
     fun proposed(key: GridKey): Long? =
-        data.amounts(key)?.budgeted?.let { current -> bulkAmount(fill, key, current, amount, percent, history) }
+        data.amounts(key)?.budgeted?.let { current ->
+            bulkAmount(fill, key, current, state.parseAmountMinorUnits(amountText), percentText.toLongOrNull() ?: 0L, history)
+        }
 
     fun close() {
         grid.bulkOpen = false
     }
-    TandemTaskSheet(visible = open, onDismissRequest = ::close, onDismissed = {}) {
-        SheetCard(
-            maxWidth = 560.dp,
-            header = {
-                TandemModalHeader(
-                    title = pluralStringResource(Res.plurals.budget_fill_cells, keys.size, keys.size),
-                    onClose = ::close,
-                )
-            },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.budget_grid_fill),
-                    onClick = {
-                        val targets =
-                            cells.zip(keys).map { (cell, key) ->
-                                cell to bulkTarget(edited[key], { state.parseAmountMinorUnits(it) }) { proposed(key) }
-                            }
-                        grid.apply(gridChanges(targets, data::budgeted), data, months.gridIo)
-                        close()
-                    },
-                    enabled = !state.readOnlyMode,
-                    icon = Lucide.Check,
-                )
-            },
-        ) {
-            BulkFillChoice(fill) { fill = it }
-            if (fill == BulkFill.SET) {
-                MoneyAmountInput(stringResource(Res.string.budget_amount), amountText, state.formatAmount(0), { amountText = it })
-            } else {
-                MoneyAmountInput(
-                    stringResource(Res.string.budget_adjust_by_percent),
-                    percentText,
-                    "0",
-                    { percentText = it },
-                    fractionDigits = 0,
-                )
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = open, onDismissRequest = ::close, onDismissed = {}) {
+            SheetCard(
+                maxWidth = 560.dp,
+                header = {
+                    TandemModalHeader(
+                        title = pluralStringResource(Res.plurals.budget_fill_cells, keys.size, keys.size),
+                        onClose = ::close,
+                    )
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.budget_grid_fill),
+                        onClick = {
+                            if (!keypad.commit()) return@SheetActions
+                            val targets =
+                                cells.zip(keys).map { (cell, key) ->
+                                    cell to bulkTarget(edited[key], { state.parseAmountMinorUnits(it) }) { proposed(key) }
+                                }
+                            grid.apply(gridChanges(targets, data::budgeted), data, months.gridIo)
+                            close()
+                        },
+                        enabled = !state.readOnlyMode,
+                        icon = Lucide.Check,
+                    )
+                },
+            ) {
+                BulkFillChoice(fill) {
+                    keypad.close()
+                    fill = it
+                }
+                BulkFillAmount(state, fill, amountText, percentText, { amountText = it }) { percentText = it }
+                BulkCellInputs(state, months, data, keys, edited, ::proposed)
             }
-            BulkCellInputs(state, months, data, keys, edited, ::proposed)
         }
+    }
+}
+
+@Composable
+private fun BulkFillAmount(
+    state: AppState,
+    fill: BulkFill,
+    amountText: String,
+    percentText: String,
+    onAmountChange: (String) -> Unit,
+    onPercentChange: (String) -> Unit,
+) {
+    if (fill == BulkFill.SET) {
+        AmountTextField(state.budgetDisplaySettings, "bulk.amount", stringResource(Res.string.budget_amount), amountText, onAmountChange)
+    } else {
+        FormNumberField(
+            "bulk.percent",
+            stringResource(Res.string.budget_adjust_by_percent),
+            wholePercentSpec(MAX_BULK_ADJUST_PERCENT),
+            percentText.ifEmpty { null },
+            { onPercentChange(it.orEmpty()) },
+        )
     }
 }
 
@@ -153,11 +178,13 @@ private fun BulkCellInputs(
     keys.forEach { key ->
         val name = months.category(key.monthId, key.categoryId)?.name ?: return@forEach
         val now = data.amounts(key)?.budgeted ?: 0L
-        MoneyAmountInput(
+        AmountTextField(
+            state.budgetDisplaySettings,
+            "bulk.${key.monthId}.${key.categoryId}",
             stringResource(Res.string.budget_grid_bulk_cell, name, reportMonthLabel(key.monthId), state.formatAmount(now)),
             edited[key] ?: proposed(key)?.let { state.formatAmount(it) }.orEmpty(),
-            stringResource(Res.string.budget_grid_unchanged),
             { edited[key] = it },
+            placeholder = stringResource(Res.string.budget_grid_unchanged),
         )
     }
     if (keys.isEmpty()) BodyText(stringResource(Res.string.budget_grid_select_cells))

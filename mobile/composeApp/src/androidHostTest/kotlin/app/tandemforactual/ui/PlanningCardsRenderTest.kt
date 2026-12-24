@@ -135,7 +135,7 @@ class PlanningCardsRenderTest {
         composeTestRule.onNodeWithContentDescription("Name").performTextInput("Holiday")
         composeTestRule.onNodeWithText("Save").performClick()
         composeTestRule.onNodeWithText("Enter a target amount.").assertExists()
-        composeTestRule.onNodeWithContentDescription("Target").performTextInput("500")
+        composeTestRule.pressNumber("Target", "500.")
         composeTestRule.onNodeWithText("Enter a target amount.").assertDoesNotExist()
         composeTestRule.onNodeWithText("Save").performClick()
         assertEquals(50_000L, saved?.targetMinor)
@@ -170,7 +170,7 @@ class PlanningCardsRenderTest {
             }
         }
         composeTestRule.onNodeWithContentDescription("Name").performTextInput("Holiday")
-        composeTestRule.onNodeWithContentDescription("Target").performTextInput("500")
+        composeTestRule.pressNumber("Target", "500.")
         composeTestRule.onNodeWithText("Save").performClick()
         assertEquals(false, goal?.shared)
     }

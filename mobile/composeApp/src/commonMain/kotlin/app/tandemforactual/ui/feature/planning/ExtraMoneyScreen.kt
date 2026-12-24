@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.DECIMAL_BASE
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -35,17 +36,17 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.planningInputs
 import app.tandemforactual.ui.core.state.updatePlanningInputs
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
-import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
-import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount
@@ -112,29 +113,32 @@ private fun ExtraMoneyContent(
                     )
                 },
         )
-    PageColumns(
-        primary = {
-            SectionCard(stringResource(Res.string.planning_debt_extra_each_month), stringResource(Res.string.planning_extra_intro)) {
-                Column(Modifier.padding(TandemSpacing.large)) {
-                    TextFieldCard(
-                        stringResource(Res.string.budget_amount),
-                        draft,
-                        { state.updatePlanningInputs { copy(extraMoney = it) } },
-                        settings.amountOptions(),
+    NumberKeypadPage(settings.numberSeparators()) {
+        PageColumns(
+            primary = {
+                SectionCard(stringResource(Res.string.planning_debt_extra_each_month), stringResource(Res.string.planning_extra_intro)) {
+                    Column(Modifier.padding(TandemSpacing.large)) {
+                        AmountTextField(
+                            settings,
+                            "extra.amount",
+                            stringResource(Res.string.budget_amount),
+                            draft,
+                            { state.updatePlanningInputs { copy(extraMoney = it) } },
+                        )
+                    }
+                }
+                if (comparison.thinBuffer) {
+                    InlineMessage(
+                        stringResource(Res.string.planning_extra_thin_buffer),
+                        InlineMessageKind.INFO,
                     )
                 }
-            }
-            if (comparison.thinBuffer) {
-                InlineMessage(
-                    stringResource(Res.string.planning_extra_thin_buffer),
-                    InlineMessageKind.INFO,
-                )
-            }
-            val accountRates = converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed))
-            MissingRatesMessage(typical.missingRates(accountRates + matchMissingRates))
-        },
-        secondary = { ExtraMoneyOptions(comparison, { state.maskedCurrency(it) }, navigation.open) },
-    )
+                val accountRates = converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed))
+                MissingRatesMessage(typical.missingRates(accountRates + matchMissingRates))
+            },
+            secondary = { ExtraMoneyOptions(comparison, { state.maskedCurrency(it) }, navigation.open) },
+        )
+    }
 }
 
 /** A starting amount: about 5% of the month's spending, rounded to an amount people would type. */

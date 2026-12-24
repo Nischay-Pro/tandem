@@ -5,6 +5,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.WithNumberKeypad
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.TRANSFER
@@ -177,12 +178,14 @@ class TransferCategoryFormTest {
             }
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TransactionSplitCard(state, navigation, totalMinor = 5_000, onDismissKeypad = {})
+                WithNumberKeypad(
+                    state.budgetDisplaySettings,
+                ) { TransactionSplitCard(state, navigation, totalMinor = 5_000, onDismissKeypad = {}) }
             }
         }
 
         composeTestRule.onNodeWithText("Transfer").assertExists()
-        composeTestRule.onNodeWithContentDescription("Amount for Transfer").assertExists()
+        composeTestRule.onNodeWithContentDescription("Amount for Transfer", substring = true).assertExists()
         composeTestRule.onNodeWithText("Every part is assigned").assertExists()
         composeTestRule.onNodeWithText("Choose category").assertDoesNotExist()
     }

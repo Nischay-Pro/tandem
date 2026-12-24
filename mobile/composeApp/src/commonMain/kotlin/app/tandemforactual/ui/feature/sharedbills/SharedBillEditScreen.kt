@@ -6,10 +6,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,32 +18,38 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.AFTER_AMOUNT_SYMBOL_POSITION
 import app.tandemforactual.ui.core.HALF_YEAR_MONTHS
 import app.tandemforactual.ui.core.MAX_PERSON_NAME_LENGTH
+import app.tandemforactual.ui.core.MAX_SHORT_NUMBER_DIGITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.QUARTER_MONTHS
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.newRowId
+import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -89,6 +95,7 @@ private class MemberDraft(
     private val ruleFor: String? = null,
     everyMonths: Int = 1,
 ) {
+    val id = newRowId()
     val ruleCreated: Boolean get() = ruleFor != null && ruleFor == match.trim()
 
     var name by mutableStateOf(name)
@@ -117,34 +124,35 @@ internal fun SharedBillEditScreen(
     val scope = rememberCoroutineScope()
     var confirmingDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    val amountOptions = billAmountOptions(settings)
     val valid = name.isNotBlank() && members.any { it.name.isNotBlank() } && (dueDay.isBlank() || dueDay.toIntOrNull() in 1..28)
-    PageColumn(verticalSpacing = TandemSpacing.large) {
-        BillDetailsCard(name, dueDay, { name = it.take(MAX_BILL_NAME_LENGTH) }, { dueDay = it.filter(Char::isDigit).take(2) })
-        MemberEditors(members, amountOptions)
-        TandemActionButton(
-            stringResource(Res.string.templates_save),
-            TandemActionButtonTone.PRIMARY,
-            Modifier.fillMaxWidth(),
-            enabled = valid && !state.readOnlyMode,
-            loading = saving,
-        ) {
-            if (saving) return@TandemActionButton
-            saving = true
-            val bill = buildSharedBill(existing, name, dueDay, members, settings, mobileSession.planning.sharedBills)
-            scope.launch {
-                try {
-                    if (mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)) {
-                        state.selectedSharedBillId = bill.id
-                        state.unsavedChangesRoute = null
-                        navigation.back()
+    NumberKeypadPage(settings.numberSeparators()) { keypad ->
+        PageColumn(verticalSpacing = TandemSpacing.large) {
+            BillDetailsCard(name, dueDay, { name = it.take(MAX_BILL_NAME_LENGTH) }, { dueDay = it })
+            MemberEditors(members, settings)
+            TandemActionButton(
+                stringResource(Res.string.templates_save),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = valid && !state.readOnlyMode,
+                loading = saving,
+            ) {
+                if (saving || !keypad.commit()) return@TandemActionButton
+                saving = true
+                val bill = buildSharedBill(existing, name, dueDay, members, settings, mobileSession.planning.sharedBills)
+                scope.launch {
+                    try {
+                        if (mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)) {
+                            state.selectedSharedBillId = bill.id
+                            state.unsavedChangesRoute = null
+                            navigation.back()
+                        }
+                    } finally {
+                        saving = false
                     }
-                } finally {
-                    saving = false
                 }
             }
+            if (existing != null) DeleteBillButton(enabled = !state.readOnlyMode) { confirmingDelete = true }
         }
-        if (existing != null) DeleteBillButton(enabled = !state.readOnlyMode) { confirmingDelete = true }
     }
     if (existing != null && confirmingDelete) {
         DeleteSharedBillDialog(existing, onDismiss = { confirmingDelete = false }) {
@@ -162,10 +170,16 @@ internal fun SharedBillEditScreen(
 @Composable
 private fun MemberEditors(
     members: SnapshotStateList<MemberDraft>,
-    amountOptions: TextFieldOptions,
+    settings: BudgetDisplaySettings?,
 ) {
+    val keypad = currentNumberKeypad()
     members.forEachIndexed { index, member ->
-        MemberEditor(index, member, amountOptions, removable = members.size > 1) { members.remove(member) }
+        key(member.id) {
+            MemberEditor(index, member, settings, removable = members.size > 1) {
+                keypad.close()
+                members.remove(member)
+            }
+        }
     }
     TandemActionButton(
         stringResource(Res.string.shared_bills_add_person),
@@ -192,14 +206,6 @@ private fun DeleteBillButton(
     )
 }
 
-private fun billAmountOptions(settings: BudgetDisplaySettings?) =
-    TextFieldOptions(
-        placeholder = "0",
-        currencySymbol = settings?.currencySymbol ?: "$",
-        currencySymbolAfter = settings?.currencySymbolPosition == AFTER_AMOUNT_SYMBOL_POSITION,
-        amountFractionDigits = settings?.currencyFractionDigits ?: 2,
-    )
-
 @Composable
 private fun DeleteSharedBillDialog(
     bill: SharedBill,
@@ -220,7 +226,7 @@ private fun DeleteSharedBillDialog(
 private fun MemberEditor(
     index: Int,
     member: MemberDraft,
-    amountOptions: TextFieldOptions,
+    settings: BudgetDisplaySettings?,
     removable: Boolean,
     onRemove: () -> Unit,
 ) {
@@ -232,7 +238,13 @@ private fun MemberEditor(
                 { member.name = it.take(MAX_PERSON_NAME_LENGTH) },
                 TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_member_name_placeholder)),
             )
-            TextFieldCard(stringResource(Res.string.shared_bills_monthly_share), member.share, { member.share = it }, amountOptions)
+            AmountTextField(
+                settings,
+                "share.${member.id}",
+                stringResource(Res.string.shared_bills_monthly_share),
+                member.share,
+                { member.share = it },
+            )
             TextFieldCard(
                 stringResource(Res.string.shared_bills_payment_text),
                 member.match,
@@ -279,14 +291,13 @@ private fun BillDetailsCard(
                 onName,
                 TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_bill_name_placeholder)),
             )
-            TextFieldCard(
+            FormNumberField(
+                "bill.dueDay",
                 stringResource(Res.string.shared_bills_due_day),
-                dueDay,
-                onDueDay,
-                TextFieldOptions(
-                    placeholder = stringResource(Res.string.shared_bills_due_day_placeholder),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                ),
+                wholeSpec(MAX_SHORT_NUMBER_DIGITS),
+                dueDay.ifEmpty { null },
+                { onDueDay(it.orEmpty()) },
+                placeholder = stringResource(Res.string.shared_bills_due_day_placeholder),
             )
         }
     }

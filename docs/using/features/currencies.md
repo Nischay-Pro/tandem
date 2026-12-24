@@ -27,7 +27,7 @@ The account's currency is kept in Tandem's planning details, not in Actual.
 Under **Exchange rates**, each currency in use shows its latest rate, such as "1 EUR = 1.08 USD", and its date (**As of**). A fetched rate adds **Fetched**. A currency with no rate says **No rate yet · Tap to add one**.
 
 1. Tap a currency.
-2. Enter how many of the budget's currency one unit is worth, in the field **1 EUR in USD** (for example). Use the rate from your bank or a rate site.
+2. Enter how many of the budget's currency one unit is worth, in the field **1 EUR in USD** (for example). The rate keeps every decimal you type, up to 17. Use the rate from your bank or a rate site.
 3. Set **As of** to the day you checked. It starts at today.
 4. Tap **Save rate**.
 

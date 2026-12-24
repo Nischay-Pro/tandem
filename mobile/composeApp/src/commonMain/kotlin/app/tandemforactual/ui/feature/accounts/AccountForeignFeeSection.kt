@@ -2,7 +2,6 @@
 
 package app.tandemforactual.ui.feature.accounts
 
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,13 +10,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
-import app.tandemforactual.ui.core.RATE_INPUT_MAX_LENGTH
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.foreignFeePercentText
 import app.tandemforactual.ui.core.format.foreignFeeTerms
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.saveForeignTransactionFee
@@ -26,10 +26,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.CategoryChoiceDialog
-import app.tandemforactual.ui.core.ui.parseRateBasisPoints
+import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -40,8 +38,11 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.percentSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -143,22 +144,27 @@ private fun ForeignFeeSheet(
     onSave: (ForeignTransactionFee) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val form = remember(account) { ForeignFeeForm(state, fee) }
+    val form = remember(account) { ForeignFeeForm(fee) }
     var choosingCategory by remember { mutableStateOf(false) }
-    TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
-        SheetCard(
-            header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = onDismiss) },
-            actions = {
-                SheetActions(
-                    label = stringResource(Res.string.foreign_fee_save),
-                    onClick = {
-                        if (account != null) form.toFee(account.id, state)?.let(onSave)
-                    },
-                )
-            },
-        ) {
-            Text(stringResource(Res.string.foreign_fee_intro), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
-            ForeignFeeFormFields(form, currency ?: state.budgetCurrencyCode, categories) { choosingCategory = true }
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
+            SheetCard(
+                header = { TandemModalHeader(stringResource(Res.string.foreign_fee_title), onClose = onDismiss) },
+                actions = {
+                    NumberKeypadSlot()
+                    SheetActions(
+                        label = stringResource(Res.string.foreign_fee_save),
+                        onClick = {
+                            if (account != null && keypad.commit()) form.toFee(account.id)?.let(onSave)
+                        },
+                    )
+                },
+            ) {
+                Text(stringResource(Res.string.foreign_fee_intro), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+                ForeignFeeFormFields(form, currency ?: state.budgetCurrencyCode, state.budgetDisplaySettings, categories) {
+                    choosingCategory = true
+                }
+            }
         }
     }
     CategoryChoiceDialog(choosingCategory, categories, onDismiss = { choosingCategory = false }) {
@@ -171,21 +177,24 @@ private fun ForeignFeeSheet(
 private fun ForeignFeeFormFields(
     form: ForeignFeeForm,
     currency: String,
+    settings: BudgetDisplaySettings?,
     categories: List<LiveCategorySummary>,
     onPickCategory: () -> Unit,
 ) {
-    val decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-    TextFieldCard(
+    FormNumberField(
+        "fee.percent",
         stringResource(Res.string.foreign_fee_percent),
+        percentSpec(),
         form.percent,
-        { form.percent = it.take(RATE_INPUT_MAX_LENGTH) },
-        TextFieldOptions(placeholder = "3", keyboardOptions = decimal),
+        { form.percent = it },
+        placeholder = "3",
     )
-    TextFieldCard(
+    FormNumberField(
+        "fee.flat",
         stringResource(Res.string.foreign_fee_flat, currency),
+        budgetMoneySpec(settings),
         form.flat,
         { form.flat = it },
-        TextFieldOptions(placeholder = "0", keyboardOptions = decimal),
     )
     Text(stringResource(Res.string.foreign_fee_split), color = tandemPalette.text, fontSize = TandemTypography.body)
     WrappingFilterPills(
@@ -204,34 +213,24 @@ private fun ForeignFeeFormFields(
 
 /** The fee sheet as typed. */
 private class ForeignFeeForm(
-    state: AppState,
     fee: ForeignTransactionFee?,
 ) {
     var percent by mutableStateOf(
         fee
             ?.percentBasisPoints
             ?.takeIf { it > 0 }
-            ?.let { foreignFeePercentText(it).removeSuffix("%") }
-            .orEmpty(),
+            ?.toLong()
+            ?.hundredthsText(),
     )
-    var flat by mutableStateOf(
-        fee
-            ?.flatMinor
-            ?.takeIf { it > 0 }
-            ?.let { state.formatAmount(it) }
-            .orEmpty(),
-    )
+    var flat by mutableStateOf(fee?.flatMinor?.takeIf { it > 0 }?.hundredthsText())
     var split by mutableStateOf(fee?.split ?: ForeignFeeSplit.UNSET)
     var categoryId by mutableStateOf(fee?.categoryId)
     var error by mutableStateOf<StringResource?>(null)
 
     /** The fee the sheet describes, or null after pointing out what to fix. */
-    fun toFee(
-        accountId: String,
-        state: AppState,
-    ): ForeignTransactionFee? {
-        val basisPoints = if (percent.isBlank()) 0 else parseRateBasisPoints(percent)
-        val flatMinor = if (flat.isBlank()) 0L else state.parseAmountMinorUnits(flat)?.takeIf { it >= 0 }
+    fun toFee(accountId: String): ForeignTransactionFee? {
+        val basisPoints = if (percent == null) 0 else percent.toRateBasisPoints()
+        val flatMinor = if (flat == null) 0L else flat.toHundredths()?.takeIf { it >= 0 }
         error =
             when {
                 basisPoints == null -> Res.string.foreign_fee_error_percent

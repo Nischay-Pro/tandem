@@ -54,7 +54,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AmountKeypad(
     actions: AmountKeypadActions,
     modifier: Modifier = Modifier,
-    height: Dp = AMOUNT_KEYPAD_HEIGHT,
+    height: Dp? = null,
     decimalSeparator: Char = '.',
     onPaste: (() -> Unit)? = null,
     onCopy: (() -> Unit)? = null,
@@ -65,14 +65,14 @@ internal fun AmountKeypad(
         modifier =
             modifier
                 .fillMaxWidth()
-                .height(height)
+                .then(if (height != null) Modifier.height(height) else Modifier)
                 .testTag(AMOUNT_KEYPAD_TAG)
                 .focusRequester(focus)
                 .onKeyEvent { handleClipboardKey(it, onPaste, onCopy) || handleAmountKeypadKey(it, actions) }
                 .focusable(),
         color = tandemPalette.surface,
     ) {
-        BoxWithConstraints(Modifier.fillMaxSize()) {
+        BoxWithConstraints(if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
             val sidePadding =
                 ((maxWidth - KEYPAD_NARROW_WIDTH) / 4 + TandemSpacing.small).coerceIn(TandemSpacing.small, TandemSpacing.large)
             val rows =
@@ -82,11 +82,15 @@ internal fun AmountKeypad(
                     calculator = actions.calculates,
                     signed = actions.onSign != null,
                 )
-            val endPadding = ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
-            val rowHeight = maxOf(MIN_TOUCH_TARGET, (maxHeight - endPadding * 2) / rows.size)
+            val endPadding =
+                if (height == null) {
+                    TandemSpacing.xxSmall
+                } else {
+                    ((maxHeight - MIN_TOUCH_TARGET * rows.size) / 2).coerceIn(TandemSpacing.xxSmall, TandemSpacing.medium)
+                }
+            val rowHeight = maxOf(MIN_TOUCH_TARGET, ((height?.let { maxHeight } ?: AMOUNT_KEYPAD_HEIGHT) - endPadding * 2) / rows.size)
             Column(
-                Modifier
-                    .fillMaxSize()
+                (if (height != null) Modifier.fillMaxSize() else Modifier.fillMaxWidth())
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = sidePadding, vertical = endPadding),
             ) {
