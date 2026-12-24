@@ -25,6 +25,9 @@ import app.tandemforactual.ui.core.SYNC_ON_OPEN_KEY
 import app.tandemforactual.ui.core.SYNC_REMINDERS_KEY
 import app.tandemforactual.ui.core.session.SyncNetwork
 
+private const val FORM_SNAPSHOTS_KEY = "formSnapshots"
+private const val SUBMISSIONS_KEY = "submittedForms"
+
 /** Keeps the app's state across a restart by the system; passwords stay out of it. */
 internal val appStateSaver: Saver<AppState, Any> =
     mapSaver<AppState>(
@@ -61,6 +64,10 @@ internal val appStateSaver: Saver<AppState, Any> =
                     "selectedTransactionNotes" to state.selectedTransactionNotes,
                     "selectedTransactionIsTransfer" to state.selectedTransactionIsTransfer,
                     "selectedConflictOperationId" to state.selectedConflictOperationId,
+                    "ruleEditorRuleId" to state.ruleEditorRuleId,
+                    "ruleEditorBudgetId" to state.selectedBudgetId,
+                    FORM_SNAPSHOTS_KEY to state.formSnapshots.encode(),
+                    SUBMISSIONS_KEY to state.submissions.encode(state.selectedBudgetId),
                     SERVER_URL_KEY to state.serverUrl,
                     "transactionAmount" to state.transactionAmount,
                     "transactionAccount" to state.transactionAccount,
@@ -145,6 +152,9 @@ internal val appStateSaver: Saver<AppState, Any> =
                 selectedTransactionNotes = saved["selectedTransactionNotes"] as? String ?: selectedTransactionNotes
                 selectedTransactionIsTransfer = saved["selectedTransactionIsTransfer"] as? Boolean ?: selectedTransactionIsTransfer
                 selectedConflictOperationId = saved["selectedConflictOperationId"] as? String ?: selectedConflictOperationId
+                if (saved["ruleEditorBudgetId"] == selectedBudgetId) ruleEditorRuleId = saved["ruleEditorRuleId"] as? String
+                formSnapshots.restore(saved[FORM_SNAPSHOTS_KEY], selectedBudgetId)
+                submissions.restore(saved[SUBMISSIONS_KEY], selectedBudgetId)
                 serverUrl =
                     (saved[SERVER_URL_KEY] as? String)
                         ?.takeUnless { it.trim().equals("https://budget.example.com", ignoreCase = true) }

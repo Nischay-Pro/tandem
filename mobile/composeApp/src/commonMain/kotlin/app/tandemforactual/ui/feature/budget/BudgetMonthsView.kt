@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.waitingActivityFor
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -103,7 +104,8 @@ internal fun rememberBudgetMonthsView(
             tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS),
             label = "budget month band",
         )
-    val grid = remember(state.selectedBudgetId) { BudgetGridState() }
+    val gridSaver = BudgetGridState.Saver.forBudget(state.selectedBudgetId)
+    val grid = rememberSaveable(state.selectedBudgetId, saver = gridSaver) { BudgetGridState() }
     val gridIo = rememberBudgetGridIo(state, mobileSession)
     val budgetMonthIds = mobileSession.budgetMonthIds
     return remember(monthIds, summaries, enabled, grid, gridIo, budgetMonthIds) {

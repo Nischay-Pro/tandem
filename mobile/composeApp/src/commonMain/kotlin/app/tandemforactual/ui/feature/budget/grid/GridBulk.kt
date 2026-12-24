@@ -42,6 +42,8 @@ internal class BulkHistory(
     val figures: Map<GridKey, MonthFigures> = emptyMap(),
     val firstActivity: Map<String, String> = emptyMap(),
     val currentMonth: String = "",
+    /** False until the months a fill reads were read; a fill before that would propose nothing for earlier months. */
+    val loaded: Boolean = true,
 )
 
 internal fun monthsBefore(

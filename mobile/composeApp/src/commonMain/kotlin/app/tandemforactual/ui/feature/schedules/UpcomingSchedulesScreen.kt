@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.scheduleCategoryId
@@ -80,11 +81,13 @@ internal fun UpcomingSchedulesScreen(
 ) {
     val dateLabels = transactionDateLabels()
     val settled = rememberSettledSchedules(state, mobileSession)
-    // A dismissed action sheet must stay dismissed when this route is restored from the
-    // navigation stack. Persisting this transient visibility state can reopen the sheet
-    // after Back returns to an earlier Schedules route entry.
     val selection = remember(state.selectedBudgetId) { ScheduleSelectionState() }
-    val dialog = remember(state.selectedBudgetId, selection.selectedScheduleId) { ScheduleDialogState(selection.selectedScheduleId) }
+    remember(selection) { state.formSnapshots.take(SCHEDULE_SHEET_FORM, state.selectedBudgetId)?.let(selection::restore) }
+    val dialog =
+        remember(state.selectedBudgetId, selection.selectedScheduleId) {
+            ScheduleDialogState(selection.selectedScheduleId, selection.takeRestoredMode())
+        }
+    ScheduleSheetSnapshotEffect(state, mobileSession, selection, dialog)
     val discovery = remember(state.selectedBudgetId) { ScheduleDiscoveryState() }
     ScheduleOpenRequests(state, schedules, selection, dialog)
     val selectedSchedule = (schedules + settled).firstOrNull { it.id == selection.selectedScheduleId }
@@ -93,8 +96,9 @@ internal fun UpcomingSchedulesScreen(
             selectedSchedule?.dateValueJson?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
         }
     val editDraft = rememberScheduleEditDraft(state, mobileSession, selection, selectedSchedule, dateValue)
+    DropEditOfChangedSchedule(state, mobileSession, selection, dialog, editDraft, selectedSchedule, dateValue)
     val createDraft =
-        rememberSaveable(state.selectedBudgetId, selection.createKey, saver = ScheduleEditDraft.Saver) {
+        rememberSaveable(state.selectedBudgetId, selection.createKey, saver = ScheduleEditDraft.Saver.forBudget(state.selectedBudgetId)) {
             ScheduleEditDraft(selection.createValues)
         }
     val scope = rememberCoroutineScope()
@@ -234,12 +238,14 @@ private fun rememberScheduleEditDraft(
     selection: ScheduleSelectionState,
     selectedSchedule: LiveScheduleSummary?,
     dateValue: JsonElement?,
-): ScheduleEditDraft =
-    rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, selection.editKey, saver = ScheduleEditDraft.Saver) {
+): ScheduleEditDraft {
+    val saver = ScheduleEditDraft.Saver.forBudget(state.selectedBudgetId)
+    return rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, selection.editKey, saver = saver) {
         val categoryId = selectedSchedule?.let { scheduleCategoryId(mobileSession.ruleRecords, it.ruleId) }
         val values = selectedSchedule?.let { scheduleDraftValues(it, dateValue, categoryId, state::formatAmount) }
         ScheduleEditDraft(values ?: ScheduleDraftValues())
     }
+}
 
 @Composable
 private fun ScheduleDeleteDialog(

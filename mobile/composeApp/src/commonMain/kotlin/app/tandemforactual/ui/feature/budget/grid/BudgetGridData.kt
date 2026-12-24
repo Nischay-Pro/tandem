@@ -14,6 +14,13 @@ internal data class GridKey(
     val monthId: String,
 )
 
+internal fun GridKey?.encode(): String = this?.let { "${it.categoryId}|${it.monthId}" }.orEmpty()
+
+internal fun String.decodeKey(): GridKey? {
+    val parts = split('|')
+    return if (parts.size == 2 && parts.all(String::isNotEmpty)) GridKey(parts[0], parts[1]) else null
+}
+
 internal data class GridWrite(
     val categoryId: String,
     val monthId: String,

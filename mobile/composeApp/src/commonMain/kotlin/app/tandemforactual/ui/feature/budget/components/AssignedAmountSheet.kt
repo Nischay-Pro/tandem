@@ -27,6 +27,8 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.AmountTextField
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
@@ -76,6 +78,7 @@ internal fun AssignedAmountSheet(
     toBudgetMinor: Long? = null,
 ) {
     val haptics = rememberTandemHaptics()
+    ClosedWhenSubmitted(state, mobileSession, "assign-amount") { sheets.showAssignedAmountDialog = false }
     ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         TandemTaskSheet(
             visible = visible,
@@ -171,7 +174,7 @@ private fun saveAssignedAmount(
         }
     val edit = EditIdentity()
     scope.launch {
-        val saved = mobileSession.applyMoneyMove(target, move, edit)
+        val saved = state.submitting("assign-amount") { mobileSession.applyMoneyMove(target, move, edit) }
         haptics.performResult(saved)
         if (saved) {
             sheets.showAssignedAmountDialog = false

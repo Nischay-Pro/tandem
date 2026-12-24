@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.ui.deleteScheduleWithUndo
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDialogState
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.ScheduleFormOptions
@@ -124,14 +125,16 @@ internal fun saveScheduleEdit(
     val fields = draft.scheduleFields(dateConfig, amountMinor, amountMaxMinor, creating = false)
     scope.launch {
         val saved =
-            mobileSession.schedules.manageBudgetSchedule(
-                state.selectedBudgetId,
-                selectedSchedule.id,
-                EDIT_ACTION,
-                null,
-                state.encryptedPassword.takeIf { it.isNotBlank() },
-                fields,
-            )
+            state.submitting(SCHEDULE_SHEET_FORM) {
+                mobileSession.schedules.manageBudgetSchedule(
+                    state.selectedBudgetId,
+                    selectedSchedule.id,
+                    EDIT_ACTION,
+                    null,
+                    state.encryptedPassword.takeIf { it.isNotBlank() },
+                    fields,
+                )
+            }
         if (saved) selection.showScheduleEditor = false
     }
 }
@@ -153,14 +156,16 @@ internal fun saveNewSchedule(
     val id = Uuid.random().toString()
     scope.launch {
         val saved =
-            mobileSession.schedules.manageBudgetSchedule(
-                state.selectedBudgetId,
-                id,
-                CREATE_ACTION,
-                null,
-                state.encryptedPassword.takeIf { it.isNotBlank() },
-                fields,
-            )
+            state.submitting(SCHEDULE_SHEET_FORM) {
+                mobileSession.schedules.manageBudgetSchedule(
+                    state.selectedBudgetId,
+                    id,
+                    CREATE_ACTION,
+                    null,
+                    state.encryptedPassword.takeIf { it.isNotBlank() },
+                    fields,
+                )
+            }
         if (saved) selection.creating = false
     }
 }

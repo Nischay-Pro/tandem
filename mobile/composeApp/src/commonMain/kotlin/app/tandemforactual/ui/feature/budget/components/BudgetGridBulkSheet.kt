@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.activityMinor
 import app.tandemforactual.ui.core.state.assignedMinor
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.objects
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
@@ -48,7 +50,9 @@ import app.tandemforactual.ui.design.templates.wholePercentSpec
 import app.tandemforactual.ui.feature.budget.BudgetMonthsView
 import app.tandemforactual.ui.feature.budget.grid.BudgetGridData
 import app.tandemforactual.ui.feature.budget.grid.BulkFill
+import app.tandemforactual.ui.feature.budget.grid.BulkFillSaver
 import app.tandemforactual.ui.feature.budget.grid.BulkHistory
+import app.tandemforactual.ui.feature.budget.grid.EditedCellsSaver
 import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.MonthFigures
 import app.tandemforactual.ui.feature.budget.grid.bulkAmount
@@ -92,10 +96,11 @@ internal fun BudgetGridBulkSheet(
         }
     val keys = cells.mapNotNull(data::key)
     val history by rememberBulkHistory(state, mobileSession, keys.map { it.monthId }.toSet(), open)
-    var fill by remember(open) { mutableStateOf(BulkFill.SET) }
-    var amountText by remember(open) { mutableStateOf("") }
-    var percentText by remember(open) { mutableStateOf("") }
-    val edited = remember(open, fill) { mutableStateMapOf<GridKey, String>() }
+    var fill by rememberSaveable(open, saver = BulkFillSaver.forBudget(state.selectedBudgetId)) { mutableStateOf(BulkFill.SET) }
+    var amountText by rememberSaveable(open) { mutableStateOf("") }
+    var percentText by rememberSaveable(open) { mutableStateOf("") }
+    val editedSaver = EditedCellsSaver.forBudget(state.selectedBudgetId)
+    val edited = rememberSaveable(open, fill, saver = editedSaver) { mutableStateMapOf<GridKey, String>() }
 
     fun proposed(key: GridKey): Long? =
         data.amounts(key)?.budgeted?.let { current ->
@@ -128,7 +133,7 @@ internal fun BudgetGridBulkSheet(
                             grid.apply(gridChanges(targets, data::budgeted), data, months.gridIo)
                             close()
                         },
-                        enabled = !state.readOnlyMode,
+                        enabled = !state.readOnlyMode && history.loaded,
                         icon = Lucide.Check,
                     )
                 },
@@ -212,7 +217,7 @@ private fun rememberBulkHistory(
     open: Boolean,
 ): State<BulkHistory> {
     val currentMonth = monthIdOf(rememberTodayIsoDate())
-    return produceState(BulkHistory(currentMonth = currentMonth), open, targets, currentMonth) {
+    return produceState(BulkHistory(currentMonth = currentMonth, loaded = false), open, targets, currentMonth) {
         val repository = mobileSession.repository
         if (!open || repository == null) return@produceState
         val wanted = bulkHistoryMonths(targets, currentMonth)

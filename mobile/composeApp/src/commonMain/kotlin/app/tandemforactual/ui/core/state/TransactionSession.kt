@@ -53,6 +53,9 @@ internal fun AppState.forgetBudgetViews() {
     selectedCategoryId = ""
     selectedMonth = currentMonthLabel()
     selectedMonthId = currentMonthId()
+    formSnapshots.clear()
+    submissions.clearAll()
+    ruleEditorRuleId = null
     pendingScheduleToOpenId = null
     pendingScheduleEditId = null
     pendingScheduleSeed = null
