@@ -13,11 +13,13 @@ import app.tandemforactual.data.store.retryScheduleActionCheck
 import app.tandemforactual.data.store.sendChosenScheduleAction
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.EXPECTED_NEXT_DATE_FIELD
+import app.tandemforactual.ui.core.POST_ACTION
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SCHEDULE_CHANGED_ERROR_CODE
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SessionHost
@@ -163,11 +165,19 @@ internal class ScheduleActionController(
 
     internal suspend fun refreshScheduleActionQueue(budgetId: String? = null) {
         val localRepository = host.repository ?: return
-        scheduleActionQueueMutex.withLock {
-            pendingScheduleActions = localRepository.readScheduleActionQueue()
-            scheduleActionQueueLoaded = true
-            if (!budgetId.isNullOrBlank()) host.replacePendingWrites(localRepository.readPendingWrites(budgetId))
+        // The posts are what show or hide a bill's transactions, so a change in them changes the rows the lists show.
+        val posts = { actions: List<OutboxOperationEntity> ->
+            actions.filter { it.action == POST_ACTION || it.action == UNPOST_ACTION }.map { it.operationId to it.status }
         }
+        val postsChanged =
+            scheduleActionQueueMutex.withLock {
+                val before = posts(pendingScheduleActions)
+                pendingScheduleActions = localRepository.readScheduleActionQueue()
+                scheduleActionQueueLoaded = true
+                if (!budgetId.isNullOrBlank()) host.replacePendingWrites(localRepository.readPendingWrites(budgetId))
+                before != posts(pendingScheduleActions)
+            }
+        if (postsChanged && !budgetId.isNullOrBlank()) host.loadLocalRecords(budgetId)
     }
 
     fun retryQueuedScheduleActions() {

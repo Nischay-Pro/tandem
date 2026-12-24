@@ -15,6 +15,8 @@ internal data class LiveAccountSummary(
     val sortOrder: Double? = null,
     val kindChosen: Boolean = false,
     val cardNetwork: CardNetwork? = null,
+    /** Whether [balanceMinor] counts the transactions on this device, waiting changes included, rather than the last synced figure. */
+    val balanceOnDevice: Boolean = false,
 )
 
 /**

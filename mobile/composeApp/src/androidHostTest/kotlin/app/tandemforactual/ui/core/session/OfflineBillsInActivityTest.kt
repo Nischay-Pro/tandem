@@ -3,8 +3,10 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findTransactionPage
+import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.observeAccountBalances
 import app.tandemforactual.data.store.observeSearchableTransactions
+import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.ui.core.BALANCE_CURRENT_COLUMN
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.testMissingNames
@@ -90,6 +92,48 @@ class OfflineBillsInActivityTest {
             assertEquals(header, balances.first())
             assertEquals(-1_000L, balances.last())
             assertEquals(register.size, balances.size)
+        }
+
+    @Test
+    fun undoingAWaitingPostTakesItsRowsOutOfTheActivityList() =
+        postedOffline { session, repository ->
+            val notice = checkNotNull(session.transactions.undoNotice)
+            session.transactions.runUndo(notice)
+            val postedIds = repository.findTransactionPage(BUDGET).map { it.recordId }.toSet()
+            assertEquals(
+                session.activity.activityTransactionRecords
+                    .map { it.recordId }
+                    .toSet(),
+                postedIds,
+            )
+            assertEquals(5, postedIds.size)
+            assertTrue(postedIds.none { it.endsWith("-transfer") })
+        }
+
+    @Test
+    fun aRejectedOrDiscardedPostLeavesNoRowBehindInTheActivityList() =
+        postedOffline { session, repository ->
+            val posts = repository.readScheduleActionQueue().filter { it.action == "post" }
+            repository.markScheduleActionRejected(posts[0].operationId, "invalid")
+            session.schedules.refreshScheduleActionQueue(BUDGET)
+            val afterReject = repository.findTransactionPage(BUDGET).map { it.recordId }.toSet()
+            assertEquals(
+                afterReject,
+                session.activity.activityTransactionRecords
+                    .map { it.recordId }
+                    .toSet(),
+            )
+            assertTrue(afterReject.size < 7, "$afterReject")
+
+            session.conflicts.discardWrite(BUDGET, posts[1].operationId)
+            val afterDiscard = repository.findTransactionPage(BUDGET).map { it.recordId }.toSet()
+            assertEquals(
+                afterDiscard,
+                session.activity.activityTransactionRecords
+                    .map { it.recordId }
+                    .toSet(),
+            )
+            assertTrue(afterDiscard.size < afterReject.size, "$afterReject $afterDiscard")
         }
 
     private fun postedOffline(check: suspend (TandemMobileSession, LocalBudgetRepository) -> Unit): Unit =

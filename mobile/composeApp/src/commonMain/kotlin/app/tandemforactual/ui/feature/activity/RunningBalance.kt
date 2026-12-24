@@ -3,11 +3,11 @@ package app.tandemforactual.ui.feature.activity
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 
-/** The balance the account's register ends on: the one its page shows, counting every change waiting to sync. */
+/** The balance the account's register ends on: the one its page shows, counting every change waiting to sync; none until read. */
 internal fun registerBalanceNow(
     accounts: List<LiveAccountSummary>,
     accountId: String,
-): Long? = accounts.firstOrNull { it.id == accountId }?.balanceMinor
+): Long? = accounts.firstOrNull { it.id == accountId }?.takeIf { it.balanceOnDevice }?.balanceMinor
 
 /**
  * The account's balance after each transaction, from its [balance] across every date, as Actual shows it, and its
