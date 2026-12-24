@@ -199,3 +199,19 @@ internal data class SplitEditLine(
     val notes: String = "",
     val payeeId: String? = null,
 )
+
+/** Adds what is left to assign (or takes away what is over) to the part [key], so the parts add up to [totalMinor]. */
+internal fun TransactionSplitDraft.withRemainingIn(
+    key: Int,
+    totalMinor: Long,
+    parse: (String) -> Long?,
+    format: (Long) -> String,
+): TransactionSplitDraft {
+    val own =
+        lines
+            .firstOrNull { it.key == key }
+            ?.amountText
+            ?.takeIf(String::isNotBlank)
+            ?.let(parse) ?: 0L
+    return setAmount(key, format(own + remaining(totalMinor, parse)))
+}

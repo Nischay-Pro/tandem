@@ -107,7 +107,7 @@ Switching to **Transfer** clears the payee and any split, and keeps the category
 3. Tap **Add a category** for more parts. A new part starts at zero, as in Actual.
 4. Tap the cross next to a part to remove it. The other parts stay as they are, and the amount it had is left to assign, as in Actual. Removing the last part turns the split back into one transaction without a category.
 
-Each part's amount opens its own keypad under the form, with a sign key for a part that runs the other way, such as a refund. Type the decimal point to enter dollars and cents, such as `18.50`. While you type a part's amount, **Use remaining** shows the amount left to assign and sets that part to it, as in Actual. Tandem never changes an amount you typed on its own.
+Each part's amount opens its own keypad under the form, with a sign key for a part that runs the other way, such as a refund. Type the decimal point to enter dollars and cents, such as `18.50`. While you type a part's amount, **Use remaining** shows the amount left to assign (negative when the parts are over) and adds it to that part, so the parts add up to the total. It is hidden when nothing is left. Tandem never changes an amount you typed on its own.
 
 The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. Its last row, **Left to split**, shows the amount not yet given to a part, as in Actual. It turns red when the parts go over the total. A split saves only when every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
 

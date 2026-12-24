@@ -121,7 +121,7 @@ class TransactionSplitAccessibilityTest {
     }
 
     @Test
-    fun useRemainingSetsThePartToWhatIsLeftToAssignAsActualDoes() {
+    fun useRemainingAddsWhatIsLeftToAssignToThePart() {
         val state =
             AppState().apply {
                 transactionSplit = TransactionSplitDraft(listOf(SplitLine(1, "10.00", "food", "Food"), SplitLine(2, "", "home", "Home")))
@@ -141,8 +141,9 @@ class TransactionSplitAccessibilityTest {
         composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(239)}").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
-        assertEquals(listOf(state.formatAmount(239), ""), state.transactionSplit?.lines?.map { it.amountText })
-        composeTestRule.onNodeWithText("${state.formatCurrency(1_000)} left to assign").assertExists()
+        assertEquals(listOf(state.formatAmount(1_239), ""), state.transactionSplit?.lines?.map { it.amountText })
+        composeTestRule.onNodeWithText("Complete each part before saving").assertExists()
+        composeTestRule.onNodeWithText("Use remaining", substring = true).assertDoesNotExist()
     }
 
     @Test
