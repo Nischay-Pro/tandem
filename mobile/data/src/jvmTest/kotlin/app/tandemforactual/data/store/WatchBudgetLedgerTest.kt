@@ -77,4 +77,24 @@ class WatchBudgetLedgerTest {
             assertTrue(store.watchEntryWasAdded("entry-2"))
             assertFalse(store.watchEntryMayHaveBeenAdded("entry-2"))
         }
+
+    @Test
+    fun theOldestIdDropsOutAtTheLimitAndAMarkTakesItsPlaceLikeAnAdd() =
+        withStore { store ->
+            repeat(199) { store.rememberWatchEntryAdded("entry-$it") }
+            store.markWatchEntryAttempted("entry-new")
+            assertTrue(store.watchEntryWasAdded("entry-0"))
+            assertTrue(store.watchEntryMayHaveBeenAdded("entry-new"))
+
+            store.markWatchEntryAttempted("entry-newer")
+
+            assertFalse(store.watchEntryWasAdded("entry-0"))
+            assertTrue(store.watchEntryWasAdded("entry-1"))
+            assertTrue(store.watchEntryMayHaveBeenAdded("entry-new"))
+            assertTrue(store.watchEntryMayHaveBeenAdded("entry-newer"))
+
+            store.clearWatchEntryAttempt("entry-newer")
+            assertFalse(store.watchEntryMayHaveBeenAdded("entry-newer"))
+            assertTrue(store.watchEntryWasAdded("entry-1"))
+        }
 }
