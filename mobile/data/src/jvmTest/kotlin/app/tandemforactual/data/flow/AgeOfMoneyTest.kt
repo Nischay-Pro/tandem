@@ -34,7 +34,7 @@ class AgeOfMoneyTest {
         transactions: List<JsonObject>,
         today: String = "2026-03-20",
         months: Int = 1,
-    ) = ageOfMoney(transactions, accounts, payees, today, months)
+    ) = AgeOfMoneyReader(accounts, payees, today).also { reader -> transactions.forEach(reader::add) }.finish(months)
 
     @Test
     fun outflowsSpendTheOldestMoneyFirst() {

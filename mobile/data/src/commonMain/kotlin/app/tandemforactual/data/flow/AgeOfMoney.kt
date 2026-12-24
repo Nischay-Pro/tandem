@@ -48,34 +48,39 @@ private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 private val SKIPPED_FLAGS = listOf("isParent", "is_parent", "startingBalance", "starting_balance_flag")
 
 /**
- * Age of Money from Actual's records, through [today], with the value at each of the last [months] month ends.
+ * Age of Money from Actual's records, through [today]; transactions are added one at a time.
  *
  * Money in to on-budget accounts fills buckets in date order, refunds included; each outflow spends the oldest money
  * left first. A spent unit's age is the days from its inflow to the outflow, and the result is the amount-weighted average
  * over the last 10 outflows, rounded down. Off-budget accounts, transfers between on-budget accounts, starting balances
  * and split parents (their lines count instead) are left out. On the same day, money in comes before money out.
  */
-fun ageOfMoney(
-    transactions: List<JsonObject>,
+class AgeOfMoneyReader(
     accounts: List<JsonObject>,
     payees: List<JsonObject>,
-    today: String,
-    months: Int,
-): AgeOfMoney {
-    val onBudget = accounts.filter { it.flag("offbudget") != true }.mapNotNullTo(HashSet<String?>()) { it.field("id") }
-    val transferTo = payees.associate { it.field("id") to it.field("transfer_acct") }
-    val entries =
-        transactions
-            .mapNotNull { ageEntry(it, onBudget, transferTo, today) }
-            .sortedWith(compareBy<AgeEntry>({ it.date }, { it.amount < 0L }, { it.id }, { it.amount }))
-    val spends = ageSpends(entries)
-    val month = today.take(CivilCalendar.MONTH_TEXT_LENGTH)
-    val trend =
-        (months - 1 downTo 0).mapNotNull { back ->
-            val end = ActualMonths.add(month, -back)
-            ageOf(spends.filter { it.month <= end })?.let { AgeOfMoneyPoint(end, it) }
-        }
-    return AgeOfMoney(ageOf(spends), trend)
+    private val today: String,
+) {
+    private val onBudget = accounts.filter { it.flag("offbudget") != true }.mapNotNullTo(HashSet<String?>()) { it.field("id") }
+    private val transferTo = payees.associate { it.field("id") to it.field("transfer_acct") }
+    private val entries = ArrayList<AgeEntry>()
+
+    /** Takes in one transaction record; only what Age of Money needs of it is kept. */
+    fun add(transaction: JsonObject) {
+        ageEntry(transaction, onBudget, transferTo, today)?.let(entries::add)
+    }
+
+    /** The result with the value at each of the last [months] month ends. */
+    fun finish(months: Int): AgeOfMoney {
+        val sorted = entries.sortedWith(compareBy<AgeEntry>({ it.date }, { it.amount < 0L }, { it.id }, { it.amount }))
+        val spends = ageSpends(sorted)
+        val month = today.take(CivilCalendar.MONTH_TEXT_LENGTH)
+        val trend =
+            (months - 1 downTo 0).mapNotNull { back ->
+                val end = ActualMonths.add(month, -back)
+                ageOf(spends.filter { it.month <= end })?.let { AgeOfMoneyPoint(end, it) }
+            }
+        return AgeOfMoney(ageOf(spends), trend)
+    }
 }
 
 private fun ageEntry(
