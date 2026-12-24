@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.templates.dashboardItems
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.review.waitingToReview
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.home_more
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
@@ -365,6 +366,3 @@ private fun HomeEntryCard(
         }
     }
 }
-
-/** How many transactions wait for review: the session counts them all, [read] is only the newest few. */
-private fun TandemMobileSession.waitingToReview(read: List<TransactionItem>): Int = maxOf(uncategorizedCount, read.size)

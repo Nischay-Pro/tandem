@@ -444,6 +444,9 @@ internal class TandemMobileSession(
     var uncategorizedCount by mutableIntStateOf(0)
         internal set
 
+    /** Review cards skipped so far; the uncategorized window grows by this so skipping never hides the rest. */
+    var reviewSkipped by mutableIntStateOf(0)
+
     var activitySearchRecords by mutableStateOf<List<SearchableBudgetTransaction>>(emptyList())
         internal set
 

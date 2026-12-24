@@ -13,13 +13,16 @@ private const val BUDGET_TRANSFER_PAYEES =
       AND COALESCE(json_extract(COALESCE(account.localJson, account.remoteJson), '$.offbudget'), 0) = 0
     """
 
-/** The budget's off-budget accounts, as the screens read them: a record that says so with a plain `true`. Their transactions carry no category. */
+/** The budget's off-budget accounts, read like the screens do: a flag that is `true` or the text "true". Their transactions carry no category. */
 private const val OFF_BUDGET_ACCOUNTS =
     """
-    SELECT account.recordId FROM budget_records account
-    WHERE account.budgetId = :budgetId AND account.recordType = 'account'
-      AND (json_type(COALESCE(account.localJson, account.remoteJson), '$.offbudget') = 'true'
-        OR json_type(COALESCE(account.localJson, account.remoteJson), '$.offBudget') = 'true')
+    SELECT recordId FROM (
+      SELECT recordId, COALESCE(localJson, remoteJson) AS body FROM budget_records
+      WHERE budgetId = :budgetId AND recordType = 'account')
+    WHERE json_type(body, '$.offbudget') = 'true'
+      OR (json_type(body, '$.offbudget') = 'text' AND json_extract(body, '$.offbudget') = 'true')
+      OR json_type(body, '$.offBudget') = 'true'
+      OR (json_type(body, '$.offBudget') = 'text' AND json_extract(body, '$.offBudget') = 'true')
     """
 
 /** A new split becomes a parent only once Actual has it. Until then its lines, which carry the categories, are in its own body. */
@@ -71,6 +74,7 @@ interface BudgetTransactionQueries {
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
       AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
+      AND amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
@@ -89,6 +93,7 @@ interface BudgetTransactionQueries {
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
       AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
+      AND amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """,

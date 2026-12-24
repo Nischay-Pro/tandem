@@ -92,6 +92,7 @@ internal fun TransactionReviewScreen(
     LaunchedEffect(waiting) {
         queue = queue.refresh(waiting.mapNotNull { it.recordId })
     }
+    ReviewWindowEffects(mobileSession, skipped = queue.skipped.size, shown = waiting.size)
     var picking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val current = queue.current?.let(byId::get)
@@ -126,8 +127,9 @@ internal fun TransactionReviewScreen(
     }
 
     ReviewScreenBody(
-        pendingCount = queue.pending.size + (mobileSession.uncategorizedCount - waiting.size).coerceAtLeast(0),
+        pendingCount = mobileSession.pendingReview(queue, waiting.size),
         skippedCount = queue.skipped.size,
+        reading = mobileSession.readingNextWindow(queue, waiting.size),
         current = current,
         amountText = current?.let { state.maskedSignedCurrency(it.amountMinorUnits) }.orEmpty(),
         suggestedCategory = suggestion?.let(categoryName),
@@ -149,6 +151,7 @@ internal fun TransactionReviewScreen(
 private fun ReviewScreenBody(
     pendingCount: Int,
     skippedCount: Int,
+    reading: Boolean,
     current: TransactionItem?,
     amountText: String,
     suggestedCategory: String?,
@@ -169,6 +172,7 @@ private fun ReviewScreenBody(
         ) {
             ReviewHeader(pendingCount)
             if (current == null) {
+                if (reading) return@Column
                 AllCaughtUp(skippedCount, onRevisit = onRevisit, onDone = onDone)
                 return@Column
             }

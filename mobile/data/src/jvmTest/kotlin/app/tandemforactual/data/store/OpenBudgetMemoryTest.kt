@@ -155,6 +155,68 @@ class OpenBudgetMemoryTest : LocalBudgetRepositoryFixtures() {
             }
         }
 
+    @Test
+    fun theWindowReadsOnPastWhatWasSkippedAndLeavesOutRowsWithoutAnAmount() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val imported =
+                    (1..450).map {
+                        transaction(
+                            recordId = "imported-%03d".format(it),
+                            categoryId = null,
+                            amountMinor = -(it * 137L),
+                            bodyJson = """{"id":"x"}""",
+                        )
+                    }
+                val noAmount =
+                    transaction(recordId = "no-amount", categoryId = null, bodyJson = """{"id":"no-amount"}""").copy(amountMinor = null)
+                repository.applySnapshot(BUDGET, GENERATION, "c1", imported + noAmount)
+
+                val skippedTwoHundred = repository.findUncategorizedTransactions(BUDGET, UNCATEGORIZED_WINDOW + 200)
+                val skippedAll = repository.findUncategorizedTransactions(BUDGET, UNCATEGORIZED_WINDOW + 450)
+
+                assertEquals(400, skippedTwoHundred.size)
+                assertEquals(450, skippedAll.size)
+                assertTrue(skippedAll.none { it.recordId == "no-amount" })
+                assertEquals(450L, repository.countUncategorized(BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun anAccountIsOffBudgetForATrueFlagOrTheTextTrueButNotForOneOrNothing() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val flags =
+                    mapOf(
+                        "pension" to """"offbudget":true""",
+                        "mortgage" to """"offbudget":"true"""",
+                        "brokerage" to """"offBudget":true""",
+                        "checking" to """"offbudget":1""",
+                        "savings" to """"name":"Savings"""",
+                    )
+                val accounts =
+                    flags.map { (id, flag) -> RemoteBudgetRecord(BUDGET, "account", id, "r", """{"id":"$id",$flag}""", GENERATION) }
+                val rows =
+                    flags.keys.map {
+                        transaction(recordId = "t-$it", accountId = it, categoryId = null, bodyJson = """{"id":"t-$it"}""")
+                    }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", accounts + rows)
+
+                val listed = repository.findUncategorizedTransactions(BUDGET).map { it.accountId }.toSet()
+
+                assertEquals(setOf("checking", "savings"), listed)
+                assertEquals(2L, repository.countUncategorized(BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
     private fun newTransaction(id: String): LocalWriteRequest {
         val json = """{"id":"$id","account":"checking","date":"2026-12-20","amount":-1000}"""
         return createRequest(recordId = id).copy(

@@ -15,8 +15,21 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 class LiveBudgetModelsTest {
+    @Test
+    fun anAccountIsOffBudgetForATrueFlagOrTheTextTrueButNotForOneOrNothing() {
+        fun offBudget(body: String) = Json.parseToJsonElement(body).jsonObject.isOffBudgetAccount()
+
+        assertTrue(offBudget("""{"offbudget":true}"""))
+        assertTrue(offBudget("""{"offbudget":"true"}"""))
+        assertTrue(offBudget("""{"offBudget":true}"""))
+        assertFalse(offBudget("""{"offbudget":1}"""))
+        assertFalse(offBudget("""{"name":"Savings"}"""))
+    }
+
     @Test
     fun readsCarryoverFromTheRefreshedMonthSnapshot() {
         val monthJson =

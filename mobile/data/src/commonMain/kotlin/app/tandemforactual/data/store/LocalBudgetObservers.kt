@@ -5,7 +5,6 @@ import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 fun LocalBudgetRepository.observeRecords(
     budgetId: String,
@@ -31,25 +30,6 @@ fun LocalBudgetRepository.observeRecentRecords(
     recordType: String,
     limit: Int,
 ): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeRecentVisible(budgetId, recordType, limit).stabilized()
-
-/** How many uncategorized transactions the screens read at most; [observeUncategorizedCount] says how many there are. */
-const val UNCATEGORIZED_WINDOW = 200
-
-fun LocalBudgetRepository.observeUncategorizedTransactions(
-    budgetId: String,
-    limit: Int = UNCATEGORIZED_WINDOW,
-): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeUncategorizedTransactions(budgetId, limit).stabilized()
-
-suspend fun LocalBudgetRepository.findUncategorizedTransactions(
-    budgetId: String,
-    limit: Int = UNCATEGORIZED_WINDOW,
-): List<BudgetRecordEntity> = database.budgetRecordDao().observeUncategorizedTransactions(budgetId, limit).first()
-
-fun LocalBudgetRepository.observeUncategorizedCount(budgetId: String): Flow<Long> =
-    database.budgetRecordDao().observeUncategorizedCount(budgetId).stabilized()
-
-suspend fun LocalBudgetRepository.countUncategorized(budgetId: String): Long =
-    database.budgetRecordDao().observeUncategorizedCount(budgetId).first()
 
 fun LocalBudgetRepository.observeRecentTransactionsForAccount(
     budgetId: String,
