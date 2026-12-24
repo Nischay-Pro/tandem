@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.planning
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.DebtTerms
@@ -16,6 +17,7 @@ import app.tandemforactual.data.planning.holdings
 import app.tandemforactual.data.planning.save
 import app.tandemforactual.data.planning.savingsGoals
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 
 internal interface SavingsPlanning {
@@ -23,6 +25,9 @@ internal interface SavingsPlanning {
     val debtTerms: List<DebtTerms>
     val depositTerms: List<DepositTerms>
     val holdings: List<Holding>
+
+    /** True once the goals, debt terms, deposits and holdings of the open budget have all been read. */
+    val planningRead: Boolean
 
     suspend fun saveSavingsGoal(
         budgetId: String,
@@ -71,6 +76,8 @@ internal class SavingsPlanningState(
         private set
     override var holdings by mutableStateOf<List<Holding>>(emptyList())
         private set
+    private var firstReads by mutableIntStateOf(0)
+    override val planningRead: Boolean get() = firstReads >= PLANNING_LISTS
 
     override suspend fun saveSavingsGoal(
         budgetId: String,
@@ -117,9 +124,23 @@ internal class SavingsPlanningState(
         scope: CoroutineScope,
         store: PlanningStore,
     ) {
-        scope.launch { store.savingsGoals().collect { savingsGoals = it } }
-        scope.launch { store.debtTerms().collect { debtTerms = it } }
-        scope.launch { store.depositTerms().collect { depositTerms = it } }
-        scope.launch { store.holdings().collect { holdings = it } }
+        firstReads = 0
+        scope.launch { store.savingsGoals().collectFirstRead { savingsGoals = it } }
+        scope.launch { store.debtTerms().collectFirstRead { debtTerms = it } }
+        scope.launch { store.depositTerms().collectFirstRead { depositTerms = it } }
+        scope.launch { store.holdings().collectFirstRead { holdings = it } }
+    }
+
+    private suspend fun <T> Flow<T>.collectFirstRead(set: (T) -> Unit) {
+        var first = true
+        collect {
+            set(it)
+            if (first) firstReads += 1
+            first = false
+        }
+    }
+
+    private companion object {
+        const val PLANNING_LISTS = 4
     }
 }

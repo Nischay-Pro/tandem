@@ -8,8 +8,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.autoSaver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.Compounding
@@ -21,9 +21,14 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.ofState
+import app.tandemforactual.ui.core.state.readSaved
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
+import app.tandemforactual.ui.core.ui.ChangedElsewhereNotice
 import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.core.ui.DropWhenSourceChanged
+import app.tandemforactual.ui.core.ui.SheetRestore
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -87,17 +92,25 @@ internal fun depositTermsFrom(
     return Result.success(DepositTerms(id, accountId, rateBasisPoints, compounding, monthly, date))
 }
 
-private data class DepositDraft(
+internal data class DepositDraft(
     val rate: String,
     val compounding: Compounding,
     val contribution: String,
     val maturesOn: String,
 )
 
-private val DepositDraftSaver =
-    listSaver<DepositDraft, String>(
+internal val DepositDraftSaver =
+    Saver<DepositDraft, Any>(
         save = { listOf(it.rate, it.compounding.name, it.contribution, it.maturesOn) },
-        restore = { DepositDraft(it[0], Compounding.valueOf(it[1]), it[2], it[3]) },
+        restore = { saved ->
+            readSaved(saved) {
+                val rate = string()
+                val compounding = Compounding.entries.firstOrNull { it.name == string() }
+                val contribution = string()
+                val maturesOn = string()
+                compounding?.let { DepositDraft(rate, it, contribution, maturesOn) }
+            }
+        },
     )
 
 private fun depositDraft(terms: DepositTerms?) =
@@ -124,20 +137,22 @@ internal fun DepositTermsSheet(
     account: LiveAccountSummary,
     terms: DepositTerms?,
     state: AppState,
+    restore: SheetRestore,
     onDismiss: () -> Unit,
     onSave: suspend (DepositTerms?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
     val panes = state.paneMemory
-    var draft by panes.rememberAcrossPanes("deposit-draft", account.id, terms?.id, visible, saver = DepositDraftSaver.ofState()) {
-        mutableStateOf(depositDraft(terms))
-    }
+    val fresh = depositDraft(terms)
+    val draftSaver = DepositDraftSaver.ofState().forBudget(restore.budgetId)
+    var draft by panes.rememberAcrossPanes("deposit-draft", account.id, restore.count, saver = draftSaver) { mutableStateOf(fresh) }
     var error by remember(terms?.id, visible) { mutableStateOf<StringResource?>(null) }
     val submit = rememberSubmitOnce()
     val save: (DepositTerms?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
     }
-    val started = panes.rememberAcrossPanes("deposit-started", account.id, terms?.id, visible, saver = autoSaver<String>()) { "$draft" }
+    val started = panes.rememberAcrossPanes("deposit-started", account.id, restore.count, saver = autoSaver<String>()) { "$draft" }
+    DropWhenSourceChanged(visible, restore, started, "$fresh")
     val close = rememberDiscardChangesGuard("$draft" != started, onDismiss)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
@@ -145,7 +160,7 @@ internal fun DepositTermsSheet(
                 header = { TandemModalHeader(account.name, onClose = close) },
                 actions = {
                     NumberKeypadSlot()
-                    DepositTermsActions(canRemove = terms != null, saving = submit.running, onRemove = { save(null) }) {
+                    DepositTermsActions(terms != null, submit.running, restore.recordsRead, onRemove = { save(null) }) {
                         if (!keypad.commit()) return@DepositTermsActions
                         val id = terms?.id ?: Uuid.random().toString()
                         val result = with(draft) { depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn) }
@@ -154,6 +169,7 @@ internal fun DepositTermsSheet(
                     }
                 },
             ) {
+                ChangedElsewhereNotice(restore)
                 DepositFields(draft, settings) { draft = it }
                 error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
             }
@@ -194,6 +210,7 @@ private fun DepositFields(
 private fun DepositTermsActions(
     canRemove: Boolean,
     saving: Boolean,
+    loaded: Boolean,
     onRemove: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -216,6 +233,7 @@ private fun DepositTermsActions(
             stringResource(Res.string.deposit_terms_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
+            enabled = loaded,
             loading = saving,
             onClick = onSave,
         )

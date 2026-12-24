@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
@@ -7,6 +10,7 @@ import app.tandemforactual.ui.core.MAX_DAYS_PER_MONTH
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.toHundredths
+import app.tandemforactual.ui.core.state.readSaved
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.debt_terms_error_apr
 import app.tandemforactual.ui.generated.resources.debt_terms_error_close_day
@@ -115,3 +119,27 @@ internal fun creditUse(
 }
 
 private val DAYS_OF_MONTH = 1..MAX_DAYS_PER_MONTH
+
+/** The debt terms form's fields as plain values, so it outlives the app's process. */
+internal val DebtTermsFormSaver: Saver<MutableState<DebtTermsForm>, Any> =
+    Saver(
+        save = { state ->
+            with(state.value) { listOf(apr, minimum, dueDay, closeDay, limit, kind.name, paysInFull, keepPrivate, debtCategoryId) }
+        },
+        restore = { saved ->
+            readSaved(saved) {
+                val apr = nullableString()
+                val minimum = nullableString()
+                val dueDay = nullableString()
+                val closeDay = nullableString()
+                val limit = nullableString()
+                val kind = DebtKind.entries.firstOrNull { it.name == string() }
+                val paysInFull = bool()
+                val keepPrivate = bool()
+                val debtCategoryId = nullableString()
+                kind?.let {
+                    mutableStateOf(DebtTermsForm(apr, minimum, dueDay, closeDay, limit, it, paysInFull, keepPrivate, debtCategoryId))
+                }
+            }
+        },
+    )

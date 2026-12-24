@@ -4,9 +4,11 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningMath
@@ -25,6 +27,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -187,17 +191,38 @@ internal fun rememberPlanningEditors(
     state: AppState,
     mobileSession: TandemMobileSession,
     month: LiveBudgetMonthSummary?,
+    screen: String,
 ): PlanningEditors {
     val scope = rememberCoroutineScope()
-    val editors = remember { PlanningEditors() }
+    val editors = remember { PlanningEditors().also { editors -> state.takePlanningEditors(screen)?.let(editors::restore) } }
+    PlanningEditorsSnapshotEffect(state, mobileSession, editors, screen)
     val settings = mobileSession.budgetDisplaySettings
+    val startedRead = rememberSaveable(editors.count) { mobileSession.planning.planningRead }
+    val restore =
+        SheetRestore(
+            state.selectedBudgetId,
+            editors.count,
+            mobileSession.planning.planningRead,
+            editors.changedElsewhere,
+            startedRead,
+            editors::reload,
+            editors::reopen,
+        )
+    ClosedWhenSubmitted(state, mobileSession, "savings-goal") { editors.goalVisible = false }
+    ClosedWhenSubmitted(state, mobileSession, "debt-terms") { editors.debtAccount = null }
     SavingsGoalSheet(
         editors.goal,
         editors.goalVisible,
         month,
         settings,
+        restore,
         onSave = { goal ->
-            scope.launch { mobileSession.saveGoalWithUndo(state.selectedBudgetId, goal, delete = false) }
+            scope.launch {
+                state.submitting("savings-goal") {
+                    mobileSession.saveGoalWithUndo(state.selectedBudgetId, goal, delete = false)
+                    true
+                }
+            }
             editors.goalVisible = false
         },
         onDelete = { goal ->
@@ -211,9 +236,15 @@ internal fun rememberPlanningEditors(
         mobileSession.planning.debtTerms.firstOrNull { it.accountId == editors.debtAccount?.id },
         settings,
         month?.groups.orEmpty().flatMap { it.categories },
+        restore,
         onSave = { terms ->
             val name = editors.debtAccount?.name.orEmpty()
-            scope.launch { mobileSession.saveDebtTermsWithUndo(state.selectedBudgetId, terms, name) }
+            scope.launch {
+                state.submitting("debt-terms") {
+                    mobileSession.saveDebtTermsWithUndo(state.selectedBudgetId, terms, name)
+                    true
+                }
+            }
             editors.debtAccount = null
         },
         onDismiss = { editors.debtAccount = null },
@@ -225,10 +256,34 @@ internal class PlanningEditors {
     var goal by mutableStateOf<SavingsGoal?>(null)
     var goalVisible by mutableStateOf(false)
     var debtAccount by mutableStateOf<LiveAccountSummary?>(null)
+    var count by mutableIntStateOf(0)
+    var changedElsewhere by mutableStateOf(false)
+
+    /** True while a sheet the system restored hasn't yet been compared with its goal as it is now. */
+    var restoredUnchecked = false
 
     fun editGoal(goal: SavingsGoal?) {
         this.goal = goal
         goalVisible = true
+        count += 1
+        changedElsewhere = false
+    }
+
+    fun editDebt(account: LiveAccountSummary) {
+        debtAccount = account
+        count += 1
+        changedElsewhere = false
+    }
+
+    /** Starts the open sheet again from the record as it is now, without a notice. */
+    fun reload() {
+        count += 1
+    }
+
+    /** Opens the open sheet again from the record as it is now, dropping what was typed. */
+    fun reopen() {
+        count += 1
+        changedElsewhere = true
     }
 }
 

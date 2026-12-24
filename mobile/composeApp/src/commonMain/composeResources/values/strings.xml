@@ -2032,7 +2032,7 @@
     <string name="foreign_fee_summary_none">No fee</string>
     <string name="foreign_fee_terms">Fee and how it’s recorded</string>
     <string name="foreign_fee_title">Foreign transaction fee</string>
-    <string name="form_submitted_check">Check whether your last change was saved.</string>
+    <string name="form_changed_elsewhere">This changed on another device, so what you typed was not kept.</string>
     <string name="form_submitted_check">Check whether your last change was saved.</string>
     <string name="full_value_copy">Copy</string>
     <string name="full_value_shorten">Show shorter</string>

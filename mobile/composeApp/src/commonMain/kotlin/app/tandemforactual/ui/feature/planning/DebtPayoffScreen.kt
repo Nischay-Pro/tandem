@@ -97,7 +97,7 @@ internal fun DebtPayoffScreen(
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
 ) {
-    val editors = rememberPlanningEditors(state, mobileSession, month)
+    val editors = rememberPlanningEditors(state, mobileSession, month, "debts")
     val strategy = state.planningInputs.debtStrategy
     var scrub by remember { mutableStateOf<Int?>(null) }
     val terms = mobileSession.planning.debtTerms
@@ -120,7 +120,7 @@ internal fun DebtPayoffScreen(
     val today = platformTodayIsoDate()
 
     if (ready.isEmpty()) {
-        DebtsNotReady(debts, ::termsFor, state, missingRates) { editors.debtAccount = it }
+        DebtsNotReady(debts, ::termsFor, state, missingRates) { editors.editDebt(it) }
         return
     }
     PageColumns(
@@ -143,9 +143,9 @@ internal fun DebtPayoffScreen(
         },
         secondary = {
             if (plan != null) {
-                PayoffOrderCard(state, plan, strategy, debts, terms, { monthLabel(today, it) }) { editors.debtAccount = it }
+                PayoffOrderCard(state, plan, strategy, debts, terms, { monthLabel(today, it) }) { editors.editDebt(it) }
             }
-            YourDebts(debts, ::termsFor, state) { editors.debtAccount = it }
+            YourDebts(debts, ::termsFor, state) { editors.editDebt(it) }
             MissingRatesMessage(missingRates)
             InlineMessage(stringResource(Res.string.planning_debt_note), InlineMessageKind.INFO)
         },

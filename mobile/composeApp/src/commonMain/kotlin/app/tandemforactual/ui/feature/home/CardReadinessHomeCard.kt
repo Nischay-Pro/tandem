@@ -69,7 +69,7 @@ internal fun HomeDebtEntry(
         mobileSession.budgetDisplaySettings,
         state.privacyModeEnabled,
         money,
-    ) { editors.debtAccount = it }
+    ) { editors.editDebt(it) }
 }
 
 /** Each credit card with what the budget has set aside for it and what is carried as debt, opening the card on tap. */

@@ -31,7 +31,10 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.rememberAcrossPanes
+import app.tandemforactual.ui.core.ui.CloseWhenRecordGone
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.rememberSheetControl
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -77,6 +80,39 @@ import com.composables.icons.lucide.TrendingUp
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** The holding sheet for [account], restored with what was typed; returns what opens it for a holding or a new one. */
+@Composable
+private fun rememberHoldingEditor(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    account: LiveAccountSummary,
+    accountCurrency: String,
+    holdings: List<Holding>,
+): (Holding?) -> Unit {
+    val planning = mobileSession.planning
+    val control = rememberSheetControl(account.id, state.selectedBudgetId, planning.planningRead)
+    val opening = control.opening
+    val selected = holdings.firstOrNull { it.id == opening.selectedId }
+    CloseWhenRecordGone(opening, planning.planningRead, selected != null)
+    ClosedWhenSubmitted(state, mobileSession, "holding-${account.id}", opening::close)
+    val visible = opening.editing && (opening.selectedId == null || selected != null)
+    val today = platformTodayIsoDate()
+    HoldingSheet(visible, selected, account.id, accountCurrency, state, today, control.restore, onDismiss = opening::close) { saved ->
+        val budgetId = state.selectedBudgetId
+        val done =
+            state.submitting("holding-${account.id}") {
+                when {
+                    saved != null -> planning.saveHolding(budgetId, saved)
+                    selected != null -> planning.deleteHolding(budgetId, selected.id)
+                    else -> true
+                }
+            }
+        if (done) opening.close()
+        done
+    }
+    return { holding -> control.open(holding?.id) }
+}
+
 /** An investment account's holdings: their market value, gain and mix, and a way to bring the balance in line. */
 @Composable
 internal fun HoldingsCard(
@@ -88,24 +124,7 @@ internal fun HoldingsCard(
     val planning = mobileSession.planning
     val holdings = planning.holdings.filter { it.accountId == account.id }
     val accountCurrency = planning.accountCurrencies[account.id] ?: state.budgetCurrencyCode
-    var editing by state.paneMemory.rememberAcrossPanes("holding-open", account.id) { mutableStateOf(false) }
-    var selected by state.paneMemory.rememberAcrossPanes("holding-selected", account.id) { mutableStateOf<Holding?>(null) }
-    val open = { holding: Holding? ->
-        selected = holding
-        editing = true
-    }
-    HoldingSheet(editing, selected, account.id, accountCurrency, state, platformTodayIsoDate(), onDismiss = { editing = false }) { saved ->
-        val budgetId = state.selectedBudgetId
-        val current = selected
-        val done =
-            when {
-                saved != null -> planning.saveHolding(budgetId, saved)
-                current != null -> planning.deleteHolding(budgetId, current.id)
-                else -> true
-            }
-        if (done) editing = false
-        done
-    }
+    val open = rememberHoldingEditor(state, mobileSession, account, accountCurrency, holdings)
     if (holdings.isEmpty()) {
         HoldingsSetUpRow(state, account) { open(null) }
         return

@@ -8,7 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -22,6 +22,11 @@ import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.planning.CryptoMarket
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.forBudget
+import app.tandemforactual.ui.core.state.readSaved
+import app.tandemforactual.ui.core.ui.ChangedElsewhereNotice
+import app.tandemforactual.ui.core.ui.DropWhenSourceChanged
+import app.tandemforactual.ui.core.ui.SheetRestore
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -68,10 +73,20 @@ import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-private val CryptoDraftSaver =
-    listSaver<CryptoDraft, String>(
+internal val CryptoDraftSaver =
+    Saver<CryptoDraft, Any>(
         save = { listOf(it.coinId, it.symbol, it.name, it.quantity, it.value, it.accountId) },
-        restore = { CryptoDraft(it[0], it[1], it[2], it[3], it[4], it[5]) },
+        restore = { saved -> readSaved(saved) { CryptoDraft(string(), string(), string(), string(), string(), string()) } },
+    )
+
+private fun cryptoDraft(holding: CryptoHolding?) =
+    CryptoDraft(
+        holding?.coinId.orEmpty(),
+        holding?.symbol.orEmpty(),
+        holding?.name.orEmpty(),
+        holding?.quantity.orEmpty(),
+        holding?.manualValueMinor?.hundredthsText().orEmpty(),
+        holding?.accountId.orEmpty(),
     )
 
 /** The holding the form describes, keeping [existing]'s id and, while the coin stays the same, its last price. */
@@ -130,21 +145,15 @@ internal fun CryptoHoldingSheet(
     state: AppState,
     market: CryptoMarket,
     accounts: List<LiveAccountSummary>,
+    restore: SheetRestore,
     onDismiss: () -> Unit,
     onSave: suspend (CryptoHolding?) -> Boolean,
 ) {
-    var draft by rememberSaveable(holding?.id, visible, stateSaver = CryptoDraftSaver) {
-        mutableStateOf(
-            CryptoDraft(
-                holding?.coinId.orEmpty(),
-                holding?.symbol.orEmpty(),
-                holding?.name.orEmpty(),
-                holding?.quantity.orEmpty(),
-                holding?.manualValueMinor?.hundredthsText().orEmpty(),
-                holding?.accountId.orEmpty(),
-            ),
-        )
-    }
+    val fresh = cryptoDraft(holding)
+    val draftSaver = CryptoDraftSaver.forBudget(restore.budgetId)
+    var draft by rememberSaveable(restore.count, stateSaver = draftSaver) { mutableStateOf(fresh) }
+    val started = rememberSaveable(restore.count) { "$draft" }
+    DropWhenSourceChanged(visible, restore, started, "$fresh")
     var error by remember(holding?.id, visible) { mutableStateOf<StringResource?>(null) }
     var picking by remember(visible) { mutableStateOf(false) }
     var linking by remember(visible) { mutableStateOf(false) }
@@ -152,14 +161,14 @@ internal fun CryptoHoldingSheet(
     val save: (CryptoHolding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    val close = rememberFormDiscardGuard(holding?.id to visible, listOf(draft), saved = true, onDismiss)
+    val close = rememberFormDiscardGuard(restore.count, listOf(draft), saved = true, onDismiss)
     ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
             SheetCard(
                 header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.crypto_sheet_new), onClose = close) },
                 actions = {
                     NumberKeypadSlot()
-                    CryptoSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
+                    CryptoSheetActions(holding != null, submit.running, restore.recordsRead, onRemove = { save(null) }) {
                         if (!keypad.commit()) return@CryptoSheetActions
                         val result = cryptoHoldingFrom(holding, draft)
                         error = (result.exceptionOrNull() as? HoldingProblem)?.text
@@ -167,6 +176,7 @@ internal fun CryptoHoldingSheet(
                     }
                 },
             ) {
+                ChangedElsewhereNotice(restore)
                 val coin = draft.coin
                 ListRow(
                     coin?.name ?: stringResource(Res.string.crypto_sheet_choose_coin),
@@ -231,6 +241,7 @@ private fun CryptoFields(
 private fun CryptoSheetActions(
     removable: Boolean,
     saving: Boolean,
+    loaded: Boolean,
     onRemove: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -253,6 +264,7 @@ private fun CryptoSheetActions(
             stringResource(Res.string.holding_sheet_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
+            enabled = loaded,
             loading = saving,
             onClick = onSave,
         )
