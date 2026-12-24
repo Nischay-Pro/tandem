@@ -151,6 +151,7 @@ class HideNamesSweepTest {
                 AppRoute.SYNC_CENTER,
                 AppRoute.PENDING_CHANGES,
                 AppRoute.CONFLICT_INBOX,
+                AppRoute.UNCERTAIN_WRITE,
                 AppRoute.CHANGE_HISTORY,
                 AppRoute.REIMBURSEMENTS,
                 AppRoute.DASHBOARDS,

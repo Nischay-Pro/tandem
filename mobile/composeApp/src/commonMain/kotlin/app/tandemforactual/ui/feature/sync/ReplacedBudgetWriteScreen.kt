@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.writeStatusLabel
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -139,9 +140,10 @@ private fun strandedChangeTitle(
     liveSchedules: List<LiveScheduleSummary>,
 ): String =
     if (operation.recordType == SCHEDULE_ACTION_RECORD) {
-        scheduleActionTitle(operation.action, liveSchedules.firstOrNull { it.id == operation.recordId }?.name)
+        scheduleActionTitle(operation.action, liveSchedules.firstOrNull { it.id == operation.recordId }?.name?.let { maskedName(it) })
     } else {
-        liveTransactions.firstOrNull { it.recordId == operation.recordId }?.payee ?: stringResource(Res.string.sync_transaction_fallback)
+        liveTransactions.firstOrNull { it.recordId == operation.recordId }?.payee?.let { maskedName(it) }
+            ?: stringResource(Res.string.sync_transaction_fallback)
     }
 
 @Composable

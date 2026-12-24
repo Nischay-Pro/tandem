@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -95,7 +96,7 @@ internal fun UncertainWriteDetailsScreen(
     onReviewRejected: () -> Unit,
     onDone: () -> Unit,
 ) {
-    val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
+    val operationPayee = transaction?.payee?.let { maskedName(it) } ?: stringResource(Res.string.sync_rejected_this_transaction)
     val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
     val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
@@ -226,7 +227,7 @@ private fun UncertainWriteAmountCard(
     transaction: TransactionItem?,
 ) {
     SectionCard(
-        transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
+        transaction?.payee?.let { maskedName(it) } ?: stringResource(Res.string.sync_transaction_fallback),
         transaction?.dateLabel ?: stringResource(Res.string.sync_saved_on_this_device),
     ) {
         Row(

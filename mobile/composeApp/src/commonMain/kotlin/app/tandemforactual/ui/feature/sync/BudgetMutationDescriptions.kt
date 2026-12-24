@@ -11,16 +11,13 @@ import app.tandemforactual.ui.core.ASSIGNMENTS_FIELD
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.FORCE_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
-import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
-import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TYPE_FIELD
-import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -34,6 +31,7 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.maskedWhen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_to_budget
@@ -41,8 +39,6 @@ import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_envelope
-import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_item_envelope
-import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_item_tracking
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_tracking
 import app.tandemforactual.ui.generated.resources.sync_mutation_category_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_account
@@ -84,7 +80,6 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_change_reopen_ac
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_restore_category
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_show
 import app.tandemforactual.ui.generated.resources.sync_mutation_group_fallback
-import app.tandemforactual.ui.generated.resources.sync_mutation_import_transaction_count
 import app.tandemforactual.ui.generated.resources.sync_mutation_money_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_new_name_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_transactions_fallback
@@ -175,11 +170,12 @@ private fun budgetMoneyChangeTitle(
 ): String? {
     val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
     val toBudget = stringResource(Res.string.budget_to_budget)
+    val maskNames = LocalMaskNames.current
     val categoryName: (String?) -> String = { id ->
         if (id == TO_BUDGET_ID) {
             toBudget
         } else {
-            id?.let(mobileSession::categoryName) ?: categoryFallback
+            id?.let(mobileSession::categoryName)?.maskedWhen(maskNames) ?: categoryFallback
         }
     }
     val payload = change.payload
@@ -269,7 +265,7 @@ private fun budgetStructureChangeTitle(
     val groupFallback = stringResource(Res.string.sync_mutation_group_fallback)
     val maskNames = LocalMaskNames.current
     val groupName: (String?) -> String = { id ->
-        id?.let(mobileSession::categoryGroupName)?.let { if (maskNames) MASKED_NAME else it } ?: groupFallback
+        id?.let(mobileSession::categoryGroupName)?.maskedWhen(maskNames) ?: groupFallback
     }
     val namedTitle = budgetStructureTitleResource(mutation.kind)
     if (namedTitle != null) return stringResource(namedTitle, itemName).withDeleteTransfer(mutation, mobileSession)
