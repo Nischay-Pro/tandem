@@ -37,7 +37,7 @@ class SealedAndroidBudgetFilesTest {
         root.mkdirs()
         val scratch =
             root
-                .resolve("scratch")
+                .resolve("scratch/earlier-run")
                 .apply { mkdirs() }
                 .resolve("budget.sqlite")
                 .apply { writeText("decrypted") }
@@ -83,9 +83,29 @@ class SealedAndroidBudgetFilesTest {
     }
 
     @Test
+    fun aSecondObjectLeavesARunningDownloadAloneAndTwoDownloadsDontShareAFile() {
+        val running = File(files.scratchDirectory, "download-1").apply { writeText("half a download") }
+        val earlier =
+            root
+                .resolve("scratch/earlier-run")
+                .apply { mkdirs() }
+                .resolve("download-0")
+                .apply { writeText("old") }
+
+        val second = AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { FakeCipherDriver(AndroidSQLiteDriver(), it, keys) }
+
+        assertEquals("half a download", running.readText())
+        assertFalse(earlier.exists())
+        assertEquals(files.scratchDirectory, second.scratchDirectory)
+        files.install("budget-4", sqlite("a")).close()
+        second.install("budget-4", sqlite("b")).close()
+        assertEquals("half a download", running.readText())
+    }
+
+    @Test
     fun sealsAStagedFileAndDeletesIt() {
         val staged = File(files.scratchDirectory, "budget-3.sqlite").apply { writeBytes(sqlite("staged")) }
-        assertEquals(root.resolve("scratch").path, staged.parent)
+        assertTrue(files.scratchDirectory.startsWith(root.resolve("scratch").path))
 
         val sealed = files.installFile("budget-3", staged.path, SealedKey(key, "info"))
         assertEquals("staged", sealed.first("SELECT v FROM t")!!["v"])

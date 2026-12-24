@@ -44,7 +44,7 @@ class ZipExtractTest {
     private fun unpack(
         file: File,
         wanted: Set<String> = setOf("db.sqlite", "metadata.json"),
-        maxTotalBytes: Long = ZipArchive.MAX_UNPACKED_BYTES,
+        maxTotalBytes: Long = ZipArchive.MAX_FILE_UNPACKED_BYTES,
         checkpoint: () -> Unit = {},
     ): Map<String, ByteArray> {
         val out = LinkedHashMap<String, Buffer>()
@@ -186,6 +186,51 @@ class ZipExtractTest {
                 writeBytes(bytes.copyOf().also { it.putU32(central + 20, 90L) })
             }
         assertFailsWith<ZipFormatException> { unpack(file) }
+    }
+
+    private fun patched(
+        bytes: ByteArray,
+        change: (ByteArray) -> Unit,
+    ): File = File.createTempFile("extract", ".zip").also(files::add).apply { writeBytes(bytes.copyOf().also(change)) }
+
+    @Test
+    fun anUnknownCompressionMethodIsRejected() {
+        val bytes = zipFile(mapOf("db.sqlite" to ByteArray(100)), ZipEntry.STORED).readBytes()
+        val file = patched(bytes) { it[centralDirectory(it) + 10] = 99 }
+        val failure = assertFailsWith<ZipFormatException> { unpack(file) }
+        assertTrue(failure.message.orEmpty().contains("unsupported compression"))
+    }
+
+    @Test
+    fun aStoredEntryThatRunsPastTheEndOfTheFileIsRejectedOnDiskAndInMemory() {
+        val bytes = zipFile(mapOf("db.sqlite" to ByteArray(100)), ZipEntry.STORED).readBytes()
+        val longer =
+            patched(bytes) {
+                val central = centralDirectory(it)
+                it.putU32(central + 20, 4_000L)
+                it.putU32(central + 24, 4_000L)
+            }
+        assertFailsWith<ZipFormatException> { unpack(longer) }
+        assertFailsWith<ZipFormatException> { ZipArchive.read(longer.readBytes()) }
+    }
+
+    @Test
+    fun aLocalHeaderThatIsntOneIsRejected() {
+        val bytes = zipFile(mapOf("db.sqlite" to ByteArray(100)), ZipEntry.STORED).readBytes()
+        val file = patched(bytes) { it.putU32(centralDirectory(it) + 42, 10L) }
+        assertFailsWith<ZipFormatException> { unpack(file) }
+    }
+
+    @Test
+    fun aZipWithTheLongestCommentIsStillFound() {
+        val file = File.createTempFile("extract", ".zip").also(files::add)
+        ZipOutputStream(file.outputStream()).use { zip ->
+            zip.setComment("c".repeat(0xffff))
+            zip.putNextEntry(ZipEntry("db.sqlite"))
+            zip.write(ByteArray(10))
+            zip.closeEntry()
+        }
+        assertEquals(10, unpack(file).getValue("db.sqlite").size)
     }
 
     @AfterTest

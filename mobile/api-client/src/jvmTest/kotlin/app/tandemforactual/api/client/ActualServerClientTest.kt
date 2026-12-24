@@ -161,7 +161,7 @@ class ActualServerClientTest {
                     assertEquals(
                         reason,
                         assertFailsWith<ActualServerException> {
-                            client.download("file", File.createTempFile("download", ".zip").path)
+                            client.download("file", tempArchive())
                         }.reason,
                     )
                 }
@@ -243,7 +243,7 @@ class ActualServerClientTest {
                 val client = ActualServerClient(http, "https://budget.example")
                 client.token = "session"
 
-                assertFailsWith<CancellationException> { client.download("file", File.createTempFile("download", ".zip").path) }
+                assertFailsWith<CancellationException> { client.download("file", tempArchive()) }
                 assertFailsWith<CancellationException> {
                     client.failure(503) { throw CancellationException("cancelled while reading") }
                 }
@@ -304,6 +304,8 @@ class ActualServerClientTest {
             }
         }
 }
+
+private fun tempArchive(): String = File.createTempFile("download", ".zip").also { it.deleteOnExit() }.path
 
 private fun MockRequestHandleScope.accountAndBudgetResponse(request: HttpRequestData): HttpResponseData {
     val path = request.url.encodedPath

@@ -53,7 +53,7 @@ class ActualBudgetKey private constructor(
 
     /**
      * Decrypts the file at [path], a downloaded budget file whose tag is in [meta], into the file at [target]. The
-     * ciphertext is read once into an array that already holds the tag, so it exists in memory only once.
+     * ciphertext and the plaintext are both held in memory at once, so this needs about twice the file's size.
      */
     fun decryptFile(
         path: String,

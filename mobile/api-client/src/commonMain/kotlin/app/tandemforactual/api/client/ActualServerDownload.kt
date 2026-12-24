@@ -15,7 +15,7 @@ import kotlinx.io.files.SystemFileSystem
 suspend fun ActualServerClient.download(
     fileId: String,
     path: String,
-    limit: Long = ZipArchive.MAX_UNPACKED_BYTES,
+    limit: Long = ZipArchive.MAX_FILE_UNPACKED_BYTES,
 ) {
     val sink = storage { SystemFileSystem.sink(Path(path)).buffered() }
     sink.use {

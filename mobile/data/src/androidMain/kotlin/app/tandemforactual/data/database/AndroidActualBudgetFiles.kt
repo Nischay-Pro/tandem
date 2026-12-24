@@ -7,6 +7,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import java.io.File
 import java.io.RandomAccessFile
+import kotlin.uuid.Uuid
 
 private val lock = Any()
 
@@ -142,9 +143,9 @@ private class AndroidBudgetPaths(
 
     fun scratchDirectory(): File =
         root
-            .resolve(
-                "scratch",
-            ).also { check(it.isDirectory || it.mkdirs() || it.isDirectory) { "Could not create the budget scratch directory." } }
+            .resolve("scratch")
+            .resolve(PROCESS_RUN)
+            .also { check(it.isDirectory || it.mkdirs() || it.isDirectory) { "Could not create the budget scratch directory." } }
 
     fun snapshotFile(budgetId: String): File = File(file(budgetId).path + SNAPSHOT)
 
@@ -193,7 +194,7 @@ private class AndroidBudgetPaths(
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
     fun prepareRoot() {
         ensureRoot()
-        root.resolve("scratch").deleteRecursively()
+        root.resolve("scratch").listFiles { candidate -> candidate.name != PROCESS_RUN }?.forEach(File::deleteRecursively)
         root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
     }
 }
@@ -204,7 +205,8 @@ private fun AndroidBudgetPaths.staged(
     bytes: ByteArray,
     install: (String) -> ActualDatabase,
 ): ActualDatabase {
-    val staging = File(scratchDirectory(), "$budgetId.sqlite")
+    budgetFileName(budgetId)
+    val staging = File(scratchDirectory(), "$budgetId-${Uuid.random()}.sqlite")
     try {
         staging.writeBytes(bytes)
         return install(staging.absolutePath)
@@ -257,5 +259,8 @@ private fun writeAtomically(
 }
 
 private val sidecarSuffixes = listOf("", "-wal", "-shm", "-journal")
+
+/** This run's own scratch folder: a new object only deletes the folders earlier runs left behind. */
+private val PROCESS_RUN = Uuid.random().toString()
 private const val STAGING = ".staging"
 private const val SNAPSHOT = ".snapshot$STAGING"

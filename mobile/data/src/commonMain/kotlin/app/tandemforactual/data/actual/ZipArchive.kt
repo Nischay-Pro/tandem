@@ -20,8 +20,11 @@ internal fun zipCheck(
 
 /** Reads the stored and deflated entries of a zip file, such as the budget files Actual's server returns. */
 object ZipArchive {
-    /** The most a budget download or backup may unpack to; real budgets are tens of megabytes. */
-    const val MAX_UNPACKED_BYTES = 1L shl 30
+    /** The most a zip unpacked in memory may hold, such as a backup being restored. */
+    const val MAX_UNPACKED_BYTES = 1L shl 28
+
+    /** The most a zip unpacked from a file may hold; the unpacking never keeps more than a small window. */
+    const val MAX_FILE_UNPACKED_BYTES = 1L shl 30
 
     internal const val LOCAL_SIGNATURE = 0x04034b50L
     internal const val CENTRAL_SIGNATURE = 0x02014b50L
@@ -60,7 +63,7 @@ object ZipArchive {
      */
     fun extract(
         path: String,
-        maxTotalBytes: Long = MAX_UNPACKED_BYTES,
+        maxTotalBytes: Long = MAX_FILE_UNPACKED_BYTES,
         checkpoint: () -> Unit = {},
         open: (name: String) -> Sink?,
     ) {

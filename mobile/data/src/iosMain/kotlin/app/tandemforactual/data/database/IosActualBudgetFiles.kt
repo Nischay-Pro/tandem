@@ -3,6 +3,7 @@ package app.tandemforactual.data.database
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
+import kotlin.uuid.Uuid
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
@@ -83,7 +84,8 @@ class IosActualBudgetFiles(
         keyInfo: String,
     ): ActualDatabase {
         require(bytes.isNotEmpty()) { "The downloaded Actual database is empty." }
-        val staging = "$scratchDirectory/$budgetId.sqlite"
+        budgetFileName(budgetId)
+        val staging = "$scratchDirectory/$budgetId-${Uuid.random()}.sqlite"
         try {
             writeSynced(staging, bytes, "Could not save the downloaded Actual database.")
             return installFile(budgetId, staging, SealedKey(key, keyInfo))
@@ -165,8 +167,7 @@ private class IosBudgetPaths {
     private val files = NSFileManager.defaultManager
     private val root by lazy {
         val path = encryptedTandemDatabasePath("actual")
-        val protection = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionCompleteUntilFirstUserAuthentication")
-        check(files.createDirectoryAtPath(path, true, protection, null)) { "Could not create the budget storage directory." }
+        check(files.createDirectoryAtPath(path, true, FILE_PROTECTION, null)) { "Could not create the budget storage directory." }
         check(NSURL.fileURLWithPath(path).setResourceValue(true, forKey = "NSURLIsExcludedFromBackupKey", error = null)) {
             "Could not exclude budget storage from backup."
         }
@@ -181,8 +182,8 @@ private class IosBudgetPaths {
     fun keyInfoPath(budgetId: String) = path(budgetId) + ".key"
 
     fun scratchDirectory(): String {
-        val path = "$root/scratch"
-        check(files.createDirectoryAtPath(path, true, null, null)) { "Could not create the budget scratch directory." }
+        val path = "$root/scratch/$PROCESS_RUN"
+        check(files.createDirectoryAtPath(path, true, FILE_PROTECTION, null)) { "Could not create the budget scratch directory." }
         return path
     }
 
@@ -226,7 +227,12 @@ private class IosBudgetPaths {
 
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
     fun removeStaleStaging() {
-        delete("$root/scratch")
+        files
+            .contentsOfDirectoryAtPath("$root/scratch", null)
+            .orEmpty()
+            .filterIsInstance<String>()
+            .filter { it != PROCESS_RUN }
+            .forEach { delete("$root/scratch/$it") }
         files
             .contentsOfDirectoryAtPath(root, null)
             .orEmpty()
@@ -326,6 +332,9 @@ private fun <T> locked(block: () -> T): T {
     }
 }
 
+/** This run's own scratch folder: a new object only deletes the folders earlier runs left behind. */
+private val PROCESS_RUN = Uuid.random().toString()
+private val FILE_PROTECTION = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionCompleteUntilFirstUserAuthentication")
 private const val STAGING = ".staging"
 private const val SNAPSHOT = ".snapshot$STAGING"
 private val SIDECARS = listOf("", "-wal", "-shm", "-journal")
