@@ -13,6 +13,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.WithNumberKeypad
@@ -107,7 +108,7 @@ class TransactionSplitAccessibilityTest {
         assertEquals(listOf(state.formatAmount(1_800), ""), state.transactionSplit?.lines?.map { it.amountText })
         composeTestRule.onNodeWithText("${state.formatCurrency(3_200)} left to assign").assertExists()
 
-        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(3_200)}").performClick()
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(3_200)}").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
         assertEquals(
@@ -137,7 +138,7 @@ class TransactionSplitAccessibilityTest {
         composeTestRule.onNodeWithText("${state.formatCurrency(239)} left to assign").assertExists()
         composeTestRule.pressNumber("Amount for Food", "")
         composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(1_239)}").assertDoesNotExist()
-        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(239)}").performClick()
+        composeTestRule.onNodeWithText("Use remaining: ${state.formatCurrency(239)}").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 
         assertEquals(listOf(state.formatAmount(239), ""), state.transactionSplit?.lines?.map { it.amountText })

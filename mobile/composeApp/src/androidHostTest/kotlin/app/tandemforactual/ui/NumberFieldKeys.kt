@@ -4,6 +4,8 @@ package app.tandemforactual.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -56,7 +58,7 @@ internal fun WithNumberKeypad(
 ) {
     ProvideNumberKeypad(settings.numberSeparators()) {
         Column {
-            Box(Modifier.weight(1f, fill = false)) { content() }
+            Box(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())) { content() }
             NumberKeypadSlot()
         }
     }
