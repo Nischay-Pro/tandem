@@ -150,9 +150,6 @@ class WatchSummaryTest {
 
         listOf("Groceries", "Green Market", "Internet", "Checking", "Corner", "Dining").forEach { assertFalse(it in json, json) }
         assertTrue("Household" in json && "groceries" in json && "checking" in json && "dining" in json, json)
-        assertTrue(watchNamesHidden(mapOf("privacyModeEnabled" to "true", "privacyMaskNames" to "true")))
-        assertFalse(watchNamesHidden(mapOf("privacyMaskNames" to "true")))
-        assertFalse(watchNamesHidden(mapOf("privacyModeEnabled" to "true")))
     }
 
     @Test

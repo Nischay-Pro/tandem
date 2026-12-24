@@ -98,7 +98,7 @@ suspend fun watchSummary(
                     WatchQuickAdd(open = false)
                 },
         )
-    return if (watchNamesHidden(preferences)) built.withoutNames() else built
+    return if (preferences["privacyModeEnabled"] == "true" && preferences["privacyMaskNames"] == "true") built.withoutNames() else built
 }
 
 /** Categories the watch can pin, from this month of the open budget. */

@@ -2,8 +2,8 @@ package app.tandemforactual.ui.core.watch
 
 import app.tandemforactual.data.store.DueSchedule
 import app.tandemforactual.ui.core.MASKED_NAME
-import app.tandemforactual.ui.core.PRIVACY_MASK_NAMES_KEY
 import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
+import app.tandemforactual.ui.core.automation.hidesNames
 import app.tandemforactual.watch.WatchBill
 import app.tandemforactual.watch.WatchSummary
 
@@ -11,7 +11,7 @@ import app.tandemforactual.watch.WatchSummary
 internal fun WatchSummary.forPrivacy(preferences: Map<String, String>): WatchSummary {
     if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() != true) return this
     val hidden = withoutAmounts()
-    return if (preferences[PRIVACY_MASK_NAMES_KEY]?.toBooleanStrictOrNull() == true) hidden.withoutNames() else hidden
+    return if (preferences.hidesNames()) hidden.withoutNames() else hidden
 }
 
 /** [this] with every name but the budget's masked, and no payees, which a quick add would send back as text. */
