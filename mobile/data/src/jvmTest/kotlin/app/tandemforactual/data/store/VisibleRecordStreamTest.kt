@@ -11,6 +11,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -57,8 +58,8 @@ class VisibleRecordStreamTest {
                                 budgetId = "budget",
                                 generation = "g2",
                                 cursor = "2",
-                                expectedCheckpoint = null,
-                                records = household.take(2),
+                                expectedCheckpoint = BudgetSyncCheckpoint("g", "1"),
+                                records = household.take(2).map { it.copy(generation = "g2") },
                             )
                         }
                     }
@@ -74,15 +75,16 @@ class VisibleRecordStreamTest {
         withFileBudget { repository ->
             var count = 0
             lateinit var reading: Job
-            reading =
-                launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
-                    repository.forEachVisibleRecord("budget", "transaction") {
-                        count += 1
-                        if (count == STOP_AT) reading.cancel()
+            coroutineScope {
+                reading =
+                    launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+                        repository.forEachVisibleRecord("budget", "transaction") {
+                            count += 1
+                            if (count == STOP_AT) reading.cancel()
+                        }
                     }
-                }
-            reading.start()
-            reading.join()
+                reading.start()
+            }
 
             assertTrue(reading.isCancelled)
             assertEquals(STOP_AT, count)
