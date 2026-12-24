@@ -20,13 +20,25 @@ data class ActualSnapshot(
     val displaySettings: BudgetDisplaySettings,
 )
 
+/** The records of a snapshot after [ActualBudgetReader.readMapped] turned each into a [T]. */
+class MappedSnapshot<T>(
+    val records: List<T>,
+    val displaySettings: BudgetDisplaySettings,
+)
+
 /** Reads a synced Actual database into Tandem's budget records, with budget months computed on the device. */
 class ActualBudgetReader(
     internal val db: ActualDatabase,
     internal val release: () -> ActualRelease = { ActualRelease.entries.last() },
 ) {
     /** [today] is the device's local date as `YYYY-MM-DD`; it sets the current month. */
-    fun read(today: String): ActualSnapshot {
+    fun read(today: String): ActualSnapshot = readMapped(today) { it }.let { ActualSnapshot(it.records, it.displaySettings) }
+
+    /** Like [read], but each transaction is passed through [transform] as it is read, so only the results are kept. */
+    fun <T> readMapped(
+        today: String,
+        transform: (ActualRecord) -> T,
+    ): MappedSnapshot<T> {
         val preferences = preferences()
         val lists = ActualListRecords(db)
         val budget = ActualCategoryRecords(db, release())
@@ -49,8 +61,9 @@ class ActualBudgetReader(
             records +=
                 budgetRecord("budget-month", body, month)
         }
-        records += ActualTransactionRecords(db).all()
-        return ActualSnapshot(records, budgetDisplaySettings(preferences))
+        val mapped = records.mapTo(ArrayList(records.size), transform)
+        ActualTransactionRecords(db).streamTo { mapped += transform(it) }
+        return MappedSnapshot(mapped, budgetDisplaySettings(preferences))
     }
 
     internal fun preferences(): Map<String, String?> =

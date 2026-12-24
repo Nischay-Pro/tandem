@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonPrimitive
 
 internal class ActualTransactionRecords(
     private val db: ActualDatabase,
+    private val batch: Int = BATCH,
 ) {
     private val ids = TandemTransactionIds(db)
     private val newestSortOrderFirst =
@@ -13,17 +14,31 @@ internal class ActualTransactionRecords(
             (it["sort_order"] as Number?)?.toDouble() ?: 0.0
         }.thenBy { it["id"] as String }
 
-    fun all(): List<ActualRecord> {
-        val rows = db.query("SELECT * FROM v_transactions")
-        val children = rows.filter { truthy(it["is_child"]) }.groupBy { it["parent_id"] as String? }
-        val records = mutableListOf<ActualRecord>()
-        rows.filter { !truthy(it["is_child"]) }.sortedBy { it["id"] as String }.forEach { parent ->
-            val split = children[parent["id"] as String].orEmpty().sortedWith(newestSortOrderFirst).map(::body)
-            records += toRecord(body(parent, split))
-            split.forEach { records += toRecord(it) }
+    fun all(): List<ActualRecord> = buildList { streamTo(::add) }
+
+    /** Every transaction record, a split's parts right after it, read [BATCH] parents at a time so none is held longer than its turn. */
+    fun streamTo(action: (ActualRecord) -> Unit) {
+        var after: String? = null
+        while (true) {
+            val parents = if (after == null) db.query(FIRST_PARENTS, batch) else db.query(NEXT_PARENTS, after, batch)
+            if (parents.isEmpty()) return
+            val children = children(parents)
+            parents.forEach { parent ->
+                val split = children[parent["id"] as String].orEmpty().sortedWith(newestSortOrderFirst).map(::body)
+                action(toRecord(body(parent, split)))
+                split.forEach { action(toRecord(it)) }
+            }
+            if (parents.size < batch) return
+            after = parents.last()["id"] as String
         }
-        return records
     }
+
+    private fun children(parents: List<Row>): Map<String?, List<Row>> =
+        db
+            .query(
+                "SELECT * FROM v_transactions WHERE COALESCE(is_child, 0) != 0 AND parent_id IN (${parents.joinToString(",") { "?" }})",
+                *parents.map { it["id"] }.toTypedArray(),
+            ).groupBy { it["parent_id"] as String? }
 
     fun record(id: String): ActualRecord? = byId(id)?.let(::toRecord)
 
@@ -37,10 +52,10 @@ internal class ActualTransactionRecords(
         return body(row, if (truthy(row["is_parent"])) children else emptyList())
     }
 
-    private fun toRecord(body: JsonObject): ActualRecord =
+    internal fun toRecord(body: JsonObject): ActualRecord =
         ActualRecord("transaction", body.stringField("id"), body, Sha256.hex(stringifyJson(body)))
 
-    private fun body(
+    internal fun body(
         row: Row,
         subtransactions: List<JsonObject> = emptyList(),
     ): JsonObject =
@@ -66,3 +81,7 @@ internal class ActualTransactionRecords(
             "subtransactions" to JsonArray(subtransactions),
         )
 }
+
+private const val BATCH = 1000
+internal const val FIRST_PARENTS = "SELECT * FROM v_transactions WHERE COALESCE(is_child, 0) = 0 ORDER BY id LIMIT ?"
+internal const val NEXT_PARENTS = "SELECT * FROM v_transactions WHERE COALESCE(is_child, 0) = 0 AND id > ? ORDER BY id LIMIT ?"

@@ -27,7 +27,7 @@ internal suspend fun ActualDirectBudget.refreshProjection(
         if (current) {
             null
         } else {
-            DirectProjection(BudgetSyncJson.projectDirectSnapshot(reader.read(today), groupId, cacheGeneration, timestamp), state)
+            DirectProjection(BudgetSyncJson.projectDirectSnapshot(reader, today, groupId, cacheGeneration, timestamp), state)
         }
     }
 }
