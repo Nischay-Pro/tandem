@@ -2,8 +2,8 @@
 # Regenerates the vendored SQLCipher amalgamation for iOS. Keep VERSION in step with
 # `sqlcipher` in mobile/gradle/libs.versions.toml so Android and iOS share one SQLCipher.
 set -eu
-VERSION="4.20.0"
-SHA256="38705f51b61ac0636a5fd064f9a77fafabc7227b2aa2513f1b14c8bb1102affc"
+VERSION="4.22.0"
+SHA256="da37fa00352b7f95fbea49edbe564bceb6279ba780fe011caf6c3bf4d9807089"
 repo="$(cd "$(dirname "$0")/.." && pwd)"
 work="$(mktemp -d)"
 curl -sSfL -o "$work/sqlcipher.tar.gz" "https://github.com/sqlcipher/sqlcipher/archive/refs/tags/v$VERSION.tar.gz"
