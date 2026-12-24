@@ -101,8 +101,7 @@ internal fun NumberField(
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
-    val said = shown?.plus(unit) ?: hint.ifEmpty { null }?.let { stringResource(Res.string.templates_number_empty, it) }
-    val spoken = said?.let { stringResource(Res.string.templates_picker_description, title, it) } ?: title
+    val spoken = spokenNumber(title, shown?.plus(unit), hint)
     if (prominentTone != null && spec.kind == NumberKind.MONEY) {
         ProminentMoney(
             keypad,
@@ -136,6 +135,17 @@ internal fun NumberField(
         FieldErrorMessage(fieldError, owner = FeedbackMessageOwner.Field(id))
         help?.takeIf { fieldError == null }?.let { Text(it, color = tandemPalette.muted, fontSize = TandemTypography.caption) }
     }
+}
+
+/** What a screen reader says: [title] with the value, or "Empty" and the [hint], so a hint is never taken for a value. */
+@Composable
+private fun spokenNumber(
+    title: String,
+    shown: String?,
+    hint: String,
+): String {
+    val said = shown ?: hint.ifEmpty { null }?.let { stringResource(Res.string.templates_number_empty, it) }
+    return said?.let { stringResource(Res.string.templates_picker_description, title, it) } ?: title
 }
 
 @Composable
