@@ -43,6 +43,9 @@ interface BudgetTransactionQueries {
     )
     fun observeNotesWithHash(budgetId: String): Flow<List<String>>
 
+    @Query("SELECT COUNT(*) FROM budget_records WHERE budgetId = :budgetId")
+    fun observeRecordCount(budgetId: String): Flow<Long>
+
     @Query(
         """
     SELECT payeeId, importedPayee, COUNT(*) AS total FROM (

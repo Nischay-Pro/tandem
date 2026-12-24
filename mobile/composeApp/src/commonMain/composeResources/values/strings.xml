@@ -3662,6 +3662,7 @@
     <string name="reports_summary_no_monthly_spending">No monthly spending is available for this period.</string>
     <string name="reports_summary_spending_so_far">Spending so far this month is %1$s.</string>
     <string name="reports_table">Table</string>
+    <string name="reports_tags_unsaved">Only saved, visible tags are counted here. Save yours on the Tags screen.</string>
     <string name="reports_to">To</string>
     <string name="reports_trim_intervals">Trim empty intervals at the start and end</string>
     <string name="reports_view_category_activity">View %1$s activity</string>

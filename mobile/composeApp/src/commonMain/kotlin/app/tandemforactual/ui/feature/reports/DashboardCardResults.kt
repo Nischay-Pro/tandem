@@ -11,9 +11,8 @@ import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.DashboardReportMeta
 import app.tandemforactual.data.store.SummaryCurrencies
-import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.data.store.observeRecordChanges
 import app.tandemforactual.data.store.readFormulaBudget
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.parseReportMonth
@@ -22,6 +21,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.withContext
 
 /**
@@ -40,7 +40,7 @@ internal fun rememberDashboardBudget(
         produceState<Pair<String, FormulaBudget>?>(null, budgetId, mobileSession.repository, needed, waiting) {
             if (!needed) value = null
             val repository = mobileSession.repository?.takeIf { needed } ?: return@produceState
-            repository.observeRecords(budgetId, TRANSACTION_RECORD).collect {
+            repository.observeRecordChanges(budgetId).conflate().collect {
                 value = budgetId to repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
             }
         }
