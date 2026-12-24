@@ -61,7 +61,7 @@ class GoalTimelineInputsTest {
             listOf(LiveCategoryGroupSummary("fun", "Fun", listOf(LiveCategorySummary("gifts", "Gifts", 0, 0, balance)))),
         )
 
-    private fun show() {
+    private fun show(ready: String = "Add a monthly amount") {
         runBlocking { session.planning.saveSavingsGoal(BUDGET, boat) }
         with(session.planning) { databases.scope().observe(BUDGET) }
         composeTestRule.setContent {
@@ -74,14 +74,14 @@ class GoalTimelineInputsTest {
             }
         }
         composeTestRule.waitUntil(5_000) {
-            composeTestRule.onAllNodesWithText("Add a monthly amount").fetchSemanticsNodes().isNotEmpty()
+            composeTestRule.onAllNodesWithText(ready).fetchSemanticsNodes().isNotEmpty()
         }
     }
 
     @Test
     fun theMonthlyAmountIsKeptAfterLeaving() {
         show()
-        composeTestRule.pressNumber("Each month", "200")
+        composeTestRule.pressNumber("Each month", "20000")
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Add a monthly amount").assertDoesNotExist()
 
@@ -98,7 +98,7 @@ class GoalTimelineInputsTest {
     @Test
     fun anAmountStoredInTheOldFormStillReadsRight() {
         state.updatePlanningInputs { copy(goalMonthly = "200") }
-        show()
+        show("Goal reached by")
         assertEquals("Each month: 200.00", composeTestRule.numberFieldText("Each month"))
         composeTestRule.onNodeWithText("Add a monthly amount").assertDoesNotExist()
     }

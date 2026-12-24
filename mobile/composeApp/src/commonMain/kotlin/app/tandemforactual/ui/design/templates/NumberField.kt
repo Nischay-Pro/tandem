@@ -80,7 +80,7 @@ internal fun NumberField(
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(active) { if (active) bringIntoView.bringIntoView() }
+    LaunchedEffect(active, keypad.height) { if (active) bringIntoView.bringIntoView() }
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val spoken = stringResource(Res.string.templates_picker_description, label, (shown ?: placeholder) + unit)
