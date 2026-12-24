@@ -1589,7 +1589,7 @@
     <string name="budget_this_month">This month</string>
     <string name="budget_title_amount">%1$s amount</string>
     <string name="budget_to_budget">To budget</string>
-    <string name="budget_to_budget_left">To budget left: %1$s</string>
+    <string name="budget_to_budget_left">To budget left</string>
     <string name="budget_today_progress">Today, %1$d% through the month</string>
     <string name="budget_tracking_spending">Spending</string>
     <string name="budget_try_again">Try again</string>

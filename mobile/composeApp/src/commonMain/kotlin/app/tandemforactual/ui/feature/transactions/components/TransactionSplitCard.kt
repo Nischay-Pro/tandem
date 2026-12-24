@@ -8,11 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -36,6 +41,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.BringIntoViewWhileOpening
 import app.tandemforactual.ui.design.templates.NumberKeypadState
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.currentNumberKeypad
@@ -183,30 +189,42 @@ private fun SplitLineRow(
     val partLabel = partName.ifBlank { partNumber }
     Column(Modifier.padding(bottom = TandemSpacing.small), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         SplitLineHeader(state, line, SplitPartNames(partName, partLabel, partNumber, transferLabel), keypad, onChooseCategory)
-        AmountTextField(
-            state.budgetDisplaySettings,
-            id,
-            stringResource(Res.string.transactions_split_amount_for, partLabel),
-            line.amountText,
-            { state.transactionSplit = state.transactionSplit?.setAmount(line.key, it) },
-            Modifier.padding(horizontal = TandemSpacing.medium),
-            negative = true,
-        )
-        if (keypad.activeId == id && leftMinor != 0L) {
-            TandemActionButton(
-                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor)),
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
-                icon = Lucide.Split,
-            ) {
-                if (keypad.commit()) {
-                    keypad.close()
-                    state.transactionSplit =
-                        state.transactionSplit?.withRemainingIn(
-                            line.key,
-                            totalMinor,
-                            state::parseAmountMinorUnits,
-                        ) { state.formatAmount(it) }
+        val inView = remember { BringIntoViewRequester() }
+        val active = keypad.activeId == id
+        val showRemaining = active && leftMinor != 0L
+        BringIntoViewWhileOpening(keypad, active, inView)
+        LaunchedEffect(showRemaining) {
+            if (showRemaining) {
+                withFrameNanos { }
+                inView.bringIntoView()
+            }
+        }
+        Column(Modifier.bringIntoViewRequester(inView), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            AmountTextField(
+                state.budgetDisplaySettings,
+                id,
+                stringResource(Res.string.transactions_split_amount_for, partLabel),
+                line.amountText,
+                { state.transactionSplit = state.transactionSplit?.setAmount(line.key, it) },
+                Modifier.padding(horizontal = TandemSpacing.medium),
+                negative = true,
+            )
+            if (showRemaining) {
+                TandemActionButton(
+                    stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor)),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
+                    icon = Lucide.Split,
+                ) {
+                    if (keypad.commit()) {
+                        keypad.close()
+                        state.transactionSplit =
+                            state.transactionSplit?.withRemainingIn(
+                                line.key,
+                                totalMinor,
+                                state::parseAmountMinorUnits,
+                            ) { state.formatAmount(it) }
+                    }
                 }
             }
         }

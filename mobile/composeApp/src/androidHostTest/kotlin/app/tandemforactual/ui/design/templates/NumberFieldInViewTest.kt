@@ -22,6 +22,7 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
@@ -43,6 +44,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.TransactionSplitCard
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -116,9 +118,17 @@ class NumberFieldInViewTest {
 
     @Test
     fun aSplitPartLowInTheFormComesIntoViewWhileTheKeypadOpens() {
+        showSplit()
+        assertOpensInView("Amount for Part 4")
+    }
+
+    private fun showSplit(vararg amounts: String) {
         val state =
             AppState().apply {
-                transactionSplit = TransactionSplitDraft((1..6).map { SplitLine(it, "", "c$it", "Part $it") })
+                transactionSplit =
+                    TransactionSplitDraft(
+                        (1..6).map { SplitLine(it, amounts.getOrElse(it - 1) { "" }, "c$it", "Part $it") },
+                    )
             }
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
@@ -127,7 +137,56 @@ class NumberFieldInViewTest {
                 state.budgetDisplaySettings,
             ) { TransactionSplitCard(state, navigation, totalMinor = 5_000, onDismissKeypad = {}) }
         }
+    }
+
+    private fun settle() {
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(120) { composeTestRule.mainClock.advanceTimeByFrame() }
+        composeTestRule.mainClock.autoAdvance = true
+        composeTestRule.waitForIdle()
+    }
+
+    private fun splitBounds() =
+        listOf(
+            composeTestRule
+                .onAllNodes(hasContentDescription("Amount for Part 4", substring = true) and hasClickAction())[0]
+                .getUnclippedBoundsInRoot(),
+            composeTestRule.onNode(hasText("Use remaining", substring = true)).getUnclippedBoundsInRoot(),
+        )
+
+    private fun assertButtonAboveKeypad() {
+        val keypad = composeTestRule.onNode(hasTestTag(AMOUNT_KEYPAD_TAG)).getUnclippedBoundsInRoot()
+        val button = composeTestRule.onNode(hasText("Use remaining", substring = true)).getUnclippedBoundsInRoot()
+        assertTrue(button.top >= 0.dp && button.bottom <= keypad.top, "the button $button is above the keypad $keypad")
+    }
+
+    @Test
+    fun theUseRemainingButtonComesIntoViewWithTheSplitPartField() {
+        showSplit()
         assertOpensInView("Amount for Part 4")
+        assertButtonAboveKeypad()
+    }
+
+    @Test
+    fun aUseRemainingButtonThatAppearsAfterTypingComesIntoView() {
+        showSplit("50.00")
+        assertOpensInView("Amount for Part 4")
+        assertTrue(composeTestRule.onAllNodes(hasText("Use remaining", substring = true)).fetchSemanticsNodes().isEmpty())
+        composeTestRule.onNode(hasContentDescription("1") and hasClickAction()).performClick()
+        settle()
+        assertButtonAboveKeypad()
+    }
+
+    @Test
+    fun theSplitFormSettlesAfterTheButtonAppears() {
+        showSplit("50.00")
+        openField("Amount for Part 4")
+        composeTestRule.onNode(hasContentDescription("1") and hasClickAction()).performClick()
+        settle()
+        val before = splitBounds()
+        settle()
+        val after = splitBounds()
+        assertEquals(before, after, "nothing keeps scrolling once the form has settled")
     }
 
     @Test

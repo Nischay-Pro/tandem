@@ -55,6 +55,25 @@ import app.tandemforactual.ui.generated.resources.templates_open_number_keypad
 import app.tandemforactual.ui.generated.resources.templates_picker_description
 import org.jetbrains.compose.resources.stringResource
 
+/** Brings [requester] into view while the keypad of an active field is opening, then leaves the person's own scrolling alone. */
+@Composable
+internal fun BringIntoViewWhileOpening(
+    keypad: NumberKeypadState,
+    active: Boolean,
+    requester: BringIntoViewRequester,
+) {
+    var activatedAt by remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(active, keypad.top) {
+        if (!active) {
+            activatedAt = -1L
+        } else {
+            val now = withFrameMillis { it }
+            if (activatedAt < 0) activatedAt = now
+            if (now - activatedAt < TandemMotion.REVEAL_MILLIS * 2) requester.bringIntoView()
+        }
+    }
+}
+
 /**
  * The one number field for every screen and kind. It shows [label] (marked optional when [optional]), the [value] in the
  * budget's number format with its unit, a gray [placeholder] while empty (zero in its own decimals when none is given), and
@@ -88,16 +107,7 @@ internal fun NumberField(
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
-    var activatedAt by remember { mutableLongStateOf(-1L) }
-    LaunchedEffect(active, keypad.top) {
-        if (!active) {
-            activatedAt = -1L
-        } else {
-            val now = withFrameMillis { it }
-            if (activatedAt < 0) activatedAt = now
-            if (now - activatedAt < TandemMotion.REVEAL_MILLIS * 2) bringIntoView.bringIntoView()
-        }
-    }
+    BringIntoViewWhileOpening(keypad, active, bringIntoView)
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
