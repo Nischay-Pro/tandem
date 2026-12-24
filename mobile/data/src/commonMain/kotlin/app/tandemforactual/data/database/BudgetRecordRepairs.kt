@@ -4,6 +4,11 @@ import androidx.room3.Query
 
 interface BudgetRecordRepairs {
     @Query(
+        "UPDATE budget_records SET localJson = NULL, displayName = json_extract(remoteJson, '$.name') WHERE budgetId = :budgetId AND recordType = 'payee' AND localJson IS NOT NULL AND remoteJson IS NOT NULL",
+    )
+    suspend fun releasePayeeOverlays(budgetId: String): Int
+
+    @Query(
         """
         SELECT * FROM budget_records c
         WHERE c.budgetId = :budgetId AND c.recordType = 'transaction' AND c.parentId IS NOT NULL
