@@ -58,7 +58,7 @@ class FrameBenchmark {
         iterations = ITERATIONS,
         setupBlock = {
             pressHome()
-            startActivityAndWait()
+            startActivityAndWatch()
             device.waitForShell()
             device.selectTab(startTab)
         },

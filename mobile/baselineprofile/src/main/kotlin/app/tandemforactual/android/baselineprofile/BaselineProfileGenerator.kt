@@ -45,7 +45,7 @@ class BaselineProfileGenerator {
         includeInStartupProfile = startup,
     ) {
         pressHome()
-        startActivityAndWait()
+        startActivityAndWatch()
         device.waitForShell()
         journey()
     }

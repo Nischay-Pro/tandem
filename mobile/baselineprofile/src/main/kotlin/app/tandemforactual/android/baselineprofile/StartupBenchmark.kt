@@ -42,7 +42,7 @@ class StartupBenchmark {
         iterations = ITERATIONS,
         setupBlock = { pressHome() },
     ) {
-        startActivityAndWait()
+        startActivityAndWatch()
         device.waitForShell()
     }
 
