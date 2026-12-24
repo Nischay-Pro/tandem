@@ -7109,7 +7109,8 @@
     <string name="watch_quick_add_failed">Tandem couldn’t add it. Open Tandem and try again.</string>
     <string name="watch_quick_add_locked">Open Tandem to unlock</string>
     <string name="watch_quick_add_off">Quick add is off. Turn it on in Tandem under Settings › Watch.</string>
-    <string name="watch_quick_add_other_budget">%1$s was not added: another budget is open here. If it was sent before, it may already be in the budget you entered it for.</string>
+    <string name="watch_quick_add_other_budget">%1$s was not added: another budget is open here.</string>
+    <string name="watch_quick_add_other_budget_maybe">%1$s was not added here: another budget is open. It may already be in the budget you entered it for.</string>
     <string name="watch_quick_add_read_only">Lock editing is on in Tandem. Turn it off to add from your watch.</string>
     <string name="watch_quick_add_repeated">Already added.</string>
     <string name="watch_quick_add_retry">Try adding it again.</string>

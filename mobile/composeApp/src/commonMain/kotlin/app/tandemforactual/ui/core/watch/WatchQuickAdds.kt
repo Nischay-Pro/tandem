@@ -7,10 +7,13 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WatchQuickAddRefusal
+import app.tandemforactual.data.store.clearWatchEntryAttempt
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.data.store.markWatchEntryAttempted
 import app.tandemforactual.data.store.rememberWatchEntryAdded
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchBudgetTag
+import app.tandemforactual.data.store.watchEntryMayHaveBeenAdded
 import app.tandemforactual.data.store.watchEntryWasAdded
 import app.tandemforactual.data.store.watchQuickAddRefusal
 import app.tandemforactual.ui.core.CATEGORY_RECORD
@@ -34,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.watch_quick_add_failed
 import app.tandemforactual.ui.generated.resources.watch_quick_add_locked
 import app.tandemforactual.ui.generated.resources.watch_quick_add_off
 import app.tandemforactual.ui.generated.resources.watch_quick_add_other_budget
+import app.tandemforactual.ui.generated.resources.watch_quick_add_other_budget_maybe
 import app.tandemforactual.ui.generated.resources.watch_quick_add_read_only
 import app.tandemforactual.ui.generated.resources.watch_quick_add_repeated
 import app.tandemforactual.ui.generated.resources.watch_quick_add_save_failed
@@ -62,6 +66,7 @@ suspend fun addFromWatch(
     val refusal = watchQuickAddRefusalText(preferences)
     val budgetId = sharedBudgetId(preferences)
     val store = AppPreferencesStore(mainDatabase)
+    var started = false
     val outcome =
         when {
             refusal != null -> {
@@ -79,15 +84,21 @@ suspend fun addFromWatch(
             }
 
             entry.budgetTag != null && entry.budgetTag != store.watchBudgetTag(budgetId) -> {
-                entry.refused(getString(Res.string.watch_quick_add_other_budget, entry.amountText()))
+                val maybe = store.watchEntryMayHaveBeenAdded(entry.entryId)
+                val text = if (maybe) Res.string.watch_quick_add_other_budget_maybe else Res.string.watch_quick_add_other_budget
+                entry.refused(getString(text, entry.amountText()))
             }
 
             else -> {
+                started = true
+                store.markWatchEntryAttempted(entry.entryId)
                 addToSharedBudget(mainDatabase, preferences, entry, entryDateIso, nowEpochMs, openBudget, whenLocked, budgetId)
             }
         }
     if (outcome.result.status == WatchQuickAddStatus.ADDED || outcome.result.status == WatchQuickAddStatus.REPEATED) {
         store.rememberWatchEntryAdded(entry.entryId)
+    } else if (started) {
+        store.clearWatchEntryAttempt(entry.entryId)
     }
     return outcome
 }

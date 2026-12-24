@@ -8,9 +8,12 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.markWatchEntryAttempted
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.upcomingBills
 import app.tandemforactual.data.store.watchBudgetTag
+import app.tandemforactual.data.store.watchEntryMayHaveBeenAdded
+import app.tandemforactual.data.store.watchEntryWasAdded
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.NOW
 import app.tandemforactual.ui.TODAY
@@ -282,6 +285,32 @@ class WatchSummaryTest {
             assertTrue(refused.message.orEmpty().contains("12.50"), refused.message)
             assertTrue(refused.message.orEmpty().contains("another budget"), refused.message)
             assertEquals(0, pending(database))
+        }
+
+    @Test
+    fun anEntryThatMayHaveBeenAddedBeforeACrashIsRefusedWithTheCarefulText() =
+        withBudget { database ->
+            val store = AppPreferencesStore(database)
+            val tag = store.watchBudgetTag(BUDGET)
+            val entry = withTag(WatchQuickAdd("tag-crash", -700, "groceries", null, NOW), tag)
+            store.markWatchEntryAttempted(entry.entryId)
+
+            val refused = add(database, open + ("selectedBudgetId" to "other-budget"), entry).result
+
+            assertEquals(WatchQuickAddStatus.REFUSED, refused.status)
+            assertTrue(refused.message.orEmpty().contains("may already be"), refused.message)
+            assertEquals(0, pending(database))
+        }
+
+    @Test
+    fun aRefusedAddLeavesNoMarkBehind() =
+        withBudget { database ->
+            val store = AppPreferencesStore(database)
+
+            add(database, open, WatchQuickAdd("cat-gone-2", -700, "deleted-category", null, NOW))
+
+            assertFalse(store.watchEntryMayHaveBeenAdded("cat-gone-2"))
+            assertFalse(store.watchEntryWasAdded("cat-gone-2"))
         }
 
     @Test

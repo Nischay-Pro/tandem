@@ -31,6 +31,12 @@ object QuickAdds {
         payee: String?,
         budgetTag: String?,
     ): QuickAddDelivery {
+        val known = WatchStore.load(context)
+        if (budgetTag == null && known.summary.value == null &&
+            known.linkStatus.value != LinkStatus.UNLINKED
+        ) {
+            return QuickAddDelivery.NOT_READY
+        }
         val entry = WatchQuickAdd(UUID.randomUUID().toString(), amountMinor, categoryId, payee, System.currentTimeMillis(), budgetTag)
         val store = WatchStore.load(context)
         val queue = store.enqueueIfLinked(entry) ?: return QuickAddDelivery.UNLINKED

@@ -28,6 +28,8 @@
   <string name="watch_delivery_full">Watch is full</string>
   <string name="watch_delivery_full_detail">Bring your phone near so what’s waiting reaches Tandem, then add this again.</string>
   <string name="watch_delivery_held_detail">Link your phone again. It is added only if you link the same budget.</string>
+  <string name="watch_delivery_not_ready">Not ready yet</string>
+  <string name="watch_delivery_not_ready_detail">Your phone hasn’t sent its budget yet. Nothing was added. Try again in a moment.</string>
   <string name="watch_delivery_saved">Saved on the watch</string>
   <string name="watch_delivery_saved_detail">It goes to Tandem when your phone is near.</string>
   <string name="watch_delivery_sent">Sent to your phone</string>

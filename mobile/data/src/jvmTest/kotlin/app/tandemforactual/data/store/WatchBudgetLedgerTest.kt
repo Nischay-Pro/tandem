@@ -59,4 +59,22 @@ class WatchBudgetLedgerTest {
             assertTrue(store.watchEntryWasAdded("entry-5"))
             assertTrue(store.watchEntryWasAdded("entry-204"))
         }
+
+    @Test
+    fun anAddThatStartedLeavesAMarkUntilItIsAddedOrTakenBack() =
+        withStore { store ->
+            assertFalse(store.watchEntryMayHaveBeenAdded("entry-1"))
+
+            store.markWatchEntryAttempted("entry-1")
+            assertTrue(store.watchEntryMayHaveBeenAdded("entry-1"))
+            assertFalse(store.watchEntryWasAdded("entry-1"))
+
+            store.clearWatchEntryAttempt("entry-1")
+            assertFalse(store.watchEntryMayHaveBeenAdded("entry-1"))
+
+            store.markWatchEntryAttempted("entry-2")
+            store.rememberWatchEntryAdded("entry-2")
+            assertTrue(store.watchEntryWasAdded("entry-2"))
+            assertFalse(store.watchEntryMayHaveBeenAdded("entry-2"))
+        }
 }

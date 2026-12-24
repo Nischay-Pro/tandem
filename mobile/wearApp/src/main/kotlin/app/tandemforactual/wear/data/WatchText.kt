@@ -27,6 +27,7 @@ object WatchText {
             QuickAddDelivery.SAVED, QuickAddDelivery.HELD -> res.getString(R.string.watch_delivery_saved)
             QuickAddDelivery.FULL -> res.getString(R.string.watch_delivery_full)
             QuickAddDelivery.UNLINKED -> res.getString(R.string.watch_delivery_unlinked)
+            QuickAddDelivery.NOT_READY -> res.getString(R.string.watch_delivery_not_ready)
         }
 
     fun deliveryDetail(
@@ -39,6 +40,7 @@ object WatchText {
             QuickAddDelivery.HELD -> res.getString(R.string.watch_delivery_held_detail)
             QuickAddDelivery.FULL -> res.getString(R.string.watch_delivery_full_detail)
             QuickAddDelivery.UNLINKED -> res.getString(R.string.watch_delivery_unlinked_detail)
+            QuickAddDelivery.NOT_READY -> res.getString(R.string.watch_delivery_not_ready_detail)
         }
 
     /** "$93.62 a day · 9 days left", or "$93.62 for today" on the month's last day; null while amounts can't be shown. */

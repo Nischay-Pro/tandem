@@ -4,11 +4,13 @@ import android.content.Context
 import androidx.work.Configuration
 import androidx.work.testing.WorkManagerTestInitHelper
 import app.tandemforactual.watch.WatchQuickAdd
+import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.wear.STORE_FILE
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.LostEntries
 import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
+import java.io.IOException
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -26,6 +28,11 @@ class RelinkBudgetTest {
     @Before
     fun clean() {
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().setExecutor {}.build())
+        WatchLink.environment =
+            LinkEnvironment(
+                keys = { WatchLinkStore(context.getSharedPreferences("no-link", Context.MODE_PRIVATE), PlainWrapper()) },
+                transport = { _, _ -> throw IOException("no phone") },
+            )
         WatchStore.load(context).restoreFrom(own)
         WatchStore.linked(1_000L)
         WatchStore.unlinkLosses.dismiss()
@@ -150,5 +157,29 @@ class RelinkBudgetTest {
             WatchLink.pull(context, force = true)
 
             assertEquals(listOf("a"), phone.added)
+        }
+
+    @Test
+    fun anEntryBeforeAnySummaryIsTurnedDownInsteadOfGoingOutWithoutABudgetTag() =
+        runTest {
+            WatchStore.saveSummary(null as WatchSummary?, null)
+
+            val delivery = QuickAdds.add(context, -500, null, null, null)
+
+            assertEquals(QuickAddDelivery.NOT_READY, delivery)
+            assertTrue(
+                WatchStore.queue.value.items
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun anEntryAfterASummaryWithoutATagStillGoesOutForAnOldPhone() =
+        runTest {
+            WatchStore.saveSummary(summaryOf(null), null)
+
+            val delivery = QuickAdds.add(context, -500, null, null, null)
+
+            assertEquals(QuickAddDelivery.SAVED, delivery)
         }
 }
