@@ -133,7 +133,7 @@ internal fun HoldingsCard(
         prices?.let { PriceFetchNotice(it) }
         if (!state.readOnlyMode) {
             DividerLine()
-            HoldingsReconcileRow(state, mobileSession, account, summary, money)
+            HoldingsReconcileRow(state, mobileSession, account, summary, accountCurrency, money)
             DividerLine()
             ListRow(stringResource(Res.string.accounts_holdings_add), leading = RowLeading.Icon(Lucide.Plus), onClick = { open(null) })
             if (!state.investmentPricesEnabled && holdings.any { YahooPriceSource.isTicker(it.name) }) HoldingsPricesOffRow(navigation)
@@ -234,19 +234,21 @@ private fun HoldingRow(
     )
 }
 
-/** One tap adds the difference between the balance and the holdings' value as a transaction in Actual. */
+/** After a confirmation, adds the difference between the balance and the holdings' value as a transaction in Actual. */
 @Composable
 private fun HoldingsReconcileRow(
     state: AppState,
     mobileSession: TandemMobileSession,
     account: LiveAccountSummary,
     summary: HoldingsSummary,
+    currency: String,
     money: (Long) -> String,
 ) {
     val balance = rememberBalanceToday(state, mobileSession, account)
     val adjustment = summary.reconciliationMinor(balance)
     val scope = rememberCoroutineScope()
     var saving by remember(account.id) { mutableStateOf(false) }
+    var asking by remember(account.id) { mutableStateOf(false) }
     if (adjustment == null) {
         if (summary.missingRates.isEmpty()) {
             ListRow(
@@ -257,7 +259,8 @@ private fun HoldingsReconcileRow(
         }
         return
     }
-    val reconcile = {
+    HoldingsAdjustmentDialog(asking, state, currency, balance, adjustment, onDismissRequest = { asking = false }) {
+        asking = false
         saving = true
         scope.launch {
             try {
@@ -266,14 +269,13 @@ private fun HoldingsReconcileRow(
                 saving = false
             }
         }
-        Unit
     }
     ListRow(
         stringResource(Res.string.accounts_holdings_reconcile),
         stringResource(Res.string.accounts_holdings_reconcile_detail, signed(adjustment, money)),
         leading = RowLeading.Icon(Lucide.Scale),
         options = ListRowOptions(muted = saving),
-        onClick = reconcile.takeUnless { saving || account.closed || mobileSession.isPerformingBudgetAction },
+        onClick = { asking = true }.takeUnless { saving || account.closed || mobileSession.isPerformingBudgetAction },
     )
 }
 

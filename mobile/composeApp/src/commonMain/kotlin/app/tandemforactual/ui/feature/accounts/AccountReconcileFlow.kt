@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.ReconcileAdjustment
+import app.tandemforactual.ui.core.session.budget.canReconcileTicked
 import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -79,5 +80,12 @@ internal fun AccountReconcileFlow(
         },
         onDismiss = { if (!mobileSession.isSavingTransaction) reconcile.showDialog = false },
         onConfirm = didReconcile,
+        onAsk = { open ->
+            scope.launch {
+                val ids = reconciliationCandidates.mapNotNull { it.recordId }.toSet()
+                val edits = mobileSession.budgetEdits
+                if (edits.canReconcileTicked(state.selectedBudgetId, liveAccount.id, ids, reconcile.clearedChoices)) open()
+            }
+        },
     )
 }

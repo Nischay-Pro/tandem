@@ -211,6 +211,10 @@
     <string name="accounts_group_savings">Savings</string>
     <string name="accounts_holdings">Holdings</string>
     <string name="accounts_holdings_add">Add holding</string>
+    <string name="accounts_holdings_adjust_confirm">Update balance</string>
+    <string name="accounts_holdings_adjust_note">Added today as a transaction in this account.</string>
+    <string name="accounts_holdings_adjust_title">Update balance?</string>
+    <string name="accounts_holdings_adjust_value">Holdings value</string>
     <string name="accounts_holdings_at_cost">%1$s held, valued at cost · %2$s of holdings</string>
     <string name="accounts_holdings_detail">Kept in Tandem only. Actual sees just the balance updates.</string>
     <string name="accounts_holdings_gain">Gain</string>

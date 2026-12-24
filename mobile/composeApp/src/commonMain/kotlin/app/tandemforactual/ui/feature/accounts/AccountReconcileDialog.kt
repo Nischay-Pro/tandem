@@ -99,6 +99,7 @@ internal fun AccountReconcileDialog(
     onSelectedChange: (String, Boolean) -> Unit,
     onDismiss: () -> Unit,
     onConfirm: (differenceMinor: Long, onSuccess: () -> Unit) -> Unit,
+    onAsk: (open: () -> Unit) -> Unit = { it() },
 ) {
     val statementMinor = statementBalance.toHundredths()
     val projectedClearedBalance =
@@ -138,7 +139,7 @@ internal fun AccountReconcileDialog(
                         when {
                             !sheetVisible || !keypad.commit() -> Unit
                             differenceMinor == 0L -> onConfirm(0L, requestDismiss)
-                            else -> asking.value = true
+                            else -> onAsk { asking.value = true }
                         }
                     }
                 }
