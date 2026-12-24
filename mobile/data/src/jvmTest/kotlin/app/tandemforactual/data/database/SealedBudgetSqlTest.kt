@@ -77,4 +77,53 @@ class SealedBudgetSqlTest {
         db.close()
         assertEquals(true, copy.isFile)
     }
+
+    @Test
+    fun stagedFilesFallBackToTheByteVersionsAndAreDeleted() {
+        val installed = mutableListOf<ByteArray>()
+        val files =
+            object : ActualBudgetFiles {
+                override fun open(budgetId: String): ActualDatabase? = null
+
+                override fun install(
+                    budgetId: String,
+                    bytes: ByteArray,
+                ): ActualDatabase {
+                    installed += bytes
+                    throw IllegalStateException("installed")
+                }
+
+                override fun installSealed(
+                    budgetId: String,
+                    bytes: ByteArray,
+                    key: ByteArray,
+                    keyInfo: String,
+                ): ActualDatabase {
+                    installed += bytes + key
+                    throw IllegalStateException("sealed")
+                }
+
+                override fun remove(budgetId: String) = Unit
+
+                override fun snapshot(
+                    budgetId: String,
+                    write: (path: String) -> Unit,
+                ): ByteArray = ByteArray(0)
+
+                override fun retire(
+                    budgetId: String,
+                    label: String,
+                ) = Unit
+            }
+        val scratch = File(files.scratchDirectory, "tandem-scratch-test.bin")
+        assertTrue(File(files.scratchDirectory).isDirectory)
+
+        scratch.writeBytes(byteArrayOf(1, 2))
+        assertFailsWith<IllegalStateException> { files.installFile("b", scratch.path) }
+        assertFalse(scratch.exists())
+        scratch.writeBytes(byteArrayOf(3))
+        assertFailsWith<IllegalStateException> { files.installFile("b", scratch.path, SealedKey(byteArrayOf(9), "info")) }
+        assertFalse(scratch.exists())
+        assertEquals(listOf(listOf<Byte>(1, 2), listOf<Byte>(3, 9)), installed.map { it.toList() })
+    }
 }

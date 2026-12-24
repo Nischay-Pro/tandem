@@ -35,12 +35,19 @@ class SealedAndroidBudgetFilesTest {
     @Test
     fun startupRemovesAbandonedPlaintextStagingFilesAndSidecars() {
         root.mkdirs()
+        val scratch =
+            root
+                .resolve("scratch")
+                .apply { mkdirs() }
+                .resolve("budget.sqlite")
+                .apply { writeText("decrypted") }
         val staging = root.resolve("interrupted.sqlite.staging").apply { writeText("decrypted") }
         val journal = File(staging.path + "-journal").apply { writeText("journal") }
         val snapshot = root.resolve("interrupted.sqlite.snapshot.staging").apply { writeText("decrypted") }
 
         AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { FakeCipherDriver(AndroidSQLiteDriver(), it, keys) }
 
+        assertFalse(scratch.exists())
         assertFalse(staging.exists())
         assertFalse(journal.exists())
         assertFalse(snapshot.exists())
@@ -49,10 +56,7 @@ class SealedAndroidBudgetFilesTest {
     @Test
     fun keepsEncryptedBudgetsSealedThroughInstallBackupAndRetire() {
         assertTrue(files.canSeal)
-        root.mkdirs()
-        val leftover = root.resolve("other.sqlite.staging").apply { writeText("decrypted") }
         val installed = files.installSealed("budget-1", sqlite("first"), key, "info")
-        assertFalse(leftover.exists())
         assertEquals("first", installed.first("SELECT v FROM t")!!["v"])
         val copy = files.snapshot("budget-1") { path -> files.exportPlain("budget-1", installed, path) }
         installed.close()
@@ -76,6 +80,20 @@ class SealedAndroidBudgetFilesTest {
         files.remove("budget-1")
         assertTrue(files.setAsideCopies("budget-1").isEmpty())
         assertFalse(backup("budget-1-reset-2.sqlite").exists())
+    }
+
+    @Test
+    fun sealsAStagedFileAndDeletesIt() {
+        val staged = File(files.scratchDirectory, "budget-3.sqlite").apply { writeBytes(sqlite("staged")) }
+        assertEquals(root.resolve("scratch").path, staged.parent)
+
+        val sealed = files.installFile("budget-3", staged.path, SealedKey(key, "info"))
+        assertEquals("staged", sealed.first("SELECT v FROM t")!!["v"])
+        sealed.close()
+
+        assertFalse(staged.exists())
+        assertNull(files.open("budget-3"))
+        assertEquals("info", files.sealedKeyInfo("budget-3"))
     }
 
     @Test

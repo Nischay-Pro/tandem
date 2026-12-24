@@ -29,6 +29,7 @@ kotlin {
       implementation(libs.coroutinesCore)
       implementation(libs.ktorClientCore)
       implementation(libs.ktorClientEncoding)
+      implementation(libs.kotlinxIoCore)
       api(libs.serializationJson)
       api(libs.ktorClientCore)
       implementation(libs.coroutinesCore)

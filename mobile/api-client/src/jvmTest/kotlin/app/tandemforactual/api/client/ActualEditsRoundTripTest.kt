@@ -52,8 +52,8 @@ class ActualEditsRoundTripTest {
         path: File,
     ) = ActualDirectBudget.download(client, fileId, System::currentTimeMillis, {
         UUID.randomUUID().toString()
-    }, null, { error("Not encrypted") }) {
-        path.writeBytes(it)
+    }, null, { error("Not encrypted") }, checkNotNull(path.parent)) { staged, _ ->
+        File(staged).renameTo(path)
         ActualDatabase(BundledSQLiteDriver().open(path.path))
     }
 

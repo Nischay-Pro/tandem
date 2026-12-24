@@ -11,6 +11,7 @@ import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -83,5 +84,15 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
         files[budgetId] = File.createTempFile("sealed", ".sqlite").apply { writeBytes(bytes) }
         this.keyInfo[budgetId] = keyInfo
         return checkNotNull(openSealed(budgetId, key))
+    }
+
+    override fun installFile(
+        budgetId: String,
+        path: String,
+        sealed: SealedKey?,
+    ): ActualDatabase {
+        val bytes = File(path).readBytes()
+        File(path).delete()
+        return installSealed(budgetId, bytes, checkNotNull(sealed).key, sealed.keyInfo)
     }
 }

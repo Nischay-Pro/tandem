@@ -75,6 +75,7 @@ import app.tandemforactual.ui.generated.resources.session_api_status_forbidden
 import app.tandemforactual.ui.generated.resources.session_api_status_server_error
 import app.tandemforactual.ui.generated.resources.session_api_status_throttled
 import app.tandemforactual.ui.generated.resources.session_api_status_unauthorized
+import app.tandemforactual.ui.generated.resources.session_api_storage_failed
 import app.tandemforactual.ui.generated.resources.session_api_sync_history_reset
 import app.tandemforactual.ui.generated.resources.session_api_tandem_not_ready
 import app.tandemforactual.ui.generated.resources.session_api_tandem_route_unavailable
@@ -138,6 +139,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "statement_preview_failed" to Res.string.session_api_statement_preview_failed,
         "actual_operation_failed" to Res.string.session_api_actual_operation_failed,
         "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
+        "storage_failed" to Res.string.session_api_storage_failed,
         BUDGET_PASSWORD_REQUIRED_ERROR_CODE to Res.string.session_api_budget_password_required,
         BUDGET_PASSWORD_INCORRECT_ERROR_CODE to Res.string.session_api_invalid_budget_password,
         BUDGET_KEY_UNSUPPORTED_ERROR to Res.string.session_api_budget_key_unsupported,

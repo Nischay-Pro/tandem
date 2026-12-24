@@ -4915,6 +4915,7 @@
     <string name="session_api_status_server_error">Actual is unavailable. Try again shortly.</string>
     <string name="session_api_status_throttled">Too many requests. Wait a moment.</string>
     <string name="session_api_status_unauthorized">Tandem can’t verify this device. Sign in again.</string>
+    <string name="session_api_storage_failed">Tandem couldn’t save the budget on this device. Free up some space and try again.</string>
     <string name="session_api_sync_history_reset">Sync history was reset in Actual. Download it again. Your copy is backed up.</string>
     <string name="session_api_tandem_not_ready">Tandem is starting up. Try again in a moment.</string>
     <string name="session_api_tandem_route_unavailable">Tandem isn’t available here. Check the server address.</string>

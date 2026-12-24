@@ -4,7 +4,6 @@ import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
-import io.ktor.client.statement.bodyAsBytes
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
@@ -51,16 +50,6 @@ suspend fun ActualServerClient.fileInfo(fileId: String): ActualFileInfo {
         name = data.serverText("name").orEmpty(),
         encryptMeta = data["encryptMeta"] as? JsonObject,
     )
-}
-
-suspend fun ActualServerClient.download(fileId: String): ByteArray {
-    val response =
-        http.get("$base/sync/download-user-file") {
-            auth()
-            header("x-actual-file-id", fileId)
-        }
-    if (!response.status.isSuccess()) throw failure(response)
-    return response.bodyAsBytes()
 }
 
 /** Sends a budget zip as Actual's `upload` does, without a group id, so the server answers with a new sync group. */

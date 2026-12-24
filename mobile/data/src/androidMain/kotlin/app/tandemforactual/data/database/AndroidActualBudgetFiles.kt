@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import java.io.File
+import java.io.RandomAccessFile
 
 private val lock = Any()
 
@@ -36,21 +37,37 @@ class AndroidActualBudgetFiles(
                 it.isFile
             }?.let { ActualDatabase(driver.open(it.absolutePath)) }
 
+    override val scratchDirectory: String get() = paths.scratchDirectory().absolutePath
+
     override fun install(
         budgetId: String,
         bytes: ByteArray,
-    ): ActualDatabase = install(budgetId) { it.write(bytes) }
+    ): ActualDatabase = paths.staged(budgetId, bytes) { installFile(budgetId, it) }
 
-    internal fun install(
+    override fun installFile(
         budgetId: String,
-        write: (java.io.OutputStream) -> Unit,
+        path: String,
+        sealed: SealedKey?,
     ): ActualDatabase =
         synchronized(lock) {
-            paths.prepareRoot()
-            val target = paths.file(budgetId)
-            paths.removeCopies(budgetId)
-            writeAtomically(target, write)
-            ActualDatabase(driver.open(target.absolutePath))
+            paths.ensureRoot()
+            val staged = File(path)
+            try {
+                RandomAccessFile(staged, "r").use { it.fd.sync() }
+                paths.removeCopies(budgetId)
+                if (sealed == null) {
+                    check(staged.renameTo(paths.file(budgetId))) { "Could not install the downloaded Actual database." }
+                } else {
+                    paths.seal(budgetId, staged, sealed.key, sealed.keyInfo, requiredSealedDriver)
+                }
+            } finally {
+                deleteWithSidecars(staged)
+            }
+            if (sealed == null) {
+                ActualDatabase(driver.open(paths.file(budgetId).absolutePath))
+            } else {
+                checkNotNull(openSealed(budgetId, sealed.key)) { "Could not open the encrypted budget copy." }
+            }
         }
 
     override fun sealedKeyInfo(budgetId: String): String? =
@@ -69,19 +86,7 @@ class AndroidActualBudgetFiles(
         bytes: ByteArray,
         key: ByteArray,
         keyInfo: String,
-    ): ActualDatabase =
-        synchronized(lock) {
-            paths.prepareRoot()
-            val staging = paths.stagingFile(budgetId)
-            try {
-                staging.writeBytes(bytes)
-                paths.removeCopies(budgetId)
-                paths.seal(budgetId, staging, key, keyInfo, requiredSealedDriver)
-            } finally {
-                deleteWithSidecars(staging)
-            }
-            checkNotNull(openSealed(budgetId, key)) { "Could not open the encrypted budget copy." }
-        }
+    ): ActualDatabase = paths.staged(budgetId, bytes) { installFile(budgetId, it, SealedKey(key, keyInfo)) }
 
     override fun exportPlain(
         budgetId: String,
@@ -135,7 +140,11 @@ private class AndroidBudgetPaths(
 
     fun keyInfoFile(budgetId: String): File = File(file(budgetId).path + ".key")
 
-    fun stagingFile(budgetId: String): File = File(file(budgetId).path + STAGING)
+    fun scratchDirectory(): File =
+        root
+            .resolve(
+                "scratch",
+            ).also { check(it.isDirectory || it.mkdirs() || it.isDirectory) { "Could not create the budget scratch directory." } }
 
     fun snapshotFile(budgetId: String): File = File(file(budgetId).path + SNAPSHOT)
 
@@ -184,7 +193,23 @@ private class AndroidBudgetPaths(
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
     fun prepareRoot() {
         ensureRoot()
+        root.resolve("scratch").deleteRecursively()
         root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
+    }
+}
+
+/** Writes [bytes] to a scratch file for [install], which moves it away; whatever is left of it is deleted. */
+private fun AndroidBudgetPaths.staged(
+    budgetId: String,
+    bytes: ByteArray,
+    install: (String) -> ActualDatabase,
+): ActualDatabase {
+    val staging = File(scratchDirectory(), "$budgetId.sqlite")
+    try {
+        staging.writeBytes(bytes)
+        return install(staging.absolutePath)
+    } finally {
+        deleteWithSidecars(staging)
     }
 }
 

@@ -10,6 +10,7 @@ import app.tandemforactual.data.actual.MessageEnvelope
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.database.SetAsideCopy
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -372,8 +373,21 @@ private fun b64(bytes: ByteArray) =
 /** Keeps budget databases in a temporary directory. */
 internal class TempBudgetFiles : ActualBudgetFiles {
     val directory: File = createTempDirectory("budgets").toFile()
+    val scratch: File = directory.resolve("scratch").apply { mkdirs() }
 
     private fun file(budgetId: String) = directory.resolve("$budgetId.sqlite")
+
+    override val scratchDirectory: String get() = scratch.path
+
+    override fun installFile(
+        budgetId: String,
+        path: String,
+        sealed: SealedKey?,
+    ): ActualDatabase {
+        check(sealed == null)
+        check(File(path).renameTo(file(budgetId)))
+        return ActualDatabase(BundledSQLiteDriver().open(file(budgetId).path))
+    }
 
     override fun retire(
         budgetId: String,
@@ -459,6 +473,17 @@ internal class SealingBudgetFiles(
         keys[budgetId] = key.copyOf()
         this.keyInfo[budgetId] = keyInfo
         return checkNotNull(openSealed(budgetId, key))
+    }
+
+    override fun installFile(
+        budgetId: String,
+        path: String,
+        sealed: SealedKey?,
+    ): ActualDatabase {
+        if (sealed == null) return plain.installFile(budgetId, path, null)
+        val bytes = File(path).readBytes()
+        File(path).delete()
+        return installSealed(budgetId, bytes, sealed.key, sealed.keyInfo)
     }
 
     override fun remove(budgetId: String) {
