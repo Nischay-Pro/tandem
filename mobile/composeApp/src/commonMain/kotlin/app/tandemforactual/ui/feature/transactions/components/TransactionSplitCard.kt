@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.wholeLine
+import app.tandemforactual.ui.core.state.withRemainingIn
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -106,6 +107,7 @@ internal fun TransactionSplitCard(
                 state,
                 line,
                 leftMinor = remaining,
+                totalMinor = totalMinor,
             ) {
                 onDismissKeypad()
                 state.transactionSplit = split.choosingCategoryFor(line.key)
@@ -161,13 +163,14 @@ private fun splitStatus(
 
 /**
  * A line's category and its share of the amount, with a way to drop the line. While its
- * amount is being typed, "Use remaining" sets this part to the amount left to assign, as Actual does.
+ * amount is being typed, "Use remaining" adds the amount left to assign to this part.
  */
 @Composable
 private fun SplitLineRow(
     state: AppState,
     line: SplitLine,
     leftMinor: Long,
+    totalMinor: Long,
     onChooseCategory: () -> Unit,
 ) {
     val keypad = currentNumberKeypad()
@@ -188,16 +191,22 @@ private fun SplitLineRow(
             Modifier.padding(horizontal = TandemSpacing.medium),
             negative = true,
         )
-        if (keypad.activeId == id) {
+        if (keypad.activeId == id && leftMinor != 0L) {
             TandemActionButton(
-                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(kotlin.math.abs(leftMinor))),
+                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor)),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
                 icon = Lucide.Split,
-                enabled = leftMinor != 0L,
             ) {
-                keypad.close()
-                state.transactionSplit = state.transactionSplit?.setAmount(line.key, state.formatAmount(leftMinor))
+                if (keypad.commit()) {
+                    keypad.close()
+                    state.transactionSplit =
+                        state.transactionSplit?.withRemainingIn(
+                            line.key,
+                            totalMinor,
+                            state::parseAmountMinorUnits,
+                        ) { state.formatAmount(it) }
+                }
             }
         }
     }
