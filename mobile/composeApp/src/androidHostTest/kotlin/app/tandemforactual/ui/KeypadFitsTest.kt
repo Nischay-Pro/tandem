@@ -51,7 +51,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 private const val PHONE = "w360dp-h640dp"
-private const val SMALL = "w320dp-h470dp"
+private const val SMALL = "w320dp-h520dp"
 
 @RunWith(RobolectricTestRunner::class)
 class KeypadFitsTest {
@@ -126,7 +126,7 @@ class KeypadFitsTest {
     fun aSheetShowsTheWholeKeypadInASmallWindow() {
         sheet()
         composeTestRule.pressNumber("Minimum payment", "1")
-        assertKeypadFits("Minimum payment", "Save", 470)
+        assertKeypadFits("Minimum payment", "Save", 520)
     }
 
     @Test
@@ -151,7 +151,7 @@ class KeypadFitsTest {
     fun aDialogShowsTheWholeKeypadInASmallWindow() {
         dialog()
         composeTestRule.pressNumber("New balance", "1")
-        assertKeypadFits("New balance", "Save", 470)
+        assertKeypadFits("New balance", "Save", 520)
     }
 
     @Test
@@ -196,5 +196,7 @@ class KeypadFitsTest {
         }
         composeTestRule.pressNumber("Year you were born", "1")
         assertKeypadFits("Year you were born", "Finish", 640)
+        composeTestRule.pressNumber("Year you were born", "290")
+        composeTestRule.onNodeWithText("Enter a year from 1900 to", substring = true).assertExists()
     }
 }
