@@ -8,9 +8,8 @@ import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
-import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
-import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -63,6 +62,9 @@ import app.tandemforactual.ui.feature.transactions.components.findRate
 import app.tandemforactual.ui.feature.transactions.components.transactionCurrency
 import app.tandemforactual.ui.feature.transactions.components.typeRate
 import app.tandemforactual.ui.feature.transactions.components.useRate
+import app.tandemforactual.ui.numberFieldText
+import app.tandemforactual.ui.pressNumber
+import app.tandemforactual.ui.pressTopNumber
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -84,7 +86,7 @@ class ForeignCurrencyEntryTest {
     @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val focusedRate = hasContentDescription("1 EUR in USD") and isFocused()
+    private val rateField = hasContentDescription("1 EUR in USD", substring = true) and hasClickAction()
 
     @After
     fun forgetConnectivity() = DeviceConnectivity.report(null)
@@ -104,14 +106,14 @@ class ForeignCurrencyEntryTest {
         assertEquals(listOf("range EUR [USD] 2026-10-26 2026-11-02"), source.calls)
         assertEquals("Dinner [FX EUR 42.50 @ 1.08 USD]", state.transactionNotes)
         composeTestRule.onNodeWithText("42.50").assertExists()
-        composeTestRule.onNodeWithContentDescription("1 EUR in USD").assertTextContains("1.08")
+        assertTrue(composeTestRule.numberFieldText("1 EUR in USD").endsWith("1.08"))
         composeTestRule.onNodeWithText("Market rate · ", substring = true).assertExists()
         composeTestRule.onNodeWithText("mid-market", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("About this rate").performScrollTo().performClick()
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("mid-market", substring = true).assertExists()
 
-        composeTestRule.onNodeWithContentDescription("Charged in USD").performScrollTo().performTextReplacement("46.00")
+        composeTestRule.pressNumber("Charged in USD", "46.")
         composeTestRule.waitForIdle()
 
         assertEquals("46.00", state.transactionAmount)
@@ -241,7 +243,7 @@ class ForeignCurrencyEntryTest {
 
         composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
         composeTestRule.onAllNodesWithText("Exchange rates are off", substring = true).onFirst().assertExists()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(focusedRate).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(rateField).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNodeWithText("Use this rate").assertIsNotEnabled()
         assertEquals("0.00", state.transactionAmount)
         assertEquals("Dinner", state.transactionNotes)
@@ -257,8 +259,8 @@ class ForeignCurrencyEntryTest {
         composeTestRule.onNodeWithText("What rate did your bank use?").assertExists()
         composeTestRule.onNodeWithText("Add a rate to save this transaction.").assertExists()
 
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(focusedRate).fetchSemanticsNodes().isNotEmpty() }
-        composeTestRule.onNode(focusedRate).performTextReplacement("1,1")
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(rateField).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.pressTopNumber("1 EUR in USD", "1.1")
         composeTestRule.waitForIdle()
         assertEquals("46.75", state.transactionAmount)
         assertEquals("Dinner [FX EUR 42.50 @ 1.1 USD]", state.transactionNotes)

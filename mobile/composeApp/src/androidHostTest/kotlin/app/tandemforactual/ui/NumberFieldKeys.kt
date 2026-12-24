@@ -25,7 +25,13 @@ internal fun ComposeContentTestRule.pressNumber(
     keys: String,
     index: Int = 0,
 ) {
-    onAllNodes(hasContentDescription(label, substring = true) and hasClickAction())[index].performScrollTo().performClick()
+    val field = onAllNodes(hasContentDescription(label, substring = true) and hasClickAction())[index]
+    try {
+        field.performScrollTo()
+    } catch (_: AssertionError) {
+        // A field outside a scrolling page, such as in a dialog, is already in view.
+    }
+    field.performClick()
     keys.forEach { key ->
         val name = if (key == '.') DECIMAL_KEY_NAME else key.toString()
         onNode(hasContentDescription(name) and hasClickAction()).performClick()
@@ -55,3 +61,9 @@ internal fun WithNumberKeypad(
         }
     }
 }
+
+/** Opens the last number field named [label], the one on top when a dialog repeats a field of the page behind it, and presses [keys]. */
+internal fun ComposeContentTestRule.pressTopNumber(
+    label: String,
+    keys: String,
+) = pressNumber(label, keys, onAllNodes(hasContentDescription(label, substring = true) and hasClickAction()).fetchSemanticsNodes().size - 1)

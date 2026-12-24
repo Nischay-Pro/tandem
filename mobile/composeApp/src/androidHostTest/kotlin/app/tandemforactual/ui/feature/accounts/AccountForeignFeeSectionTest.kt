@@ -2,11 +2,9 @@ package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ForeignFeeSplit
@@ -23,6 +21,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import org.junit.Rule
@@ -74,12 +73,12 @@ class AccountForeignFeeSectionTest {
         composeTestRule.onNodeWithText("Fee and how it’s recorded").performClick()
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithContentDescription("Percent of each purchase").performTextReplacement("101")
+        composeTestRule.pressNumber("Percent of each purchase", "101")
         composeTestRule.onNodeWithText("Save fee").performClick()
         composeTestRule.onNodeWithText("Enter a percent from 0 to 100, such as 3 or 2.75.").performScrollTo().assertExists()
 
-        composeTestRule.onNodeWithContentDescription("Percent of each purchase").performTextReplacement("2.5")
-        composeTestRule.onNodeWithContentDescription("Flat fee per purchase in USD").performTextReplacement("0.50")
+        composeTestRule.pressNumber("Percent of each purchase", "2.5")
+        composeTestRule.pressNumber("Flat fee per purchase in USD", "0.5")
         composeTestRule.onNodeWithText("Own line").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Fee category").performScrollTo().performClick()
         composeTestRule.waitForIdle()

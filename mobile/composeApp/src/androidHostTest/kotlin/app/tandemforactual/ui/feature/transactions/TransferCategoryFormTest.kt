@@ -185,7 +185,7 @@ class TransferCategoryFormTest {
         }
 
         composeTestRule.onNodeWithText("Transfer").assertExists()
-        composeTestRule.onNodeWithContentDescription("Amount for Transfer").assertExists()
+        composeTestRule.onNodeWithContentDescription("Amount for Transfer", substring = true).assertExists()
         composeTestRule.onNodeWithText("Every part is assigned").assertExists()
         composeTestRule.onNodeWithText("Choose category").assertDoesNotExist()
     }
