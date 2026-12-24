@@ -5,7 +5,7 @@
 set -eu
 
 version=1.8.0
-logback=1.5.38
+logback=1.6.8
 jars="
 com.pinterest.ktlint:ktlint-cli:$version
 com.pinterest.ktlint:ktlint-cli-reporter-baseline:$version
@@ -48,7 +48,7 @@ org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.8.0
 org.jetbrains.kotlinx:kotlinx-serialization-core-jvm:1.4.1
 org.jetbrains.kotlinx:kotlinx-serialization-json-jvm:1.4.1
 org.jetbrains:annotations:23.0.0
-org.slf4j:slf4j-api:2.0.17
+org.slf4j:slf4j-api:2.0.19
 "
 
 fail() {
