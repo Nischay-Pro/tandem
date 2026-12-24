@@ -11,7 +11,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /**
- * The records to delete for [ids], each with how many of them it covers. Picking a split, or every part it has left with
+ * The records to delete for [ids], each with the selected ids it covers. Picking a split, or every part it has left with
  * at least one other row, deletes the split, and its parts are not deleted on their own.
  *
  * On purpose this isn't what Actual does with every part picked: it removes them one by one and keeps one uncategorized
@@ -21,8 +21,8 @@ import kotlinx.serialization.json.JsonObject
 internal suspend fun TransactionController.deletesFor(
     budgetId: String,
     ids: Set<String>,
-): Map<String, Int> {
-    val deletes = ids.associateWithTo(LinkedHashMap()) { 1 }
+): Map<String, Set<String>> {
+    val deletes = ids.associateWithTo(LinkedHashMap()) { setOf(it) }
     val repository = host.repository
     if (ids.size < 2 || repository == null) return deletes
     val targets = readBulkSelection(budgetId, ids)?.targets.orEmpty()
@@ -31,7 +31,7 @@ internal suspend fun TransactionController.deletesFor(
         val left = repository.partsLeft(budgetId, split)
         if (split.id in ids || (left.isNotEmpty() && ids.containsAll(left))) {
             parts.forEach { deletes.remove(it.id) }
-            deletes[split.id] = parts.size + (deletes[split.id] ?: 0)
+            deletes[split.id] = parts.mapTo(HashSet(), BulkTarget::id) + deletes[split.id].orEmpty()
         }
     }
     return deletes

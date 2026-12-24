@@ -57,6 +57,8 @@ If some rows can't be read, Tandem says "Couldn't read 3 rows. They will be skip
 
 Before any transaction is saved to your budget, Tandem compares every row with the account's transactions in Actual ("Comparing with this account…"). You need to be signed in for this. Otherwise it says "Connect to Tandem to check for duplicates and import this statement." with **Try again**.
 
+New payees are written in title case, as Actual's own import writes them, so `ABC Corp` becomes `Abc Corp`. The preview shows each name as it is in the file.
+
 ### How rows are matched
 
 - **Already in Actual**: a row imported before, by this or another statement, is recognized and skipped. An OFX or QFX row is recognized by the bank's id with the same amount. A CSV or QIF row has no id, so Tandem uses the date, amount and payee, and counts repeats. The device that imported a row remembers the date, amount and payee its file gave, so the same file is recognized even when you matched its rows to transactions with other dates or corrected an amount later. One case can't be told apart: a second purchase with the same date, amount and payee, when the first one isn't in this file. It is listed under **Skipped**. Tap it, then **New**, to add it. If most of the file was imported before, Tandem says "You've imported this statement before. Rows already in Actual are skipped."

@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
@@ -59,8 +60,9 @@ internal fun MiddleEllipsisText(
     modifier: Modifier = Modifier,
     color: Color = tandemPalette.text,
     fontSize: TextUnit = TandemTypography.compactBody,
+    fontWeight: FontWeight? = null,
 ) {
-    val style = LocalTextStyle.current.merge(TextStyle(color = color, fontSize = fontSize))
+    val style = LocalTextStyle.current.merge(TextStyle(color = color, fontSize = fontSize, fontWeight = fontWeight))
     val measurer = rememberTextMeasurer()
     var expanded by rememberSaveable(value) { mutableStateOf(false) }
     val motion = if (tandemReduceMotion) Modifier else Modifier.animateContentSize(tween(220))

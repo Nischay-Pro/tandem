@@ -59,7 +59,8 @@ class LockOnReturnTest {
         composeTestRule.runOnIdle { assertFalse(locked(lock)) }
     }
 
-    private fun locked(lock: AppLockState) = appContentLocked(state, AppRoute.BUDGET, canAuthenticate = true, lock.unlocked)
+    private fun locked(lock: AppLockState) =
+        appContentLocked(state, AppRoute.BUDGET, canAuthenticate = true, unlocked = lock.unlocked, holdsData = true)
 
     private fun returnAfter(
         millis: Long,
@@ -145,7 +146,8 @@ class LockOnReturnTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 key(shown) {
-                    AppLockGate(state, session, AppRoute.BUDGET, prompts[shown], locks[shown], appInForeground = true, onChooseBudget = {})
+                    AppLockGate(state, session, AppRoute.BUDGET, prompts[shown], locks[shown], appInForeground = true, onChooseBudget = {
+                    }, startupLoaded = true)
                 }
             }
         }

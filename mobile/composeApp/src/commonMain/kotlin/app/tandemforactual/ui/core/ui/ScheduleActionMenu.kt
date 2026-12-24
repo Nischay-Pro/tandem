@@ -311,6 +311,7 @@ internal fun ScheduleActionMenu(
         )
     }
     val enabled = !busy && !blocked
+    ScheduleActionsWaitNotice(blocked && !schedule.completed)
     if (!schedule.completed) {
         SchedulePostButtons(state, mobileSession, schedule, scope, enabled, onPosted = onPosted)
         if (schedule.canSkip) ScheduleSkipButton(state, mobileSession, schedule, scope, enabled, onSkipped = onPosted)

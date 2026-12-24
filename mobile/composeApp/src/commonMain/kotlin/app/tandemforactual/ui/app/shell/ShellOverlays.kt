@@ -51,20 +51,7 @@ internal fun ShellOverlays(
     PublishWatchSummary(ctx, isAppInForeground)
     if (!ctx.contentLocked) {
         UndoNotices(ctx)
-        if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
-        if (shell.showDiscardChangesDialog) {
-            DiscardChangesDialog(onKeepEditing = { shell.showDiscardChangesDialog = false }) {
-                shell.showDiscardChangesDialog = false
-                state.unsavedChangesRoute = null
-                ctx.navigator.handleBack()
-            }
-        }
-        state.budgetAwaitingDiscard?.let { chosen ->
-            DiscardChangesDialog(onKeepEditing = { state.budgetAwaitingDiscard = null }) {
-                state.budgetAwaitingDiscard = null
-                ctx.signInActions.continueSwitch(chosen)
-            }
-        }
+        DiscardDialogs(ctx)
         ShellMenu(chrome)
         ShortcutSheet(
             visible = shell.showShortcuts,
@@ -90,6 +77,7 @@ internal fun ShellOverlays(
         vault = ctx.env.encryptedBudgetVault,
         backTargetRoute = shell.backPreviewRoute?.route,
         backProgress = shell.backGestureProgress,
+        startupLoaded = shell.cacheDiscoveryComplete && shell.sessionRestoreComplete,
         onUnlocked = {
             if (state.pendingSetupAfterUnlock) {
                 state.pendingSetupAfterUnlock = false
@@ -101,6 +89,26 @@ internal fun ShellOverlays(
             }
         },
     )
+}
+
+@Composable
+private fun DiscardDialogs(ctx: ShellContext) {
+    val state = ctx.state
+    val shell = ctx.shell
+    if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
+    if (shell.showDiscardChangesDialog) {
+        DiscardChangesDialog(onKeepEditing = { shell.showDiscardChangesDialog = false }) {
+            shell.showDiscardChangesDialog = false
+            state.unsavedChangesRoute = null
+            ctx.navigator.handleBack()
+        }
+    }
+    state.budgetAwaitingDiscard?.let { chosen ->
+        DiscardChangesDialog(onKeepEditing = { state.budgetAwaitingDiscard = null }) {
+            state.budgetAwaitingDiscard = null
+            ctx.signInActions.continueSwitch(chosen)
+        }
+    }
 }
 
 @Composable

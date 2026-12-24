@@ -14,10 +14,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
 import app.tandemforactual.ui.core.session.budget.checkGoalTemplates
+import app.tandemforactual.ui.core.session.budget.noteOverridesFor
 import app.tandemforactual.ui.core.session.budget.previewGoalTemplates
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
@@ -51,6 +54,26 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+private suspend fun loadGoalTemplatesPreview(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    skipped: Set<String>,
+    password: String?,
+    waitingNotes: Map<String, String>,
+): GoalTemplatesPreview? {
+    val edits = mobileSession.budgetEdits
+    val previewing: suspend (Boolean) -> GoalTemplateOutcome? = { force ->
+        edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, force, null, skipped, password, waitingNotes)
+    }
+    val fill = previewing(false)
+    val overwrite = previewing(true)
+    return if (fill != null && overwrite != null) {
+        GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password, waitingNotes))
+    } else {
+        null
+    }
+}
+
 @Composable
 internal fun GoalTemplatesSection(
     state: AppState,
@@ -63,13 +86,9 @@ internal fun GoalTemplatesSection(
     var preview by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf<GoalTemplatesPreview?>(null) }
     var confirming by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf(false) }
     val skipped = mobileSession.planning.snoozedTargets(state.selectedMonthId)
-    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, skipped) {
-        val edits = mobileSession.budgetEdits
-        val fill = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, false, null, skipped, password)
-        val overwrite = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, null, skipped, password)
-        if (fill != null && overwrite != null) {
-            preview = GoalTemplatesPreview(fill, overwrite, edits.checkGoalTemplates(state.selectedBudgetId, password))
-        }
+    val waitingNotes = mobileSession.budgetQueue.noteOverridesFor(state.selectedBudgetId, BudgetReorderKind.SET_CATEGORY_NOTE)
+    LaunchedEffect(state.selectedBudgetId, state.selectedMonthId, skipped, waitingNotes) {
+        loadGoalTemplatesPreview(state, mobileSession, skipped, password, waitingNotes)?.let { preview = it }
     }
     val apply: (Boolean) -> Unit = { force ->
         val outcome = preview?.let { if (force) it.overwrite else it.fill }

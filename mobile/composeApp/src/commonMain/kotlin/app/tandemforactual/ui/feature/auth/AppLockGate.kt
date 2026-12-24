@@ -91,11 +91,13 @@ internal fun AppLockGate(
     onUnlocked: () -> Unit = {},
     backTargetRoute: AppRoute? = null,
     backProgress: Float = 0f,
+    startupLoaded: Boolean,
 ) {
     ForgetBudgetPasswordWhenLocked(state, mobileSession, authenticator, lockState)
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)
     val lockedBehindBack = !budgetLocked && budgetLockedBehindBack(state, backTargetRoute, backProgress)
-    val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
+    val holdsData = holdsServerOrBudget(state, mobileSession, startupLoaded)
+    val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked, holdsData)
     var prompting by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
     var rejections by remember { mutableIntStateOf(0) }
@@ -121,20 +123,7 @@ internal fun AppLockGate(
         if (appLocked && appInForeground) unlockApp()
     }
     AnimatedVisibility(appLocked, enter = EnterTransition.None, exit = fadeOut()) {
-        LockScaffold(
-            Lucide.LockKeyhole,
-            stringResource(Res.string.auth_tandem_locked),
-            stringResource(Res.string.lock_unlock_with, biometricName),
-            rejections = rejections,
-        ) {
-            FieldErrorMessage(failure?.let { stringResource(it) })
-            TandemActionButton(
-                stringResource(Res.string.auth_unlock),
-                TandemActionButtonTone.PRIMARY,
-                Modifier.fillMaxWidth(),
-                onClick = unlockApp,
-            )
-        }
+        AppLockScreen(biometricName, rejections, failure, unlockApp)
     }
     AnimatedVisibility(budgetLocked || lockedBehindBack, enter = EnterTransition.None, exit = fadeOut()) {
         Box(Modifier.graphicsLayer { alpha = if (budgetLocked) 1f else backProgress }) {
@@ -258,3 +247,26 @@ internal const val LOCK_PICTURE_TAG = "lock-picture"
 
 /** Whether the device turned the unlock down, as opposed to it being cancelled or biometrics being unavailable. */
 internal fun DeviceAuthResult.rejectsUnlock(): Boolean = this == DeviceAuthResult.NOT_RECOGNIZED || this == DeviceAuthResult.LOCKED_OUT
+
+@Composable
+private fun AppLockScreen(
+    biometricName: String,
+    rejections: Int,
+    failure: StringResource?,
+    onUnlock: () -> Unit,
+) {
+    LockScaffold(
+        Lucide.LockKeyhole,
+        stringResource(Res.string.auth_tandem_locked),
+        stringResource(Res.string.lock_unlock_with, biometricName),
+        rejections = rejections,
+    ) {
+        FieldErrorMessage(failure?.let { stringResource(it) })
+        TandemActionButton(
+            stringResource(Res.string.auth_unlock),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            onClick = onUnlock,
+        )
+    }
+}

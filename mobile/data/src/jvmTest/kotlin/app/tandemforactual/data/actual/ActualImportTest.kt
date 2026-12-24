@@ -392,6 +392,26 @@ class ActualImportTest {
     }
 
     @Test
+    fun titleCasesTheNamesActualsOwnImportChanged() {
+        val actual =
+            mapOf(
+                "Imp A" to "Imp a",
+                "ABC Corp" to "Abc Corp",
+                "mr x" to "Mr X",
+                "AT&T" to "At&T",
+                "O'BRIEN & SONS LTD" to "O'brien & Sons Ltd",
+                "PAYPAL *STEAM GAMES" to "Paypal *Steam Games",
+                "amazon.com/bill" to "Amazon.Com/Bill",
+                "TO THE STORE" to "To the Store",
+                "7-ELEVEN" to "7-Eleven",
+                "USPS" to "Usps",
+                "Dr. pepper" to "Dr. Pepper",
+                "x of y" to "X of Y",
+            )
+        actual.forEach { (name, expected) -> assertEquals(expected, ActualImport.titleCase(name), name) }
+    }
+
+    @Test
     fun datesAddAcrossMonthsAndYears() {
         assertEquals("2027-01-03", ActualDates.addDays("2026-12-27", 7))
         assertEquals("2024-02-29", ActualDates.addDays("2024-03-07", -7))

@@ -434,7 +434,7 @@ private fun ListRowText(
 
 /** A row's trailing value on one line, shrinking before it wraps; it moves under the title when it doesn't fit beside it. */
 @Composable
-private fun ListRowTrailingText(
+internal fun ListRowTrailingText(
     trailing: String,
     options: ListRowOptions,
 ) {

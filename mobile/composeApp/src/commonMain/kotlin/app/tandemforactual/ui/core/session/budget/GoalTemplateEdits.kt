@@ -63,7 +63,7 @@ internal suspend fun BudgetEdits.applyGoalTemplates(
 
 /**
  * What applying templates to [month] would budget, from the device's copy, leaving [skipped] categories alone; null when
- * the budget can't be read.
+ * the budget can't be read. [waitingNotes] are category notes still waiting to sync, by category id.
  */
 internal suspend fun BudgetEdits.previewGoalTemplates(
     budgetId: String,
@@ -72,9 +72,10 @@ internal suspend fun BudgetEdits.previewGoalTemplates(
     categoryIds: List<String>?,
     skipped: Set<String>,
     encryptionPassword: String?,
+    waitingNotes: Map<String, String> = emptyMap(),
 ): GoalTemplateOutcome? =
     try {
-        host.apiClient.previewBudgetGoalTemplates(budgetId, month, force, categoryIds, skipped, encryptionPassword)
+        host.apiClient.previewBudgetGoalTemplates(budgetId, month, force, categoryIds, skipped, encryptionPassword, waitingNotes)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
@@ -85,9 +86,10 @@ internal suspend fun BudgetEdits.previewGoalTemplates(
 internal suspend fun BudgetEdits.checkGoalTemplates(
     budgetId: String,
     encryptionPassword: String?,
+    waitingNotes: Map<String, String> = emptyMap(),
 ): List<String> =
     try {
-        host.apiClient.checkBudgetGoalTemplates(budgetId, encryptionPassword)
+        host.apiClient.checkBudgetGoalTemplates(budgetId, encryptionPassword, waitingNotes)
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

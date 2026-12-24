@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.session.hasBudget
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.feature.auth.appContentLocked
+import app.tandemforactual.ui.feature.auth.holdsServerOrBudget
 
 /** Everything one composition of the app shell shares, rebuilt on every composition. */
 internal class ShellContext(
@@ -36,5 +37,12 @@ internal class ShellContext(
     val transactionSheetBaseEntry = backStack.getOrNull(transactionSheetIndex - 1)
     val backgroundRouteEntry =
         if (transactionSheetActive && transactionSheetBaseEntry != null) transactionSheetBaseEntry else routeEntry
-    val contentLocked = appContentLocked(state, route, env.deviceAuthenticator != null, shell.appLockState.unlocked)
+    val contentLocked =
+        appContentLocked(
+            state,
+            route,
+            env.deviceAuthenticator != null,
+            shell.appLockState.unlocked,
+            holdsServerOrBudget(state, mobileSession, shell.cacheDiscoveryComplete && shell.sessionRestoreComplete),
+        )
 }
