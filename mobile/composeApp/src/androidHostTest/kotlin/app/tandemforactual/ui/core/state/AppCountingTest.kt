@@ -113,7 +113,8 @@ class AppCountingTest {
             currency: String = "USD",
         ) = CountingInputs(budget, rows, records, emptyMap(), currency, emptyList(), calendar, "2026-12-20")
 
-        val first = inputs("home", listOf(row("groceries", -4_000, "food")))
+        val firstRows = listOf(row("groceries", -4_000, "food"))
+        val first = inputs("home", firstRows)
         assertNull(holder.valueFor("home", "USD"))
         holder.load(first)
         scheduler.advanceUntilIdle()
@@ -121,7 +122,7 @@ class AppCountingTest {
         assertEquals(4_000, built?.counting?.flows(CountingWindow("2026-12-01", "2026-12-31", soFar = false))?.spendingMinor)
         assertEquals(-4_000, built?.todayBalances?.byAccount?.get("checking"))
 
-        holder.load(inputs("home", first.rows))
+        holder.load(inputs("home", firstRows))
         holder.load(inputs("home", listOf(row("groceries", -4_000, "food"), row("coffee", -500, "food"))))
         assertSame(built, holder.valueFor("home", "USD"))
         scheduler.advanceUntilIdle()
@@ -134,7 +135,7 @@ class AppCountingTest {
                 ?.get("checking"),
         )
 
-        holder.load(inputs("work", first.rows, currency = "EUR"))
+        holder.load(inputs("work", firstRows, currency = "EUR"))
         assertNull(holder.valueFor("work", "EUR"))
         scheduler.advanceUntilIdle()
         assertEquals("work", holder.valueFor("work", "EUR")?.budgetId)
@@ -174,7 +175,7 @@ class AppCountingTest {
     }
 
     @Test
-    fun aThrowingBuildKeepsTheLastCountingAndTheSameInputsCanBeTriedAgain() {
+    fun aThrowingBuildKeepsTheLastCountingAndIsTriedAgainOnlyWhenAskedOrChanged() {
         val scheduler = TestCoroutineScheduler()
         var failures = 1
         val holder =
@@ -197,7 +198,7 @@ class AppCountingTest {
         holder.load(inputs)
         scheduler.advanceUntilIdle()
         assertNull(holder.valueFor("home", "USD"))
-        holder.load(inputs)
+        holder.retry()
         scheduler.advanceUntilIdle()
         val built = holder.valueFor("home", "USD")
         assertEquals(-4_000, built?.todayBalances?.byAccount?.get("checking"))

@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
 
 class NetWorthCountingTest {
     private val calendar = MonthStart(1, previousWorkingDay = false)
@@ -76,7 +77,7 @@ class NetWorthCountingTest {
     @Test
     fun accountTotalsAddTheChosenAccountsInTheBudgetsCurrency() {
         val rates = listOf(ExchangeRate("EUR", "USD", "2", "2026-01-01"))
-        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").build()
+        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").built()
         val total = built.accountsTotal(listOf("bank", "card", "euro"))
         assertEquals(1_700, total.totalMinor)
         assertEquals(true, total.approximate)
@@ -86,11 +87,13 @@ class NetWorthCountingTest {
     @Test
     fun aGroupTotalAddsItsRowsWhateverTheirSplitsPartsAddUpTo() {
         val rates = listOf(ExchangeRate("EUR", "USD", "2", "2026-01-01"))
-        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").build()
+        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").built()
         val rows = built.todayBalances.byAccount.filterKeys { it in listOf("bank", "card", "euro") }
         assertEquals(built.accountsTotal(rows.keys).totalMinor, built.groupTotal(rows).totalMinor)
         val whole = rows + ("bank" to rows.getValue("bank") - 300)
         assertEquals(built.accountsTotal(rows.keys).totalMinor - 300, built.groupTotal(whole).totalMinor)
         assertEquals(0, built.groupTotal(emptyMap()).totalMinor)
     }
+
+    private fun CountingInputs.built() = requireNotNull(runBlocking { build() })
 }

@@ -458,6 +458,13 @@ internal class TandemMobileSession(
     /** The open budget's shared counting, built off the main thread. */
     val counting = AppCountingHolder(sessionScope)
 
+    /** Counts the changes to the open budget's transactions, which counting rereads rather than holds; set for [countedRowsBudgetId]. */
+    var countedRowsVersion by mutableIntStateOf(0)
+        internal set
+
+    var countedRowsBudgetId by mutableStateOf("")
+        internal set
+
     override var storedPayeeRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         private set
 

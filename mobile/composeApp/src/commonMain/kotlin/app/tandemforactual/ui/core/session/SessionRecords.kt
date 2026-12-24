@@ -103,6 +103,7 @@ internal fun TandemMobileSession.clearBudgetRecordLists() {
     activity.reset()
     activitySearchRecords = emptyList()
     activitySearchRecordsBudgetId = ""
+    countedRowsBudgetId = ""
     payeeRecords = emptyList()
     categoryRecords = emptyList()
     categoryGroupRecords = emptyList()
