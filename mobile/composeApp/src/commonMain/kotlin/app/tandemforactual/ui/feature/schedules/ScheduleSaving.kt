@@ -78,7 +78,7 @@ internal fun rememberScheduleFormOptions(
     }
 }
 
-private const val NAME_SLOT = "{name}"
+internal const val NAME_SLOT = "{name}"
 
 /** The categories under their groups' names, both in budget order, for the grouped category picker. */
 internal fun scheduleCategoryGroups(

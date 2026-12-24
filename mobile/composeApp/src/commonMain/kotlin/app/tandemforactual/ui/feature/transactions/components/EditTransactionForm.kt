@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
+import app.tandemforactual.ui.design.templates.FormCancelButton
 import app.tandemforactual.ui.design.templates.dismissKeypadAction
 import app.tandemforactual.ui.design.templates.rememberAmountEntryState
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
@@ -203,7 +204,7 @@ private fun EditTransactionActionBar(
     onSave: () -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        TransactionFormCancelButton(onCancel)
+        FormCancelButton(onCancel)
         Spacer(Modifier.weight(1f))
         FloatingTransactionSave(enabled = saveEnabled, saved = saved, onClick = onSave)
     }

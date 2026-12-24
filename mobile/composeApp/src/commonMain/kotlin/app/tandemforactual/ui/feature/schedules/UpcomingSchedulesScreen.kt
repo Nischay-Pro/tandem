@@ -45,9 +45,11 @@ import app.tandemforactual.ui.feature.schedules.components.ScheduleDiscoveryStat
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDatePicker
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
-import app.tandemforactual.ui.feature.schedules.components.ScheduleEditForm
+import app.tandemforactual.ui.feature.schedules.components.ScheduleFormActions
 import app.tandemforactual.ui.feature.schedules.components.ScheduleFormOptions
+import app.tandemforactual.ui.feature.schedules.components.ScheduleFormSlots
 import app.tandemforactual.ui.feature.schedules.components.ScheduleSelectionState
+import app.tandemforactual.ui.feature.schedules.components.rememberScheduleFormSlots
 import app.tandemforactual.ui.feature.schedules.components.scheduleDraftValues
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_add_schedule
@@ -97,7 +99,7 @@ internal fun UpcomingSchedulesScreen(
         }
     val scope = rememberCoroutineScope()
     val options = rememberScheduleFormOptions(accounts, payeeRecords, mobileSession, selectedSchedule)
-    val editForm = rememberScheduleEditForm(state, mobileSession, editDraft, options, dateValue, selectedSchedule, selection, dialog, scope)
+    val editForm = rememberScheduleEditForm(state, mobileSession, editDraft, options, dateValue, selectedSchedule, selection, scope)
     val createForm = rememberScheduleCreateForm(state, mobileSession, createDraft, options, selection, scope)
     ListDetailPanes(
         detailKey = if (selection.creating) "new-schedule" else selectedSchedule?.id?.takeIf { selection.showScheduleEditor },
@@ -141,24 +143,19 @@ private fun rememberScheduleEditForm(
     dateValue: JsonElement?,
     selectedSchedule: LiveScheduleSummary?,
     selection: ScheduleSelectionState,
-    dialog: ScheduleDialogState,
     scope: CoroutineScope,
-): @Composable () -> Unit =
-    {
-        ScheduleEditForm(
-            state,
-            mobileSession,
-            editDraft,
-            options,
-            stringResource(Res.string.schedules_save_schedule),
-            onSave = {
-                if (selectedSchedule != null) {
-                    saveScheduleEdit(state, mobileSession, scope, editDraft, dateValue as? JsonObject, selectedSchedule, selection)
-                }
-            },
-            onCancel = { dialog.dialogMode = "menu" },
-        )
-    }
+): ScheduleFormSlots =
+    rememberScheduleFormSlots(
+        state,
+        mobileSession,
+        editDraft,
+        options,
+        ScheduleFormActions(stringResource(Res.string.schedules_save_schedule)) {
+            if (selectedSchedule != null) {
+                saveScheduleEdit(state, mobileSession, scope, editDraft, dateValue as? JsonObject, selectedSchedule, selection)
+            }
+        },
+    )
 
 @Composable
 private fun rememberScheduleCreateForm(
@@ -168,18 +165,16 @@ private fun rememberScheduleCreateForm(
     options: ScheduleFormOptions,
     selection: ScheduleSelectionState,
     scope: CoroutineScope,
-): @Composable () -> Unit =
-    {
-        ScheduleEditForm(
-            state,
-            mobileSession,
-            createDraft,
-            options,
-            stringResource(Res.string.schedules_add_schedule),
-            onSave = { saveNewSchedule(state, mobileSession, scope, createDraft, selection) },
-            onCancel = { selection.creating = false },
-        )
-    }
+): ScheduleFormSlots =
+    rememberScheduleFormSlots(
+        state,
+        mobileSession,
+        createDraft,
+        options,
+        ScheduleFormActions(stringResource(Res.string.schedules_add_schedule)) {
+            saveNewSchedule(state, mobileSession, scope, createDraft, selection)
+        },
+    )
 
 @Composable
 private fun ScheduleDetailContent(
@@ -191,8 +186,8 @@ private fun ScheduleDetailContent(
     createDirty: Boolean,
     scope: CoroutineScope,
     editChanged: Boolean,
-    editForm: @Composable () -> Unit,
-    createForm: @Composable () -> Unit,
+    editForm: ScheduleFormSlots,
+    createForm: ScheduleFormSlots,
 ) {
     when {
         selection.creating -> {

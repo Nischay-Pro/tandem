@@ -46,9 +46,9 @@ internal fun currentNumberKeypad(): NumberKeypadState = requireNotNull(LocalNumb
 @Composable
 internal fun ProvideNumberKeypad(
     separators: DecimalSeparators,
+    keypad: NumberKeypadState = rememberNumberKeypadState(),
     content: @Composable (NumberKeypadState) -> Unit,
 ) {
-    val keypad = rememberNumberKeypadState()
     val context = remember(keypad, separators) { NumberContext(keypad, separators) }
     CompositionLocalProvider(LocalNumberContext provides context) { content(keypad) }
 }
@@ -100,7 +100,21 @@ internal fun FormNumberField(
     placeholder: String = "",
     error: String? = null,
     help: String? = null,
+    prominentTone: String? = null,
 ) {
     val context = requireNotNull(LocalNumberContext.current)
-    NumberField(context.keypad, id, label, spec, value, onValueChange, context.separators, modifier, placeholder, error, help)
+    NumberField(
+        context.keypad,
+        id,
+        label,
+        spec,
+        value,
+        onValueChange,
+        context.separators,
+        modifier,
+        placeholder,
+        error,
+        help,
+        prominentTone,
+    )
 }

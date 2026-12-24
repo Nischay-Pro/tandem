@@ -9,6 +9,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_number_decimals
 import app.tandemforactual.ui.generated.resources.templates_number_too_large
 import app.tandemforactual.ui.generated.resources.templates_paste_refused
+import app.tandemforactual.ui.generated.resources.templates_paste_use_decimal_mark
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -526,6 +527,53 @@ class NumberKeypadStateTest {
     }
 
     @Test
+    fun saveWorksOutAWaitingSumFirstAndSavesNothingWhileItCannot() {
+        val field = field(NumberFieldSpec(NumberKind.MONEY, 2))
+        val keys = field.keys()
+        keys.type('1', '5')
+        keys.onOperator("+")
+        keys.onDigit(2)
+        var saved: String? = "none"
+        field.keypad.saving { saved = field.value }()
+        assertEquals("0.17", saved)
+        assertNull(field.keypad.activeId)
+
+        val broken = field(NumberFieldSpec(NumberKind.MONEY, 2))
+        val brokenKeys = broken.keys()
+        brokenKeys.type('1', '5')
+        brokenKeys.onOperator("÷")
+        brokenKeys.onDigit(0)
+        var calls = 0
+        broken.keypad.saving { calls++ }()
+        assertEquals(0, calls)
+        assertEquals("f", broken.keypad.activeId)
+    }
+
+    @Test
+    fun aFieldThatLeavesWhileADivisionByZeroWaitsGetsItsValueBack() {
+        val field = field(NumberFieldSpec(NumberKind.MONEY, 2))
+        val keys = field.keys()
+        keys.type('1', '5')
+        keys.onOperator("÷")
+        keys.onDigit(0)
+        assertNull(field.value)
+        field.keypad.unregister("f")
+        assertEquals("0.15", field.value)
+        assertNull(field.keypad.activeId)
+    }
+
+    @Test
+    fun aRefusedPasteSaysWhichMarkToUse() {
+        val dotComma = DecimalSeparators(decimal = ',', grouping = '.')
+        val field = Field(NumberKeypadState(), "f", NumberFieldSpec(NumberKind.DECIMAL, 8), separators = dotComma)
+        field.keys()
+        field.keypad.paste("f", "1.234")
+        assertEquals(uiText(Res.string.templates_paste_use_decimal_mark, ","), field.keypad.message)
+        field.keypad.paste("f", "abc")
+        assertEquals(uiText(Res.string.templates_paste_refused), field.keypad.message)
+    }
+
+    @Test
     fun aDigitPastTheDecimalsSaysWhereTheFieldStops() {
         val field = field(NumberFieldSpec(NumberKind.PERCENT, fractionDigits = 2, integerDigits = 3, unit = "%"))
         val keys = field.keys()
@@ -556,5 +604,27 @@ class NumberKeypadStateTest {
         assertEquals(pluralUiText(Res.plurals.templates_number_decimals, 2, 2), field.keypad.message)
         field.keypad.paste("f", "five")
         assertEquals(uiText(Res.string.templates_paste_refused), field.keypad.message)
+    }
+
+    @Test
+    fun aFieldLeavingAfterARotationDuringADivisionByZeroGetsItsOldValueBack() {
+        val keypad = NumberKeypadState()
+        val field = Field(keypad, "f", NumberFieldSpec(NumberKind.MONEY, 2), "50")
+        keypad.open("f")
+        val keys = keypad.actionsFor(keypad.active!!)
+        keys.type('1', '5')
+        keys.onOperator("÷")
+        keys.onDigit(0)
+        assertNull(field.value)
+        assertTrue(keypad.sumWaiting, "sum waiting before saving")
+        val saved = with(NumberKeypadState.Saver) { SaverScope { true }.save(keypad) }
+        assertNotNull(saved, "saved")
+        val restored = NumberKeypadState.Saver.restore(saved)
+        assertNotNull(restored, "restored")
+        assertEquals("f", restored.activeId, "active field restored")
+        assertTrue(restored.sumWaiting, "sum waiting after restoring")
+        val again = Field(restored, "f", NumberFieldSpec(NumberKind.MONEY, 2), field.value)
+        restored.unregister("f")
+        assertEquals("0.15", again.value)
     }
 }

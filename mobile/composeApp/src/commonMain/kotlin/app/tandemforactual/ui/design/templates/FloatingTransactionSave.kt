@@ -54,11 +54,13 @@ internal fun FloatingTransactionSave(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     onLongClickLabel: String? = null,
+    accessibilityLabel: String? = null,
 ) {
     val haptics = rememberTandemHaptics()
     val palette = tandemPalette
-    val description = stringResource(if (saved) Res.string.templates_saved_on_device else Res.string.templates_save_transaction)
-    val saveLabel = stringResource(Res.string.templates_save_transaction)
+    val description =
+        accessibilityLabel ?: stringResource(if (saved) Res.string.templates_saved_on_device else Res.string.templates_save_transaction)
+    val saveLabel = accessibilityLabel ?: stringResource(Res.string.templates_save_transaction)
     RegisterFormSubmit(enabled && !saved, onClick)
     Row(
         modifier =

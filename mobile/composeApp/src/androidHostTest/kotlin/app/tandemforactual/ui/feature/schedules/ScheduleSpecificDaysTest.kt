@@ -10,6 +10,9 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.tandemforactual.ui.core.format.DecimalSeparators
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -31,7 +34,11 @@ class ScheduleSpecificDaysTest {
     private fun show(draft: ScheduleEditDraft) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                Column(Modifier.verticalScroll(rememberScrollState())) { ScheduleRepeatFields(draft) }
+                ProvideNumberKeypad(DecimalSeparators('.', ',')) { keypad ->
+                    Column(
+                        Modifier.verticalScroll(rememberScrollState()),
+                    ) { ScheduleRepeatFields(AppState(), draft, keypad) }
+                }
             }
         }
     }
