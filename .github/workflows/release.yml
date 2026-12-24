@@ -26,6 +26,7 @@ jobs:
     permissions:
       actions: read
       contents: read
+      statuses: read
     outputs:
       build: ${{ steps.version.outputs.build }}
       republish: ${{ steps.version.outputs.republish }}
@@ -40,7 +41,7 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Pick the newest main commit that passed CI
+      - name: Pick the newest tested main commit
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
@@ -61,20 +62,17 @@ jobs:
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          sha=""
-          while read -r candidate; do
-            if [[ -n "$candidate" ]] && git merge-base --is-ancestor "$candidate" HEAD 2>/dev/null; then
-              sha="$candidate"
-              break
-            fi
-          done < <(gh run list --workflow ci.yml --branch main --status success --limit 50 --json headSha,event \
-            --jq '.[] | select(.event == "push" or .event == "workflow_dispatch") | .headSha')
-          if [[ -z "$sha" ]]; then
-            echo "No main commit has passed CI yet." >&2
+          if ! sha="$(node scripts/release-commit.mjs HEAD 2> "$RUNNER_TEMP/notes.txt")"; then
+            cat "$RUNNER_TEMP/notes.txt" >&2
             exit 1
           fi
-          if grep -qE '^[0-9]{4}\.[0-9]+\.[0-9]+$' <<<"$(git tag --points-at "$sha")"; then
-            echo "$sha is already released; nothing new this week."
+          {
+            echo "### Release commit"
+            echo
+            sed 's/^/- /' "$RUNNER_TEMP/notes.txt"
+          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/notes.txt"
+          if [[ -z "$sha" ]]; then
             {
               echo "build=false"
               echo "republish=false"
