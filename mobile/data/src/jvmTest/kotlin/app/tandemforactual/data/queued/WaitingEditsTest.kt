@@ -55,7 +55,7 @@ class WaitingEditsTest {
 
         assertSame(december, none.book(december))
         assertSame(rows, none.rows(rows))
-        assertSame(bodies, none.transactionBodies(bodies))
+        assertSame(bodies.first(), none.transactionBody(bodies.first()))
         assertSame(bodies, none.categoryBodies(bodies))
         assertSame(bodies, none.groupBodies(bodies))
         assertEquals(months.reversed(), WaitingEdits().months(months))
@@ -66,13 +66,11 @@ class WaitingEditsTest {
     fun rowsAndStoredBodiesMoveToTheTransferCategory() {
         assertEquals(listOf("travel", "travel", null), giftsToTravel.rows(rows + row("cash", null)).map { it.categoryId })
         val transactions =
-            giftsToTravel.transactionBodies(
-                listOf(
-                    countingJson("""{"id":"a","category":"gifts"}"""),
-                    countingJson("""{"id":"b","category":"food"}"""),
-                    countingJson("""{"id":"c"}"""),
-                ),
-            )
+            listOf(
+                countingJson("""{"id":"a","category":"gifts"}"""),
+                countingJson("""{"id":"b","category":"food"}"""),
+                countingJson("""{"id":"c"}"""),
+            ).map(giftsToTravel::transactionBody)
         assertEquals(listOf("travel", "food", null), transactions.map { (it["category"] as? JsonPrimitive)?.content })
         val categories = listOf(countingJson("""{"id":"gifts"}"""), countingJson("""{"id":"travel"}"""))
         assertEquals(categories.drop(1), giftsToTravel.categoryBodies(categories))

@@ -5,6 +5,7 @@ import kotlinx.coroutines.flow.Flow
 
 private const val MAX_TRANSACTION_PAGE = 200
 private const val MAX_CURSOR_DATE_LENGTH = 32
+private const val RECORD_PAGE = 2_000
 
 suspend fun LocalBudgetRepository.findRecords(
     budgetId: String,
@@ -37,6 +38,22 @@ suspend fun LocalBudgetRepository.findRecords(
             dao.findAllVisible(budgetId, recordType)
         }
     }
+}
+
+/** [action] on every visible [recordType] record of [budgetId] in the order [findRecords] lists them, reading a page at a time. */
+suspend fun LocalBudgetRepository.forEachVisibleRecord(
+    budgetId: String,
+    recordType: String,
+    pageSize: Int = RECORD_PAGE,
+    action: (BudgetRecordEntity) -> Unit,
+) {
+    val dao = database.budgetRecordDao()
+    var offset = 0
+    do {
+        val page = dao.findVisiblePage(budgetId, recordType, pageSize, offset)
+        page.forEach(action)
+        offset += page.size
+    } while (page.size == pageSize)
 }
 
 suspend fun LocalBudgetRepository.findRecordsByIds(

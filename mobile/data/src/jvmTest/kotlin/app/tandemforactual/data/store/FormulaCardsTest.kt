@@ -232,6 +232,22 @@ class FormulaCardsTest {
         transferTo: String,
     ) = QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, category, transferTo, null, "delete:$category")
 
+    @Test
+    fun recordsReadAPageAtATimeComeInTheOrderOfAWholeRead() =
+        runBlocking {
+            val records = (1..7).map { i -> "transaction" to """{"id":"t$i","account":"a1","amount":-$i,"date":"2026-03-${10 - i % 3}"}""" }
+            withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
+                val read = mutableListOf<String>()
+                repository.forEachVisibleRecord("budget", "transaction", pageSize = 3) { read += it.recordId }
+
+                assertEquals(repository.findRecords("budget", "transaction").map { it.recordId }, read)
+                assertEquals(7, read.size)
+                read.clear()
+                repository.forEachVisibleRecord("budget", "category") { read += it.recordId }
+                assertEquals(emptyList(), read)
+            }
+        }
+
     private companion object {
         const val CENT = 0.001
         const val SANKEY = """{"mode":"budgeted","timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""

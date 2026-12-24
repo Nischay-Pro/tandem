@@ -1,13 +1,9 @@
 package app.tandemforactual.data.counting
 
 import app.tandemforactual.data.database.SearchableBudgetTransaction
-import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.planning.IsoText
-import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
 
 /** Actual's records as the app keeps them. */
@@ -28,7 +24,16 @@ fun countingBook(
     sources: CountingSources,
     accountClasses: Map<String, AccountClass>,
     currencies: Map<String, String>,
-): CountingBook = bookOf(sources, accountClasses, currencies, sources.transactions.mapNotNull(TransactionReader(sources)::read))
+): CountingBook =
+    bookOf(
+        sources,
+        accountClasses,
+        currencies,
+        JsonTransactionReader(sources.payees)
+            .also { reader ->
+                sources.transactions.forEach(reader::add)
+            }.finish(),
+    )
 
 /** [rows] as the device stores them, read with the records in [sources]; its own transactions are not read. */
 fun countingBook(
@@ -36,7 +41,15 @@ fun countingBook(
     sources: CountingSources,
     accountClasses: Map<String, AccountClass>,
     currencies: Map<String, String>,
-): CountingBook = bookOf(sources, accountClasses, currencies, rows.mapNotNull(TransactionReader(sources)::read))
+): CountingBook = bookOf(sources, accountClasses, currencies, rows.mapNotNull(RowReader(sources.payees)::read))
+
+/** The sources' records read with [transactions], already read one at a time by a [JsonTransactionReader]. */
+internal fun countingBook(
+    sources: CountingSources,
+    accountClasses: Map<String, AccountClass>,
+    currencies: Map<String, String>,
+    transactions: List<CountedTransaction>,
+): CountingBook = bookOf(sources, accountClasses, currencies, transactions)
 
 private fun bookOf(
     sources: CountingSources,
@@ -107,33 +120,10 @@ private fun countedCategory(
     return CountedCategory(id, income, ownHidden || group in hiddenGroups, startingBalances, group, ownHidden)
 }
 
-private class TransactionReader(
-    sources: CountingSources,
+private class RowReader(
+    payees: List<JsonObject>,
 ) {
-    private val payees = sources.payees.mapNotNull { payee -> payee.text("id")?.let { it to payee } }.toMap()
-    private val accountOf =
-        sources.transactions
-            .mapNotNull { tx ->
-                tx.text("id")?.let { id -> tx.text("account")?.let { id to it } }
-            }.toMap()
-
-    fun read(json: JsonObject): CountedTransaction? {
-        val id = json.text("id") ?: return null
-        val date = json.text("date")?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return null
-        val amount = (json["amount"] as? JsonPrimitive)?.longOrNull ?: return null
-        val payee = json.text("payee")?.let(payees::get)
-        return CountedTransaction(
-            id = id,
-            accountId = json.text("account"),
-            date = IsoText.date(date),
-            amountMinor = amount,
-            categoryId = json.text("category"),
-            transferAccountId = payee?.text(TRANSFER_ACCOUNT_KEYS) ?: json.text(TRANSFER_ID_KEYS)?.let(accountOf::get),
-            isParent = json.truthy(PARENT_KEYS),
-            startingBalance = json.truthy(STARTING_BALANCE_KEYS) || payee.isStartingBalance(),
-            payeeId = json.text("payee"),
-        )
-    }
+    private val payees = payees.mapNotNull { payee -> payee.text("id")?.let { it to payee } }.toMap()
 
     fun read(row: SearchableBudgetTransaction): CountedTransaction? {
         val date = row.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return null
@@ -151,17 +141,4 @@ private class TransactionReader(
             payeeId = row.payeeId,
         )
     }
-
-    private fun JsonObject?.isStartingBalance(): Boolean = this?.text("name").equals(STARTING_BALANCE_PAYEE, ignoreCase = true)
-}
-
-private fun JsonObject.text(key: String): String? = text(listOf(key))
-
-private fun JsonObject.text(keys: List<String>): String? = keys.firstNotNullOfOrNull { (this[it] as? JsonPrimitive)?.contentOrNull }
-
-private fun JsonObject.truthy(key: String): Boolean = truthy(listOf(key))
-
-private fun JsonObject.truthy(keys: List<String>): Boolean {
-    val value = keys.firstNotNullOfOrNull { key -> (this[key] as? JsonPrimitive)?.takeUnless { it is JsonNull } } ?: return false
-    return value.booleanOrNull ?: value.doubleOrNull?.let { it != 0.0 } ?: false
 }

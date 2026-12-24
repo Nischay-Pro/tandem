@@ -1,8 +1,10 @@
 package app.tandemforactual.data.formula
 
 import app.tandemforactual.data.actual.TRANSACTION_SORT_ORDER_FIELD
+import app.tandemforactual.data.counting.CountedTransaction
 import app.tandemforactual.data.counting.CountingBook
 import app.tandemforactual.data.counting.CountingSources
+import app.tandemforactual.data.counting.JsonTransactionReader
 import app.tandemforactual.data.counting.countingBook
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -13,40 +15,25 @@ import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.jsonArray
 
 /**
- * The budget records a formula card reads, as Tandem stores them. [waitingTransfers] says for each transaction with an
- * unsent change whether it will be a transfer once Actual has it.
+ * The budget records a formula card reads, as Tandem stores them. Transactions are kept only as the compact rows the
+ * cards read, never as JSON.
  */
-class FormulaBudget(
-    transactions: List<JsonObject>,
-    categories: List<JsonObject>,
-    categoryGroups: List<JsonObject>,
-    payees: List<JsonObject>,
-    accounts: List<JsonObject>,
+class FormulaBudget internal constructor(
+    internal val tables: FormulaTables,
     budgetMonths: List<JsonObject>,
     internal val today: String,
-    private val waitingTransfers: Map<String, Boolean> = emptyMap(),
+    internal val transactions: List<ReportTransaction>,
+    internal val scheduled: List<Triple<String?, String, String>>,
+    private val counted: List<CountedTransaction>,
 ) {
-    internal val categories = categories
-    internal val accounts = accounts
+    internal val categories = tables.categories
+    internal val accounts = tables.accounts
     internal val monthRecords = budgetMonths
-    internal val payees = payees
-    internal val groupNames = categoryGroups.associate { it.field("id") to it.field("name") }
-    private val groupOf = categories.associate { it.field("id") to it.field("group_id") }
-    private val payeeNames = payees.associate { it.field("id") to it.field("name") }
-    private val categoryNames = categories.associate { it.field("id") to it.field("name") }
-    private val accountById = accounts.associateBy { it.field("id") }
-    private val countingSources = CountingSources(transactions, categories, categoryGroups, payees, accounts)
+    internal val payees = tables.payees
+    internal val groupNames = tables.groupNames
 
     /** This budget read for the counting module, with Tandem's account [currencies]. */
-    fun forCounting(currencies: Map<String, String>): CountingBook = countingBook(countingSources, emptyMap(), currencies)
-
-    /** Transactions as Actual's queries count them: split lines in place of the transaction they split. */
-    internal val transactions: List<ReportTransaction> =
-        transactions.filter { !(it.flag("isParent") ?: it.flag("is_parent") ?: false) }.map(::reportTransaction)
-
-    /** Every transaction linked to a schedule, split parents and lines included: its id, schedule and date. */
-    internal val scheduled: List<Triple<String?, String, String>> =
-        transactions.mapNotNull { row -> row.field("schedule")?.let { Triple(row.field("id"), it, row.field("date").orEmpty()) } }
+    fun forCounting(currencies: Map<String, String>): CountingBook = countingBook(tables.sources, emptyMap(), currencies, counted)
 
     /** Each month's sheet cells by category: budgeted, spent, leftover, whether it carries over, and its template goal. */
     private val months: Map<String, Map<String, Map<String, Any?>>> =
@@ -70,43 +57,11 @@ class FormulaBudget(
         }
 
     /** A transaction record as Actual's report filters read it. */
-    internal fun reportTransaction(json: JsonObject): ReportTransaction {
-        val category = json.field("category")
-        val account = json.field("account")
-        val group = groupOf[category]
-        val transferId = json.field("transferId") ?: json.field("transfer_id")
-        return ReportTransaction(
-            account = account,
-            amount = json.amount("amount")?.toLong() ?: 0L,
-            date = json.field("date").orEmpty(),
-            payee = json.field("payee"),
-            category = category,
-            categoryGroup = group,
-            notes = json.field("notes"),
-            importedPayee = json.field("importedPayee") ?: json.field("imported_payee"),
-            cleared = json.flag("cleared") == true,
-            reconciled = json.flag("reconciled") == true,
-            transfer = waitingTransfers[json.field("id")] ?: (transferId != null),
-            parent = false,
-            accountOffBudget = accountById[account]?.flag("offbudget"),
-            names =
-                mapOf(
-                    "account" to accountById[account]?.field("name"),
-                    "payee" to payeeNames[json.field("payee")],
-                    "category" to categoryNames[category],
-                    "category_group" to groupNames[group],
-                ),
-            id = json.field("id"),
-            transferId = transferId,
-            sortOrder = json.amount(TRANSACTION_SORT_ORDER_FIELD) ?: 0.0,
-            startingBalance = json.flag("startingBalance") == true,
-        )
-    }
-
-    private val transferAccountOf = transferAccountsByPayee(payees)
+    internal fun reportTransaction(json: JsonObject): ReportTransaction =
+        tables.reportTransaction(json, tables.waitingTransfers[json.field("id")])
 
     /** The account a transfer payee moves money to, or null for any other payee. */
-    internal fun transferAccount(payee: String?): JsonObject? = accountById[transferAccountOf[payee]]
+    internal fun transferAccount(payee: String?): JsonObject? = tables.transferAccount(payee)
 
     /** One card's named queries over this budget, as its formula reads them. */
     fun card(queries: JsonObject?): FormulaData = FormulaCardData(this, queries ?: JsonObject(emptyMap()))
@@ -123,3 +78,137 @@ internal fun JsonObject.field(key: String): String? = (this[key] as? JsonPrimiti
 internal fun JsonObject.flag(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
 
 internal fun JsonObject.amount(key: String): Double? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+
+/** A transaction's account, payee, category and group names, looked up when a filter asks and kept as four references. */
+internal class RowNames(
+    private val account: String?,
+    private val payee: String?,
+    private val category: String?,
+    private val group: String?,
+) : AbstractMap<String, String?>() {
+    override val size: Int get() = NAME_KEYS.size
+
+    override val entries: Set<Map.Entry<String, String?>>
+        get() = NAME_KEYS.associateWith { get(it) }.entries
+
+    override fun containsKey(key: String): Boolean = key in NAME_KEYS
+
+    override fun get(key: String): String? =
+        when (key) {
+            "account" -> account
+            "payee" -> payee
+            "category" -> category
+            "category_group" -> group
+            else -> null
+        }
+
+    private companion object {
+        val NAME_KEYS = listOf("account", "payee", "category", "category_group")
+    }
+}
+
+/**
+ * The records transactions are read against: names, groups, accounts and transfer payees. [waitingTransfers] says for
+ * each transaction with an unsent change whether it will be a transfer once Actual has it.
+ */
+internal class FormulaTables(
+    categories: List<JsonObject>,
+    private val categoryGroups: List<JsonObject>,
+    payees: List<JsonObject>,
+    accounts: List<JsonObject>,
+    val waitingTransfers: MutableMap<String, Boolean> = HashMap(),
+) {
+    val categories = categories
+    val accounts = accounts
+    val payees = payees
+    val sources = CountingSources(emptyList(), categories, categoryGroups, payees, accounts)
+    val groupNames = categoryGroups.associate { it.field("id") to it.field("name") }
+    private val groupOf = categories.associate { it.field("id") to it.field("group_id") }
+    private val payeeNames = payees.associate { it.field("id") to it.field("name") }
+    private val categoryNames = categories.associate { it.field("id") to it.field("name") }
+    private val accountById = accounts.associateBy { it.field("id") }
+    private val transferAccountOf = transferAccountsByPayee(payees)
+    private val shared = HashMap<String, String>()
+
+    /** [text] as one string shared by every row that holds it. */
+    private fun share(text: String?): String? = text?.let { value -> shared.getOrPut(value) { value } }
+
+    fun transferAccount(payee: String?): JsonObject? = accountById[transferAccountOf[payee]]
+
+    /** [json] as Actual's report filters read a transaction; [waitingTransfer] is its unsent transfer state, when it has one. */
+    fun reportTransaction(
+        json: JsonObject,
+        waitingTransfer: Boolean?,
+    ): ReportTransaction {
+        val category = share(json.field("category"))
+        val account = share(json.field("account"))
+        val payee = share(json.field("payee"))
+        val group = groupOf[category]
+        val transferId = share(json.field("transferId") ?: json.field("transfer_id"))
+        return ReportTransaction(
+            account = account,
+            amount = json.amount("amount")?.toLong() ?: 0L,
+            date = share(json.field("date").orEmpty()).orEmpty(),
+            payee = payee,
+            category = category,
+            categoryGroup = group,
+            notes = json.field("notes"),
+            importedPayee = json.field("importedPayee") ?: json.field("imported_payee"),
+            cleared = json.flag("cleared") == true,
+            reconciled = json.flag("reconciled") == true,
+            transfer = waitingTransfer ?: (transferId != null),
+            parent = false,
+            accountOffBudget = accountById[account]?.flag("offbudget"),
+            names = RowNames(accountById[account]?.field("name"), payeeNames[payee], categoryNames[category], groupNames[group]),
+            id = json.field("id"),
+            transferId = transferId,
+            sortOrder = json.amount(TRANSACTION_SORT_ORDER_FIELD) ?: 0.0,
+            startingBalance = json.flag("startingBalance") == true,
+        )
+    }
+}
+
+/** Reads a budget's transactions one record at a time, so no JSON is kept; [finish] gives the budget. */
+internal class FormulaBudgetReader(
+    categories: List<JsonObject>,
+    categoryGroups: List<JsonObject>,
+    payees: List<JsonObject>,
+    accounts: List<JsonObject>,
+    private val budgetMonths: List<JsonObject>,
+    private val today: String,
+) {
+    private val tables = FormulaTables(categories, categoryGroups, payees, accounts)
+    private val counting = JsonTransactionReader(payees)
+    private val rows = ArrayList<ReportTransaction>()
+    private val scheduled = ArrayList<Triple<String?, String, String>>()
+
+    /** [waitingTransfer] is the unsent transfer state of a transaction with a change waiting to sync. */
+    fun add(
+        json: JsonObject,
+        waitingTransfer: Boolean? = null,
+    ) {
+        counting.add(json)
+        json.field("schedule")?.let { scheduled += Triple(json.field("id"), it, json.field("date").orEmpty()) }
+        json.field("id")?.let { id -> waitingTransfer?.let { tables.waitingTransfers[id] = it } }
+        if (json.flag("isParent") ?: json.flag("is_parent") ?: false) return
+        rows += tables.reportTransaction(json, waitingTransfer)
+    }
+
+    fun finish(): FormulaBudget = FormulaBudget(tables, budgetMonths, today, rows, scheduled, counting.finish())
+}
+
+/** A budget from [transactions] and its other records, each transaction read once and dropped. */
+fun FormulaBudget(
+    transactions: List<JsonObject>,
+    categories: List<JsonObject>,
+    categoryGroups: List<JsonObject>,
+    payees: List<JsonObject>,
+    accounts: List<JsonObject>,
+    budgetMonths: List<JsonObject>,
+    today: String,
+    waitingTransfers: Map<String, Boolean> = emptyMap(),
+): FormulaBudget {
+    val reader = FormulaBudgetReader(categories, categoryGroups, payees, accounts, budgetMonths, today)
+    transactions.forEach { reader.add(it, waitingTransfers[it.field("id")]) }
+    return reader.finish()
+}

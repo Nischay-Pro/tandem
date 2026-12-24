@@ -108,6 +108,23 @@ interface BudgetVisibleRecordQueries {
         """
     SELECT * FROM budget_records
     WHERE budgetId = :budgetId AND recordType = :recordType
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
+    LIMIT :limit OFFSET :offset
+    """,
+    )
+    suspend fun findVisiblePage(
+        budgetId: String,
+        recordType: String,
+        limit: Int,
+        offset: Int,
+    ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = :recordType
       AND recordDate >= :fromDate
       AND (:throughDate IS NULL OR recordDate <= :throughDate)
       AND localDeleted = 0

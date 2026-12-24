@@ -11,9 +11,13 @@ import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.flow.CashFlowSource
 import app.tandemforactual.data.flow.cashFlowSankey
 import app.tandemforactual.data.formula.FormulaBudget
+import app.tandemforactual.data.formula.FormulaBudgetReader
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReports
 import app.tandemforactual.data.planning.ReportRange
+import app.tandemforactual.data.store.SummaryCurrencies
+import app.tandemforactual.data.store.summaryCard
+import app.tandemforactual.data.store.summaryCardMeta
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -98,6 +102,40 @@ private fun jsonCashFlow() {
     println(cashFlowSankey(sources, counted.rows, CashFlowSource.PAYEES, 8).links.size)
 }
 
+/** The dashboard cards' reading: each transaction parsed, kept as a compact row and dropped. */
+private fun formulaBudget() {
+    val sources = sources()
+    val reader = FormulaBudgetReader(sources.categories, sources.groups, sources.payees, sources.accounts, emptyList(), TODAY)
+    repeat(PROBE_TRANSACTIONS) { reader.add(Json.parseToJsonElement(body(it)) as JsonObject) }
+    val budget = reader.finish()
+    val counted = Counting.rows(budget.forCounting(emptyMap()), ALL_TIME, USD, CountingOptions())
+    println(cashFlowSankey(sources, counted.rows, CashFlowSource.PAYEES, 8).links.size + budget.transactions.size)
+    defaultDashboard(budget)
+}
+
+private fun defaultDashboard(budget: FormulaBudget) {
+    val currencies = SummaryCurrencies(USD, emptyMap())
+    val year = (0 until PROBE_TRANSACTIONS).filter { day(it) >= "2026-01-01" && day(it) <= TODAY }.map { amount(it) }
+    val income = year.filter { it > 0 }
+    val spending = year.filter { it < 0 }
+
+    fun card(
+        type: String,
+        sign: String,
+    ): Double? {
+        val meta = Json.parseToJsonElement("""{"timeFrame":{"mode":"yearToDate"},"conditions":[$sign],"content":"{\"type\":\"$type\"}"}""")
+        return summaryCard(summaryCardMeta(meta as JsonObject), budget, currencies).value
+    }
+    check(card("sum", POSITIVE) == income.sum().toDouble())
+    check(card("sum", NEGATIVE) == spending.sum().toDouble())
+    check(kotlin.math.abs(card("avgPerTransact", NEGATIVE)!! - spending.sum().toDouble() / spending.size) < TOLERANCE)
+    check(card("avgPerMonth", NEGATIVE) != null)
+}
+
+private const val TOLERANCE = 1e-6
+private const val POSITIVE = """{"field":"amount","op":"gt","value":0}"""
+private const val NEGATIVE = """{"field":"amount","op":"lt","value":0}"""
+
 /** The shared rows every other report card counts from. */
 private fun rowReports(only: String?) {
     val sources = sources()
@@ -133,7 +171,10 @@ private fun rowReports(only: String?) {
 }
 
 fun main(args: Array<String>) {
-    val mode = args.firstOrNull().orEmpty()
-    if (mode == "json") jsonCashFlow() else rowReports(args.getOrNull(1))
+    when (args.firstOrNull().orEmpty()) {
+        "json" -> jsonCashFlow()
+        "formula" -> formulaBudget()
+        else -> rowReports(args.getOrNull(1))
+    }
     println("done ${Runtime.getRuntime().maxMemory() / MEGABYTE}MB")
 }
