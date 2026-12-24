@@ -878,6 +878,7 @@
     <string name="backup_none_yet">No backup yet</string>
     <string name="backup_not_a_backup">That file isn’t a Tandem backup.</string>
     <string name="backup_not_encrypted">Not encrypted</string>
+    <string name="backup_not_enough_storage">There isn’t enough free storage to open this backup.</string>
     <string name="backup_nothing_restored">Nothing was restored. Open the budget and try again.</string>
     <string name="backup_now">Back up now</string>
     <string name="backup_open_encrypted_detail">This backup is encrypted. Enter the passphrase it was made with.</string>
@@ -929,6 +930,7 @@
     <string name="backup_stop_encrypting_keep">Keep encrypting</string>
     <string name="backup_stop_encrypting_message">New backups can be opened by anyone who has the file. Backups you’ve already made stay encrypted.</string>
     <string name="backup_stop_encrypting_title">Stop encrypting backups?</string>
+    <string name="backup_too_large">This backup is too large to open on this device.</string>
     <string name="backup_webdav_check_and_save">Check and save</string>
     <string name="backup_webdav_create_folder_failed">Couldn’t create the backup folder.</string>
     <string name="backup_webdav_delete_failed">Couldn’t delete an old backup.</string>

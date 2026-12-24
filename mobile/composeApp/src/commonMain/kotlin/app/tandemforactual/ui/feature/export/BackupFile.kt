@@ -77,8 +77,8 @@ private fun backupParts(backup: OpenedBackup.Contents): UiText {
             .takeIf { it > 0 }
             ?.let { pluralUiText(Res.plurals.backup_check_extras, it, formatInteger(it)) }
     return when {
-        backup.database != null && extras != null -> uiText(Res.string.backup_check_budget_and, extras)
-        backup.database != null -> uiText(Res.string.backup_check_budget)
+        backup.databasePath != null && extras != null -> uiText(Res.string.backup_check_budget_and, extras)
+        backup.databasePath != null -> uiText(Res.string.backup_check_budget)
         extras != null -> extras
         else -> uiText(Res.string.backup_check_nothing)
     }

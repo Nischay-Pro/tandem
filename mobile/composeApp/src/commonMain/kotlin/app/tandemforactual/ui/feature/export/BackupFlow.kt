@@ -96,12 +96,12 @@ internal class BackupFlow(
     private val share: (String, String, ByteArray) -> Unit,
     private val report: (Pair<UiText, InlineMessageKind>) -> Unit,
     private val restoreBudget: RestoreBackup = { backup, name, password, onUpload ->
-        session.apiClient.restoreBudgetAsNew(checkNotNull(backup.database), backup.metadataJson, name, password, onUpload).also {
+        session.apiClient.restoreBudgetAsNew(checkNotNull(backup.databasePath), backup.metadataJson, name, password, onUpload).also {
             session.loadBudgets()
         }
     },
     private val openArchive: suspend (ByteArray, String?) -> OpenedBackup = { bytes, passphrase ->
-        withContext(Dispatchers.Default) { BackupArchive.open(bytes, passphrase) }
+        withContext(Dispatchers.Default) { BackupArchive.open(bytes, passphrase, session.apiClient.budgetFiles?.scratchDirectory) }
     },
     private val build: suspend (passphrase: String?) -> ByteArray = { buildBackup(session, state, platformTodayIsoDate(), it) },
 ) {
@@ -226,18 +226,19 @@ internal class BackupFlow(
 
     private fun opened(opened: OpenedBackup) {
         picked = null
+        pendingRestore?.discard()
         val contents = opened as? OpenedBackup.Contents
         when {
             contents == null -> {
                 report(backupRejection(opened) to InlineMessageKind.ERROR)
             }
 
-            contents.database == null && contents.extras.isEmpty() -> {
+            contents.databasePath == null && contents.extras.isEmpty() -> {
                 report(describeBackup(contents, state.selectedBudgetId) to InlineMessageKind.INFO)
             }
 
             else -> {
-                restoreTarget = if (contents.database != null) RestoreTarget.NEW_BUDGET else RestoreTarget.EXTRAS_ONLY
+                restoreTarget = if (contents.databasePath != null) RestoreTarget.NEW_BUDGET else RestoreTarget.EXTRAS_ONLY
                 restoreError = null
                 needsBudgetPassword = false
                 pendingRestore = contents
@@ -248,6 +249,7 @@ internal class BackupFlow(
     fun cancelRestore() {
         if (uploading) return
         restoreJob?.cancel()
+        pendingRestore?.discard()
         pendingRestore = null
         restoreError = null
         needsBudgetPassword = false
@@ -261,9 +263,10 @@ internal class BackupFlow(
             restoreError = uiText(Res.string.read_only_change_not_saved)
             return
         }
-        if (restoreTarget == RestoreTarget.EXTRAS_ONLY || backup.database == null) {
+        if (restoreTarget == RestoreTarget.EXTRAS_ONLY || backup.databasePath == null) {
             val targetBudgetId = state.selectedBudgetId
             pendingRestore = null
+            backup.discard()
             scope.launch {
                 val count = session.restoredExtras(targetBudgetId, backup)
                 if (count > 0 || backup.extras.isEmpty()) state.restorePlanningInputs(targetBudgetId, backup.planningInputs)
@@ -284,6 +287,7 @@ internal class BackupFlow(
                 try {
                     val restored = restoreAsNewBudget(backup, budgetPassword) ?: return@launch
                     pendingRestore = null
+                    backup.discard()
                     needsBudgetPassword = false
                     val extrasRestored = session.restoreExtrasInto(restored.budgetId, backup)
                     if (extrasRestored) state.restorePlanningInputs(restored.budgetId, backup.planningInputs)
@@ -321,7 +325,7 @@ internal class BackupFlow(
 
     /** What restoring [backup] to [restoreTarget] will change, shown beside the button that does it. */
     fun restoreMessage(backup: OpenedBackup.Contents): UiText =
-        if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.database != null) {
+        if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.databasePath != null) {
             uiText(Res.string.backup_restore_new_message, restoredName(backup), state.selectedBudget)
         } else {
             uiText(Res.string.backup_restore_extras_message, state.selectedBudget)
@@ -342,6 +346,8 @@ internal fun restoredName(backup: OpenedBackup.Contents): UiText =
 private fun backupRejection(opened: OpenedBackup): UiText =
     when ((opened as? OpenedBackup.Rejected)?.problem) {
         BackupFileProblem.DAMAGED -> uiText(Res.string.backup_damaged)
+        BackupFileProblem.TOO_LARGE -> uiText(Res.string.backup_too_large)
+        BackupFileProblem.NOT_ENOUGH_STORAGE -> uiText(Res.string.backup_not_enough_storage)
         else -> uiText(Res.string.backup_not_a_backup)
     }
 

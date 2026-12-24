@@ -49,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.backup_size_kb
 import app.tandemforactual.ui.generated.resources.backup_size_mb
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
+import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -187,10 +188,12 @@ class PlanningBackupRestoreTest {
                 val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
                 val uploads = mutableListOf<Pair<String, String?>>()
                 val opened = mutableListOf<BudgetCatalogItem>()
+                var databaseFile: File? = null
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
                 val flow =
                     flow(session, this, reports) { backup, name, password ->
-                        assertTrue(backup.database!!.contentEquals(TEST_DATABASE))
+                        databaseFile = File(backup.databasePath!!)
+                        assertTrue(databaseFile!!.readBytes().contentEquals(TEST_DATABASE))
                         uploads += name to password
                         RestoredBudget("b9", name, encrypted = false)
                     }
@@ -207,6 +210,7 @@ class PlanningBackupRestoreTest {
                 assertEquals(listOf("g1"), session.planning.backupRecords("b9")?.map { it.first })
                 assertTrue(session.planning.backupRecords("b1").isNullOrEmpty())
                 assertNull(flow.pendingRestore)
+                assertFalse(databaseFile!!.exists())
             } finally {
                 database.close()
             }

@@ -124,6 +124,39 @@ class BudgetRestoreTest {
         }
 
     @Test
+    fun aBackupFileIsOnlyReadSoAWrongPasswordCanBeTriedAgainAndNothingIsLeftBehind(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val files = SealingBudgetFiles()
+            val client = signedIn(server, files)
+            client.createBudgetPayee("locked", "Sealed payee", "secret")
+            val backup = client.backupOf("locked", "secret")
+            val path = backup.databasePath!!
+
+            assertEquals(
+                "budget_password_incorrect",
+                assertFailsWith<TandemApiException> { client.restoreBudgetAsNew(path, null, "Locked", "nope") }.errorCode,
+            )
+            assertTrue(File(path).isFile)
+            assertTrue(client.restoreBudgetAsNew(path, null, "Locked", "secret").encrypted)
+            assertTrue(File(path).isFile)
+            assertEquals(emptyList(), File(files.scratchDirectory).list()?.toList())
+
+            assertEquals(
+                "backup_unreadable",
+                assertFailsWith<TandemApiException> {
+                    client.restoreBudgetAsNew(
+                        File(path + "-gone").path,
+                        null,
+                        "Locked",
+                        null,
+                    )
+                }.errorCode,
+            )
+            assertEquals(emptyList(), File(files.scratchDirectory).list()?.toList())
+        }
+
+    @Test
     fun aFailedRestoreLeavesTheServerAndTheDeviceAsTheyWere(): Unit =
         runBlocking {
             val server = FakeActualServer()
@@ -141,9 +174,10 @@ class BudgetRestoreTest {
                 }.errorCode,
             )
 
-            assertTrue(server.uploaded.isEmpty())
-            assertTrue("Kept" in client.payees("group"))
-            assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("restore-") })
+            assertTrue(server.uploaded.isEmpty(), "uploaded ${server.uploaded.keys}")
+            assertTrue("Kept" in client.payees("group"), "payees ${client.payees("group")}")
+            val left = files.directory.list()?.toList()
+            assertTrue(left.orEmpty().none { it.startsWith("restore-") }, "left in the budget folder: $left")
             assertEquals(
                 "not_supported",
                 assertFailsWith<TandemApiException> {
