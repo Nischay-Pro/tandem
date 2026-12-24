@@ -32,11 +32,24 @@ fun LocalBudgetRepository.observeRecentRecords(
     limit: Int,
 ): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeRecentVisible(budgetId, recordType, limit).stabilized()
 
-fun LocalBudgetRepository.observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>> =
-    database.budgetRecordDao().observeUncategorizedTransactions(budgetId).stabilized()
+/** How many uncategorized transactions the screens read at most; [observeUncategorizedCount] says how many there are. */
+const val UNCATEGORIZED_WINDOW = 200
 
-suspend fun LocalBudgetRepository.findUncategorizedTransactions(budgetId: String): List<BudgetRecordEntity> =
-    database.budgetRecordDao().observeUncategorizedTransactions(budgetId).first()
+fun LocalBudgetRepository.observeUncategorizedTransactions(
+    budgetId: String,
+    limit: Int = UNCATEGORIZED_WINDOW,
+): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeUncategorizedTransactions(budgetId, limit).stabilized()
+
+suspend fun LocalBudgetRepository.findUncategorizedTransactions(
+    budgetId: String,
+    limit: Int = UNCATEGORIZED_WINDOW,
+): List<BudgetRecordEntity> = database.budgetRecordDao().observeUncategorizedTransactions(budgetId, limit).first()
+
+fun LocalBudgetRepository.observeUncategorizedCount(budgetId: String): Flow<Long> =
+    database.budgetRecordDao().observeUncategorizedCount(budgetId).stabilized()
+
+suspend fun LocalBudgetRepository.countUncategorized(budgetId: String): Long =
+    database.budgetRecordDao().observeUncategorizedCount(budgetId).first()
 
 fun LocalBudgetRepository.observeRecentTransactionsForAccount(
     budgetId: String,

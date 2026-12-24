@@ -126,7 +126,7 @@ internal fun TransactionReviewScreen(
     }
 
     ReviewScreenBody(
-        pendingCount = queue.pending.size,
+        pendingCount = queue.pending.size + (mobileSession.uncategorizedCount - waiting.size).coerceAtLeast(0),
         skippedCount = queue.skipped.size,
         current = current,
         amountText = current?.let { state.maskedSignedCurrency(it.amountMinorUnits) }.orEmpty(),

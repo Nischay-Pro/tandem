@@ -127,7 +127,8 @@ internal fun HomeScreen(
     val toBudgetCard: @Composable () -> Unit = {
         HomeToBudgetEntry(toBudget ?: 0, state, settings, navigation) { autoAssigning = true }
     }
-    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized) }
+    val waiting = mobileSession.waitingToReview(uncategorized)
+    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, waiting) }
     val hasToBudget = toBudget != null
     val loaded = rememberHomeLoaded(state, mobileSession, accounts, month)
     val cards =
@@ -255,6 +256,7 @@ private fun rememberHomeData(
             homeData(accounts, month, schedules, transactions, uncategorized)
         }
     return data.copy(
+        uncategorizedCount = maxOf(mobileSession.uncategorizedCount, data.uncategorizedCount),
         savingsGoalCount = mobileSession.planning.savingsGoals.size,
         sharedBillCount = mobileSession.planning.sharedBills.size,
         hasCreditCards = accounts.any { !it.closed && it.isCreditCard(mobileSession.planning.debtTerms) },
@@ -311,7 +313,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.REVIEW_INBOX -> {
-            ReviewInboxCard(module, state, navigation, uncategorized)
+            ReviewInboxCard(module, state, navigation, uncategorized, mobileSession.waitingToReview(uncategorized))
         }
 
         HomeModule.CATEGORY_PROGRESS -> {
@@ -363,3 +365,6 @@ private fun HomeEntryCard(
         }
     }
 }
+
+/** How many transactions wait for review: the session counts them all, [read] is only the newest few. */
+private fun TandemMobileSession.waitingToReview(read: List<TransactionItem>): Int = maxOf(uncategorizedCount, read.size)

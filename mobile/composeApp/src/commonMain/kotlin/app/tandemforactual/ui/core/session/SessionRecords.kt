@@ -9,6 +9,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countTransactions
+import app.tandemforactual.data.store.countUncategorized
 import app.tandemforactual.data.store.findRecentRecords
 import app.tandemforactual.data.store.findRecordIds
 import app.tandemforactual.data.store.findRecords
@@ -60,6 +61,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
         localSyncState = loaded.syncState
         transactionRecords = loaded.transactions
         uncategorizedTransactionRecords = loaded.uncategorized
+        uncategorizedCount = loaded.uncategorizedCount
         cachedTransactionCount = loaded.transactionCount
         accountRecords = loaded.accounts
         accountGroupRecords = loaded.accountGroups
@@ -96,6 +98,7 @@ internal fun TandemMobileSession.clearBudgetRecordLists() {
     budgetDisplaySettingsBudgetId = null
     transactionRecords = emptyList()
     uncategorizedTransactionRecords = emptyList()
+    uncategorizedCount = 0
     activity.reset()
     activitySearchRecords = emptyList()
     activitySearchRecordsBudgetId = ""
@@ -122,6 +125,7 @@ private class LoadedBudgetRecords(
     val syncState: BudgetSyncStateEntity?,
     val transactions: List<BudgetRecordEntity>,
     val uncategorized: List<BudgetRecordEntity>,
+    val uncategorizedCount: Int,
     val transactionCount: Int,
     val accounts: List<BudgetRecordEntity>,
     val accountGroups: List<BudgetRecordEntity>,
@@ -146,6 +150,7 @@ private suspend fun TandemMobileSession.readBudgetRecords(
         syncState = repository.readSyncState(budgetId),
         transactions = repository.findRecentRecords(budgetId, TRANSACTION_RECORD, limit = 50),
         uncategorized = repository.findUncategorizedTransactions(budgetId),
+        uncategorizedCount = repository.countUncategorized(budgetId).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
         transactionCount = repository.countTransactions(budgetId).coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
         accounts = repository.findRecords(budgetId, ACCOUNT_RECORD),
         accountGroups = repository.findRecords(budgetId, ACCOUNT_GROUP_RECORD),

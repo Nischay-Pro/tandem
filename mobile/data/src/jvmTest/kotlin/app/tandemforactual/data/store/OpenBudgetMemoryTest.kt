@@ -107,13 +107,49 @@ class OpenBudgetMemoryTest : LocalBudgetRepositoryFixtures() {
                 repository.applySnapshot(BUDGET, GENERATION, "c1", imported)
                 repository.enqueueWrite(newTransaction("typed-by-hand"))
 
-                val observed = repository.findUncategorizedTransactions(BUDGET)
+                val observed = repository.findUncategorizedTransactions(BUDGET, limit = 1_000)
 
                 assertEquals(301, observed.size)
                 assertTrue(observed.filter { it.recordId.startsWith("imported") }.all { it.remoteJson == null && it.amountMinor != null })
                 assertEquals(imported.map { it.recordId }.toSet() + "typed-by-hand", observed.map { it.recordId }.toSet())
                 assertNotNull(observed.single { it.recordId == "typed-by-hand" }.localJson)
-                assertEquals(observed, repository.observeUncategorizedTransactions(BUDGET).first())
+                assertEquals(observed, repository.observeUncategorizedTransactions(BUDGET, limit = 1_000).first())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aBigImportIsReadAsAWindowAndACountThatLeavesOutOffBudgetAccounts() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val imported =
+                    (1..450).map {
+                        transaction(
+                            recordId = "imported-%03d".format(it),
+                            date = "2026-10-%02d".format(it % 28 + 1),
+                            categoryId = null,
+                            amountMinor = -(it * 137L),
+                            bodyJson = """{"id":"imported-$it"}""",
+                        )
+                    }
+                val tracked = (1..60).map { transaction(recordId = "tracked-$it", accountId = "pension", categoryId = null) }
+                val accounts =
+                    listOf(
+                        RemoteBudgetRecord(BUDGET, "account", "checking", "r", """{"id":"checking","offbudget":false}""", GENERATION),
+                        RemoteBudgetRecord(BUDGET, "account", "pension", "r", """{"id":"pension","offbudget":true}""", GENERATION),
+                    )
+                repository.applySnapshot(BUDGET, GENERATION, "c1", accounts + imported + tracked)
+
+                val window = repository.findUncategorizedTransactions(BUDGET)
+
+                assertEquals(UNCATEGORIZED_WINDOW, window.size)
+                assertTrue(window.none { it.recordId.startsWith("tracked") })
+                assertEquals(450L, repository.countUncategorized(BUDGET))
+                assertEquals(450L, repository.observeUncategorizedCount(BUDGET).first())
+                assertEquals(window.map { it.recordDate }.sortedDescending(), window.map { it.recordDate })
             } finally {
                 database.close()
             }

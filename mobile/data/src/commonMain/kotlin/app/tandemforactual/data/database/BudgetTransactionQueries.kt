@@ -13,6 +13,15 @@ private const val BUDGET_TRANSFER_PAYEES =
       AND COALESCE(json_extract(COALESCE(account.localJson, account.remoteJson), '$.offbudget'), 0) = 0
     """
 
+/** The budget's off-budget accounts, as the screens read them: a record that says so with a plain `true`. Their transactions carry no category. */
+private const val OFF_BUDGET_ACCOUNTS =
+    """
+    SELECT account.recordId FROM budget_records account
+    WHERE account.budgetId = :budgetId AND account.recordType = 'account'
+      AND (json_type(COALESCE(account.localJson, account.remoteJson), '$.offbudget') = 'true'
+        OR json_type(COALESCE(account.localJson, account.remoteJson), '$.offBudget') = 'true')
+    """
+
 /** A new split becomes a parent only once Actual has it. Until then its lines, which carry the categories, are in its own body. */
 private const val NOT_AN_UNSENT_SPLIT =
     "COALESCE(json_array_length(CASE WHEN json_valid(localJson) THEN localJson END, '$.subtransactions'), 0) = 0"
@@ -47,8 +56,10 @@ interface BudgetTransactionQueries {
     suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
 
     /**
-     * Without the body the server sent: a budget nobody has categorized yet lists every transaction here, and the screens
-     * read the cached columns and the body of an edit waiting on this device, never the server's.
+     * The newest [limit] on-budget transactions waiting for a category, without the body the server sent: the screens read
+     * the cached columns and the body of an edit waiting on this device, never the server's. A budget nobody has
+     * categorized yet lists every transaction here, so only a window of them is read; [observeUncategorizedCount] has
+     * the whole number.
      */
     @Query(
         """
@@ -59,12 +70,30 @@ interface BudgetTransactionQueries {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
+      AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
+    LIMIT :limit
     """,
     )
-    fun observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>>
+    fun observeUncategorizedTransactions(
+        budgetId: String,
+        limit: Int,
+    ): Flow<List<BudgetRecordEntity>>
+
+    @Query(
+        """
+    SELECT COUNT(*) FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
+      AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
+      AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    """,
+    )
+    fun observeUncategorizedCount(budgetId: String): Flow<Long>
 
     @Query(
         """
