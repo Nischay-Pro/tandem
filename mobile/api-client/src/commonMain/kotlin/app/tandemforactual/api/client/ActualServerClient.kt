@@ -16,12 +16,14 @@ import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ClosedByteChannelException
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.io.IOException
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -112,6 +114,9 @@ class ActualServerClient(
 
     var token: String? = null
 
+    /** Where a sync reply is kept while it is read; the budget storage's scratch folder, which is swept when the app starts. */
+    internal var scratchDirectory: String = SystemTemporaryDirectory.toString()
+
     /**
      * The server's reply is written to a file and read from it a message at a time, so a reply as big as the budget is
      * never held in memory; the file goes with [SyncResponse.release].
@@ -124,7 +129,7 @@ class ActualServerClient(
                 setBody(SyncProtocol.encode(request))
             }.execute { response ->
                 if (!response.status.isSuccess()) throw failure(response)
-                val path = newSyncReplyPath()
+                val path = "$scratchDirectory/sync-reply-${Uuid.random()}"
                 var read = false
                 try {
                     response.saveTo(path, MAX_SYNC_REPLY_BYTES, "invalid-sync-reply")

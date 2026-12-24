@@ -11,8 +11,11 @@ import kotlinx.io.readByteArray
  * Reads a sync reply stored in the file at [path]: the merkle is read now, the messages one at a time as they are
  * asked for, so the reply is never held whole. [SyncResponse.release] deletes the file.
  */
-fun SyncProtocol.decodeResponseFile(path: String): SyncResponse {
-    val reply = ReplyFile(Path(path))
+fun SyncProtocol.decodeResponseFile(
+    path: String,
+    maxMessageBytes: Int = MAX_MESSAGE_BYTES,
+): SyncResponse {
+    val reply = ReplyFile(Path(path), maxMessageBytes)
     var merkle = ""
     for ((_, content) in reply.fields { it == SyncProtocol.RESPONSE_MERKLE }) merkle = content.decodeToString()
     return SyncResponse(
@@ -30,6 +33,7 @@ fun SyncProtocol.decodeResponseFile(path: String): SyncResponse {
 
 private class ReplyFile(
     val file: Path,
+    private val maxMessageBytes: Int,
 ) {
     /** The length-delimited fields of the reply that [wanted] accepts, one at a time; the others are skipped unread. */
     fun fields(wanted: (Int) -> Boolean): Iterator<Pair<Int, ByteArray>> =
@@ -58,7 +62,12 @@ private class ReplyFile(
                                 val length = source.varint(position)
                                 if (length < 0 || length > size - position.value) throw ProtocolException("field length out of range")
                                 position.value += length
-                                if (wanted(field)) yield(field to source.readByteArray(length.toInt())) else source.skip(length)
+                                if (!wanted(field)) {
+                                    source.skip(length)
+                                } else {
+                                    if (length > maxMessageBytes) throw ActualSyncException("invalid-sync-reply")
+                                    yield(field to source.readByteArray(length.toInt()))
+                                }
                             }
 
                             else -> {
@@ -97,6 +106,9 @@ private fun Source.skipFixed(
     skip(count.toLong())
     position.value += count
 }
+
+/** What Actual's own sync endpoint accepts in one request, so no message it holds can be larger. */
+private const val MAX_MESSAGE_BYTES = 20 * 1024 * 1024
 
 /** The messages of a reply read from a file are asked for through its envelopes, never through this list. */
 private object UnreadMessages : AbstractList<MessageEnvelope>() {

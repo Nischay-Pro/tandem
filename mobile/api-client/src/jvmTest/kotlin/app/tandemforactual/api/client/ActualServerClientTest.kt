@@ -19,6 +19,7 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ClosedByteChannelException
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -27,11 +28,6 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
-import kotlinx.io.buffered
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
-import kotlinx.io.write
 
 class ActualServerClientTest {
     @Test
@@ -66,39 +62,25 @@ class ActualServerClientTest {
             }
         }
 
-    private fun replyFiles() =
-        SystemFileSystem
-            .list(SystemTemporaryDirectory)
-            .map { it.name }
-            .filter { it.startsWith(SYNC_REPLY_PREFIX) }
-            .toSet()
-
-    @Test
-    fun aSyncReplyAKilledProcessLeftBehindIsSweptAway() {
-        val left = Path(SystemTemporaryDirectory, "${SYNC_REPLY_PREFIX}left-behind")
-        SystemFileSystem.sink(left).buffered().use { it.write(byteArrayOf(1)) }
-
-        sweepSyncReplies()
-
-        assertFalse(SystemFileSystem.exists(left))
-        assertTrue(replyFiles().isEmpty())
-        newSyncReplyPath()
-    }
-
     @Test
     fun aSyncReplyIsKeptInAFileUntilItIsReleased() =
         runBlocking {
             val body = SyncProtocol.encode(SyncResponse(emptyList(), """{"hash":7}"""))
             HttpClient(MockEngine { respond(body) }).use { http ->
-                val client = ActualServerClient(http, "https://budget.example").also { it.token = "session" }
-                val before = replyFiles()
+                val scratch = Files.createTempDirectory("scratch").toFile()
+                val client =
+                    ActualServerClient(http, "https://budget.example").also {
+                        it.token = "session"
+                        it.scratchDirectory = scratch.path
+                    }
 
                 val response = client.sync(SyncRequest(emptyList(), "file", "group", "", "since"))
 
                 assertEquals("""{"hash":7}""", response.merkle)
-                assertEquals(1, (replyFiles() - before).size)
+                assertEquals(1, scratch.list().orEmpty().size)
                 response.release()
-                assertEquals(before, replyFiles())
+                assertEquals(0, scratch.list().orEmpty().size)
+                scratch.delete()
             }
         }
 
@@ -106,12 +88,17 @@ class ActualServerClientTest {
     fun aSyncReplyThatCannotBeReadLeavesNoFile() =
         runBlocking {
             HttpClient(MockEngine { respond(byteArrayOf(0x0B)) }).use { http ->
-                val client = ActualServerClient(http, "https://budget.example").also { it.token = "session" }
-                val before = replyFiles()
+                val scratch = Files.createTempDirectory("scratch").toFile()
+                val client =
+                    ActualServerClient(http, "https://budget.example").also {
+                        it.token = "session"
+                        it.scratchDirectory = scratch.path
+                    }
 
                 assertFailsWith<ProtocolException> { client.sync(SyncRequest(emptyList(), "file", "group", "", "since")) }
 
-                assertEquals(before, replyFiles())
+                assertEquals(0, scratch.list().orEmpty().size)
+                scratch.delete()
             }
         }
 

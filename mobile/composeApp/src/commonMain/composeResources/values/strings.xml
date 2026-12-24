@@ -4895,6 +4895,7 @@
     <string name="session_api_invalid_device_credential">Your sign-in is no longer active. Sign in again.</string>
     <string name="session_api_invalid_request">Tandem couldn’t use those details. Check the form.</string>
     <string name="session_api_invalid_request_sign_in">Couldn’t start sign-in. Check the server address.</string>
+    <string name="session_api_invalid_sync_reply">The Actual server sent more than Tandem can read. Try again later.</string>
     <string name="session_api_key_bank_permission">This API key can’t use shared bank connections. Make one with that permission in Actual.</string>
     <string name="session_api_key_budget_access">This API key doesn’t include this budget. Make one for it in Actual.</string>
     <string name="session_api_key_not_allowed">API keys can’t do this. Sign in with your password or OpenID.</string>

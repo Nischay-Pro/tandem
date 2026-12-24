@@ -119,6 +119,19 @@ class SyncReplyFileTest {
     }
 
     @Test
+    fun aMessageLargerThanTheCapIsRefusedButAnythingElseIsNot() {
+        val big = SyncProtocol.encode(SyncResponse(listOf(messages[2]), """{"hash":7}"""))
+        val reason =
+            assertFailsWith<ActualSyncException> {
+                SyncProtocol.decodeResponseFile(reply(big), maxMessageBytes = 50).envelopes.toList()
+            }.reason
+
+        assertEquals("invalid-sync-reply", reason)
+        assertEquals(messages[2], SyncProtocol.decodeResponseFile(reply(big), maxMessageBytes = 400).envelopes.single())
+        assertEquals("""{"hash":7}""", SyncProtocol.decodeResponseFile(reply(big), maxMessageBytes = 20).merkle)
+    }
+
+    @Test
     fun aReplyWhoseFileIsGoneFails() {
         assertFailsWith<ProtocolException> {
             SyncProtocol.decodeResponseFile(
