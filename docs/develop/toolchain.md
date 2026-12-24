@@ -26,9 +26,9 @@ macOS, because a Linux build cannot validate Apple toolchains.
 - PostgreSQL 19.0
 - Kotlin Multiplatform Gradle plugin: 2.4.21
 - Android Gradle plugin: 9.5.3
-- Gradle wrapper: 9.9.3
+- Gradle wrapper: 9.9.4
 - OpenAPI KMP Gen: 1.6.0 (remains pinned in `mobile/gradle/libs.versions.toml`, though `:api-client` no longer applies the generator plugin)
-- ktlint Gradle plugin: 14.2.0
+- ktlint Gradle plugin: 15.0.1
 - Kover: 0.9.11
 - JVM runtime: Java 25
 - Android compile SDK: 37, minSdk: 26
