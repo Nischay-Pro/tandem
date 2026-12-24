@@ -5,9 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performTextReplacement
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.BUDGET
@@ -22,10 +20,14 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.planningInputs
+import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.numberFieldText
+import app.tandemforactual.ui.pressNumber
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -79,7 +81,7 @@ class GoalTimelineInputsTest {
     @Test
     fun theMonthlyAmountIsKeptAfterLeaving() {
         show()
-        composeTestRule.onNodeWithContentDescription("Each month").performTextReplacement("200")
+        composeTestRule.pressNumber("Each month", "200")
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Add a monthly amount").assertDoesNotExist()
 
@@ -87,8 +89,17 @@ class GoalTimelineInputsTest {
         composeTestRule.waitForIdle()
         shown = true
         composeTestRule.waitForIdle()
-        assertEquals("200", state.planningInputs.goalMonthly)
+        assertEquals(20_000L, state.parseAmountMinorUnits(state.planningInputs.goalMonthly.orEmpty()))
+        assertEquals("Each month: 200.00", composeTestRule.numberFieldText("Each month"))
         composeTestRule.onNodeWithText("Goal reached by").assertExists()
+        composeTestRule.onNodeWithText("Add a monthly amount").assertDoesNotExist()
+    }
+
+    @Test
+    fun anAmountStoredInTheOldFormStillReadsRight() {
+        state.updatePlanningInputs { copy(goalMonthly = "200") }
+        show()
+        assertEquals("Each month: 200.00", composeTestRule.numberFieldText("Each month"))
         composeTestRule.onNodeWithText("Add a monthly amount").assertDoesNotExist()
     }
 
