@@ -233,18 +233,22 @@ class FormulaCardsTest {
     ) = QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, category, transferTo, null, "delete:$category")
 
     @Test
-    fun recordsReadAPageAtATimeComeInTheOrderOfAWholeRead() =
+    fun recordsStreamedFromOneStatementComeInTheOrderOfAWholeRead() =
         runBlocking {
             val records = (1..7).map { i -> "transaction" to """{"id":"t$i","account":"a1","amount":-$i,"date":"2026-03-${10 - i % 3}"}""" }
             withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
-                val read = mutableListOf<String>()
-                repository.forEachVisibleRecord("budget", "transaction", pageSize = 3) { read += it.recordId }
+                val read = mutableListOf<VisibleRecord>()
+                repository.forEachVisibleRecord("budget", "transaction") { read += it }
+                val whole = repository.findRecords("budget", "transaction")
 
-                assertEquals(repository.findRecords("budget", "transaction").map { it.recordId }, read)
-                assertEquals(7, read.size)
+                assertEquals(whole.map { it.recordId }, read.map { it.recordId })
+                assertEquals(whole.map { it.remoteJson }, read.map { it.remoteJson })
+                assertEquals(whole.map { it.localJson }, read.map { it.localJson })
+                assertEquals(whole.map { it.isParent }, read.map { it.isParent })
+                assertEquals(whole.map { it.transfer }, read.map { it.transfer })
                 read.clear()
-                repository.forEachVisibleRecord("budget", "category") { read += it.recordId }
-                assertEquals(emptyList(), read)
+                repository.forEachVisibleRecord("budget", "category") { read += it }
+                assertEquals(emptyList(), read.map { it.recordId })
             }
         }
 

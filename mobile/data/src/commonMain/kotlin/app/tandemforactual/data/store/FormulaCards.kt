@@ -88,14 +88,20 @@ private suspend fun LocalBudgetRepository.formulaBudget(
             today = todayIso,
         )
     forEachVisibleRecord(budgetId, "transaction") { record ->
-        record.countedBody()?.let { reader.add(waiting.transactionBody(it), (record.transfer == true).takeIf { record.localJson != null }) }
+        countedBody(bodyOf(record.localJson, record.remoteJson), record.isParent)
+            ?.let { reader.add(waiting.transactionBody(it), (record.transfer == true).takeIf { record.localJson != null }) }
     }
     return reader.finish()
 }
 
 /** This record's body, as one transaction when it is a split whose parts are all waiting to be deleted. */
-private fun BudgetRecordEntity.countedBody(): JsonObject? {
-    val body = body() ?: return null
+private fun BudgetRecordEntity.countedBody(): JsonObject? = countedBody(body(), isParent)
+
+private fun countedBody(
+    body: JsonObject?,
+    isParent: Boolean,
+): JsonObject? {
+    if (body == null) return null
     val stoppedSplitting = !isParent && body.displayBoolean(IS_PARENT_FIELD)
     return if (stoppedSplitting) JsonObject(body + (IS_PARENT_FIELD to JsonPrimitive(false)) - "subtransactions") else body
 }

@@ -106,7 +106,7 @@ private fun jsonCashFlow() {
 private fun formulaBudget() {
     val sources = sources()
     val reader = FormulaBudgetReader(sources.categories, sources.groups, sources.payees, sources.accounts, emptyList(), TODAY)
-    repeat(PROBE_TRANSACTIONS) { reader.add(Json.parseToJsonElement(body(it)) as JsonObject) }
+    repeat(PROBE_TRANSACTIONS) { reader.add(Json.parseToJsonElement(body(it)) as JsonObject, null) }
     val budget = reader.finish()
     val counted = Counting.rows(budget.forCounting(emptyMap()), ALL_TIME, USD, CountingOptions())
     println(cashFlowSankey(sources, counted.rows, CashFlowSource.PAYEES, 8).links.size + budget.transactions.size)

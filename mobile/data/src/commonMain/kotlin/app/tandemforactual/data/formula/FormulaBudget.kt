@@ -185,7 +185,7 @@ internal class FormulaBudgetReader(
     /** [waitingTransfer] is the unsent transfer state of a transaction with a change waiting to sync. */
     fun add(
         json: JsonObject,
-        waitingTransfer: Boolean? = null,
+        waitingTransfer: Boolean?,
     ) {
         counting.add(json)
         json.field("schedule")?.let { scheduled += Triple(json.field("id"), it, json.field("date").orEmpty()) }
