@@ -15,7 +15,9 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonPrimitive
 
-private const val MAX_TEXT_ENTRY_BYTES = 32L shl 20
+/** The most a backup's metadata, planning text or JSON file may hold, far above what ten years of planning writes. */
+internal const val MAX_TEXT_BACKUP_BYTES = 8L shl 20
+private const val LOW_STORAGE_BYTES = 16L shl 20
 private val SQLITE_HEADER = "SQLite format 3\u0000".encodeToByteArray()
 
 internal fun rejected(problem: BackupFileProblem) = OpenedBackup.Rejected(problem)
@@ -29,65 +31,98 @@ internal fun deleteQuietly(path: String?) {
     }
 }
 
+/** Why a file operation in [directory] failed: the storage is full, or what was read isn't a whole backup. */
+internal fun ioProblem(
+    directory: String,
+    free: Long = freeStorageBytes(directory),
+): BackupFileProblem = if (free < LOW_STORAGE_BYTES) BackupFileProblem.NOT_ENOUGH_STORAGE else BackupFileProblem.DAMAGED
+
 /** Writes [bytes] to a new file in [directory], runs [then] with it and deletes it, whatever happens. */
-internal fun withScratchFile(
+internal fun <T> withScratchFile(
     bytes: ByteArray,
     directory: String,
     purpose: String,
+    failed: (BackupFileProblem) -> T,
     free: Long = freeStorageBytes(directory),
-    then: (Path) -> OpenedBackup,
-): OpenedBackup {
-    if (free < bytes.size) return rejected(BackupFileProblem.NOT_ENOUGH_STORAGE)
+    then: (Path) -> T,
+): T {
+    if (free < bytes.size) return failed(BackupFileProblem.NOT_ENOUGH_STORAGE)
     val file = BackupZip.scratchFile(directory, purpose)
     try {
         SystemFileSystem.createDirectories(Path(directory))
         SystemFileSystem.sink(file).buffered().use { it.write(bytes) }
         return then(file)
     } catch (_: IOException) {
-        return rejected(BackupFileProblem.NOT_ENOUGH_STORAGE)
+        return failed(ioProblem(directory))
     } finally {
         deleteQuietly(file.toString())
     }
 }
 
-/** A whole-budget backup zip, unpacked with its database going straight to a file. */
+/** A whole-budget backup zip, read for its metadata and planning, or unpacked for its database. */
 internal object BackupZip {
     fun scratchFile(
         directory: String,
         purpose: String,
     ): Path = Path(directory, "backup-$purpose-${Uuid.random()}")
 
+    /** What the zip at [zip] holds besides its database, which is only checked; [origin] is the file the backup came from. */
     fun open(
         zip: Path,
+        origin: String,
         scratchDirectory: String,
     ): OpenedBackup {
-        val database = scratchFile(scratchDirectory, "database")
         val entries = Entries()
-        val opened =
-            try {
-                SystemFileSystem.createDirectories(Path(scratchDirectory))
-                ZipArchive.extract(zip.toString()) { entries.sinkFor(it, database) }
-                contentsOf(database, entries)
-            } catch (_: ZipTooLargeException) {
-                rejected(BackupFileProblem.TOO_LARGE)
-            } catch (_: ZipFormatException) {
-                rejected(BackupFileProblem.DAMAGED)
-            } catch (_: IOException) {
-                rejected(BackupFileProblem.NOT_ENOUGH_STORAGE)
+        return try {
+            ZipArchive.extract(zip.toString()) { entries.sinkFor(it) }
+            contentsOf(origin, entries)
+        } catch (_: ZipTooLargeException) {
+            rejected(BackupFileProblem.TOO_LARGE)
+        } catch (_: ZipFormatException) {
+            rejected(BackupFileProblem.DAMAGED)
+        } catch (_: IOException) {
+            rejected(ioProblem(scratchDirectory))
+        }
+    }
+
+    /** The zip's database in a new file in [scratchDirectory], which is gone again if it couldn't be unpacked whole. */
+    fun unpack(
+        zip: Path,
+        scratchDirectory: String,
+    ): UnpackedDatabase {
+        val database = scratchFile(scratchDirectory, "database")
+        var unpacked: UnpackedDatabase? = null
+        try {
+            SystemFileSystem.createDirectories(Path(scratchDirectory))
+            ZipArchive.extract(zip.toString()) { name ->
+                if (name == BudgetBackupFile.DATABASE) SystemFileSystem.sink(database).buffered() else null
             }
-        if (opened !is OpenedBackup.Contents) deleteQuietly(database.toString())
-        return opened
+            unpacked =
+                if (SystemFileSystem.exists(database)) {
+                    UnpackedDatabase.Ready(database.toString())
+                } else {
+                    UnpackedDatabase.Failed(BackupFileProblem.NOT_A_BACKUP)
+                }
+        } catch (_: ZipTooLargeException) {
+            unpacked = UnpackedDatabase.Failed(BackupFileProblem.TOO_LARGE)
+        } catch (_: ZipFormatException) {
+            unpacked = UnpackedDatabase.Failed(BackupFileProblem.DAMAGED)
+        } catch (_: IOException) {
+            unpacked = UnpackedDatabase.Failed(ioProblem(scratchDirectory))
+        } finally {
+            if (unpacked !is UnpackedDatabase.Ready) deleteQuietly(database.toString())
+        }
+        return unpacked
     }
 
     private fun contentsOf(
-        database: Path,
+        origin: String,
         entries: Entries,
     ): OpenedBackup {
-        val size = SystemFileSystem.metadataOrNull(database)?.size
         val problem =
             when {
-                size == null -> BackupFileProblem.NOT_A_BACKUP
-                !startsWith(database, size) -> BackupFileProblem.NOT_A_BUDGET_DATABASE
+                !entries.database.present -> BackupFileProblem.NOT_A_BACKUP
+                !entries.database.startsLikeSqlite() -> BackupFileProblem.NOT_A_BUDGET_DATABASE
                 else -> null
             }
         if (problem != null) return rejected(problem)
@@ -98,7 +133,7 @@ internal object BackupZip {
         val planningBroken = entries.planning.present && planning == null
         if (metadataBroken || planningBroken) return rejected(BackupFileProblem.DAMAGED)
         return OpenedBackup.Contents(
-            databasePath = database.toString(),
+            backupPath = origin,
             metadataJson = metadataJson,
             planningRecords = planning?.records,
             budgetId = planning?.budgetId ?: metadata?.quotedText("id"),
@@ -106,31 +141,49 @@ internal object BackupZip {
             createdOn = planning?.createdOn,
             exportedAt = (metadata?.get("exportedAt") as? JsonPrimitive)?.longOrNull,
             planningInputs = planning?.inputs,
-            databaseSize = size ?: 0L,
+            databaseSize = entries.database.size,
         )
     }
 
-    private fun startsWith(
-        database: Path,
-        size: Long,
-    ): Boolean {
-        val header = SystemFileSystem.source(database).buffered().use { it.readByteArray(minOf(size, SQLITE_HEADER.size.toLong()).toInt()) }
-        return header.contentEquals(SQLITE_HEADER)
-    }
-
     private class Entries {
+        val database = DatabaseHeader()
         val metadata = CappedText()
         val planning = CappedText()
 
-        fun sinkFor(
-            name: String,
-            database: Path,
-        ) = when (name) {
-            BudgetBackupFile.DATABASE -> SystemFileSystem.sink(database).buffered()
-            BudgetBackupFile.METADATA -> metadata.entry()
-            BudgetBackupFile.PLANNING -> planning.entry()
-            else -> null
+        fun sinkFor(name: String) =
+            when (name) {
+                BudgetBackupFile.DATABASE -> database.entry()
+                BudgetBackupFile.METADATA -> metadata.entry()
+                BudgetBackupFile.PLANNING -> planning.entry()
+                else -> null
+            }
+    }
+
+    /** The first bytes and the size of the database entry, which is checked as it streams past and never stored. */
+    private class DatabaseHeader : RawSink {
+        private val header = Buffer()
+        var size = 0L
+            private set
+        var present = false
+            private set
+
+        fun entry() = also { present = true }.buffered()
+
+        fun startsLikeSqlite() = header.copy().readByteArray().contentEquals(SQLITE_HEADER)
+
+        override fun write(
+            source: Buffer,
+            byteCount: Long,
+        ) {
+            val keep = minOf(byteCount, SQLITE_HEADER.size - header.size)
+            if (keep > 0) source.copyTo(header, 0, keep)
+            source.skip(byteCount)
+            size += byteCount
         }
+
+        override fun flush() = Unit
+
+        override fun close() = Unit
     }
 
     /** A zip entry's text, which stops the unpacking if it grows past what a backup's metadata could be. */
@@ -145,7 +198,7 @@ internal object BackupZip {
             source: Buffer,
             byteCount: Long,
         ) {
-            if (buffer.size + byteCount > MAX_TEXT_ENTRY_BYTES) throw ZipTooLargeException("entry too large")
+            if (buffer.size + byteCount > MAX_TEXT_BACKUP_BYTES) throw ZipTooLargeException("entry too large")
             buffer.write(source, byteCount)
         }
 

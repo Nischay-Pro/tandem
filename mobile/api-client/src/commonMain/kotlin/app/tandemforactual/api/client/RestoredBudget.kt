@@ -24,7 +24,8 @@ data class RestoredBudget(
  * sync group, so the budget the backup came from is never touched, here or on the server. The copy is first cleared
  * of its sync history like Actual's `resetSync`. A backup of an end-to-end encrypted budget goes up encrypted under
  * the same key, which [budgetPassword] must open; otherwise nothing is uploaded. Until [onUpload] is called, cancelling
- * leaves nothing behind. The database file at [databasePath] is only read, so a wrong password can be tried again.
+ * leaves nothing behind. The file at [databasePath] is moved into the device's budget storage, so whoever made it
+ * deletes what is left of it.
  */
 suspend fun TandemApiClient.restoreBudgetAsNew(
     databasePath: String,
@@ -75,28 +76,20 @@ private suspend fun TandemApiClient.prepareForUpload(
     databasePath: String,
 ): Pair<ByteArray, ActualKeyInfo?> {
     val scratch = "restore-${newId()}"
-    val copy = Path(files.scratchDirectory, "$scratch.sqlite")
     try {
-        return budgetWork({ TandemApiException("backup_unreadable", cause = it) }) {
-            SystemFileSystem.createDirectories(Path(files.scratchDirectory))
-            SystemFileSystem.source(Path(databasePath)).buffered().use { source ->
-                SystemFileSystem.sink(copy).buffered().use { it.transferFrom(source) }
-            }
-            preparedScratchCopy(files, scratch, copy.toString())
-        }
+        return budgetWork({ TandemApiException("backup_unreadable", cause = it) }) { preparedScratchCopy(files, scratch, databasePath) }
     } finally {
         files.remove(scratch)
-        deleteFile(copy)
     }
 }
 
 private fun preparedScratchCopy(
     files: ActualBudgetFiles,
     scratch: String,
-    copy: String,
+    databasePath: String,
 ): Pair<ByteArray, ActualKeyInfo?> {
     val sealed = if (files.canSeal) SealedKey(Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}") else null
-    val db = files.installFile(scratch, copy, sealed)
+    val db = files.installFile(scratch, databasePath, sealed)
     try {
         val keyInfo = ActualDirectBudget.storedKeyInfo(db)
         clearSyncHistory(db)

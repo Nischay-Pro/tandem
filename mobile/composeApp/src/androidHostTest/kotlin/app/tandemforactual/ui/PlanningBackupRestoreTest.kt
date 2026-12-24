@@ -77,7 +77,12 @@ class PlanningBackupRestoreTest {
         scope: CoroutineScope,
         reports: MutableList<Pair<UiText, InlineMessageKind>>,
         uploads: Boolean = false,
-        restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { _, _, _ -> error("Not restoring a budget") },
+        restoreBudget: suspend (
+            OpenedBackup.Contents,
+            String,
+            String,
+            String?,
+        ) -> RestoredBudget = { _, _, _, _ -> error("Not restoring a budget") },
     ) = BackupFlow(
         home,
         session,
@@ -90,9 +95,9 @@ class PlanningBackupRestoreTest {
         {
             reports += it
         },
-        { backup, name, password, onUpload ->
+        { backup, database, name, password, onUpload ->
             if (uploads) onUpload()
-            restoreBudget(backup, name, password)
+            restoreBudget(backup, database, name, password)
         },
     )
 
@@ -191,8 +196,8 @@ class PlanningBackupRestoreTest {
                 var databaseFile: File? = null
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
                 val flow =
-                    flow(session, this, reports) { backup, name, password ->
-                        databaseFile = File(backup.databasePath!!)
+                    flow(session, this, reports) { _, unpacked, name, password ->
+                        databaseFile = File(unpacked)
                         assertTrue(databaseFile!!.readBytes().contentEquals(TEST_DATABASE))
                         uploads += name to password
                         RestoredBudget("b9", name, encrypted = false)
@@ -222,7 +227,7 @@ class PlanningBackupRestoreTest {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             val opened = mutableListOf<BudgetCatalogItem>()
             val flow =
-                flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, name, password ->
+                flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, _, name, password ->
                     when (password) {
                         null -> throw TandemApiException("budget_password_required")
                         "nope" -> throw TandemApiException("budget_password_incorrect")
@@ -274,7 +279,7 @@ class PlanningBackupRestoreTest {
                 val wait = CompletableDeferred<RestoredBudget>()
                 val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
                 val session = TandemMobileSession(TandemApiClient(), null, { 100L })
-                val flow = flow(session, this, reports, uploads) { _, _, _ -> wait.await() }
+                val flow = flow(session, this, reports, uploads) { _, _, _, _ -> wait.await() }
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
                 flow.settle()
                 flow.confirmRestore("secret")
@@ -296,7 +301,7 @@ class PlanningBackupRestoreTest {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             val opened = mutableListOf<BudgetCatalogItem>()
             val flow =
-                flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, name, _ ->
+                flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, _, name, _ ->
                     RestoredBudget("b9", name, encrypted = false)
                 }
             flow.openBudget = { opened += it }

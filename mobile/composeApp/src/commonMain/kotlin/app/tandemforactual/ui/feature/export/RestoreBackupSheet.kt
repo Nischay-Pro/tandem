@@ -66,7 +66,7 @@ internal fun RestoreBackupSheet(
     var password by remember(pending) { mutableStateOf("") }
     TandemChoiceDialog(visible = pending != null, onDismissRequest = flow::cancelRestore) {
         val backup = shown[0] ?: return@TandemChoiceDialog
-        val newBudget = flow.restoreTarget == RestoreTarget.NEW_BUDGET && backup.databasePath != null
+        val newBudget = flow.restoreTarget == RestoreTarget.NEW_BUDGET && backup.hasDatabase
         val canRestore = !(newBudget && flow.needsBudgetPassword && password.isEmpty())
         SheetCard(
             header = {
@@ -108,7 +108,7 @@ private fun RestoreTargetChoices(
     backup: OpenedBackup.Contents,
     currentBudget: String,
 ) {
-    if (backup.databasePath != null) {
+    if (backup.hasDatabase) {
         ChoiceRow(
             stringResource(Res.string.backup_restore_as_new),
             stringResource(Res.string.backup_restore_as_new_detail),
@@ -122,7 +122,7 @@ private fun RestoreTargetChoices(
             selected = flow.restoreTarget == RestoreTarget.EXTRAS_ONLY,
         ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.EXTRAS_ONLY }
     }
-    if (backup.databasePath != null) {
+    if (backup.hasDatabase) {
         BodyText(stringResource(Res.string.backup_restore_no_local_replace))
     }
 }
@@ -134,7 +134,7 @@ private fun BackupFacts(
 ) {
     val made = backup.createdOn?.let(::formatLiveDate) ?: backup.exportedAt?.let(::platformFormatDateAtEpochMilliseconds)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        backup.databasePath?.let {
+        if (backup.hasDatabase) {
             Fact(stringResource(Res.string.nav_budget), backup.budgetName ?: stringResource(Res.string.backup_fact_not_named))
             Fact(stringResource(Res.string.backup_fact_budget_size), fileSize(backup.databaseSize).resolve())
         }

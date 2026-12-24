@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.SampleBudget
 import app.tandemforactual.ui.core.session.SwitchedServer
 import app.tandemforactual.ui.core.session.planningBackupJson
+import kotlin.io.path.createTempFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -71,9 +72,10 @@ class PlanningInputsTest {
     private val source = PlanningBackupSource("first", "Home", "2026-12-23")
 
     private fun backedUp(inputs: PlanningInputs?): OpenedBackup.Contents =
-        BackupArchive
-            .open(planningBackupJson(emptyList(), source, inputs?.toJson()).encodeToByteArray(), null)
-            .let { it as OpenedBackup.Contents }
+        createTempFile(suffix = ".json").toFile().let { file ->
+            file.writeText(planningBackupJson(emptyList(), source, inputs?.toJson()))
+            BackupArchive.openFile(file.path, null, file.parent).also { file.delete() } as OpenedBackup.Contents
+        }
 
     @Test
     fun aBackupHoldsEveryPlanningInputAPersonTypes() {

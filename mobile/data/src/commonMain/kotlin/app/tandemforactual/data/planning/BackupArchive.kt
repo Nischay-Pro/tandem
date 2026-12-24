@@ -1,10 +1,10 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.freeStorageBytes
 import app.tandemforactual.data.actual.memoryForBudgetFiles
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonObject
 
@@ -17,14 +17,26 @@ enum class BackupFileProblem {
     NOT_ENOUGH_STORAGE,
 }
 
+/** The budget database [BackupArchive.unpackDatabase] unpacked to a file at [Ready.path], or why it couldn't. */
+sealed interface UnpackedDatabase {
+    data class Ready(
+        val path: String,
+    ) : UnpackedDatabase
+
+    data class Failed(
+        val problem: BackupFileProblem,
+    ) : UnpackedDatabase
+}
+
 sealed interface OpenedBackup {
     /**
-     * A readable backup. The budget database is a file at [databasePath] of [databaseSize] bytes, null for a
-     * planning-only backup, which whoever holds the backup deletes with [discard]; [planningRecords] is null when the
-     * backup carries no planning records. [exportedAt] is the epoch millis written into a budget backup's metadata.
+     * A readable backup. A budget backup is the file at [backupPath], from which [BackupArchive.unpackDatabase] later
+     * unpacks the [databaseSize]-byte budget database; it is null for a planning-only backup. [planningRecords] is null
+     * when the backup carries no planning records. [exportedAt] is the epoch millis written into a budget backup's
+     * metadata.
      */
     data class Contents(
-        val databasePath: String?,
+        val backupPath: String?,
         val metadataJson: String?,
         val planningRecords: List<Triple<String, String, JsonObject>>?,
         val budgetId: String?,
@@ -34,8 +46,7 @@ sealed interface OpenedBackup {
         val planningInputs: JsonObject? = null,
         val databaseSize: Long = 0L,
     ) : OpenedBackup {
-        /** Deletes the database file, which is gone after the budget is restored, the restore is cancelled or it fails. */
-        fun discard() = deleteQuietly(databasePath)
+        val hasDatabase: Boolean get() = backupPath != null
     }
 
     data object NeedsPassphrase : OpenedBackup
@@ -60,16 +71,10 @@ object BackupArchive {
     private const val MEMORY_COPIES = 4L
     private val ZIP_SIGNATURE = "PK".encodeToByteArray()
 
-    /** [openFile] for a backup already in memory, which is written to [scratchDirectory] first. */
-    fun open(
-        bytes: ByteArray,
-        passphrase: String?,
-        scratchDirectory: String? = null,
-    ): OpenedBackup {
-        val directory = scratchDirectory ?: SystemTemporaryDirectory.toString()
-        return withScratchFile(bytes, directory, "picked") { openFile(it.toString(), passphrase, directory) }
-    }
-
+    /**
+     * Opens the backup file at [path], reading only its metadata and planning text: a budget's database stays in the
+     * file until [unpackDatabase] needs it, so a sealed backup never lies unprotected on disk while it's being looked at.
+     */
     fun openFile(
         path: String,
         passphrase: String?,
@@ -81,11 +86,33 @@ object BackupArchive {
         val header = SystemFileSystem.source(file).buffered().use { it.readByteArray(minOf(size, HEADER_BYTES).toInt()) }
         return when {
             BudgetBackupFile.isSealed(header) -> openSealedZip(file, size, passphrase, scratchDirectory, memory)
-            startsWith(header, ZIP_SIGNATURE) -> BackupZip.open(file, scratchDirectory)
-            size * MEMORY_COPIES > memory -> rejected(BackupFileProblem.TOO_LARGE)
+            startsWith(header, ZIP_SIGNATURE) -> BackupZip.open(file, path, scratchDirectory)
+            size > MAX_TEXT_BACKUP_BYTES -> rejected(BackupFileProblem.TOO_LARGE)
             else -> BackupPlanningFile.open(SystemFileSystem.source(file).buffered().use { it.readByteArray() }, passphrase)
         }
     }
+
+    /** Unpacks the budget database of the backup at [path] (opened with [passphrase] if sealed) to a new file in [scratchDirectory]. */
+    fun unpackDatabase(
+        path: String,
+        passphrase: String?,
+        scratchDirectory: String,
+        databaseSize: Long,
+        memory: Long = memoryForBudgetFiles(),
+        free: Long = freeStorageBytes(scratchDirectory),
+    ): UnpackedDatabase {
+        val file = Path(path)
+        val size = SystemFileSystem.metadataOrNull(file)?.size ?: return UnpackedDatabase.Failed(BackupFileProblem.NOT_A_BACKUP)
+        val header = SystemFileSystem.source(file).buffered().use { it.readByteArray(minOf(size, HEADER_BYTES).toInt()) }
+        return when {
+            free < databaseSize -> UnpackedDatabase.Failed(BackupFileProblem.NOT_ENOUGH_STORAGE)
+            BudgetBackupFile.isSealed(header) -> unpackSealed(file, size, passphrase, scratchDirectory, memory, free)
+            else -> BackupZip.unpack(file, scratchDirectory)
+        }
+    }
+
+    /** Deletes a backup file or database file this made, whenever it's done with. */
+    fun discard(path: String?) = deleteQuietly(path)
 
     private fun openSealedZip(
         file: Path,
@@ -98,6 +125,28 @@ object BackupArchive {
         if (size * MEMORY_COPIES > memory) return rejected(BackupFileProblem.TOO_LARGE)
         val sealed = SystemFileSystem.source(file).buffered().use { it.readByteArray() }
         val zip = BudgetBackupFile.unseal(sealed, passphrase) ?: return OpenedBackup.WrongPassphrase
-        return withScratchFile(zip, scratchDirectory, "unsealed") { BackupZip.open(it, scratchDirectory) }
+        return withScratchFile(zip, scratchDirectory, "unsealed", ::rejected) { BackupZip.open(it, file.toString(), scratchDirectory) }
     }
+
+    private fun unpackSealed(
+        file: Path,
+        size: Long,
+        passphrase: String?,
+        scratchDirectory: String,
+        memory: Long,
+        free: Long,
+    ): UnpackedDatabase {
+        val zip =
+            when {
+                passphrase.isNullOrEmpty() -> null
+                size * MEMORY_COPIES > memory -> return UnpackedDatabase.Failed(BackupFileProblem.TOO_LARGE)
+                else -> BudgetBackupFile.unseal(SystemFileSystem.source(file).buffered().use { it.readByteArray() }, passphrase)
+            } ?: return UnpackedDatabase.Failed(BackupFileProblem.DAMAGED)
+        return withScratchFile(zip, scratchDirectory, "unsealed", UnpackedDatabase::Failed, free) { BackupZip.unpack(it, scratchDirectory) }
+    }
+
+    private fun startsWith(
+        bytes: ByteArray,
+        prefix: ByteArray,
+    ): Boolean = bytes.size >= prefix.size && bytes.copyOfRange(0, prefix.size).contentEquals(prefix)
 }
