@@ -65,8 +65,10 @@ match the published `linux/amd64` image's.
 
 ## Releases
 
-Every Sunday `release.yml` takes the newest `main` commit that passed CI and,
-if it isn't released yet, builds every platform before it publishes anything:
+Every Sunday `release.yml` takes the newest `main` commit that was tested on
+a phone (see [Tested commits](#tested-commits)) and builds every platform
+before it publishes anything. With no such commit it ends green and builds
+nothing:
 
 1. **Build:** the signed phone and Wear OS APKs and App Bundles with a
    CycloneDX SBOM of the phone app, the unsigned iOS app, the App Store
@@ -83,6 +85,39 @@ and the TestFlight public beta. Promotion moves it to production a week later
 
 Run the workflow by hand for a hotfix release, or with `republish` to upload
 an existing release to Google Play again.
+
+#### Tested commits
+
+A commit is released only when all of these hold:
+
+- it is on `main` and newer than the newest release, and isn't released yet;
+- its CI push run on `main` succeeded;
+- a nightly built it completely, Android and iOS;
+- its newest `Phone test` commit status is `success`.
+
+After testing a nightly on a phone, record the result, using your own `gh`
+login (write access is needed to set a status):
+
+```sh
+node scripts/phone-test.mjs 2026.12.16-nightly.44          # passed
+node scripts/phone-test.mjs 2026.12.16-nightly.44 --failed # failed
+```
+
+The script takes the nightly version or the full commit sha, refuses a nightly
+that is missing, incomplete or not on `main`, and sets the status. The newest
+status per context counts, so `--failed` overrides an earlier pass. Add
+`--dry-run` to only check. The status isn't a required check, so it can't
+block a pull request, and anyone with write access to the repository can set it. Each run's summary lists why
+newer commits were skipped. Only the 30 newest nightly runs are considered.
+
+A commit whose CI run was cancelled (a newer push supersedes it) is skipped
+with "no successful CI run on main". Re-run that push run of `ci.yml` with
+`gh run rerun <run id>`: a success replaces the run's conclusion. A manual
+start of `ci.yml` doesn't help, as it runs on the newest commit.
+
+A hotfix follows the same path: merge the fix, let the nightly build it, test
+that nightly, record the pass, then start `release.yml` by hand on `main`.
+Nothing waits for Sunday.
 
 - **Signing:** the key lives only in the `android-release` environment (see
   [Release secrets](#release-secrets)). Nightly builds use their own key and
