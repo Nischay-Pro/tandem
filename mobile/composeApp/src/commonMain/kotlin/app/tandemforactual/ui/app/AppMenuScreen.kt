@@ -32,6 +32,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +67,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -142,23 +147,43 @@ internal fun AppMenu(
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
                 AppMenuTopBar(onClose, onBudgetSettings, onSwitchBudget)
-                Column(
-                    Modifier
-                        .weight(1f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = TandemSpacing.large),
-                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-                ) {
-                    SurfaceCard {
-                        BudgetIdentity(state.selectedBudget.ifBlank { stringResource(Res.string.menu_budget_fallback) }, onBudgetSettings)
-                        DividerLine()
-                        SyncRow(syncStatus, syncCaption, syncUpdateAvailable, onSyncCenter)
-                    }
-                    MenuFeatures(state, items)
-                    MenuFooter(onAbout, onLicenses)
-                }
+                MenuBody(state, syncStatus, syncCaption, syncUpdateAvailable, items, onBudgetSettings, onSyncCenter, onAbout, onLicenses)
             }
         }
+    }
+}
+
+@Composable
+private fun ColumnScope.MenuBody(
+    state: AppState,
+    syncStatus: MainCloudStatus,
+    syncCaption: String?,
+    syncUpdateAvailable: Boolean,
+    items: List<AppMenuItem>,
+    onBudgetSettings: () -> Unit,
+    onSyncCenter: () -> Unit,
+    onAbout: () -> Unit,
+    onLicenses: () -> Unit,
+) {
+    var searching by remember { mutableStateOf(false) }
+    val hideIdentity = searching && currentWindowSizeInfo().compactHeight
+    val budget = state.selectedBudget.ifBlank { stringResource(Res.string.menu_budget_fallback) }
+    Column(
+        Modifier
+            .weight(1f)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = TandemSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        if (!hideIdentity) {
+            SurfaceCard {
+                BudgetIdentity(budget, onBudgetSettings)
+                DividerLine()
+                SyncRow(syncStatus, syncCaption, syncUpdateAvailable, onSyncCenter)
+            }
+        }
+        MenuFeatures(state, items, onSearching = { searching = it })
+        MenuFooter(onAbout, onLicenses)
     }
 }
 
