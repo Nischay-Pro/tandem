@@ -109,7 +109,7 @@ class MoneyFieldCurrenciesTest {
                 DebtTermsSheet(loan, terms, money.settings, emptyList(), onSave = { saved = it }, onDismiss = {})
             }
         }
-        assertEquals("Minimum payment: ${money.shown}", composeTestRule.numberFieldText("Minimum payment"))
+        assertEquals("Minimum payment (optional): ${money.shown}", composeTestRule.numberFieldText("Minimum payment"))
         composeTestRule.pressNumber("Minimum payment", typedKeys)
         composeTestRule.onNodeWithText("Save").performClick()
         composeTestRule.runOnIdle { assertEquals(150_000L + (money.stored % 100), saved?.minimumPaymentMinor) }

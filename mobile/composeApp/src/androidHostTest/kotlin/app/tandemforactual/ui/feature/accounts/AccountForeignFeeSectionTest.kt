@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.accounts
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.numberFieldText
 import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -87,5 +89,23 @@ class AccountForeignFeeSectionTest {
         val saved = ForeignTransactionFee("visa", 250, 50L, ForeignFeeSplit.SEPARATE, "fees")
         composeTestRule.waitUntil(5_000) { session.planning.foreignTransactionFees["visa"] == saved }
         composeTestRule.onNodeWithText("2.5% + $0.50 · Own line · Bank fees").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun anEmptyFeeSheetShowsGrayHintsAndMarksBothFieldsOptional() {
+        with(session.planning) { observing.observe(BUDGET) }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                AccountForeignFeeSection(card, null, month, state, session)
+            }
+        }
+
+        composeTestRule.onNodeWithText("Fee and how it’s recorded").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals("Percent of each purchase (optional)", composeTestRule.numberFieldText("Percent of each purchase"))
+        assertEquals("Flat fee per purchase in USD (optional)", composeTestRule.numberFieldText("Flat fee per purchase"))
+        composeTestRule.onAllNodesWithText("0.00", useUnmergedTree = true).assertCountEquals(1)
     }
 }

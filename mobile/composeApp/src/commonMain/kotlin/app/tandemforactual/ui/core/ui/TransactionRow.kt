@@ -173,8 +173,9 @@ private fun TransactionRowContent(
             options =
                 ListRowOptions(
                     trailingColor = amountColor(transaction.amountMinorUnits > 0),
+                    trailingDescription = stringResource(activityAmountAccessibilityDescription(transaction.amountMinorUnits), amountText),
                 ),
-            modifier = modifier,
+            modifier = if (selectionMode) modifier.semantics { this.selected = selected } else modifier,
             onClick = onClick,
             onLongClick = onLongClick,
             trailingContent =

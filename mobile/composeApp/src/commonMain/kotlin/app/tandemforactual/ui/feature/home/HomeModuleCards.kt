@@ -28,6 +28,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_net_worth_missing_rates
+import app.tandemforactual.ui.generated.resources.accounts_see_all
 import app.tandemforactual.ui.generated.resources.home_card_accounts
 import app.tandemforactual.ui.generated.resources.home_card_budget
 import app.tandemforactual.ui.generated.resources.home_card_reports
@@ -180,7 +181,7 @@ internal fun AccountsSummaryCard(
     SectionCard(
         stringResource(module.title()),
         stringResource(module.detail()),
-        stringResource(Res.string.home_card_accounts),
+        stringResource(if (module == HomeModule.NET_WORTH) Res.string.home_card_accounts else Res.string.accounts_see_all),
         onClick = { navigation.selectTab(AppRoute.ACCOUNTS) },
     ) {
         shown.forEach { account ->

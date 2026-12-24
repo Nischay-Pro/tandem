@@ -43,8 +43,12 @@ import app.tandemforactual.ui.generated.resources.templates_change_sign
 import app.tandemforactual.ui.generated.resources.templates_clear_amount
 import app.tandemforactual.ui.generated.resources.templates_decimal_separator
 import app.tandemforactual.ui.generated.resources.templates_delete_digit
+import app.tandemforactual.ui.generated.resources.templates_divide
 import app.tandemforactual.ui.generated.resources.templates_finish_amount
+import app.tandemforactual.ui.generated.resources.templates_minus
+import app.tandemforactual.ui.generated.resources.templates_multiply
 import app.tandemforactual.ui.generated.resources.templates_next_field
+import app.tandemforactual.ui.generated.resources.templates_plus
 import com.composables.icons.lucide.ArrowRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -199,7 +203,7 @@ private fun RowScope.AmountKeypadCell(
         }
 
         key in keypadOperators -> {
-            AmountPadKey(key, modifier, AmountPadKeyStyle.OPERATOR) { actions.onOperator(key) }
+            AmountPadKey(key, modifier, AmountPadKeyStyle.OPERATOR, operatorName(key)) { actions.onOperator(key) }
         }
 
         key == DELETE_KEY -> {
@@ -236,6 +240,18 @@ private fun RowScope.AmountKeypadCell(
         }
     }
 }
+
+/** What a screen reader calls an operator key, which a symbol alone leaves unsaid or misread. */
+@Composable
+private fun operatorName(key: String): String =
+    stringResource(
+        when (key) {
+            "÷" -> Res.string.templates_divide
+            "×" -> Res.string.templates_multiply
+            "−" -> Res.string.templates_minus
+            else -> Res.string.templates_plus
+        },
+    )
 
 @Composable
 private fun DeleteKey(

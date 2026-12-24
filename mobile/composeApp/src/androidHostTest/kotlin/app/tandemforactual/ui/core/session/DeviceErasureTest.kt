@@ -389,6 +389,11 @@ class DeviceErasureTest {
         notificationCaptureEnabled = true
         notificationCaptureApps = "account-1"
         biometricBudgetIds = setOf("budget-1")
+        bankIconsEnabled = true
+        cryptoPricesEnabled = true
+        investmentPricesEnabled = true
+        connectionsAsked = true
+        hasCompletedSyncOnboarding = true
         exchangeRateFetching =
             ExchangeRateFetching(
                 enabled = true,
@@ -467,7 +472,6 @@ class DeviceErasureTest {
                 "backgroundSyncEnabled",
                 "backgroundSyncStopped",
                 "balanceAfterSaveEnabled",
-                "bankIconsEnabled",
                 "bankSyncAlerts",
                 "billLeadDays",
                 "biometricLockEnabled",
@@ -478,17 +482,12 @@ class DeviceErasureTest {
                 "cardDueAlerts",
                 "colorVision",
                 "conflictReviewAlerts",
-                "connectionsAsked",
-                "cryptoPricesEnabled",
                 "encryptedAlertDetails",
-                "exchangeRatesEnabled",
-                "hasCompletedSyncOnboarding",
                 "hasDismissedBudgetHint",
                 "hideAmountsGesture",
                 "hideAmountsShake",
                 "highContrast",
                 "interfaceMode",
-                "investmentPricesEnabled",
                 "keepCategoryOverRules",
                 "largeTransactionAlerts",
                 "largeTransactionMinor",

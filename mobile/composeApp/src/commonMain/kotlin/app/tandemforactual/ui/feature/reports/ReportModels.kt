@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.reports
+import androidx.compose.ui.graphics.Color
 import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatReportPercentage
+import app.tandemforactual.ui.design.theme.TandemPalette
 
 internal data class CategorySpendingPoint(
     val categoryId: String,
@@ -38,6 +40,14 @@ internal fun categoryCardRows(
     val otherAmount = categories.drop(limit).sumOf { it.spendingMinor.coerceAtLeast(0L) }
     return categories.take(limit) + CategorySpendingPoint(OTHER_CATEGORY_CHART_ID, "Other", otherAmount)
 }
+
+/** A list row's colour: its donut slice, or the muted "Other" colour for Other and for a category the donut doesn't draw. */
+internal fun categoryRowColor(
+    categoryId: String,
+    slices: List<String>,
+    palette: TandemPalette,
+): Color =
+    categorySliceColor(slices.indexOf(categoryId).coerceAtLeast(0), categoryId == OTHER_CATEGORY_CHART_ID || categoryId !in slices, palette)
 
 internal data class MonthlyMoneyPoint(
     val monthId: String,

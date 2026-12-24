@@ -44,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.account_kind_loan
 import app.tandemforactual.ui.generated.resources.debt_terms_apr
 import app.tandemforactual.ui.generated.resources.debt_terms_carry_balance
 import app.tandemforactual.ui.generated.resources.debt_terms_credit_limit
+import app.tandemforactual.ui.generated.resources.debt_terms_day_placeholder
 import app.tandemforactual.ui.generated.resources.debt_terms_debt_category
 import app.tandemforactual.ui.generated.resources.debt_terms_debt_category_none
 import app.tandemforactual.ui.generated.resources.debt_terms_due_day
@@ -147,14 +148,21 @@ private fun PaymentTermsFields(
     settings: BudgetDisplaySettings?,
     onChange: (DebtTermsForm) -> Unit,
 ) {
-    FormNumberField("debt.apr", stringResource(Res.string.debt_terms_apr), percentSpec(), form.apr, { onChange(form.copy(apr = it)) })
+    FormNumberField(
+        "debt.apr",
+        stringResource(Res.string.debt_terms_apr),
+        percentSpec(),
+        form.apr,
+        { onChange(form.copy(apr = it)) },
+        optional = true,
+    )
     FormNumberField(
         "debt.minimum",
         stringResource(Res.string.debt_terms_minimum_payment),
         budgetMoneySpec(settings),
         form.minimum,
         { onChange(form.copy(minimum = it)) },
-        placeholder = "",
+        optional = true,
     )
     FormNumberField(
         "debt.dueDay",
@@ -162,7 +170,8 @@ private fun PaymentTermsFields(
         wholeSpec(MAX_SHORT_NUMBER_DIGITS),
         form.dueDay,
         { onChange(form.copy(dueDay = it)) },
-        placeholder = "",
+        placeholder = stringResource(Res.string.debt_terms_day_placeholder),
+        optional = true,
     )
 }
 
@@ -180,7 +189,8 @@ private fun CardTermsFields(
         wholeSpec(MAX_SHORT_NUMBER_DIGITS),
         form.closeDay,
         { onChange(form.copy(closeDay = it)) },
-        placeholder = "",
+        placeholder = stringResource(Res.string.debt_terms_day_placeholder),
+        optional = true,
     )
     FormNumberField(
         "debt.limit",
@@ -188,7 +198,7 @@ private fun CardTermsFields(
         budgetMoneySpec(settings),
         form.limit,
         { onChange(form.copy(limit = it)) },
-        placeholder = "",
+        optional = true,
     )
     ListRow(
         stringResource(Res.string.debt_terms_debt_category),
