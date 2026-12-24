@@ -9,6 +9,7 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.WithNumberKeypad
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -51,7 +52,9 @@ class LoanPaymentMessageTest {
         session.reportTransactionWriteMessage(old)
         val state = AppState().apply { selectedBudgetId = BUDGET }
         composeTestRule.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { LoanCard(state, session, loan) }
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                WithNumberKeypad(null) { LoanCard(state, session, loan) }
+            }
         }
         composeTestRule.waitForIdle()
         assertEquals(old, session.transactionWriteMessage)

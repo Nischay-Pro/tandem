@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +12,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.maskedAccountMoney
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
@@ -36,6 +38,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.Heading
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.SettingRow
 import app.tandemforactual.ui.generated.resources.Res
@@ -82,7 +85,7 @@ internal fun AccountDetailScreen(
     val shownAccountActivity = activity.activity.filter { it.recordId !in review.waiting }
     val reconciliationCandidates =
         activity.reconcilable.filter { it.recordId !in review.waiting && it.reconciled != true && it.recordId != null }
-    PageColumn {
+    AccountPageColumn(state) {
         if (liveAccount == null) {
             Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))
         } else {
@@ -116,6 +119,15 @@ internal fun AccountDetailScreen(
         StatementImportFlow(statementImport, state, mobileSession, liveAccount, scope)
         AccountBalanceUpdate(balanceUpdate, state, mobileSession, liveAccount)
     }
+}
+
+/** The account's page, with the number keypad of its fields docked at the foot like every other page's. */
+@Composable
+private fun AccountPageColumn(
+    state: AppState,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { PageColumn(content = content) }
 }
 
 @Composable

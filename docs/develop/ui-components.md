@@ -22,3 +22,4 @@ Use it. If two screens need something new, add it to `design/` and use it in bot
 | One choice or one question                                   | `TandemChoiceDialog`                                                                            |
 | Payee, category, account or other long list                  | The one shared tall sheet with search, recent and Create                                        |
 | A number field                                               | `FormNumberField` under `ProvideNumberKeypad` or `NumberKeypadPage`, with the kind of the field |
+| Where the number keypad sits                                 | `NumberKeypadPage` at a page's foot, `NumberKeypadSlot` in a sheet's buttons                    |

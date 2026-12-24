@@ -20,7 +20,7 @@ The [debt payoff planner](debt-payoff.md) uses the same terms.
 Once a loan has an APR and a minimum payment and still owes money, its screen shows a **Loan** card ("From its APR and monthly payment"):
 
 - **Paid off in** a month and year, with how many more payments that takes and the total interest still to pay.
-- **Extra each month**: type an amount to see "Paid off 8 months sooner, saving $1,240.00 in interest." (for example).
+- **Extra each month**: type an amount on the keypad that opens at the foot of the page to see "Paid off 8 months sooner, saving $1,240.00 in interest." (for example).
 - The next 12 months: for each, how much of the payment is interest and how much is principal, and the balance left after it. With an extra amount entered, these rows include it.
 
 How it's worked out: each month, interest is the balance times the APR divided by 12. The payment covers that interest first, and the rest reduces the balance. The first payment is next month. The last payment is only what is left.

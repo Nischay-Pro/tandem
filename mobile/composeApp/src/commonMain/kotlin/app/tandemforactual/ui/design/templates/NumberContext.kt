@@ -11,10 +11,16 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -91,6 +97,7 @@ internal fun NumberKeypadSlot(
     height: Dp? = null,
 ) {
     val context = requireNotNull(LocalNumberContext.current)
+    if (LocalKeypadBeside.current) return
     val reduceMotion = tandemReduceMotion
     RegisterEscapeLayer(context.keypad.activeId != null) { context.keypad.close() }
     LaunchedEffect(context.keypad) {
@@ -112,6 +119,14 @@ internal fun NumberKeypadSlot(
     }
 }
 
+/** Whether a page's keypad is open, so the floating buttons over the page step aside for it. */
+@Stable
+internal class DockedKeypad {
+    var open by mutableStateOf(false)
+}
+
+internal val LocalDockedKeypad = staticCompositionLocalOf<DockedKeypad?> { null }
+
 /** A full-height page whose fields share one keypad that opens at its foot. */
 @Composable
 internal fun NumberKeypadPage(
@@ -119,6 +134,12 @@ internal fun NumberKeypadPage(
     content: @Composable (NumberKeypadState) -> Unit,
 ) {
     ProvideNumberKeypad(separators) { keypad ->
+        val docked = LocalDockedKeypad.current
+        val open = keypad.activeId != null
+        DisposableEffect(docked, open) {
+            docked?.open = open
+            onDispose { docked?.open = false }
+        }
         Column(Modifier.fillMaxSize()) {
             Box(Modifier.weight(1f)) { content(keypad) }
             NumberKeypadSlot()

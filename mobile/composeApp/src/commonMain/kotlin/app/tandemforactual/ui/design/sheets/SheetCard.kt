@@ -24,7 +24,9 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.rowsAmongFields
+import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
 import app.tandemforactual.ui.design.templates.LocalButtonsColumn
+import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.templates.hasNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -54,12 +56,34 @@ internal fun SheetCard(
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     body: @Composable ColumnScope.() -> Unit,
 ) {
+    KeypadBesideWhenShort(side = actions) {
+        SheetCardContent(modifier, maxWidth, spacing, scrollBody, header, actions.takeUnless { LocalKeypadBeside.current }, body)
+    }
+}
+
+@Composable
+private fun SheetCardContent(
+    modifier: Modifier,
+    maxWidth: Dp,
+    spacing: Dp,
+    scrollBody: Boolean,
+    header: (@Composable ColumnScope.() -> Unit)?,
+    actions: (@Composable ColumnScope.() -> Unit)?,
+    body: @Composable ColumnScope.() -> Unit,
+) {
     val scroll = rememberScrollState()
     val divider = tandemPalette.border
     BoxWithConstraints(modifier) {
         val textSteps = LocalDensity.current.fontScale - 1f
         val roomNeeded =
-            if (hasNumberKeypad()) KEYPAD_SHEET_ROOM + KEYPAD_SHEET_ROOM_PER_TEXT_STEP * textSteps else SHEET_ROOM_PER_TEXT_STEP * textSteps
+            if (hasNumberKeypad() &&
+                !LocalKeypadBeside.current
+            ) {
+                KEYPAD_SHEET_ROOM + KEYPAD_SHEET_ROOM_PER_TEXT_STEP * textSteps
+            } else {
+                SHEET_ROOM_PER_TEXT_STEP *
+                    textSteps
+            }
         val actionsScroll = actions != null && maxHeight < roomNeeded
         val inBody = actions.takeIf { actionsScroll }
         val pinned = actions.takeUnless { actionsScroll }

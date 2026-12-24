@@ -65,7 +65,9 @@ import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.decodeAccountPhoto
 import app.tandemforactual.ui.design.templates.BottomBarSpace
+import app.tandemforactual.ui.design.templates.DockedKeypad
 import app.tandemforactual.ui.design.templates.LocalBottomBarSpace
+import app.tandemforactual.ui.design.templates.LocalDockedKeypad
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.templates.bottomBarPage
@@ -278,9 +280,11 @@ private fun ShellRoutePage(
         val barSpace = rememberBottomBarSpace(chrome, visibleRoute, includeChrome)
         Box(Modifier.weight(1f).fillMaxWidth().then(barSpace?.let { Modifier.bottomBarPage(it) } ?: Modifier)) {
             val actions = routeFloatingActions(ctx, visibleRoute, chrome.window.compactHeight)
+            val dockedKeypad = remember { DockedKeypad() }
             CompositionLocalProvider(
                 LocalFloatingActionClearance provides if (actions.any) FloatingActionClearance else 0.dp,
                 LocalBottomBarSpace provides barSpace,
+                LocalDockedKeypad provides dockedKeypad,
             ) {
                 ShellScreen(ctx, visibleEntry)
                 RouteFloatingActions(ctx, visibleRoute, actions, routeScrollState, routeLazyListState)
@@ -399,7 +403,7 @@ private fun BoxScope.RouteFloatingActions(
             }
         val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
         AnimatedVisibility(
-            visible = !hidesAddOverPageFoot(route, addOverPageFoot) && !selecting,
+            visible = !hidesAddOverPageFoot(route, addOverPageFoot) && !selecting && LocalDockedKeypad.current?.open != true,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

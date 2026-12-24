@@ -23,7 +23,6 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.presentBudgetAssignment
-import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -61,7 +60,7 @@ class HoldSheetKeypadTest {
     fun aSmallPhoneHoldsAnAmountTypedOnTheOpenKeypad() = holdTypedAmount()
 
     private fun holdTypedAmount() {
-        val hold = HoldSheetState(mutableStateOf(true), mutableStateOf(true), mutableStateOf(0L), AmountEntryState(keypadVisible = true))
+        val hold = HoldSheetState(mutableStateOf(true), mutableStateOf(true), mutableStateOf(0L))
         val figures =
             HoldSheetFigures(50_000, presentBudgetAssignment(50_000), 0, heldPending = false, heldByHandMinor = 0, autoHeldMinor = 0)
         composeTestRule.setContent {

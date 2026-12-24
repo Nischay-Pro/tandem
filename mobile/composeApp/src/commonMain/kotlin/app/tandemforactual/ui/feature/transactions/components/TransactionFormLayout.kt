@@ -35,8 +35,10 @@ import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
 import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.AmountKeypad
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
+import app.tandemforactual.ui.design.templates.KEYPAD_SIDE_WIDTH
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.SHORT_FORM_MAX_HEIGHT
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -50,8 +52,6 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 
-internal val SHORT_FORM_MAX_HEIGHT = 560.dp
-private val KEYPAD_SIDE_WIDTH = 336.dp
 private val KEYPAD_BESIDE_MIN_WIDTH = KEYPAD_SIDE_WIDTH + TandemLayout.minDetailPaneWidth
 private val KEYPAD_SIDE_MAX_HEIGHT = 320.dp
 private val KEYPAD_MIN_HEIGHT = 168.dp
