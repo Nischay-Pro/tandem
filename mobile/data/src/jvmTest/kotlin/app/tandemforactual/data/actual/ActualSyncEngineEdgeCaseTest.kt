@@ -286,4 +286,62 @@ class ActualSyncEngineEdgeCaseTest {
         store.apply(listOf(CrdtMessage(clock.clock.send(now), "payees", "p1", "name", CrdtValue.Text("A"))), clock, false)
         assertEquals("encrypt-failure", reason(failing) { SyncResponse(emptyList(), "{}") })
     }
+
+    /** The replies a sync asked for and the replies it released, whatever way it ended. */
+    private fun releases(
+        reply: (SyncRequest) -> SyncResponse,
+        sync: suspend (ActualSyncEngine, StoredClock) -> ActualSyncResult,
+    ): Pair<Int, Int> {
+        val store = crdtDb()
+        var asked = 0
+        var released = 0
+        try {
+            val clock = store.loadClock()
+            store.apply(
+                (1..3).map { CrdtMessage(clock.clock.send(1_000_000_000L), "payees", "p$it", "name", CrdtValue.Text("P$it")) },
+                clock,
+                false,
+            )
+            val transport =
+                ActualSyncTransport {
+                    asked++
+                    reply(it).copy(release = { released++ })
+                }
+            runCatching {
+                runBlocking {
+                    sync(
+                        ActualSyncEngine(store, transport, "g", "f", null, maxUploadBytes = 100) { 1_000_000_000L },
+                        clock,
+                    )
+                }
+            }
+        } finally {
+            store.db.close()
+        }
+        return asked to released
+    }
+
+    @Test
+    fun everyReplyIsReleasedHoweverTheSyncEnds() {
+        val plain =
+            MessageEnvelope(
+                "1970-01-01T00:00:00.000Z-0000-0000000000000002",
+                false,
+                SyncProtocol.encode(ActualMessage("payees", "p9", "name", "S:x")),
+            )
+        val replies =
+            listOf<(SyncRequest) -> SyncResponse>(
+                { SyncResponse(emptyList(), "{}") },
+                { SyncResponse(emptyList(), "nope") },
+                { SyncResponse(listOf(plain.copy(timestamp = "bad")), "{}") },
+            )
+        for (reply in replies) {
+            val (asked, released) = releases(reply) { engine, clock -> engine.fullSync(clock, "x") }
+            assertTrue(asked > 0)
+            assertEquals(asked, released)
+        }
+        val (asked, released) = releases({ SyncResponse(emptyList(), "{}") }) { engine, clock -> engine.fullSync(clock, null) }
+        assertTrue(asked > 3, "$asked")
+        assertEquals(asked, released)
+    }
 }

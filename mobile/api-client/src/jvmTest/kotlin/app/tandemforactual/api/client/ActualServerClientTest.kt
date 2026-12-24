@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.LinkedAccount
+import app.tandemforactual.data.actual.ProtocolException
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncRequest
 import app.tandemforactual.data.actual.SyncResponse
@@ -26,6 +27,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.write
 
 class ActualServerClientTest {
     @Test
@@ -57,6 +63,55 @@ class ActualServerClientTest {
                 downloaded.delete()
                 assertEquals(ActualKeyInfo("key", "salt", "test"), client.keyInfo("file"))
                 assertEquals("{}", client.sync(SyncRequest(emptyList(), "file", "group", "", "since")).merkle)
+            }
+        }
+
+    private fun replyFiles() =
+        SystemFileSystem
+            .list(SystemTemporaryDirectory)
+            .map { it.name }
+            .filter { it.startsWith(SYNC_REPLY_PREFIX) }
+            .toSet()
+
+    @Test
+    fun aSyncReplyAKilledProcessLeftBehindIsSweptAway() {
+        val left = Path(SystemTemporaryDirectory, "${SYNC_REPLY_PREFIX}left-behind")
+        SystemFileSystem.sink(left).buffered().use { it.write(byteArrayOf(1)) }
+
+        sweepSyncReplies()
+
+        assertFalse(SystemFileSystem.exists(left))
+        assertTrue(replyFiles().isEmpty())
+        newSyncReplyPath()
+    }
+
+    @Test
+    fun aSyncReplyIsKeptInAFileUntilItIsReleased() =
+        runBlocking {
+            val body = SyncProtocol.encode(SyncResponse(emptyList(), """{"hash":7}"""))
+            HttpClient(MockEngine { respond(body) }).use { http ->
+                val client = ActualServerClient(http, "https://budget.example").also { it.token = "session" }
+                val before = replyFiles()
+
+                val response = client.sync(SyncRequest(emptyList(), "file", "group", "", "since"))
+
+                assertEquals("""{"hash":7}""", response.merkle)
+                assertEquals(1, (replyFiles() - before).size)
+                response.release()
+                assertEquals(before, replyFiles())
+            }
+        }
+
+    @Test
+    fun aSyncReplyThatCannotBeReadLeavesNoFile() =
+        runBlocking {
+            HttpClient(MockEngine { respond(byteArrayOf(0x0B)) }).use { http ->
+                val client = ActualServerClient(http, "https://budget.example").also { it.token = "session" }
+                val before = replyFiles()
+
+                assertFailsWith<ProtocolException> { client.sync(SyncRequest(emptyList(), "file", "group", "", "since")) }
+
+                assertEquals(before, replyFiles())
             }
         }
 

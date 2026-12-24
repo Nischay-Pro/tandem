@@ -75,32 +75,36 @@ class ActualSyncEngine(
                         since = since,
                     ),
                 )
-            val serverMerkle =
-                runCatching {
-                    MerkleTrie.fromJson(response.merkle)
-                }.getOrElse { throw ActualSyncException("invalid-merkle", cause = it) }
             var localTimeChanged = false
             var syncedTimestamp = ""
             var lastLogged = 0L
             val diff =
-                guard.locked {
-                    localTimeChanged = clock.clock.timestamp.toString() != currentTime
-                    val latest = latestTimestamp(response.envelopes)
-                    if (latest != null) {
-                        val before = clock.clock.timestamp
-                        val merkleBefore = clock.merkle
-                        receive(clock, latest)
-                        received +=
-                            runCatching {
-                                store.applyAll(response.envelopes.asSequence().map(::decode), clock, deferUnknownSchema = true)
-                            }.onFailure {
-                                clock.clock.timestamp = before
-                                clock.merkle = merkleBefore
-                            }.getOrThrow()
+                try {
+                    val serverMerkle =
+                        runCatching {
+                            MerkleTrie.fromJson(response.merkle)
+                        }.getOrElse { throw ActualSyncException("invalid-merkle", cause = it) }
+                    guard.locked {
+                        localTimeChanged = clock.clock.timestamp.toString() != currentTime
+                        val latest = latestTimestamp(response.envelopes)
+                        if (latest != null) {
+                            val before = clock.clock.timestamp
+                            val merkleBefore = clock.merkle
+                            receive(clock, latest)
+                            received +=
+                                runCatching {
+                                    store.applyAll(response.envelopes.asSequence().map(::decode), clock, deferUnknownSchema = true)
+                                }.onFailure {
+                                    clock.clock.timestamp = before
+                                    clock.merkle = merkleBefore
+                                }.getOrThrow()
+                        }
+                        syncedTimestamp = clock.clock.timestamp.toString()
+                        lastLogged = store.db.lastLogged()
+                        MerkleTrie.diff(serverMerkle, clock.merkle)
                     }
-                    syncedTimestamp = clock.clock.timestamp.toString()
-                    lastLogged = store.db.lastLogged()
-                    MerkleTrie.diff(serverMerkle, clock.merkle)
+                } finally {
+                    response.release()
                 } ?: return ActualSyncResult(received, syncedTimestamp, lastLogged)
             if (receiveOnly && diff == prevDiff) return ActualSyncResult(received, syncedTimestamp, confirmedThrough = null)
             if ((count >= MAX_UNCHANGED_ROUNDS && diff == prevDiff) || count >= MAX_ROUNDS) throw ActualSyncException("out-of-sync")
@@ -149,7 +153,7 @@ class ActualSyncEngine(
             size += bytes
         }
         for (chunk in chunks.dropLast(1)) {
-            transport.sync(SyncRequest(chunk, fileId, groupId, cipher?.keyId.orEmpty(), since))
+            transport.sync(SyncRequest(chunk, fileId, groupId, cipher?.keyId.orEmpty(), since)).release()
         }
         return chunks.last()
     }
