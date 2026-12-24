@@ -1,24 +1,16 @@
 package app.tandemforactual.ui.feature.reports
 
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import app.tandemforactual.data.counting.CountedFlows
-import app.tandemforactual.data.counting.Counting
-import app.tandemforactual.data.counting.CountingCurrency
-import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.CountingSources
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.counting.countingRange
 import app.tandemforactual.data.counting.periodEnd
 import app.tandemforactual.data.flow.CashFlowSource
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.cashFlowSankey
-import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.planning.MonthStart
-import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.rememberTodayIsoDate
-import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.ui.core.state.AppCounting
-import app.tandemforactual.ui.core.state.AppState
 
 /** The days [window] covers under [monthStart]: its first month's period through its last, or its exact days, cut at [today]. */
 internal fun reportCountingWindow(
@@ -66,18 +58,9 @@ internal fun countedMonthlyPoints(
     return monthlyMoneyPoints(totals, window)
 }
 
-/** How money flow counts: the budget's currency and rates, each account's currency, the month start, today and the budget's choices. */
-internal data class FlowCounting(
-    val currency: CountingCurrency,
-    val accountCurrencies: Map<String, String>,
-    val monthStart: MonthStart,
-    val today: String,
-    val options: CountingOptions = CountingOptions(),
-)
-
 internal data class CashFlowQuery(
     val window: ReportWindow,
-    val counting: FlowCounting,
+    val today: String,
     val source: CashFlowSource,
     val maxNodes: Int,
 )
@@ -88,29 +71,17 @@ internal data class CountedCashFlow(
     val unconverted: Map<String, Long>,
 )
 
-/** [query]'s money flow over [budget], from the rows the counting module counts in its window. */
+/** [query]'s money flow from the rows the shared [counting] counts in its window; [sources] name the categories and payees. */
 internal fun countedCashFlow(
-    budget: FormulaBudget,
+    counting: AppCounting,
+    sources: CountingSources,
     query: CashFlowQuery,
 ): CountedCashFlow {
-    val counting = query.counting
-    val window = reportCountingWindow(query.window, counting.monthStart, counting.today)
-    val rows = Counting.rows(budget.forCounting(counting.accountCurrencies), window, counting.currency, counting.options)
-    return CountedCashFlow(cashFlowSankey(budget, rows.rows, query.source, query.maxNodes), rows.unconverted)
+    val window = reportCountingWindow(query.window, counting.monthStart, query.today)
+    val rows = counting.rows(window)
+    return CountedCashFlow(cashFlowSankey(sources, rows.rows, query.source, query.maxNodes), rows.unconverted)
 }
 
-@Composable
-internal fun rememberFlowCounting(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-): FlowCounting {
-    val budgetCurrency = state.budgetCurrencyCode
-    val currencies = mobileSession.planning.accountCurrencies
-    val rates = mobileSession.planning.exchangeRates
-    val monthStart = state.monthStart
-    val today = rememberTodayIsoDate()
-    val options = mobileSession.planning.countingOptions
-    return remember(budgetCurrency, currencies, rates, monthStart, today, options) {
-        FlowCounting(CountingCurrency(budgetCurrency, rates), currencies.filterValues { it != budgetCurrency }, monthStart, today, options)
-    }
-}
+/** These sources without the categories and groups whose deletes are waiting to sync. */
+internal fun CountingSources.withoutWaitingDeletes(waiting: WaitingEdits): CountingSources =
+    copy(categories = waiting.categoryBodies(categories), groups = waiting.groupBodies(groups))

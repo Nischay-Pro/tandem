@@ -6,8 +6,10 @@ import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.flow.CashFlowSource
-import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.planning.MonthStart
+import app.tandemforactual.data.queued.QueuedBudgetEdit
+import app.tandemforactual.data.queued.QueuedEditKind
+import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.CountingRecordSet
 import app.tandemforactual.ui.core.state.CountingSetup
@@ -19,8 +21,7 @@ import app.tandemforactual.ui.core.state.record
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonPrimitive
 
 class ReportCountingTest {
     private fun row(
@@ -151,37 +152,65 @@ class ReportCountingTest {
 
     @Test
     fun moneyFlowCountsWhatTheCountingModuleCounts() {
-        val budget =
-            FormulaBudget(
-                listOf(
-                    json("""{"id":"pay","account":"checking","amount":165000,"date":"2026-12-01","category":"salary"}"""),
-                    json("""{"id":"food","account":"checking","amount":-4000,"date":"2026-12-03","category":"food"}"""),
-                    json("""{"id":"euro","account":"euro","amount":-1000,"date":"2026-12-03","category":"food"}"""),
-                ),
-                listOf(
-                    json("""{"id":"salary","name":"Salary","group_id":"income"}"""),
-                    json("""{"id":"food","name":"Food","group_id":"living"}"""),
-                ),
-                listOf(json("""{"id":"income","name":"Income","is_income":1}"""), json("""{"id":"living","name":"Living"}""")),
-                emptyList(),
-                listOf(json("""{"id":"checking"}"""), json("""{"id":"euro"}""")),
-                emptyList(),
-                today = "2026-12-15",
+        val flowRows =
+            listOf(
+                row("pay", 165_000, "salary", "employer", "2026-12-01"),
+                row("food", -4_000, "food", date = "2026-12-03"),
+                row("euro", -1_000, "food", date = "2026-12-03", account = "euro"),
             )
+        val records =
+            CountingRecordSet(
+                listOf(
+                    record("category", "salary", json = """{"name":"Salary","group_id":"income"}"""),
+                    record("category", "food", json = """{"name":"Food","group_id":"living"}"""),
+                ),
+                listOf(
+                    record("category-group", "income", json = """{"name":"Income","is_income":1}"""),
+                    record("category-group", "living", json = """{"name":"Living"}"""),
+                ),
+                listOf(record("payee", "employer", json = """{"name":"Employer"}""")),
+                listOf(record("account", "checking", json = "{}"), record("account", "euro", json = "{}")),
+            )
+        val flowCounting = appCounting(flowRows, records, mapOf("euro" to "EUR"), "USD", emptyList(), MonthStart(1, false))
         val window = createReportWindow("2026-12", ReportPeriodMode.MONTH, 1)!!
-        val query =
-            CashFlowQuery(
-                window,
-                FlowCounting(CountingCurrency("USD", emptyList()), mapOf("euro" to "EUR"), MonthStart(1, false), "2026-12-15"),
-                CashFlowSource.INCOME_CATEGORIES,
-                maxNodes = 10,
-            )
-        val counted = countedCashFlow(budget, query)
+        val query = CashFlowQuery(window, "2026-12-15", CashFlowSource.PAYEES, maxNodes = 10)
+        val counted = countedCashFlow(flowCounting, records.sources(), query)
 
-        val income = counted.flow.links.filter { it.to == "income" }
-        assertEquals(165_000, income.sumOf { it.amount })
+        assertEquals(
+            165_000,
+            counted.flow.links
+                .filter { it.to == "income" }
+                .sumOf { it.amount },
+        )
         assertEquals(4_000, counted.flow.value("category:food"))
+        assertEquals("Employer", counted.flow.node("payee:employer")?.name)
         assertEquals(mapOf("EUR" to -1_000L), counted.unconverted)
+    }
+
+    @Test
+    fun moneyFlowLeavesOutCategoriesAndGroupsWaitingToBeDeleted() {
+        val records =
+            CountingRecordSet(
+                listOf(
+                    record("category", "old", json = """{"name":"Old","group_id":"gone"}"""),
+                    record("category", "food", json = """{"name":"Food","group_id":"living"}"""),
+                ),
+                listOf(record("category-group", "gone", json = "{}"), record("category-group", "living", json = "{}")),
+                emptyList(),
+                emptyList(),
+            )
+        val waiting =
+            WaitingEdits(
+                listOf(
+                    QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, "old", "food", null, "category"),
+                    QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY_GROUP, "gone", null, null, "group"),
+                ),
+            )
+        val shown = records.sources().withoutWaitingDeletes(waiting)
+
+        assertEquals(listOf("food"), shown.categories.map { it.getValue("id").jsonPrimitive.content })
+        assertEquals(listOf("living"), shown.groups.map { it.getValue("id").jsonPrimitive.content })
+        assertEquals(records.sources(), records.sources().withoutWaitingDeletes(WaitingEdits()))
     }
 
     private fun appCountingWith(rows: List<SearchableBudgetTransaction>) =
@@ -198,8 +227,6 @@ class ReportCountingTest {
             emptyList(),
             MonthStart(1, false),
         )
-
-    private fun json(text: String) = Json.parseToJsonElement(text) as JsonObject
 
     @Test
     fun theReportsCacheKeepsEachSetOfCountingChoicesApart() {

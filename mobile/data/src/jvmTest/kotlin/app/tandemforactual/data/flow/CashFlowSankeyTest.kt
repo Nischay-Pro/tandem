@@ -3,6 +3,7 @@ package app.tandemforactual.data.flow
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.counting.CountingOptions
+import app.tandemforactual.data.counting.CountingSources
 import app.tandemforactual.data.counting.CountingWindow
 import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.formula.FormulaBudget
@@ -119,8 +120,8 @@ class CashFlowSankeyTest {
     fun incomeWithoutAKnownTransactionComesFromNoPayee() {
         val book = flowBudget(MARCH).forCounting(emptyMap())
         val rows = Counting.rows(book, WHOLE_MARCH, CountingCurrency("USD", emptyList()), CountingOptions()).rows
-        val orphan = rows.first { it.kind == FlowKind.INCOME }.let { it.copy(transaction = it.transaction.copy(id = "unknown")) }
-        val flow = cashFlowSankey(flowBudget(emptyList()), listOf(orphan), CashFlowSource.PAYEES, maxNodes = 10)
+        val orphan = rows.first { it.kind == FlowKind.INCOME }.let { it.copy(transaction = it.transaction.copy(payeeId = "unknown")) }
+        val flow = cashFlowSankey(sourcesOf(flowBudget(emptyList())), listOf(orphan), CashFlowSource.PAYEES, maxNodes = 10)
 
         assertEquals(listOf("no-payee"), flow.column(FlowLayer.PAYEE))
     }
@@ -133,8 +134,10 @@ class CashFlowSankeyTest {
         budget: FormulaBudget = flowBudget(MARCH),
     ): MoneyFlow {
         val rows = Counting.rows(budget.forCounting(emptyMap()), CountingWindow(from, through, soFar = false), USD, CountingOptions())
-        return cashFlowSankey(budget, rows.rows, source, maxNodes)
+        return cashFlowSankey(sourcesOf(budget), rows.rows, source, maxNodes)
     }
+
+    private fun sourcesOf(budget: FormulaBudget) = CountingSources(emptyList(), budget.categories, GROUPS, budget.payees, budget.accounts)
 
     private companion object {
         val WHOLE_MARCH = CountingWindow("2026-03-01", "2026-03-31", soFar = false)

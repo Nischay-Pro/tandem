@@ -131,6 +131,7 @@ private class TransactionReader(
             transferAccountId = payee?.text(TRANSFER_ACCOUNT_KEYS) ?: json.text(TRANSFER_ID_KEYS)?.let(accountOf::get),
             isParent = json.truthy(PARENT_KEYS),
             startingBalance = json.truthy(STARTING_BALANCE_KEYS) || payee.isStartingBalance(),
+            payeeId = json.text("payee"),
         )
     }
 
@@ -147,6 +148,7 @@ private class TransactionReader(
             transferAccountId = payee?.text(TRANSFER_ACCOUNT_KEYS),
             isParent = row.isParent,
             startingBalance = payee.isStartingBalance(),
+            payeeId = row.payeeId,
         )
     }
 

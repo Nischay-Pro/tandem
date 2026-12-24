@@ -37,16 +37,15 @@ import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowNodeKind
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.flow.foldThinNodes
-import app.tandemforactual.data.store.observeRecords
-import app.tandemforactual.data.store.readFormulaBudget
+import app.tandemforactual.data.store.countingSources
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
-import app.tandemforactual.ui.core.state.rememberWaitingEdits
+import app.tandemforactual.ui.core.state.rememberAppCounting
+import app.tandemforactual.ui.core.state.rememberWaitingDeletes
 import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -84,8 +83,8 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -148,8 +147,7 @@ private fun MoneyFlowCard(
         BoxWithConstraints(Modifier.padding(TandemSpacing.large)) {
             val maxNodes = if (maxWidth < WIDE_CARD) PHONE_NODES else TABLET_NODES
             var attempt by remember { mutableIntStateOf(0) }
-            val counting = rememberFlowCounting(state, mobileSession)
-            val load by rememberCashFlow(state.selectedBudgetId, mobileSession, CashFlowQuery(window, counting, source, maxNodes), attempt)
+            val load by rememberCashFlow(state, mobileSession, CashFlowQuery(window, platformTodayIsoDate(), source, maxNodes), attempt)
             val format = MoneyFlowFormat(state.budgetDisplaySettings, state.privacyModeEnabled, showPercentages = false)
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 WrappingFilterPills(
@@ -176,24 +174,26 @@ private fun MoneyFlowCard(
     }
 }
 
-/** The period's flow from this device's transactions, worked out again whenever they change. */
+/** The period's flow from the shared counting of this device's transactions, worked out again whenever it changes. */
 @Composable
 private fun rememberCashFlow(
-    budgetId: String,
+    state: AppState,
     mobileSession: TandemMobileSession,
     query: CashFlowQuery,
     attempt: Int,
 ): State<LoadState<CountedCashFlow>> {
-    val waiting = rememberWaitingEdits(budgetId, mobileSession)
-    return produceState<LoadState<CountedCashFlow>>(LoadState.Loading, budgetId, mobileSession.repository, query, attempt, waiting) {
-        val repository = mobileSession.repository ?: return@produceState
-        repository
-            .observeRecords(budgetId, TRANSACTION_RECORD)
-            .map {
-                val budget = repository.readFormulaBudget(budgetId, query.counting.today, waiting)
-                val counted = withContext(Dispatchers.Default) { countedCashFlow(budget, query) }
-                LoadState.of(counted) { it.flow.links.isEmpty() }
-            }.catch { emit(LoadState.Error(it)) }
+    val counting = rememberAppCounting(state, mobileSession)
+    val waiting = rememberWaitingDeletes(state.selectedBudgetId, mobileSession)
+    val sources =
+        remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords, mobileSession.payeeRecords, waiting) {
+            countingSources(mobileSession.categoryRecords, mobileSession.categoryGroupRecords, mobileSession.payeeRecords, emptyList())
+                .withoutWaitingDeletes(waiting)
+        }
+    return produceState<LoadState<CountedCashFlow>>(LoadState.Loading, counting, sources, query, attempt) {
+        val shared = counting ?: return@produceState
+        flow { emit(LoadState.of(countedCashFlow(shared, sources, query)) { it.flow.links.isEmpty() }) }
+            .flowOn(Dispatchers.Default)
+            .catch { emit(LoadState.Error(it)) }
             .collect { value = it }
     }
 }
