@@ -236,9 +236,10 @@ class ActualDirectBudget private constructor(
                 if (keyInfo != null) saveKeyInfo(db, keyInfo)
                 return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
             } finally {
-                storage {
-                    SystemFileSystem.delete(Path(archive), mustExist = false)
-                    SystemFileSystem.delete(Path(database), mustExist = false)
+                try {
+                    storage { SystemFileSystem.delete(Path(database), mustExist = false) }
+                } finally {
+                    storage { SystemFileSystem.delete(Path(archive), mustExist = false) }
                 }
             }
         }

@@ -121,6 +121,25 @@ class BudgetFileStreamTest {
         }
 
     @Test
+    fun theArchiveIsDeletedEvenWhenTheDatabaseCannotBe(): Unit =
+        runBlocking {
+            assertFailsWith<ActualServerException> {
+                server { it.respond(archive) }.fetch { path, _ ->
+                    File(path).delete()
+                    File(path).resolve("kept").mkdirs()
+                    error("disk")
+                }
+            }
+            assertEquals(
+                1,
+                files.scratch
+                    .list()
+                    .orEmpty()
+                    .size,
+            )
+        }
+
+    @Test
     fun aFailedInstallLeavesNothing(): Unit =
         runBlocking {
             assertFailsWith<IllegalStateException> { server { it.respond(archive) }.fetch { _, _ -> error("disk") } }
