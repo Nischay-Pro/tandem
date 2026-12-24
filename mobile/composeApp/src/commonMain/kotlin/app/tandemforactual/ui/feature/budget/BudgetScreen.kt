@@ -79,6 +79,7 @@ import app.tandemforactual.ui.feature.budget.components.rememberBudgetGroupSecti
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetScreenDialogs
 import app.tandemforactual.ui.feature.budget.components.rememberHoldSheetState
+import app.tandemforactual.ui.feature.budget.grid.GridKeypadHost
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
@@ -291,6 +292,35 @@ private fun BudgetSheetRequestEffect(
 
 @Composable
 private fun BudgetList(
+    context: BudgetGroupListContext,
+    month: BudgetListMonth,
+    months: BudgetMonthsView,
+    liveTransactions: List<TransactionItem>,
+    liveSchedules: List<LiveScheduleSummary>,
+    onSyncNow: () -> Unit,
+    onCopyLastMonth: () -> Unit,
+    onPlanTemplates: () -> Unit,
+    onOpenHold: () -> Unit,
+    onAutoAssign: () -> Unit,
+) {
+    GridKeypadHost(months.grid) {
+        BudgetListBody(
+            context,
+            month,
+            months,
+            liveTransactions,
+            liveSchedules,
+            onSyncNow,
+            onCopyLastMonth,
+            onPlanTemplates,
+            onOpenHold,
+            onAutoAssign,
+        )
+    }
+}
+
+@Composable
+private fun BudgetListBody(
     context: BudgetGroupListContext,
     month: BudgetListMonth,
     months: BudgetMonthsView,

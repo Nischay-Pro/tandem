@@ -1253,6 +1253,7 @@
     <string name="budget_grid_fill_ellipsis">Fill…</string>
     <string name="budget_grid_select_cells">Select some cells first.</string>
     <string name="budget_grid_set_zero">Set to zero</string>
+    <string name="budget_grid_show_keypad">Show keypad</string>
     <string name="budget_grid_unchanged">Unchanged</string>
     <string name="budget_group_description">Keep related categories together under one heading.</string>
     <string name="budget_group_empty">No categories yet</string>

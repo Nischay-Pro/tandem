@@ -62,9 +62,10 @@ internal fun AmountKeypad(
     decimalSeparator: Char = '.',
     onPaste: (() -> Unit)? = null,
     onCopy: (() -> Unit)? = null,
+    takesFocus: Boolean = true,
 ) {
     val focus = remember { FocusRequester() }
-    LaunchedEffect(focus) { runCatching { focus.requestFocus() } }
+    LaunchedEffect(focus) { if (takesFocus) runCatching { focus.requestFocus() } }
     val fold = LocalKeypadFold.current
     val reduceMotion = tandemReduceMotion
     Column(

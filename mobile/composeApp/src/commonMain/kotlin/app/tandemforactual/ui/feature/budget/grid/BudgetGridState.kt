@@ -24,10 +24,12 @@ internal class BudgetGridState {
         private set
     var draft by mutableStateOf(TextFieldValue())
     var draftInvalid by mutableStateOf(false)
-        private set
 
     /** Which figures each cell shows. */
     var value by mutableStateOf(GridValue.ALL)
+
+    /** What the keypad beside or under the table works on: the open cell's data and where its amounts go. */
+    var editorContext by mutableStateOf<GridCellContext?>(null)
 
     /** The fill sheet for the selected cells is open. */
     var bulkOpen by mutableStateOf(false)
@@ -60,7 +62,7 @@ internal class BudgetGridState {
     ) {
         val key = focus ?: return
         if (!io.editable) return
-        val text = typed ?: io.format(data.amounts(key)?.budgeted ?: return)
+        val text = typed ?: if (io.masked) "" else io.format(data.amounts(key)?.budgeted ?: return)
         draft = TextFieldValue(text, if (typed == null) TextRange(0, text.length) else TextRange(text.length))
         draftInvalid = false
         anchor = key
