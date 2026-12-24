@@ -14,6 +14,7 @@ import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.MessageArrivals
 import app.tandemforactual.data.actual.ZipArchive
+import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.planning.BudgetBackupFile
@@ -247,17 +248,22 @@ class ActualDirectBudget private constructor(
         ) {
             val running = currentCoroutineContext()
             var found = false
-            storage {
-                ZipArchive.extract(archive, checkpoint = { running.ensureActive() }) { name ->
-                    if (name == BudgetBackupFile.DATABASE) {
-                        found = true
-                        SystemFileSystem.sink(Path(database)).buffered()
-                    } else {
-                        null
+            try {
+                storage {
+                    ZipArchive.extract(archive, checkpoint = { running.ensureActive() }) { name ->
+                        if (name == BudgetBackupFile.DATABASE) {
+                            found = true
+                            SystemFileSystem.sink(Path(database)).buffered()
+                        } else {
+                            null
+                        }
                     }
                 }
+            } catch (error: ZipFormatException) {
+                throw ActualServerException("invalid-budget-archive", cause = error)
             }
-            if (!found) throw ActualServerException("invalid-budget-archive")
+            val empty = (SystemFileSystem.metadataOrNull(Path(database))?.size ?: 0L) == 0L
+            if (!found || empty) throw ActualServerException("invalid-budget-archive")
         }
 
         /** The key of an encrypted budget's device copy, bound to the budget and derived from its Actual key. */

@@ -6,6 +6,8 @@ import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -58,9 +60,44 @@ class ActualBudgetKeyTest {
 
         assertContentEquals(plain, file.readBytes())
         file.writeBytes(sealed.data.copyOf().also { it[0] = (it[0] + 1).toByte() })
-        assertFailsWith<Exception> { key.decryptFile(file.path, file.path, meta) }
+        assertFailsWith<BrokenDownloadException> { key.decryptFile(file.path, file.path, meta) }
         file.delete()
         assertFailsWith<IllegalStateException> { key.decryptFile(file.path, file.path, meta) }
+    }
+
+    private fun metaOf(sealed: EncryptedData) =
+        buildJsonObject {
+            put("iv", Base64.getEncoder().encodeToString(sealed.iv))
+            put("authTag", Base64.getEncoder().encodeToString(sealed.authTag))
+        }
+
+    @Test
+    fun refusesToDecryptAFileThatCantFitThreeTimesBeforeReadingIt() {
+        val sealed = key.encrypt(ByteArray(10_000))
+        val file = File.createTempFile("sealed", ".bin").apply { writeBytes(sealed.data) }
+        val target = File.createTempFile("plain", ".bin").apply { delete() }
+
+        assertFailsWith<NotEnoughMemoryException> { key.decryptFile(file.path, target.path, metaOf(sealed), available = 20_000) }
+
+        assertFalse(target.exists())
+        key.decryptFile(file.path, target.path, metaOf(sealed))
+        assertEquals(10_000, target.length())
+        file.delete()
+        target.delete()
+    }
+
+    @Test
+    fun anEmptyOrCutOffEncryptedFileIsABrokenDownload() {
+        val sealed = key.encrypt(ByteArray(10_000))
+        val file = File.createTempFile("sealed", ".bin")
+        val target = File.createTempFile("plain", ".bin")
+
+        file.writeBytes(ByteArray(0))
+        assertFailsWith<BrokenDownloadException> { key.decryptFile(file.path, target.path, metaOf(sealed)) }
+        file.writeBytes(sealed.data.copyOf(sealed.data.size / 2))
+        assertFailsWith<BrokenDownloadException> { key.decryptFile(file.path, target.path, metaOf(sealed)) }
+        file.delete()
+        target.delete()
     }
 
     private companion object {

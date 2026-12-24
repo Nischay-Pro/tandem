@@ -4905,6 +4905,7 @@
     <string name="session_api_key_bank_permission">This API key can’t use shared bank connections. Make one with that permission in Actual.</string>
     <string name="session_api_key_budget_access">This API key doesn’t include this budget. Make one for it in Actual.</string>
     <string name="session_api_key_not_allowed">API keys can’t do this. Sign in with your password or OpenID.</string>
+    <string name="session_api_not_enough_memory">This encrypted budget is too large to open on this device.</string>
     <string name="session_api_not_found">This item is no longer available. Refresh the budget.</string>
     <string name="session_api_not_found_sync">This budget is no longer available. Choose another budget.</string>
     <string name="session_api_operation_in_progress">Still processing this change. Wait a moment.</string>

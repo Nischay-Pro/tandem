@@ -1,6 +1,7 @@
 package app.tandemforactual.data.database
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.tandemforactual.data.actual.BrokenDownloadException
 import java.io.File
 import kotlin.test.AfterTest
 import kotlin.test.Test
