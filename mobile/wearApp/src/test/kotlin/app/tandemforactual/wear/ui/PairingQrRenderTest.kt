@@ -13,9 +13,12 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
 import com.google.zxing.BinaryBitmap
+import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import java.io.ByteArrayOutputStream
+import java.util.Base64
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -39,8 +42,46 @@ class PairingQrRenderTest {
             IntArray(
                 bitmap.width * bitmap.height,
             ).also { bitmap.getPixels(it, 0, bitmap.width, 0, 0, bitmap.width, bitmap.height) }
-        return QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(bitmap.width, bitmap.height, pixels)))).text
+        return try {
+            QRCodeReader().decode(BinaryBitmap(HybridBinarizer(RGBLuminanceSource(bitmap.width, bitmap.height, pixels)))).text
+        } catch (error: NotFoundException) {
+            throw AssertionError(describe(bitmap, pixels), error)
+        }
     }
+
+    /** What a failed read looked at: its size, how many pixels are dark and light, and the picture itself, so a CI log is enough. */
+    private fun describe(
+        bitmap: Bitmap,
+        pixels: IntArray,
+    ): String {
+        val dark = pixels.count { (it and 0xFF) < HALF_LUMINANCE }
+        val png = ByteArrayOutputStream().also { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }.toByteArray()
+        val picture =
+            if (png.size <= MAX_PICTURE_BYTES) {
+                "png-base64: " + Base64.getEncoder().encodeToString(png)
+            } else {
+                "row runs (dark=#, light=.): " + rowRuns(bitmap, pixels)
+            }
+        val facts = "${bitmap.width}x${bitmap.height}: $dark dark and ${pixels.size - dark} light pixels, ${png.size} byte PNG"
+        return "QR code not found in $facts\n$picture"
+    }
+
+    private fun rowRuns(
+        bitmap: Bitmap,
+        pixels: IntArray,
+    ): String =
+        (0 until bitmap.height step ROW_STEP).joinToString("|") { y ->
+            val row = (0 until bitmap.width).map { x -> (pixels[y * bitmap.width + x] and 0xFF) < HALF_LUMINANCE }
+            buildString {
+                var start = 0
+                for (x in 1..row.size) {
+                    if (x == row.size || row[x] != row[start]) {
+                        append(if (row[start]) '#' else '.').append(x - start)
+                        start = x
+                    }
+                }
+            }
+        }
 
     private fun readRoot(): Bitmap =
         composeTestRule
@@ -65,4 +106,10 @@ class PairingQrRenderTest {
 
     @Test
     fun theCodeReadsBackOnADarkSurface() = readsOn(Color.Black)
+
+    private companion object {
+        const val HALF_LUMINANCE = 128
+        const val MAX_PICTURE_BYTES = 60_000
+        const val ROW_STEP = 4
+    }
 }

@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
   alias(libs.plugins.androidApplication)
   alias(libs.plugins.composeCompiler)
@@ -137,6 +139,7 @@ val prepareRobolectricSdk =
   }
 
 tasks.withType<Test>().configureEach {
+  testLogging { exceptionFormat = TestExceptionFormat.FULL }
   dependsOn(prepareRobolectricSdk)
   val sdkDirectory = prepareRobolectricSdk.map { it.destinationDir.absolutePath }
   jvmArgumentProviders.add(
