@@ -92,7 +92,7 @@ Use `⌘` on iPad and `Ctrl` on Android:
 - `⌘/Ctrl + K`: **Quick jump**. Type a few letters of a screen, an account, a category or a command, such as **Sync now**, to find it. The letters only have to appear in order, so `evchk` finds **Everyday checking**. Press the up and down arrows to move through the results, `Enter` to open the highlighted one and `Esc` to close. Commands that would change the budget are left out while it's read-only.
 - `⌘/Ctrl + R`: sync now.
 - `⌘/Ctrl + 1` to `5`: switch tabs. A number past the last tab does nothing.
-- `⌘/Ctrl + [` or `Esc`: go back or close the form. With a number keypad open, `Esc` closes only the keypad. A form with unsaved input asks **Discard changes?** first.
+- `⌘/Ctrl + [` or `Esc`: go back or close the form. With a keypad open, `Esc` closes only the keypad, wherever the focus is, and the next `Esc` closes the form. On a new transaction the amount keypad is open from the start, so `Esc` closes the form at once until you type an amount. A form with unsaved input asks **Discard changes?** first.
 - `⌘/Ctrl + ,`: open Settings.
 - `⌘/Ctrl + S` or `⌘/Ctrl + Enter`: save the form.
 - `Enter` in a dialog or sheet: confirm.

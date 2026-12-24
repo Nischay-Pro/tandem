@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
@@ -99,6 +101,7 @@ class FormShortcutsTest {
 
         composeTestRule.onNodeWithText("Clear").performClick()
         composeTestRule.waitForIdle()
+        composeTestRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.Focused, true)).assertExists()
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
 
         assertEquals(1, closed)

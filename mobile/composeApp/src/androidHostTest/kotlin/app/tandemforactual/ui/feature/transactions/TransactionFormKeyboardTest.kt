@@ -19,6 +19,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
@@ -121,24 +122,68 @@ class TransactionFormKeyboardTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
-    fun tabStopsOnTheFormAlwaysShowWhatTheyAre() {
+    fun theClickAwayAreaOfTheFormTakesNoFocus() {
         showForm(splitState())
-        val tapToDismiss =
-            SemanticsMatcher("an unlabelled click area that can take focus") {
-                it.config.getOrNull(SemanticsProperties.Focused) == true &&
+        val clickAway =
+            SemanticsMatcher("the page's click-away area") {
+                it.config.getOrNull(SemanticsProperties.Focused) != null &&
                     it.config.getOrNull(SemanticsProperties.Role) == null &&
                     it.config.getOrNull(SemanticsActions.OnClick) != null &&
-                    it.config.getOrNull(SemanticsProperties.EditableText) == null
+                    it.size.height > CLICK_AWAY_MIN_HEIGHT
             }
+        val areas = composeTestRule.onAllNodes(clickAway)
+        val count = areas.fetchSemanticsNodes().size
+        assertTrue(count > 0, "the click-away area is missing")
 
-        repeat(TAB_PRESSES) {
-            composeTestRule.onRoot().performKeyInput { pressKey(Key.Tab) }
-            composeTestRule.waitForIdle()
-            assertTrue(composeTestRule.onAllNodes(tapToDismiss).fetchSemanticsNodes().isEmpty(), "tab stop ${it + 1} has no visible focus")
-        }
+        repeat(count) { areas[it].performSemanticsAction(SemanticsActions.RequestFocus) }
+        composeTestRule.waitForIdle()
+
+        val focused = composeTestRule.onAllNodes(clickAway and SemanticsMatcher.expectValue(SemanticsProperties.Focused, true))
+        assertTrue(focused.fetchSemanticsNodes().isEmpty(), "the click-away area took focus without showing it")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun escapeHidesTheAmountKeypadOnceAnAmountIsTypedThenClosesTheForm() {
+        showForm(splitState())
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed()
+
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertDoesNotExist()
+        assertEquals(0, escapes)
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
+        assertEquals(1, escapes)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun escapeClosesAnEmptyFormAtOnceEvenWithItsKeypadOpen() {
+        showForm(AppState())
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed()
+
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
+
+        assertEquals(1, escapes)
+    }
+
+    @Test
+    @Config(qualifiers = "w800dp-h360dp")
+    fun escapeClosesAPartsKeypadWhenFocusIsOnAnotherControl() {
+        showForm(splitState())
+        openHomePart()
+        composeTestRule.onNodeWithText("Cancel").performSemanticsAction(SemanticsActions.RequestFocus)
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertDoesNotExist()
+        assertEquals(0, escapes)
     }
 
     private companion object {
-        const val TAB_PRESSES = 16
+        const val CLICK_AWAY_MIN_HEIGHT = 300
     }
 }

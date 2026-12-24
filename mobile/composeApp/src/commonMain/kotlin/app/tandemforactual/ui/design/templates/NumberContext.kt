@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.sheets.RegisterEscapeLayer
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
@@ -91,6 +92,7 @@ internal fun NumberKeypadSlot(
 ) {
     val context = requireNotNull(LocalNumberContext.current)
     val reduceMotion = tandemReduceMotion
+    RegisterEscapeLayer(context.keypad.activeId != null) { context.keypad.close() }
     LaunchedEffect(context.keypad) {
         withFrameNanos { }
         if (context.keypad.active == null) context.keypad.close()
