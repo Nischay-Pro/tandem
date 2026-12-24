@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.wholeLine
 import app.tandemforactual.ui.core.state.withRemainingIn
@@ -56,12 +57,15 @@ import app.tandemforactual.ui.generated.resources.transactions_split_amount_for
 import app.tandemforactual.ui.generated.resources.transactions_split_assigned
 import app.tandemforactual.ui.generated.resources.transactions_split_incomplete
 import app.tandemforactual.ui.generated.resources.transactions_split_left
+import app.tandemforactual.ui.generated.resources.transactions_split_left_hidden
 import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_split_over
+import app.tandemforactual.ui.generated.resources.transactions_split_over_hidden
 import app.tandemforactual.ui.generated.resources.transactions_split_part_number
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining
+import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining_hidden
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Lucide
@@ -129,7 +133,7 @@ internal fun TransactionSplitCard(
         DividerLine()
         ListRow(
             stringResource(Res.string.transactions_split_left_to_split),
-            trailing = state.formatCurrency(remaining),
+            trailing = state.maskedCurrency(remaining),
             leading = RowLeading.Icon(Lucide.Scale),
             options =
                 ListRowOptions(
@@ -164,6 +168,8 @@ private fun splitStatus(
     when {
         remaining == 0L && isReady -> stringResource(Res.string.transactions_split_assigned)
         remaining == 0L -> stringResource(Res.string.transactions_split_incomplete)
+        state.privacyModeEnabled && remaining > 0 -> stringResource(Res.string.transactions_split_left_hidden)
+        state.privacyModeEnabled -> stringResource(Res.string.transactions_split_over_hidden)
         remaining > 0 -> stringResource(Res.string.transactions_split_left, state.formatCurrency(remaining))
         else -> stringResource(Res.string.transactions_split_over, state.formatCurrency(-remaining))
     }
@@ -211,7 +217,11 @@ private fun SplitLineRow(
             )
             if (showRemaining) {
                 TandemActionButton(
-                    stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor)),
+                    if (state.privacyModeEnabled) {
+                        stringResource(Res.string.transactions_split_use_remaining_hidden)
+                    } else {
+                        stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor))
+                    },
                     TandemActionButtonTone.NEUTRAL,
                     Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
                     icon = Lucide.Split,

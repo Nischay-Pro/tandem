@@ -45,4 +45,20 @@ class ToBudgetLeftRowTest {
         composeTestRule.pressNumber("Amount", "15000")
         composeTestRule.onNodeWithText("-50.00", substring = true).assertTextContains("50.00", substring = true)
     }
+
+    @Test
+    fun toBudgetLeftHidesItsAmountInPrivacyMode() {
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        state.privacyModeEnabled = true
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val gym = LiveCategorySummary("gym", "Gym", assignedMinor = 0, activityMinor = 0, balanceMinor = 0)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                val shown = rememberCategoryDetailSheetState("budget-1", "gym", "2026-12", "fun")
+                AssignedAmountSheet(true, state, session, gym, shown, rememberCoroutineScope(), toBudgetMinor = 10_000L)
+            }
+        }
+        composeTestRule.onNodeWithText("To budget left").assertExists()
+        assertTrue(composeTestRule.onAllNodes(hasText("100.00", substring = true)).fetchSemanticsNodes().isEmpty())
+    }
 }

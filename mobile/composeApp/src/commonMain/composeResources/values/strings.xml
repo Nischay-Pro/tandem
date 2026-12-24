@@ -7011,12 +7011,15 @@
     </plurals>
     <string name="transactions_split_incomplete">Complete each part before saving</string>
     <string name="transactions_split_left">%1$s left to assign</string>
+    <string name="transactions_split_left_hidden">Some left to assign</string>
     <string name="transactions_split_left_to_split">Left to split</string>
     <string name="transactions_split_over">%1$s more than the total</string>
+    <string name="transactions_split_over_hidden">More than the total</string>
     <string name="transactions_split_part_number">Part %1$d</string>
     <string name="transactions_split_remove">Remove %1$s</string>
     <string name="transactions_split_transaction">Split transaction</string>
     <string name="transactions_split_use_remaining">Use remaining: %1$s</string>
+    <string name="transactions_split_use_remaining_hidden">Use remaining</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>
