@@ -82,6 +82,11 @@ internal object Inflater {
         init {
             lengths.forEach { counts[it]++ }
             counts[0] = 0
+            var left = 1
+            for (length in 1..MAX_CODE_LENGTH) {
+                left = left * 2 - counts[length]
+                zipCheck(left >= 0, "over-subscribed huffman code")
+            }
             val offsets = IntArray(MAX_CODE_LENGTH + 1)
             for (i in 1..MAX_CODE_LENGTH) offsets[i] = offsets[i - 1] + counts[i - 1]
             lengths.forEachIndexed { symbol, length -> if (length != 0) symbols[offsets[length]++] = symbol }
