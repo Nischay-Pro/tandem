@@ -36,6 +36,8 @@ The watch says **Linked** when it's done, and your budget appears a moment later
 
   The transaction is saved to the account you used last, queued through Tandem on your Android device, and tagged with the watch in Change history.
 
+  An entry is added only to the budget that was open on the watch when you entered it. If you switch budgets in Tandem while the watch is out of reach, the entry isn’t added to the new budget: when it arrives the watch tells you the amount and why. If the entry had already reached the first budget and only the confirmation got lost, the watch counts it as added and nothing is added twice. A category that was deleted in the meantime is turned down with a message instead of adding the entry without a category; choosing no category is still fine. After **Link again**, waiting entries stay only if the phone shows the same budget again, and are otherwise counted as not added.
+
 ## Wear OS Tiles
 
 Add Tandem Tiles to your watch carousel for instant swipe-over access:

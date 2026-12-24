@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.monthStartOf
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadingOnly
@@ -18,6 +19,7 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.upcomingBills
+import app.tandemforactual.data.store.watchBudgetTag
 import app.tandemforactual.data.store.watchMonthCategories
 import app.tandemforactual.data.store.watchShownCategories
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
@@ -73,6 +75,7 @@ suspend fun watchSummary(
     val budgetId = sharedBudgetId(preferences) ?: return null
     val settings = WatchSettings.from(preferences)
     val target = AutomationTarget(budgetId, preferences[SELECTED_BUDGET_ENCRYPTED_KEY]?.toBooleanStrictOrNull() == true)
+    val tag = AppPreferencesStore(mainDatabase).watchBudgetTag(budgetId)
     val locked =
         WatchSummary(
             version = WatchSummary.VERSION,
@@ -80,6 +83,7 @@ suspend fun watchSummary(
             budgetName = preferences[SELECTED_BUDGET_KEY]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
             quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
+            budgetTag = tag,
         )
     if (target.encrypted && !AutomationAccess.readsAllowed(preferences)) return locked
     val database =
@@ -110,6 +114,7 @@ suspend fun watchSummaryFromOpenSession(
     preferences: Map<String, String>,
     todayIso: String,
     nowEpochMs: Long,
+    budgetTag: String? = null,
 ): WatchSummary? {
     val budgetId = sharedBudgetId(preferences) ?: return null
     val settings = WatchSettings.from(preferences)
@@ -120,6 +125,7 @@ suspend fun watchSummaryFromOpenSession(
             budgetName = preferences[SELECTED_BUDGET_KEY]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
             quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
+            budgetTag = budgetTag,
         )
     val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
     return if (preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true) visible.withoutAmounts() else visible

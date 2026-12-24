@@ -5,7 +5,10 @@ import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 
-/** A transaction entered on the watch; [entryId] stays the same however often it's sent, so the phone adds it once. */
+/**
+ * A transaction entered on the watch; [entryId] stays the same however often it's sent, so the phone adds it once.
+ * [budgetTag] is the tag of the budget whose summary it was entered under, or null from a watch that sends none.
+ */
 @Serializable
 data class WatchQuickAdd(
     @SerialName("id") val entryId: String,
@@ -13,6 +16,7 @@ data class WatchQuickAdd(
     @SerialName("c") val categoryId: String? = null,
     @SerialName("p") val payee: String? = null,
     @SerialName("at") val createdAtEpochMs: Long,
+    @SerialName("b") val budgetTag: String? = null,
 )
 
 @Serializable
@@ -90,6 +94,12 @@ data class QuickAddQueue(
             WatchQuickAddStatus.LOCKED -> update(result.entryId) { it.copy(waitingForUnlock = true, reason = result.message) }
             else -> copy(items = items.filterNot { it.entry.entryId == result.entryId })
         }
+
+    /** The entries entered under [budgetTag], which a link to that budget can still take; none when the tag is unknown. */
+    fun forBudget(budgetTag: String?): QuickAddQueue = copy(items = items.filter { budgetTag != null && it.entry.budgetTag == budgetTag })
+
+    /** The entries [forBudget] leaves out. */
+    fun notForBudget(budgetTag: String?): QuickAddQueue = copy(items = items - forBudget(budgetTag).items.toSet())
 
     /** Makes every entry due now, including those held for an unlock, such as when the budget opened or the user asks to send. */
     fun unlocked(): QuickAddQueue = copy(items = items.map { it.copy(waitingForUnlock = false, nextAttemptAtEpochMs = 0) })

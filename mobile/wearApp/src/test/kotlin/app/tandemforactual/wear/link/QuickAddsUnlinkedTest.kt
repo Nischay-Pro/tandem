@@ -37,7 +37,7 @@ class QuickAddsUnlinkedTest {
     @Test
     fun anEntryConfirmedAfterTheUnlinkIsNotQueuedForTheNextLink() =
         runTest {
-            val delivery = QuickAdds.add(context, 1_250, "old-budget-category", "Cafe")
+            val delivery = QuickAdds.add(context, 1_250, "old-budget-category", "Cafe", null)
 
             assertEquals(QuickAddDelivery.UNLINKED, delivery)
             assertTrue(
@@ -61,7 +61,7 @@ class QuickAddsUnlinkedTest {
         runTest {
             WatchStore.load(context).linked(1_000L)
 
-            val delivery = QuickAdds.add(context, 1_250, null, null)
+            val delivery = QuickAdds.add(context, 1_250, null, null, "tag-1")
 
             assertEquals(QuickAddDelivery.SAVED, delivery)
             assertEquals(

@@ -12,6 +12,7 @@ import app.tandemforactual.wear.STORE_LINK_STATUS
 import app.tandemforactual.wear.STORE_LOST_COUNT
 import app.tandemforactual.wear.STORE_LOST_MAYBE
 import app.tandemforactual.wear.STORE_QUEUE
+import app.tandemforactual.wear.STORE_RELINK_PENDING
 import app.tandemforactual.wear.STORE_SUMMARY
 import app.tandemforactual.wear.STORE_SUMMARY_TAG
 import java.util.Base64
@@ -87,7 +88,9 @@ object WatchStore {
     private val contactState = MutableStateFlow<Long?>(null)
     private val connectedState = MutableStateFlow(false)
     val unlinkLosses = UnlinkLosses(this)
+    val refusals = Refusals()
     private var tag: ByteArray? = null
+    private var relinkPending = false
 
     val summary: StateFlow<WatchSummary?> = summaryState.asStateFlow()
     val queue: StateFlow<QuickAddQueue> = queueState.asStateFlow()
@@ -130,7 +133,9 @@ object WatchStore {
             contactState.value = stored.getLong(STORE_LAST_CONTACT, 0).takeIf { it > 0 }
         }
         queueState.value = QuickAddQueue(WatchCodec.decodeQueue(stored.getString(STORE_QUEUE, null)))
+        relinkPending = stored.getBoolean(STORE_RELINK_PENDING, false) && statusState.value != LinkStatus.UNLINKED
         unlinkLosses.load(stored)
+        refusals.load(stored)
         if (statusState.value == LinkStatus.UNLINKED && queueState.value.items.isNotEmpty()) {
             val left = queueState.value
             queueState.value = QuickAddQueue()
@@ -157,7 +162,17 @@ object WatchStore {
     ): Boolean {
         if (statusState.value == LinkStatus.UNLINKED) return false
         tag = summaryTag
-        preferences?.edit {
+        val left = if (relinkPending && summary != null) queueState.value.notForBudget(summary.budgetTag) else null
+        if (left != null) {
+            relinkPending = false
+            queueState.value = queueState.value.forBudget(summary?.budgetTag)
+        }
+        preferences?.edit(commit = left != null) {
+            if (left != null) {
+                putString(STORE_QUEUE, WatchCodec.encodeQueue(queueState.value.items))
+                remove(STORE_RELINK_PENDING)
+                unlinkLosses.record(left, this)
+            }
             if (summary == null) remove(STORE_SUMMARY) else putString(STORE_SUMMARY, WatchCodec.encode(summary).decodeToString())
             if (summaryTag == null) {
                 remove(STORE_SUMMARY_TAG)
@@ -184,11 +199,12 @@ object WatchStore {
 
     /**
      * A pairing just finished: the watch has a link, and fetches a fresh summary rather than trusting an old one. Entries
-     * left from an earlier link may belong to another phone or budget, so they are counted as lost, not carried over.
+     * left from an earlier link may belong to another phone or budget, so they are counted as lost, not carried over,
+     * except after "link again": they stay until the first summary shows whether it is the budget they were entered for.
      */
     @Synchronized
     fun linked(nowEpochMs: Long) {
-        replaceLink(LinkStatus.LINKED, nowEpochMs)
+        replaceLink(LinkStatus.LINKED, nowEpochMs, keepWaiting = statusState.value == LinkStatus.LINK_AGAIN)
     }
 
     /** The phone answered that it doesn't know this watch; the watch keeps its link and asks to link again. */
@@ -200,25 +216,28 @@ object WatchStore {
     /** The link is gone: the watch drops the summary and every quick add, which have nowhere to go, counting them as lost. */
     @Synchronized
     fun unlinked() {
-        replaceLink(LinkStatus.UNLINKED, null)
+        replaceLink(LinkStatus.UNLINKED, null, keepWaiting = false)
     }
 
     /** Puts a new link state, with no summary and an empty queue, in place in one step and one write, on disk before this returns. */
     private fun replaceLink(
         status: LinkStatus,
         contactAt: Long?,
+        keepWaiting: Boolean,
     ) {
-        val cleared = queueState.value
+        val cleared = if (keepWaiting) QuickAddQueue() else queueState.value
         statusState.value = status
         summaryState.value = null
         tag = null
-        queueState.value = QuickAddQueue()
+        relinkPending = keepWaiting && queueState.value.items.isNotEmpty()
+        if (!keepWaiting) queueState.value = QuickAddQueue()
         contactState.value = contactAt
         preferences?.edit(commit = true) {
             putString(STORE_LINK_STATUS, status.name)
             remove(STORE_SUMMARY)
             remove(STORE_SUMMARY_TAG)
-            putString(STORE_QUEUE, WatchCodec.encodeQueue(emptyList()))
+            putString(STORE_QUEUE, WatchCodec.encodeQueue(queueState.value.items))
+            putBoolean(STORE_RELINK_PENDING, relinkPending)
             if (contactAt == null) remove(STORE_LAST_CONTACT) else putLong(STORE_LAST_CONTACT, contactAt)
             unlinkLosses.record(cleared, this)
         }

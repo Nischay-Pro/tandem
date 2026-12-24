@@ -24,7 +24,7 @@ object WatchText {
     ): String =
         when (delivery) {
             QuickAddDelivery.SENT -> res.getString(R.string.watch_delivery_sent)
-            QuickAddDelivery.SAVED -> res.getString(R.string.watch_delivery_saved)
+            QuickAddDelivery.SAVED, QuickAddDelivery.HELD -> res.getString(R.string.watch_delivery_saved)
             QuickAddDelivery.FULL -> res.getString(R.string.watch_delivery_full)
             QuickAddDelivery.UNLINKED -> res.getString(R.string.watch_delivery_unlinked)
         }
@@ -36,6 +36,7 @@ object WatchText {
         when (delivery) {
             QuickAddDelivery.SENT -> null
             QuickAddDelivery.SAVED -> res.getString(R.string.watch_delivery_saved_detail)
+            QuickAddDelivery.HELD -> res.getString(R.string.watch_delivery_held_detail)
             QuickAddDelivery.FULL -> res.getString(R.string.watch_delivery_full_detail)
             QuickAddDelivery.UNLINKED -> res.getString(R.string.watch_delivery_unlinked_detail)
         }

@@ -72,6 +72,15 @@ class WatchCodecTest {
     }
 
     @Test
+    fun theBudgetTagTravelsInTheSummaryAndAnOldSummaryHasNone() {
+        val tagged = summary().copy(budgetTag = "tag-1")
+        val old = """{"v":1,"st":"ok","bn":"Home","at":1}""".encodeToByteArray()
+
+        assertEquals("tag-1", WatchCodec.decodeSummary(WatchCodec.encode(tagged))?.budgetTag)
+        assertNull(WatchCodec.decodeSummary(old)?.budgetTag)
+    }
+
+    @Test
     fun numbersWithAnUnclosedQuoteAreIgnored() {
         val quoted = """{"v":1,"st":"ok","bn":"Home","at":"\"8"}"""
         val cutShort = """{"v":1,"st":"ok","bn":"Home","at":"8"""

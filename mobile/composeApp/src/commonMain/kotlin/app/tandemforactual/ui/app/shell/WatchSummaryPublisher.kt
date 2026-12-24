@@ -11,6 +11,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.watchBudgetTag
 import app.tandemforactual.data.store.watchSummaryJson
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -64,8 +66,9 @@ internal fun PublishWatchSummary(
         val todayIso = platformTodayIsoDate()
         val nowEpochMs = Clock.System.now().toEpochMilliseconds()
         if (link === WatchPairing) {
+            val tag = sharedBudgetId(preferences)?.let { id -> session.preferencesStore?.watchBudgetTag(id) }
             withContext(Dispatchers.Default) {
-                runCatching { watchSummaryFromOpenSession(repository, preferences, todayIso, nowEpochMs) }
+                runCatching { watchSummaryFromOpenSession(repository, preferences, todayIso, nowEpochMs, tag) }
             }.onSuccess(WatchPairing::updateOpenSummary)
         } else {
             val json =

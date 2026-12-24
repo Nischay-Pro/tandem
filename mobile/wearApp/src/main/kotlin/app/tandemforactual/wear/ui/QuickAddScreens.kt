@@ -202,4 +202,6 @@ fun SentScreen(
 private const val SENT_SHOWN_MS = 1_600L
 private const val FULL_SHOWN_MS = 3_200L
 
-private val QuickAddDelivery.sent: Boolean get() = this == QuickAddDelivery.SENT || this == QuickAddDelivery.SAVED
+private val QuickAddDelivery.sent: Boolean get() =
+    this == QuickAddDelivery.SENT || this == QuickAddDelivery.SAVED ||
+        this == QuickAddDelivery.HELD

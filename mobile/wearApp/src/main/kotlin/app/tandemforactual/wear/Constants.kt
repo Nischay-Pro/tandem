@@ -8,6 +8,8 @@ internal const val STORE_COMPLICATION = "complication-"
 internal const val STORE_LINK_STATUS = "link-status"
 internal const val STORE_LAST_CONTACT = "last-contact"
 internal const val STORE_LOST_COUNT = "lost-count"
+internal const val STORE_REFUSALS = "refusals"
+internal const val MAX_REFUSALS = 3
 internal const val STORE_LOST_MAYBE = "lost-maybe"
 
 internal const val LINK_FILE = "tandem_watch_link"
@@ -58,3 +60,4 @@ internal const val DEBUG_LINK_PORT = "port"
 internal const val DEBUG_LINK_LOG_TAG = "TandemDebugLink"
 internal const val DEBUG_LINK_MIN_PORT = 1
 internal const val DEBUG_LINK_MAX_PORT = 65_535
+internal const val STORE_RELINK_PENDING = "relink-pending"

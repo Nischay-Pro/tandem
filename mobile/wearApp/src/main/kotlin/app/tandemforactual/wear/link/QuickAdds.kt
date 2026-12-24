@@ -8,6 +8,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.tandemforactual.watch.WatchQuickAdd
+import app.tandemforactual.watch.WatchQuickAddStatus
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.link.LinkSession
 import app.tandemforactual.wear.QUICK_ADD_WORK
@@ -28,8 +29,9 @@ object QuickAdds {
         amountMinor: Long,
         categoryId: String?,
         payee: String?,
+        budgetTag: String?,
     ): QuickAddDelivery {
-        val entry = WatchQuickAdd(UUID.randomUUID().toString(), amountMinor, categoryId, payee, System.currentTimeMillis())
+        val entry = WatchQuickAdd(UUID.randomUUID().toString(), amountMinor, categoryId, payee, System.currentTimeMillis(), budgetTag)
         val store = WatchStore.load(context)
         val queue = store.enqueueIfLinked(entry) ?: return QuickAddDelivery.UNLINKED
         if (queue.items.none { it.entry.entryId == entry.entryId }) return QuickAddDelivery.FULL
@@ -37,7 +39,7 @@ object QuickAdds {
         return if (store.queue.value.items
                 .any { it.entry.entryId == entry.entryId }
         ) {
-            QuickAddDelivery.SAVED
+            if (store.linkStatus.value == LinkStatus.LINK_AGAIN) QuickAddDelivery.HELD else QuickAddDelivery.SAVED
         } else {
             QuickAddDelivery.SENT
         }
@@ -72,6 +74,7 @@ object QuickAdds {
             if (!store.markSent(entry.entryId, System.currentTimeMillis())) continue
             val result = session.quickAdd(entry)
             store.updateQueue { it.resolved(result) }
+            if (result.status == WatchQuickAddStatus.REFUSED) result.message?.let(store.refusals::add)
             delivered++
         }
         return delivered

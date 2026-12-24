@@ -3,12 +3,14 @@ package app.tandemforactual.ui.core.watch
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.upcomingBills
+import app.tandemforactual.data.store.watchBudgetTag
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.NOW
 import app.tandemforactual.ui.TODAY
@@ -246,6 +248,92 @@ class WatchSummaryTest {
                 WatchPairing.unlockedBudgetChanged = {}
                 main.close()
             }
+        }
+
+    private suspend fun pending(database: TandemDatabase) = LocalBudgetRepository(database) { NOW }.readPendingWrites(BUDGET).size
+
+    private fun withTag(
+        entry: WatchQuickAdd,
+        tag: String?,
+    ) = entry.copy(budgetTag = tag)
+
+    @Test
+    fun anEntryEnteredUnderTheOpenBudgetIsAddedAndOneWithoutATagIsAddedAsBefore() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+
+            val same = add(database, open, withTag(WatchQuickAdd("tag-same", -700, "groceries", null, NOW), tag)).result
+            val old = add(database, open, WatchQuickAdd("tag-none", -300, "groceries", null, NOW)).result
+
+            assertEquals(WatchQuickAddStatus.ADDED, same.status)
+            assertEquals(WatchQuickAddStatus.ADDED, old.status)
+            assertEquals(2, pending(database))
+        }
+
+    @Test
+    fun anEntryEnteredUnderAnotherBudgetIsNotAddedAndTheWatchGetsAmountAndReason() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+            val switched = open + ("selectedBudgetId" to "other-budget")
+
+            val refused = add(database, switched, withTag(WatchQuickAdd("tag-other", -1_250, "groceries", null, NOW), tag)).result
+
+            assertEquals(WatchQuickAddStatus.REFUSED, refused.status)
+            assertTrue(refused.message.orEmpty().contains("12.50"), refused.message)
+            assertTrue(refused.message.orEmpty().contains("another budget"), refused.message)
+            assertEquals(0, pending(database))
+        }
+
+    @Test
+    fun aLostConfirmationFollowedByABudgetSwitchNeitherAddsTwiceNorSaysNotAdded() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+            val entry = withTag(WatchQuickAdd("tag-resent", -700, "groceries", null, NOW), tag)
+
+            val first = add(database, open, entry).result
+            val switched = open + ("selectedBudgetId" to "other-budget")
+            val again = add(database, switched, entry).result
+
+            assertEquals(WatchQuickAddStatus.ADDED, first.status)
+            assertEquals(WatchQuickAddStatus.REPEATED, again.status)
+            assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun theMemoryOfWhatWasAddedSurvivesARestartOfThePhone() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+            val entry = withTag(WatchQuickAdd("tag-restart", -700, "groceries", null, NOW), tag)
+            add(database, open, entry)
+
+            val after = AppPreferencesStore(database)
+            val again = add(database, open + ("selectedBudgetId" to "other-budget"), entry).result
+
+            assertEquals(tag, after.watchBudgetTag(BUDGET))
+            assertEquals(WatchQuickAddStatus.REPEATED, again.status)
+            assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun aCategoryThatIsNotInTheBudgetIsRefusedButNoCategoryStaysAllowed() =
+        withBudget { database ->
+            val unknown = add(database, open, WatchQuickAdd("cat-gone", -700, "deleted-category", null, NOW)).result
+            val none = add(database, open, WatchQuickAdd("cat-none", -700, null, null, NOW)).result
+
+            assertEquals(WatchQuickAddStatus.REFUSED, unknown.status)
+            assertTrue(unknown.message.orEmpty().contains("7.00"), unknown.message)
+            assertEquals(WatchQuickAddStatus.ADDED, none.status)
+            assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun theSummaryCarriesTheBudgetsOwnTagAndNoOtherBudgetSharesIt() =
+        withBudget { database ->
+            val store = AppPreferencesStore(database)
+            val tag = assertNotNull(summary(database, open)?.budgetTag)
+
+            assertEquals(tag, store.watchBudgetTag(BUDGET))
+            assertTrue(tag != store.watchBudgetTag("other-budget"))
         }
 
     private suspend fun summary(

@@ -97,6 +97,8 @@ data class WatchSummary(
     @SerialName("bl") val bills: List<WatchBill> = emptyList(),
     @SerialName("q") val quickAdd: Boolean = true,
     @SerialName("f") val money: WatchMoneyFormat = WatchMoneyFormat(),
+    /** An opaque id of the budget this summary shows, which entries made under it carry back; null from a phone that sends none. */
+    @SerialName("bt") val budgetTag: String? = null,
 ) {
     val amountsShown: Boolean get() = state == WatchState.VISIBLE
 
