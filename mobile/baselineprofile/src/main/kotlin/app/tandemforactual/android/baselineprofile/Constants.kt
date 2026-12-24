@@ -16,3 +16,4 @@ internal const val SCREEN_TEXT_LIMIT = 40
 internal const val STACK_DUMP_TIMEOUT_SECONDS = 30
 internal const val SIGQUIT_SETTLE_MS = 3_000L
 internal const val APP_LOG_LINES = 3_000
+internal const val LAUNCH_STALL_MS = 30_000L

@@ -65,6 +65,12 @@ internal fun UiDevice.findOrFail(
 
 /** Fails with what the screen showed, and saves its hierarchy, a screenshot and the app's thread stacks with the test output. */
 fun UiDevice.fail(message: String): Nothing {
+    val name = saveEvidence()
+    error("$message Saved $name. Foreground: $currentPackageName. Screen: ${screenText()}")
+}
+
+/** Saves the screen's hierarchy, a screenshot and the app's thread stacks as `failure-<time>`, and returns that name. */
+internal fun UiDevice.saveEvidence(): String {
     val name = "failure-${System.currentTimeMillis()}"
     val context = InstrumentationRegistry.getInstrumentation().context
     val given = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
@@ -81,7 +87,7 @@ fun UiDevice.fail(message: String): Nothing {
     } catch (problem: IOException) {
         Log.w(LOG_TAG, "Could not save the app's thread stacks for $name", problem)
     }
-    error("$message Saved $name. Foreground: $currentPackageName. Screen: ${screenText()}")
+    return name
 }
 
 internal fun UiDevice.screenText(): String =
