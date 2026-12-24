@@ -23,7 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.data.store.BudgetTag
-import app.tandemforactual.data.store.observeSearchableTransactions
+import app.tandemforactual.data.store.observeNotesWithHash
 import app.tandemforactual.data.store.tagUsage
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.format.formatInteger
@@ -89,7 +89,7 @@ internal fun TagsScreen(
     val tags by rememberBudgetTags(mobileSession, budgetId)
     val usage by produceState(emptyMap<String, Int>(), budgetId, mobileSession.repository) {
         val repository = mobileSession.repository ?: return@produceState
-        repository.observeSearchableTransactions(budgetId).map { rows -> tagUsage(rows.map { it.notes }) }.collect { value = it }
+        repository.observeNotesWithHash(budgetId).map(::tagUsage).collect { value = it }
     }
     var query by rememberSaveable(budgetId) { mutableStateOf("") }
     val editor = rememberTagEditorState(budgetId)

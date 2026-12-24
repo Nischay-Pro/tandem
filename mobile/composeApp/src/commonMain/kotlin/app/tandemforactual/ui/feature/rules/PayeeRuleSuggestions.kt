@@ -5,19 +5,16 @@ package app.tandemforactual.ui.feature.rules
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import app.tandemforactual.data.database.ImportedTextCount
 import app.tandemforactual.data.store.cleanPayeeName
-import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.data.store.observeImportedTexts
 import app.tandemforactual.ui.core.CONTAINS_OPERATOR
-import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -34,10 +31,14 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
+
+/** The counted pairs without the bank texts that are blank by Kotlin's rule, which the query's trim doesn't see. */
+internal fun importedTextHistory(counts: List<ImportedTextCount>): Map<ImportedText, Int> =
+    counts.filter { it.importedPayee.isNotBlank() }.associate { ImportedText(it.payeeId, it.importedPayee) to it.total }
 
 /** A transaction's payee and the text its bank sent for it. */
 internal data class ImportedText(
@@ -57,31 +58,39 @@ internal data class PayeeRuleSuggestion(
     val misses: Int,
 )
 
-/** Payees whose bank text doesn't read as their name, with no rule yet, and a rename rule that holds up on history. */
+/**
+ * Payees whose bank text doesn't read as their name, with no rule yet, and a rename rule that holds up on history.
+ * [history] counts each payee and bank text pair, in the order each first appears.
+ */
 internal fun payeeRuleSuggestions(
-    history: List<ImportedText>,
+    history: Map<ImportedText, Int>,
     names: Map<String, String>,
     inRules: Set<String>,
 ): List<PayeeRuleSuggestion> =
-    history
-        .groupBy { it.payeeId }
+    history.entries
+        .groupBy { it.key.payeeId }
         .mapNotNull { (payeeId, own) ->
             val name = names[payeeId]?.takeIf { payeeId !in inRules } ?: return@mapNotNull null
-            val unresolved = own.filterNot { it.text.trim().equals(name, ignoreCase = true) }
+            val unresolved =
+                own.filterNot {
+                    it.key.text
+                        .trim()
+                        .equals(name, ignoreCase = true)
+                }
             val match = commonCleanedText(unresolved) ?: return@mapNotNull null
-            val hits = history.filter { it.text.contains(match, ignoreCase = true) }
-            val catches = hits.count { it.payeeId == payeeId }
-            if (catches < MIN_CATCHES || hits.any { it.payeeId != payeeId }) return@mapNotNull null
-            PayeeRuleSuggestion(payeeId, name, match, catches, own.size - catches)
-        }.sortedByDescending { it.catches }
+            val hits = history.filterKeys { it.text.contains(match, ignoreCase = true) }
+            val catches = hits.filterKeys { it.payeeId == payeeId }.values.sum()
+            if (catches < MIN_CATCHES || hits.keys.any { it.payeeId != payeeId }) return@mapNotNull null
+            PayeeRuleSuggestion(payeeId, name, match, catches, own.sumOf { it.value } - catches)
+        }.sortedWith(compareByDescending<PayeeRuleSuggestion> { it.catches }.thenBy { it.payeeName })
 
 /** The longest run of leading words from the most common cleaned name that the raw bank text still contains. */
-private fun commonCleanedText(texts: List<ImportedText>): String? {
-    if (texts.size < MIN_CATCHES) return null
+private fun commonCleanedText(texts: List<Map.Entry<ImportedText, Int>>): String? {
+    if (texts.sumOf { it.value } < MIN_CATCHES) return null
     val words =
         texts
-            .groupingBy { cleanPayeeName(it.text, emptySet()).name }
-            .eachCount()
+            .groupingBy { cleanPayeeName(it.key.text, emptySet()).name }
+            .fold(0) { total, entry -> total + entry.value }
             .maxByOrNull { it.value }
             ?.key
             ?.split(' ')
@@ -89,7 +98,7 @@ private fun commonCleanedText(texts: List<ImportedText>): String? {
     return words.indices
         .reversed()
         .map { words.subList(0, it + 1).joinToString(" ") }
-        .firstOrNull { match -> texts.count { it.text.contains(match, ignoreCase = true) } >= MIN_CATCHES }
+        .firstOrNull { match -> texts.filter { it.key.text.contains(match, ignoreCase = true) }.sumOf { it.value } >= MIN_CATCHES }
         ?.takeIf { it.length >= MIN_MATCH_LENGTH }
 }
 
@@ -111,22 +120,18 @@ internal fun PayeeRuleSuggestionsCard(
     scope: CoroutineScope,
 ) {
     val budgetId = state.selectedBudgetId
-    val suggestions by produceState<List<PayeeRuleSuggestion>>(emptyList(), budgetId, payees, inRules, mobileSession.databaseGeneration) {
+    val suggestions by produceState<List<PayeeRuleSuggestion>>(emptyList(), budgetId, payees, inRules, mobileSession.repository) {
         val repository = mobileSession.repository ?: return@produceState
-        val records = repository.observeRecords(budgetId, TRANSACTION_RECORD).first()
-        value =
-            withContext(Dispatchers.Default) {
-                val history =
-                    records.mapNotNull { record ->
-                        val payeeId = record.payeeId ?: return@mapNotNull null
-                        record
-                            .recordBody()
-                            ?.stringValue(IMPORTED_PAYEE_FIELD)
-                            ?.takeIf { it.isNotBlank() }
-                            ?.let { ImportedText(payeeId, it) }
-                    }
-                payeeRuleSuggestions(history, payees.toMap(), inRules)
-            }
+        repository.observeImportedTexts(budgetId).collectLatest { counts ->
+            value =
+                withContext(Dispatchers.Default) {
+                    payeeRuleSuggestions(
+                        importedTextHistory(counts),
+                        payees.toMap(),
+                        inRules,
+                    )
+                }
+        }
     }
     if (suggestions.isEmpty()) return
     SectionCard(

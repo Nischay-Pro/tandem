@@ -112,6 +112,13 @@ data class SearchableBudgetTransaction(
     val splitJson: String? = null,
 )
 
+/** How many transactions of [payeeId] carry the bank text [importedPayee]. */
+data class ImportedTextCount(
+    val payeeId: String,
+    val importedPayee: String,
+    val total: Int,
+)
+
 data class AccountBalanceAggregate(
     val accountId: String,
     val amountMinor: Long,

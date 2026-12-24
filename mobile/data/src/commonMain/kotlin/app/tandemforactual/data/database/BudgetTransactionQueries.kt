@@ -34,6 +34,43 @@ interface BudgetTransactionQueries {
 
     @Query(
         """
+    SELECT notes FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND notes LIKE '%#%'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    """,
+    )
+    fun observeNotesWithHash(budgetId: String): Flow<List<String>>
+
+    @Query(
+        """
+    SELECT payeeId, importedPayee, COUNT(*) AS total FROM (
+        SELECT payeeId,
+               CASE json_type(body, '$.importedPayee')
+                   WHEN 'text' THEN json_extract(body, '$.importedPayee')
+                   WHEN 'integer' THEN CAST(json_extract(body, '$.importedPayee') AS TEXT)
+                   WHEN 'real' THEN CAST(json_extract(body, '$.importedPayee') AS TEXT)
+                   WHEN 'true' THEN 'true'
+                   WHEN 'false' THEN 'false'
+               END AS importedPayee
+        FROM (
+            SELECT payeeId, CASE WHEN json_valid(COALESCE(localJson, remoteJson)) THEN COALESCE(localJson, remoteJson) END AS body
+            FROM budget_records
+            WHERE budgetId = :budgetId AND recordType = 'transaction' AND payeeId IS NOT NULL
+              AND localDeleted = 0
+              AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+        )
+    )
+    WHERE importedPayee IS NOT NULL AND trim(importedPayee, ' ' || char(9, 10, 11, 12, 13)) <> ''
+    GROUP BY payeeId, importedPayee
+    ORDER BY payeeId, importedPayee
+    """,
+    )
+    fun observeImportedTexts(budgetId: String): Flow<List<ImportedTextCount>>
+
+    @Query(
+        """
     SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, notes,
            cleared, reconciled, approved, matched, transfer, isParent,
            CASE WHEN isParent = 1 THEN COALESCE(localJson, remoteJson) END AS splitJson
