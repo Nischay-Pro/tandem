@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.notesWithForeignAmount
@@ -100,6 +101,7 @@ internal fun ColumnScope.TransactionFormPage(
         modifier =
             Modifier
                 .weight(1f)
+                .focusProperties { canFocus = false }
                 .clickable(
                     enabled = dismissEnabled,
                     interactionSource = remember { MutableInteractionSource() },

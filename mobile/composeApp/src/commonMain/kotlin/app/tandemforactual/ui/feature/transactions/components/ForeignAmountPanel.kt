@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -51,6 +52,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_pref_currency
 import app.tandemforactual.ui.generated.resources.exchange_rate_field
@@ -95,6 +97,7 @@ internal fun AmountCurrencyChip(
                 .clip(CircleShape)
                 .background(palette.raised)
                 .border(1.dp, palette.outline, CircleShape)
+                .pointerHighlight(palette.text, CircleShape, tandemReduceMotion)
                 .clickable(role = Role.Button) {
                     onBeforeOpen()
                     form.entry.pickerOpen = true

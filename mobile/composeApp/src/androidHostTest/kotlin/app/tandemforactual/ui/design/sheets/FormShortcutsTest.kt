@@ -5,9 +5,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.withKeyDown
@@ -81,6 +84,21 @@ class FormShortcutsTest {
         var closed = 0
         setSheet(onEscape = { closed++ }) { TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) {} }
 
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
+
+        assertEquals(1, closed)
+    }
+
+    @Test
+    fun escapeStillClosesTheSheetAfterFocusLeavesIt() {
+        var closed = 0
+        setSheet(onEscape = { closed++ }) {
+            val focusManager = LocalFocusManager.current
+            TandemActionButton("Clear", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth()) { focusManager.clearFocus() }
+        }
+
+        composeTestRule.onNodeWithText("Clear").performClick()
+        composeTestRule.waitForIdle()
         composeTestRule.onRoot().performKeyInput { pressKey(Key.Escape) }
 
         assertEquals(1, closed)

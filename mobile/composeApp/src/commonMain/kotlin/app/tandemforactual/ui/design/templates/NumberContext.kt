@@ -19,6 +19,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -84,7 +85,10 @@ internal fun ProvideNumberKeypad(
 
 /** The keypad of the nearest [ProvideNumberKeypad], opening under the fields when one is tapped. */
 @Composable
-internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
+internal fun NumberKeypadSlot(
+    modifier: Modifier = Modifier,
+    height: Dp? = null,
+) {
     val context = requireNotNull(LocalNumberContext.current)
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(context.keypad) {
@@ -94,14 +98,14 @@ internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
     AnimatedVisibility(
         visible = context.keypad.activeId != null,
         modifier =
-            modifier.fillMaxWidth().then(
+            modifier.fillMaxWidth().closesKeypadOnEscape(context.keypad).then(
                 LocalButtonsColumn.current?.run { Modifier.weight(1f, fill = false).leaveRoomForField() } ?: Modifier,
             ),
         enter = tandemRevealEnter(reduceMotion),
         exit = tandemRevealExit(reduceMotion),
     ) {
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
-            NumberKeypad(context.keypad, Modifier.widthIn(max = TandemLayout.editorDialogWidth))
+            NumberKeypad(context.keypad, Modifier.widthIn(max = TandemLayout.editorDialogWidth), height)
         }
     }
 }

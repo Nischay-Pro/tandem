@@ -77,7 +77,7 @@ internal fun RegisterFormSubmit(
 
 /**
  * Keyboard handling for a sheet: save shortcuts reach the sheet's single primary button, and [onEscape] closes it. The
- * sheet takes focus when nothing inside it has, so a hardware keyboard works before any field is touched.
+ * sheet takes focus whenever nothing inside it has, so a hardware keyboard works before any field is touched.
  */
 @Composable
 internal fun FormShortcutHost(
@@ -89,7 +89,7 @@ internal fun FormShortcutHost(
     val focusRequester = remember { FocusRequester() }
     val hasFocus = remember { mutableStateOf(false) }
     val currentOnEscape = rememberUpdatedState(onEscape)
-    LaunchedEffect(focusRequester) {
+    LaunchedEffect(focusRequester, hasFocus.value) {
         withFrameNanos {}
         if (!hasFocus.value) runCatching { focusRequester.requestFocus() }
     }

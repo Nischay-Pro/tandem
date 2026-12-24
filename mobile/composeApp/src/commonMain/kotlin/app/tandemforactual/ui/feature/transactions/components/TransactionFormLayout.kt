@@ -129,10 +129,7 @@ private fun TransactionFormLayoutBody(
     val reduceMotion = tandemReduceMotion
     if (layout.keypadBeside) {
         Row(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxHeight()) {
-                form()
-                NumberKeypadSlot()
-            }
+            Column(Modifier.weight(1f).fillMaxHeight()) { form() }
             AnimatedVisibility(
                 visible = keypadVisible,
                 enter = expandHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeEnter(reduceMotion),
@@ -141,6 +138,9 @@ private fun TransactionFormLayoutBody(
                 Box(Modifier.fillMaxHeight().padding(vertical = TandemSpacing.large), contentAlignment = Alignment.BottomCenter) {
                     keypad(Modifier.width(KEYPAD_SIDE_WIDTH))
                 }
+            }
+            Box(Modifier.fillMaxHeight().padding(vertical = TandemSpacing.large), contentAlignment = Alignment.BottomCenter) {
+                NumberKeypadSlot(Modifier.width(KEYPAD_SIDE_WIDTH), layout.keypadHeight)
             }
         }
     } else {

@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.ConceptIcons
+import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -49,6 +50,7 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_choose_type
 import app.tandemforactual.ui.generated.resources.templates_delete_transaction
@@ -173,7 +175,7 @@ internal fun AmountFieldShell(
             .border(1.5.dp, outline, shape)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(
+                    Modifier.pointerHighlight(tandemPalette.text, shape, tandemReduceMotion).clickable(
                         role = Role.Button,
                         onClickLabel = stringResource(Res.string.templates_enter_amount),
                         onClick = onClick,
@@ -202,6 +204,7 @@ internal fun TransactionTypeChip(
                 .clip(CircleShape)
                 .background(typeTint.copy(alpha = 0.12f))
                 .border(1.dp, typeTint.copy(alpha = 0.35f), CircleShape)
+                .pointerHighlight(palette.text, CircleShape, tandemReduceMotion)
                 .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.templates_choose_type), onClick = onClick)
                 .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
