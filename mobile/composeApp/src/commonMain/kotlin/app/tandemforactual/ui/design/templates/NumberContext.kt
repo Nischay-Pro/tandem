@@ -19,7 +19,6 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -97,7 +96,7 @@ internal fun NumberKeypadSlot(modifier: Modifier = Modifier) {
         enter = tandemRevealEnter(reduceMotion),
         exit = tandemRevealExit(reduceMotion),
     ) {
-        Box(Modifier.fillMaxWidth().onSizeChanged { context.keypad.height = it.height }, contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
             NumberKeypad(context.keypad, Modifier.widthIn(max = TandemLayout.editorDialogWidth))
         }
     }

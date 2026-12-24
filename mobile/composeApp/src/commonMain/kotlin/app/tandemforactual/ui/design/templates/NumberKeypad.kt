@@ -5,12 +5,14 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.STORED_AMOUNT_DIGITS
@@ -133,7 +135,7 @@ internal class NumberKeypadState(
     var message by mutableStateOf<UiText?>(null)
     var selected by mutableStateOf(selected)
     var draft by mutableStateOf<String?>(null)
-    var height by mutableIntStateOf(0)
+    var top by mutableFloatStateOf(0f)
     internal var moneyNegative by mutableStateOf(moneyNegative)
     private val clients = mutableMapOf<String, NumberClient>()
     internal var sumBase: String? = null
@@ -471,7 +473,7 @@ internal fun NumberKeypad(
     val id = state.activeId ?: return
     AmountKeypad(
         actions = state.actionsFor(client),
-        modifier = modifier,
+        modifier = modifier.onGloballyPositioned { state.top = it.boundsInRoot().top },
         height = height,
         decimalSeparator = client.separators.decimal,
         onPaste = { clipboard.read()?.let { state.paste(id, it) } },

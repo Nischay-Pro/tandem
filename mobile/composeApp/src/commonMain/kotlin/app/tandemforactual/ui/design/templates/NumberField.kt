@@ -18,9 +18,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -40,6 +42,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.unitsToPlainNumber
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -80,7 +83,16 @@ internal fun NumberField(
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
-    LaunchedEffect(active, keypad.height) { if (active) bringIntoView.bringIntoView() }
+    var activatedAt by remember { mutableLongStateOf(-1L) }
+    LaunchedEffect(active, keypad.top) {
+        if (!active) {
+            activatedAt = -1L
+        } else {
+            val now = withFrameMillis { it }
+            if (activatedAt < 0) activatedAt = now
+            if (now - activatedAt < TandemMotion.REVEAL_MILLIS * 2) bringIntoView.bringIntoView()
+        }
+    }
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     val spoken = stringResource(Res.string.templates_picker_description, label, (shown ?: placeholder) + unit)
