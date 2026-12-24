@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
+
 internal fun QueuedBudgetReorder.replaceGroupId(
     budgetId: String,
     previousId: String,
@@ -17,7 +19,7 @@ internal fun QueuedBudgetReorder.replaceGroupId(
         )
     }
 
-internal fun QueuedBudgetReorder.replaceCategoryId(
+internal fun QueuedBudgetReorder.replaceItemId(
     budgetId: String,
     previousId: String,
     nextId: String,
@@ -48,3 +50,14 @@ internal fun Set<String>.remapId(
     oldId: String,
     newId: String,
 ): Set<String> = if (oldId in this) (this - oldId) + newId else this
+
+internal fun BudgetReorderQueueState.completePayeeCreate(
+    move: QueuedBudgetReorder,
+    serverPayeeId: String,
+    refreshFailed: Boolean,
+    message: UiText?,
+): BudgetReorderQueueState {
+    val completed = complete(move, refreshFailed, message)
+    if (completed == this) return this
+    return completed.copy(moves = completed.moves.map { it.replaceItemId(move.budgetId, move.itemId, serverPayeeId) })
+}

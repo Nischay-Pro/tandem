@@ -209,7 +209,7 @@ internal fun ConflictReviewSummary(
                         runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull()
                     },
                 editedFields = userEditedFields.orEmpty(),
-                payeeName = { id -> mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() },
+                payeeName = { id -> mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName() },
                 accountName = { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id }?.recordName() },
                 categoryName = { id -> mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName() },
                 formatAmount = state::maskedSignedCurrency,

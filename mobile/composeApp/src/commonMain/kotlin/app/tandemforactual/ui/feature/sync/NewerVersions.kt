@@ -73,7 +73,7 @@ private fun TandemMobileSession.recordsOf(kind: BudgetReorderKind): List<BudgetR
         BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.RENAME_CATEGORY -> categoryRecords
         BudgetReorderKind.SET_CATEGORY_GROUP_NOTE, BudgetReorderKind.RENAME_CATEGORY_GROUP -> categoryGroupRecords
         BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.RENAME_ACCOUNT -> accountRecords
-        BudgetReorderKind.RENAME_PAYEE -> payeeRecords
+        BudgetReorderKind.RENAME_PAYEE -> storedPayeeRecords
         BudgetReorderKind.SET_MONTH_NOTE -> listOfNotNull(selectedBudgetMonthRecord)
         else -> null
     }
@@ -89,7 +89,7 @@ internal fun newerScheduleVersions(
     val fields = parseQueuePayload(operation.patchJson)?.get(FIELDS_FIELD) as? JsonObject
     if (operation.action != EDIT_ACTION || actual == null || fields == null) return emptyList()
     val accounts = mobileSession.accountRecords.names()
-    val payees = mobileSession.payeeRecords.names()
+    val payees = mobileSession.storedPayeeRecords.names()
     val mine = actual.withQueuedEdit(fields, accounts)
     return scheduleDetails(mine, state, accounts, payees)
         .zip(scheduleDetails(actual, state, accounts, payees)) { (label, edited), (_, current) ->

@@ -306,7 +306,7 @@ private fun patchChanges(
         patch?.longValue(AMOUNT_FIELD)?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
         val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
         payeeId?.let { id ->
-            val value = mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
+            val value = mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
             add(stringResource(Res.string.sync_change_payee, value))
         }
         val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)

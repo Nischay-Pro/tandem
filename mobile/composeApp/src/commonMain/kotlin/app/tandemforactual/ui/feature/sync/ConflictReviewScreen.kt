@@ -209,7 +209,7 @@ private fun conflictCategoryName(
 
 private fun conflictNameLookup(mobileSession: TandemMobileSession): ConflictFieldNameLookup =
     ConflictFieldNameLookup(
-        payees = mobileSession.payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+        payees = mobileSession.storedPayeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
         accounts = mobileSession.accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
         categories = mobileSession.categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
     )
