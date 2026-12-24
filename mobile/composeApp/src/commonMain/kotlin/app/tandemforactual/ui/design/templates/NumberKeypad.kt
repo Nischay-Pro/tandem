@@ -432,7 +432,7 @@ private fun NumberKeypadState.textActions(client: NumberClient): AmountKeypadAct
 internal fun NumberKeypad(
     state: NumberKeypadState,
     modifier: Modifier = Modifier,
-    height: Dp = AMOUNT_KEYPAD_HEIGHT,
+    height: Dp? = null,
 ) {
     val client = state.active ?: return
     val clipboard = rememberTextClipboard()
