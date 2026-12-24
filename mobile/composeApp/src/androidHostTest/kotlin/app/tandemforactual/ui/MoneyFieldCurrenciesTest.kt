@@ -59,7 +59,8 @@ class MoneyFieldCurrenciesTest {
     val composeTestRule = createComposeRule()
 
     private val loan = LiveAccountSummary("loan", "Car loan", -1_084_995, AccountKind.LOAN, false)
-    private val navigation = AppNavigation({}, {}, {}, {}, {}, {}, {})
+    private val navigation =
+        AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private lateinit var sheets: CategoryDetailSheetState
 
     private fun state(money: Money) = AppState().apply { budgetDisplaySettings = money.settings }
@@ -71,10 +72,18 @@ class MoneyFieldCurrenciesTest {
     @Test fun dinarsConvertBetweenTextAndHundredths() = convertsBetweenTextAndHundredths(DINAR)
 
     private fun convertsBetweenTextAndHundredths(money: Money) {
-        val text = formatAmount(money.stored, money.settings)
+        val text =
+            app.tandemforactual.ui.core.format
+                .formatAmount(money.stored, money.settings)
         assertEquals(money.stored.hundredthsText(), money.settings.amountFieldValue(text))
         assertEquals(text, money.settings.amountFieldText(money.stored.hundredthsText()))
-        assertEquals(money.stored, parseAmountMinorUnits(money.settings.amountFieldText(money.stored.hundredthsText()), money.settings))
+        assertEquals(
+            money.stored,
+            app.tandemforactual.ui.core.format.parseAmountMinorUnits(
+                money.settings.amountFieldText(money.stored.hundredthsText()),
+                money.settings,
+            ),
+        )
     }
 
     @Test fun yenDebtTermsShowTypeAndKeepTheAmount() = debtTerms(YEN, YEN.typed)
