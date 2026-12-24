@@ -84,14 +84,18 @@ private fun BudgetEdits.canReconcile(
     return refusal == null
 }
 
-private suspend fun BudgetEdits.saveReconcile(
+private class ReconcilePlan(
+    val requests: List<LocalWriteRequest>,
+    val refusal: StringResource?,
+)
+
+private suspend fun BudgetEdits.planReconcile(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     accountId: String,
     ids: List<String>,
     clearedChoices: Map<String, Boolean>,
-    adjustment: ReconcileAdjustment?,
-): Boolean {
+): ReconcilePlan {
     val waitingDeletes = localRepository.readPendingWrites(budgetId).waitingDeleteIds()
     val picked = localRepository.findRecordsByIds(budgetId, TRANSACTION_RECORD, ids).associateBy(BudgetRecordEntity::recordId)
     val wholes = ids.map { id -> id to picked[id]?.let { localRepository.wholeTransaction(budgetId, it) } }
@@ -105,7 +109,35 @@ private suspend fun BudgetEdits.saveReconcile(
             .onEach { if (it is ReconcileStep.Write) requests += it.request }
             .firstNotNullOfOrNull { it as? ReconcileStep.Refused }
             ?.message
-            ?: adjustment?.let { localRepository.staleAdjustment(budgetId, accountId, it) }
+    return ReconcilePlan(requests, refusal)
+}
+
+/** Whether the ticked transactions can be reconciled now; says why not if they can't, before any adjustment is asked about. */
+internal suspend fun BudgetEdits.canReconcileTicked(
+    budgetId: String,
+    accountId: String,
+    transactionIds: Set<String>,
+    clearedChoices: Map<String, Boolean>,
+): Boolean {
+    host.reportTransactionWriteMessage(null)
+    val localRepository = host.repository ?: return true
+    val ids = transactionIds.filter(String::isNotBlank).distinct()
+    val refusal = planReconcile(localRepository, budgetId, accountId, ids, clearedChoices).refusal
+    refusal?.let { host.reportTransactionWriteMessage(uiText(it)) }
+    return refusal == null
+}
+
+private suspend fun BudgetEdits.saveReconcile(
+    localRepository: LocalBudgetRepository,
+    budgetId: String,
+    accountId: String,
+    ids: List<String>,
+    clearedChoices: Map<String, Boolean>,
+    adjustment: ReconcileAdjustment?,
+): Boolean {
+    val plan = planReconcile(localRepository, budgetId, accountId, ids, clearedChoices)
+    val requests = plan.requests.toMutableList()
+    val refusal = plan.refusal ?: adjustment?.let { localRepository.staleAdjustment(budgetId, accountId, it) }
     adjustment?.let { requests += reconcileAdjustmentWrite(budgetId, accountId, it) }
     return when {
         refusal != null -> {

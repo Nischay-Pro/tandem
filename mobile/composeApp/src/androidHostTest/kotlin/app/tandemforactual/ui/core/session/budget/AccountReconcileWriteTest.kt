@@ -149,6 +149,36 @@ class AccountReconcileWriteTest {
             }
         }
 
+    @Test
+    fun theQuestionIsRefusedBeforeItOpensWhenATickedTransactionCannotBeReconciled() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val (session, repository) = openBudget(database, transaction("ticked", cleared = true))
+
+                assertFalse(session.budgetEdits.canReconcileTicked("budget-1", "checking", setOf("ticked", "missing"), emptyMap()))
+                assertEquals(uiText(Res.string.session_reconcile_sync_pending_first), session.transactionWriteMessage)
+                assertTrue(repository.readPendingWrites("budget-1").isEmpty())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun theQuestionOpensAsBeforeWhenEverythingTickedCanBeReconciledAndNothingIsPosted() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val (session, repository) = openBudget(database, transaction("ticked", cleared = true))
+
+                assertTrue(session.budgetEdits.canReconcileTicked("budget-1", "checking", setOf("ticked"), emptyMap()))
+                assertEquals(null, session.transactionWriteMessage)
+                assertTrue(repository.readPendingWrites("budget-1").isEmpty())
+            } finally {
+                database.close()
+            }
+        }
+
     private suspend fun openBudget(
         database: TandemDatabase,
         vararg records: RemoteBudgetRecord,

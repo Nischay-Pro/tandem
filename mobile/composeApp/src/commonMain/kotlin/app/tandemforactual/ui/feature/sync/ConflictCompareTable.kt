@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_field_header
@@ -28,30 +30,38 @@ internal fun ConflictCompareTable(
     actualLabel: String,
 ) {
     val palette = tandemPalette
+    val deviceHeader = stringResource(Res.string.sync_conflict_this_device)
+    val stacked = isLargeText()
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(vertical = TandemSpacing.small)) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                listOf(
-                    stringResource(Res.string.sync_conflict_field_header),
-                    stringResource(Res.string.sync_conflict_this_device),
-                    actualLabel,
-                ).forEach { header ->
-                    Text(
-                        header.uppercase(),
-                        Modifier.weight(1f),
-                        color = palette.muted,
-                        fontSize = TandemTypography.micro,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = TandemTypography.captionLetterSpacing,
-                    )
+            if (!stacked) {
+                Row(
+                    Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    listOf(
+                        stringResource(Res.string.sync_conflict_field_header),
+                        deviceHeader,
+                        actualLabel,
+                    ).forEach { header ->
+                        Text(
+                            header.uppercase(),
+                            Modifier.weight(1f),
+                            color = palette.muted,
+                            fontSize = TandemTypography.micro,
+                            fontWeight = FontWeight.SemiBold,
+                            letterSpacing = TandemTypography.captionLetterSpacing,
+                        )
+                    }
                 }
             }
             comparisons.forEach { comparison ->
                 DividerLine()
                 val differs = comparison.editedValue != comparison.actualValue
+                if (stacked) {
+                    StackedComparison(comparison, deviceHeader, actualLabel, differs)
+                    return@forEach
+                }
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
                     verticalAlignment = Alignment.CenterVertically,
@@ -73,6 +83,35 @@ internal fun ConflictCompareTable(
                     )
                 }
             }
+        }
+    }
+}
+
+/** One field with each version's value under its name, for text sizes where three columns would break words. */
+@Composable
+private fun StackedComparison(
+    comparison: ConflictFieldComparison,
+    deviceLabel: String,
+    actualLabel: String,
+    differs: Boolean,
+) {
+    val palette = tandemPalette
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+    ) {
+        Text(comparison.label, color = palette.muted, fontSize = TandemTypography.compactBody)
+        listOf(
+            Triple(deviceLabel, comparison.editedValue, if (differs) palette.accent else palette.text),
+            Triple(actualLabel, comparison.actualValue, if (differs) palette.warning else palette.text),
+        ).forEach { (name, value, color) ->
+            Text(name, color = palette.muted, fontSize = TandemTypography.caption)
+            Text(
+                value,
+                color = color,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = if (differs) FontWeight.SemiBold else FontWeight.Normal,
+            )
         }
     }
 }

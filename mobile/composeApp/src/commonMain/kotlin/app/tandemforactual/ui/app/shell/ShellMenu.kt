@@ -34,8 +34,8 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     val ctx = chrome.ctx
     val state = ctx.state
     val mobileSession = ctx.mobileSession
-    val navigation = ctx.navigation
     val openFromMenu: (AppRoute) -> Unit = ctx::openFromMenu
+    val hiddenItems = hiddenBudgetMenuItems(state, ctx.navigation, mobileSession)
     AppMenu(
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
         state = state,
@@ -43,46 +43,47 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
         syncUpdateAvailable = serverUpdateNotices(mobileSession.serverVersions, platformAppVersionName()).isNotEmpty(),
         items =
-            appMenuItems(
-                advanced = state.interfaceMode == InterfaceMode.ADVANCED,
-                ruleCount = mobileSession.ruleRecords.size,
-                scheduleCount = ctx.shell.liveSchedules.size,
-                payeeCount = rememberPayeeCount(mobileSession),
-                conflictCount = mobileSession.pendingWrites.transactionConflicts().size,
-                reimbursementsOwedMinor =
-                    mobileSession.planning.reimbursements
-                        .filterNot { it.received }
-                        .sumOf { it.amountMinor },
-                formatMoney = state::maskedCurrency,
-                readOnly = state.readOnlyMode,
-                open = openFromMenu,
-                onAddTransaction = {
-                    state.menuOpen = false
-                    navigation.newTransaction(null)
-                },
-                onScanReceipt = {
-                    state.menuOpen = false
-                    state.receiptScanRequested = true
-                    navigation.newTransaction(null)
-                },
-                onManageBanks = {
-                    state.accountsRequestedAction = LINKED_BANKS_ACCOUNTS_ACTION
-                    openFromMenu(AppRoute.ACCOUNTS)
-                },
-                onImportStatement = {
-                    state.menuOpen = false
-                    state.choosingStatementAccount = true
-                    navigation.openAccountsList(state.interfaceMode, ctx.route)
-                },
-                onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
-                tracking = state.isTrackingBudget,
-                openBudgetSheet = ctx::openBudgetSheet,
-            ),
+            hiddenItems +
+                appMenuItems(
+                    advanced = state.interfaceMode == InterfaceMode.ADVANCED,
+                    ruleCount = mobileSession.ruleRecords.size,
+                    scheduleCount = ctx.shell.liveSchedules.size,
+                    payeeCount = rememberPayeeCount(mobileSession),
+                    conflictCount = mobileSession.pendingWrites.transactionConflicts().size,
+                    reimbursementsOwedMinor =
+                        mobileSession.planning.reimbursements
+                            .filterNot { it.received }
+                            .sumOf { it.amountMinor },
+                    formatMoney = state::maskedCurrency,
+                    readOnly = state.readOnlyMode,
+                    open = openFromMenu,
+                    onAddTransaction = {
+                        state.menuOpen = false
+                        ctx.navigation.newTransaction(null)
+                    },
+                    onScanReceipt = {
+                        state.menuOpen = false
+                        state.receiptScanRequested = true
+                        ctx.navigation.newTransaction(null)
+                    },
+                    onManageBanks = {
+                        state.accountsRequestedAction = LINKED_BANKS_ACCOUNTS_ACTION
+                        openFromMenu(AppRoute.ACCOUNTS)
+                    },
+                    onImportStatement = {
+                        state.menuOpen = false
+                        state.choosingStatementAccount = true
+                        ctx.navigation.openAccountsList(state.interfaceMode, ctx.route)
+                    },
+                    onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
+                    tracking = state.isTrackingBudget,
+                    openBudgetSheet = ctx::openBudgetSheet,
+                ),
         onClose = { state.menuOpen = false },
         onBudgetSettings = { openFromMenu(AppRoute.SETTINGS) },
         onSwitchBudget = {
             state.menuOpen = false
-            navigation.open(AppRoute.SWITCH_BUDGET)
+            ctx.navigation.open(AppRoute.SWITCH_BUDGET)
         },
         onSyncCenter = { openFromMenu(AppRoute.SYNC_CENTER) },
         onAbout = { openFromMenu(AppRoute.ABOUT) },

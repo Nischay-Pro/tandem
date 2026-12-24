@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.SideBySideOrStacked
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -97,26 +98,29 @@ internal fun CustomRangeFields(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
-    Row(
+    SideBySideOrStacked(
+        listOf(
+            { box ->
+                Column(box) {
+                    DateField(
+                        stringResource(Res.string.reports_from),
+                        draft.startDate?.ifBlank { null },
+                        stringResource(Res.string.date_picker_choose_date),
+                    ) { onChange(draft.copy(startDate = it)) }
+                }
+            },
+            { box ->
+                Column(box) {
+                    DateField(
+                        stringResource(Res.string.reports_to),
+                        draft.endDate?.ifBlank { null },
+                        stringResource(Res.string.date_picker_choose_date),
+                    ) { onChange(draft.copy(endDate = it)) }
+                }
+            },
+        ),
         Modifier.padding(horizontal = TandemSpacing.large),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
-        Column(Modifier.weight(1f)) {
-            DateField(
-                stringResource(Res.string.reports_from),
-                draft.startDate?.ifBlank { null },
-                stringResource(Res.string.date_picker_choose_date),
-            ) { onChange(draft.copy(startDate = it)) }
-        }
-        Column(Modifier.weight(1f)) {
-            DateField(
-                stringResource(Res.string.reports_to),
-                draft.endDate?.ifBlank { null },
-                stringResource(Res.string.date_picker_choose_date),
-            ) { onChange(draft.copy(endDate = it)) }
-        }
-    }
+    )
 }
 
 /**

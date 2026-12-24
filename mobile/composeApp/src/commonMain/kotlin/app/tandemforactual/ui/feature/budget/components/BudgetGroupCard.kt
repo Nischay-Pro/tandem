@@ -53,6 +53,7 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -132,11 +133,12 @@ internal fun LazyItemScope.BudgetGroupCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.extraSmall))
-        BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget)
+        val stackBalance = isLargeText()
+        BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget, stackBalance)
         if (isReordering && isLiveBudget) {
             BudgetGroupReorderActions(group, groupIndex, displayGroups, visibleName, context)
         } else {
-            BudgetGroupBalance(state, group, context.isTrackingBudget, groupExpanded, groupSectionKey)
+            BudgetGroupBalance(state, group, context.isTrackingBudget, groupExpanded, groupSectionKey, showTotal = !stackBalance)
         }
     }
 }
@@ -147,6 +149,7 @@ private fun RowScope.BudgetGroupHeading(
     group: LiveCategoryGroupSummary,
     isReordering: Boolean,
     isTrackingBudget: Boolean,
+    stackBalance: Boolean,
 ) {
     val palette = tandemPalette
     Column(
@@ -174,6 +177,9 @@ private fun RowScope.BudgetGroupHeading(
             else -> {
                 BudgetGroupHeadingTotals(state, group, headingAmount)
             }
+        }
+        if (stackBalance && !isReordering && state.budgetGroupTotals) {
+            BudgetGroupTotal(state, group, isTrackingBudget, stacked = true)
         }
         if (state.budgetCategoryStyle == BudgetCategoryStyle.CARDS && !group.isIncome) {
             BudgetGroupProgressBar(group)
@@ -246,10 +252,11 @@ private fun BudgetGroupBalance(
     isTrackingBudget: Boolean,
     groupExpanded: Boolean,
     groupSectionKey: String,
+    showTotal: Boolean,
 ) {
     val visibleName = maskedName(group.name)
     val openLabel = stringResource(Res.string.budget_open_named, visibleName)
-    if (state.budgetGroupTotals) {
+    if (state.budgetGroupTotals && showTotal) {
         BudgetGroupTotal(state, group, isTrackingBudget)
     }
     val arrowRotation by
@@ -292,9 +299,10 @@ private fun BudgetGroupTotal(
     state: AppState,
     group: LiveCategoryGroupSummary,
     isTrackingBudget: Boolean,
+    stacked: Boolean = false,
 ) {
     Column(
-        horizontalAlignment = Alignment.End,
+        horizontalAlignment = if (stacked) Alignment.Start else Alignment.End,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         PrivacyAmountText(

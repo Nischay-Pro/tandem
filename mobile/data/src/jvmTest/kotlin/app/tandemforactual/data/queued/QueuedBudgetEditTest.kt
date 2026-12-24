@@ -25,9 +25,13 @@ class QueuedBudgetEditTest {
         assertNull(queuedBudgetEdit("op", "not json"))
         assertNull(queuedBudgetEdit("op", "[]"))
         assertNull(queuedBudgetEdit("op", """{"moves":[]}"""))
-        assertNull(queuedBudgetEdit("op", """{"moves":[{"kind":"HIDE_CATEGORY","itemId":"coffee"}]}"""))
+        assertNull(queuedBudgetEdit("op", """{"moves":[{"kind":"RENAME_CATEGORY","itemId":"coffee"}]}"""))
+        assertEquals(
+            QueuedEditKind.HIDE_CATEGORY,
+            queuedBudgetEdit("op", """{"moves":[{"kind":"HIDE_CATEGORY","itemId":"coffee"}]}""")!!.kind,
+        )
         assertNull(queuedBudgetEdit("op", """{"moves":[{"kind":"DELETE_CATEGORY","itemId":" "}]}"""))
-        assertNull(queuedEditKind("HIDE_CATEGORY"))
+        assertNull(queuedEditKind("RENAME_CATEGORY"))
     }
 
     @Test

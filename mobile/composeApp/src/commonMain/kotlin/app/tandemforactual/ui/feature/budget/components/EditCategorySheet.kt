@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryMoveToGroup
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryRename
+import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryVisibilityChange
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -66,11 +67,13 @@ import app.tandemforactual.ui.generated.resources.budget_category_group
 import app.tandemforactual.ui.generated.resources.budget_category_name_taken
 import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_edit_category
+import app.tandemforactual.ui.generated.resources.budget_hide
 import app.tandemforactual.ui.generated.resources.budget_icon
 import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
@@ -89,6 +92,7 @@ internal fun EditCategorySheet(
     currentIncomeType: Boolean,
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
+    onHidden: () -> Unit,
 ) {
     val fields = listOf(sheets.editName, sheets.editCategoryGroupId, sheets.selectedIconChoice)
     val close = rememberFormDiscardGuard(sheets.showEditDialog, fields, saved = true) { sheets.showEditDialog = false }
@@ -127,7 +131,7 @@ internal fun EditCategorySheet(
                         CategoryIconPicker(state, category, sheets)
                         budgetActionFeedbackMessage(mobileSession)
                     }
-                    EditCategoryActions(state, mobileSession, liveBudgetMonth, category, selectedGroup, sheets, scope, close)
+                    EditCategoryActions(state, mobileSession, liveBudgetMonth, category, selectedGroup, sheets, scope, close, onHidden)
                 }
             }
         }
@@ -243,7 +247,9 @@ private fun EditCategoryActions(
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
     onCancel: () -> Unit,
+    onHidden: () -> Unit,
 ) {
+    var confirmingHide by rememberSaveable(category.id) { mutableStateOf(false) }
     val nameAvailable = rememberCategoryRenameClash(mobileSession, liveBudgetMonth, category, sheets) == null
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         SheetActions(
@@ -256,6 +262,13 @@ private fun EditCategoryActions(
             secondary = SheetSecondary(stringResource(Res.string.budget_cancel), onCancel),
         )
         TandemActionButton(
+            stringResource(Res.string.budget_hide),
+            TandemActionButtonTone.NEUTRAL,
+            modifier = Modifier.fillMaxWidth(),
+            icon = Lucide.EyeOff,
+            enabled = !state.readOnlyMode,
+        ) { confirmingHide = true }
+        TandemActionButton(
             stringResource(Res.string.budget_delete),
             TandemActionButtonTone.DESTRUCTIVE,
             modifier = Modifier.fillMaxWidth(),
@@ -266,6 +279,25 @@ private fun EditCategoryActions(
             sheets.deleteDestinationId = null
             mobileSession.feedback.clearBudgetActionMessage()
             sheets.showDeleteDialog = true
+        }
+    }
+    HideConfirmationDialog(confirmingHide, category.name, group = false, onDismissRequest = { confirmingHide = false }) {
+        confirmingHide = false
+        scope.launch {
+            val groupId = selectedGroup?.id ?: state.selectedCategoryGroupId
+            val saved =
+                mobileSession.budgetQueue.enqueueBudgetCategoryVisibilityChange(
+                    budgetId = state.selectedBudgetId,
+                    categoryId = category.id,
+                    groupId = groupId,
+                    hidden = true,
+                    currentOrder = mobileSession.categoryOrderOf(state.selectedBudgetId, selectedGroup),
+                    encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
+                )
+            if (saved) {
+                sheets.showEditDialog = false
+                onHidden()
+            }
         }
     }
 }

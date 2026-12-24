@@ -26,7 +26,7 @@ import app.tandemforactual.ui.generated.resources.accounts_reconcile_statement_b
 import org.jetbrains.compose.resources.stringResource
 
 /** An amount with every decimal it has, even when the budget hides them, since it is confirmed to the cent. */
-private fun AppState.exactAccountMoney(
+internal fun AppState.exactAccountMoney(
     minorUnits: Long,
     currency: String?,
 ): String {
@@ -94,7 +94,6 @@ private fun reconcileAdjustmentFigures(
     statementMinor: Long,
     differenceMinor: Long,
 ): Pair<List<ConfirmationFigure>, ConfirmationFigure> {
-    val palette = tandemPalette
     val rows =
         listOf(
             ConfirmationFigure(
@@ -106,11 +105,21 @@ private fun reconcileAdjustmentFigures(
                 state.exactAccountMoney(statementMinor - differenceMinor, currency),
             ),
         )
-    val adjustment =
-        ConfirmationFigure(
-            stringResource(Res.string.accounts_reconcile_adjustment_label),
-            (if (differenceMinor > 0) "+" else "") + state.exactAccountMoney(differenceMinor, currency),
-            if (differenceMinor > 0) palette.positive else palette.negative,
-        )
+    val adjustment = adjustmentFigure(state, currency, differenceMinor)
     return rows to adjustment
+}
+
+/** The adjustment that closes a gap, signed, in the color of its sign. */
+@Composable
+internal fun adjustmentFigure(
+    state: AppState,
+    currency: String?,
+    differenceMinor: Long,
+): ConfirmationFigure {
+    val palette = tandemPalette
+    return ConfirmationFigure(
+        stringResource(Res.string.accounts_reconcile_adjustment_label),
+        (if (differenceMinor > 0) "+" else "") + state.exactAccountMoney(differenceMinor, currency),
+        if (differenceMinor > 0) palette.positive else palette.negative,
+    )
 }

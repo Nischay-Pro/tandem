@@ -119,7 +119,7 @@ private fun MiddleEllipsisBody(
                     ).semantics { contentDescription = value },
                 contentAlignment = Alignment.CenterStart,
             ) {
-                Text(if (expanded) value else short, Modifier.shortenedOnPurpose(), style = style)
+                Text(if (expanded) breakableAddress(value) else short, Modifier.shortenedOnPurpose(), style = style)
             }
         }
     }
@@ -189,5 +189,10 @@ private fun middleCut(
     keep: Int,
 ): String = value.take(keep - keep / 2) + ELLIPSIS + value.takeLast(keep / 2)
 
+/** [address] with invisible break points after its dots, dashes and slashes, so a wrapped address never leaves one letter alone. */
+internal fun breakableAddress(address: String): String = address.replace(ADDRESS_BREAK) { it.value + ZERO_WIDTH_SPACE }
+
+private val ADDRESS_BREAK = Regex("[./-]")
+private const val ZERO_WIDTH_SPACE = "\u200B"
 private const val ELLIPSIS = "…"
 private const val MIN_KEPT = 8

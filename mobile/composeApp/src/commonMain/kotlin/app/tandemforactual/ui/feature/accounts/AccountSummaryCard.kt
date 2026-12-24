@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -54,6 +53,7 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
@@ -93,7 +93,7 @@ internal fun AccountSummaryCard(
     highlighted: Boolean = false,
     bankBadge: RowBadge? = null,
 ) {
-    val stackBalance = LocalDensity.current.fontScale >= 1.5f
+    val stackBalance = isLargeText()
     val balanceColor = accountBalanceColor(account)
     SurfaceCard(modifier = modifier, highlighted = highlighted) {
         RowContextMenu(if (isReordering) emptyList() else accountRowMenuActions(onClick, onEdit, onLongClick)) {

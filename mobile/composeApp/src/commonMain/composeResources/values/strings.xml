@@ -211,6 +211,10 @@
     <string name="accounts_group_savings">Savings</string>
     <string name="accounts_holdings">Holdings</string>
     <string name="accounts_holdings_add">Add holding</string>
+    <string name="accounts_holdings_adjust_confirm">Update balance</string>
+    <string name="accounts_holdings_adjust_note">Added today as a transaction in this account.</string>
+    <string name="accounts_holdings_adjust_title">Update balance?</string>
+    <string name="accounts_holdings_adjust_value">Holdings value</string>
     <string name="accounts_holdings_at_cost">%1$s held, valued at cost · %2$s of holdings</string>
     <string name="accounts_holdings_detail">Kept in Tandem only. Actual sees just the balance updates.</string>
     <string name="accounts_holdings_gain">Gain</string>
@@ -859,7 +863,7 @@
     <string name="backup_interval_monthly">Monthly</string>
     <string name="backup_interval_three_days">Every 3 days</string>
     <string name="backup_interval_weekly">Weekly</string>
-    <string name="backup_intro">Backups hold your Actual budget plus goals, debt details, reimbursements and saved reports.</string>
+    <string name="backup_intro">Backups hold your Actual budget plus goals, debt details, reimbursements, retirement plans and saved reports.</string>
     <string name="backup_last">Last backup: %1$s</string>
     <string name="backup_last_automatic">Last backup: %1$s, automatic</string>
     <string name="backup_made_when_open">Backups are made when Tandem opens or refreshes in the background</string>
@@ -1270,8 +1274,13 @@
     <string name="budget_hidden_category">Hidden category</string>
     <string name="budget_hidden_category_group">Hidden category group</string>
     <string name="budget_hidden_category_group_detail">Category group · hidden</string>
+    <string name="budget_hide">Hide</string>
+    <string name="budget_hide_category_note">It leaves the budget and the category lists until you show it.</string>
+    <string name="budget_hide_group">Hide group</string>
+    <string name="budget_hide_group_note">The group and its categories leave the budget until you show it.</string>
     <string name="budget_hide_hidden_items">Hide hidden items</string>
     <string name="budget_hide_named">Hide %1$s</string>
+    <string name="budget_hide_title">Hide %1$s?</string>
     <string name="budget_hold_amount">Hold amount</string>
     <string name="budget_hold_automatic_detail">Income already holds money for next month, so you can’t hold more.</string>
     <string name="budget_hold_capped">To budget has only %1$s, so that’s what will be held.</string>

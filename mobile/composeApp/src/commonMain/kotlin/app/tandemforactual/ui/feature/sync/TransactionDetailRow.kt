@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,6 +27,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_edited_was
@@ -124,30 +125,46 @@ private fun detailText(
 @Composable
 internal fun TransactionDetailsCard(rows: List<TransactionDetailRow>) {
     if (rows.isEmpty()) return
-    val palette = tandemPalette
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(vertical = TandemSpacing.extraSmall)) {
             rows.forEachIndexed { index, row ->
                 if (index > 0) DividerLine()
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
-                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(row.label, Modifier.width(88.dp), color = palette.muted, fontSize = TandemTypography.compactBody)
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-                        Text(
-                            row.value,
-                            color = if (row.previousValue != null) palette.accent else palette.text,
-                            fontSize = TandemTypography.compactBody,
-                            fontWeight = if (row.previousValue != null) FontWeight.SemiBold else FontWeight.Normal,
-                        )
-                        row.previousValue?.let {
-                            Text(stringResource(Res.string.sync_edited_was, it), color = palette.muted, fontSize = TandemTypography.caption)
-                        }
-                    }
-                }
+                DetailRowLayout(row)
             }
+        }
+    }
+}
+
+/** A label and its value side by side, or the value under the label at large text sizes. */
+@Composable
+private fun DetailRowLayout(row: TransactionDetailRow) {
+    val palette = tandemPalette
+    val label: @Composable (Modifier) -> Unit = {
+        Text(row.label, it, color = palette.muted, fontSize = TandemTypography.compactBody)
+    }
+    val value: @Composable (Modifier) -> Unit = { modifier ->
+        Column(modifier, verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+            Text(
+                row.value,
+                color = if (row.previousValue != null) palette.accent else palette.text,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = if (row.previousValue != null) FontWeight.SemiBold else FontWeight.Normal,
+            )
+            row.previousValue?.let {
+                Text(stringResource(Res.string.sync_edited_was, it), color = palette.muted, fontSize = TandemTypography.caption)
+            }
+        }
+    }
+    val padding = Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium)
+    if (isLargeText()) {
+        Column(padding, verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+            label(Modifier)
+            value(Modifier.fillMaxWidth())
+        }
+    } else {
+        Row(padding, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+            label(Modifier.widthIn(min = 88.dp))
+            value(Modifier.weight(1f))
         }
     }
 }

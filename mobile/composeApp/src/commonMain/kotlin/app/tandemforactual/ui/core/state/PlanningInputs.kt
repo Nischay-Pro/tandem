@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.planning.GoalSplit
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.PERCENT
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -64,8 +65,6 @@ internal fun PlanningInputs.toJson() =
 /** The largest amount a typed input can hold, in minor units, so a backup with absurd figures can't overflow a sum. */
 private const val MAX_INPUT_MINOR = 100_000_000_000L
 
-private const val MAX_PERCENT = 100L
-
 /** Inputs read back from a backup's JSON; anything missing stays at its starting value and amounts are held to a sane range. */
 internal fun planningInputsFrom(json: JsonObject) =
     PlanningInputs(
@@ -76,7 +75,7 @@ internal fun planningInputsFrom(json: JsonObject) =
         debtExtraMinor = json.longValue("debtExtra")?.coerceIn(0L, MAX_INPUT_MINOR),
         whatIfIncomeChangeMinor = (json.longValue("whatIfIncome") ?: 0L).coerceIn(-MAX_INPUT_MINOR, MAX_INPUT_MINOR),
         whatIfSpendingChangeMinor = (json.longValue("whatIfSpending") ?: 0L).coerceIn(-MAX_INPUT_MINOR, MAX_INPUT_MINOR),
-        whatIfToDebtPercent = json.longValue("whatIfToDebt")?.coerceIn(0L, MAX_PERCENT),
+        whatIfToDebtPercent = json.longValue("whatIfToDebt")?.coerceIn(0L, PERCENT.toLong()),
         extraMoney = json.typed("extraMoney"),
     )
 

@@ -23,7 +23,7 @@ Tap the menu button in the header to open the **App Menu**:
 
 - **Settings** and **Switch budget**: always at the top, next to the close button.
 - **Budget card**: the budget's name, which also opens **Settings**, and its sync state, which opens the **Sync Center**.
-- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it. So do the Budget tab's tools: `template` or `overwrite` finds **Plan templates**, and **Copy last month**, **Auto-assign** and **Hold for next month** turn up the same way.
+- **Find a feature**: type a word such as `reports`, `bills` or `retirement` to jump straight to a screen. `lock` or `read-only` finds **Lock editing**, which shows only when you search for it or pin it. So do the Budget tab's tools: `template` or `overwrite` finds **Plan templates**, and **Copy last month**, **Auto-assign** and **Hold for next month** turn up the same way. So do hidden categories and groups, which open their hidden list.
 - **Pinned**: tap **Edit**, or the pin next to a search result, to keep the tools you use most at the top. Tap **Done** when you're finished.
 - **All features**: expand it to browse every other feature in one list.
 - **Advanced**: switch between Minimal and Advanced mode.

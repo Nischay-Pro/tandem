@@ -31,7 +31,7 @@ A holding priced in a currency with no exchange rate shows **No rate** and is le
 
 Actual only knows the account's balance. When it differs from the holdings' market value, the card shows **Update balance to match** with the difference, for example "Adds a +$310.00 adjustment to this account in Actual".
 
-Tap it to add one transaction dated today with the note **Balance adjustment**, the way Actual's reconcile updates an asset's value. Tandem compares with the balance as of today. When they match, the row says **Balance matches your holdings**. The row isn't offered while a holding is missing a rate.
+Tap it and Tandem asks first, showing your balance, the holdings value and the difference. Confirm to add one transaction dated today with the note **Balance adjustment**, the way Actual's reconcile updates an asset's value. Tandem compares with the balance as of today. When they match, the row says **Balance matches your holdings**. The row isn't offered while a holding is missing a rate.
 
 ## Prices
 

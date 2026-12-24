@@ -153,6 +153,8 @@ class RetirementProgressCardsTest {
         assertNull(typedTargets(targets, "15", "0", "USD"))
         assertEquals("15%", percentText(1_500))
         assertEquals("10.5%", percentText(1_050))
+        assertEquals("12.55%", percentText(1_255))
+        assertEquals("10.05%", percentText(1_005))
         assertEquals("2.5", multipleText(245))
         assertEquals("10.0", multipleText(1_000))
     }

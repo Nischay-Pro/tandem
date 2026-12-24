@@ -55,7 +55,7 @@ internal fun LabeledAmount(
     fontSize: TextUnit = TandemTypography.caption,
     color: Color = tandemPalette.muted,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(spaceWidth(fontSize)), verticalAlignment = Alignment.CenterVertically) {
+    WrappingPieces(spaceWidth(fontSize)) {
         if (!amountFirst) Text(label, color = color, fontSize = fontSize)
         PrivacyAmountText(amount, privacyModeEnabled, color = color, fontSize = fontSize, fractionDigits = fractionDigits)
         if (amountFirst) Text(label, color = color, fontSize = fontSize)

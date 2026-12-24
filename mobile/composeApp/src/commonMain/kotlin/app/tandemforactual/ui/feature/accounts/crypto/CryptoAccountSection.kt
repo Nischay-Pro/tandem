@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.feature.accounts.HoldingsAdjustmentDialog
 import app.tandemforactual.ui.feature.accounts.rememberBalanceToday
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment_note
@@ -84,21 +85,30 @@ internal fun CryptoAccountSection(
         )
         if (target != null && !state.readOnlyMode) {
             DividerLine()
-            CryptoReconcileRow(state, mobileSession, account, (target - balance).takeIf { it != 0L }, money)
+            val figures = ReconcileFigures(accountCurrency, balance, (target - balance).takeIf { it != 0L })
+            CryptoReconcileRow(state, mobileSession, account, figures, money)
         }
     }
 }
+
+private data class ReconcileFigures(
+    val currency: String,
+    val balance: Long,
+    val adjustment: Long?,
+)
 
 @Composable
 private fun CryptoReconcileRow(
     state: AppState,
     mobileSession: TandemMobileSession,
     account: LiveAccountSummary,
-    adjustment: Long?,
+    figures: ReconcileFigures,
     money: (Long) -> String,
 ) {
+    val (currency, balance, adjustment) = figures
     val scope = rememberCoroutineScope()
     var saving by remember(account.id) { mutableStateOf(false) }
+    var asking by remember(account.id) { mutableStateOf(false) }
     if (adjustment == null) {
         ListRow(
             stringResource(Res.string.accounts_holdings_in_sync),
@@ -108,7 +118,8 @@ private fun CryptoReconcileRow(
         return
     }
     val signed = money(adjustment).let { if (adjustment > 0 && it != HIDDEN_AMOUNT) "+$it" else it }
-    val reconcile = {
+    HoldingsAdjustmentDialog(asking, state, currency, balance, adjustment, onDismissRequest = { asking = false }) {
+        asking = false
         saving = true
         scope.launch {
             try {
@@ -117,14 +128,13 @@ private fun CryptoReconcileRow(
                 saving = false
             }
         }
-        Unit
     }
     ListRow(
         stringResource(Res.string.accounts_holdings_reconcile),
         stringResource(Res.string.accounts_holdings_reconcile_detail, signed),
         leading = RowLeading.Icon(Lucide.Scale),
         options = ListRowOptions(muted = saving),
-        onClick = reconcile.takeUnless { saving || account.closed || mobileSession.isPerformingBudgetAction },
+        onClick = { asking = true }.takeUnless { saving || account.closed || mobileSession.isPerformingBudgetAction },
     )
 }
 

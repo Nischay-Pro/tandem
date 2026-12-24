@@ -99,7 +99,14 @@ private class QueuedStructure(
     val groups = edits.filter { it.kind in groupCreateKinds }.associateBy { it.itemId }
     val categories = edits.groupsOf(categoryCreateKinds)
     val moves = edits.groupsOf(setOf(QueuedEditKind.MOVE_CATEGORY_TO_GROUP))
+
+    /** Whether each category or group is hidden once the queued hides and shows sync; the last one queued counts. */
+    val hidden = edits.filter { it.kind in hideKinds }.associate { it.itemId to (it.kind in hidingKinds) }
 }
+
+private val hidingKinds = setOf(QueuedEditKind.HIDE_CATEGORY, QueuedEditKind.HIDE_CATEGORY_GROUP)
+
+private val hideKinds = hidingKinds + setOf(QueuedEditKind.SHOW_CATEGORY, QueuedEditKind.SHOW_CATEGORY_GROUP)
 
 internal val groupCreateKinds = setOf(QueuedEditKind.CREATE_CATEGORY_GROUP, QueuedEditKind.REFRESH_CATEGORY_GROUP_CREATE)
 
@@ -119,7 +126,7 @@ private class QueuedMonthPatch(
     private var assignedDelta = 0L
 
     fun patched(): JsonObject {
-        val groups = placed(syncedGroups.map(::group))
+        val groups = hiding(placed(syncedGroups.map(::group)))
         if (envelope) assignedDelta += pendingBudgets()
         val totals = queuedMonthTotals(month, changes, assignedDelta, if (envelope) null else trackingChange(groups))
         val figures =
@@ -160,6 +167,20 @@ private class QueuedMonthPatch(
             val staying = group.objects(CATEGORIES_FIELD) - moved.toSet()
             group.withCategories(staying + arriving)
         }
+    }
+
+    /** [groups] with the hides and shows still waiting to sync marked on their groups and categories. */
+    fun hiding(groups: List<JsonObject>): List<JsonObject> {
+        if (structure.hidden.isEmpty()) return groups
+        return groups.map { group ->
+            val marked = group.marked()
+            marked.withCategories(marked.objects(CATEGORIES_FIELD).map { it.marked() })
+        }
+    }
+
+    private fun JsonObject.marked(): JsonObject {
+        val hidden = text(ID_FIELD)?.let(structure.hidden::get) ?: return this
+        return JsonObject(this + (HIDDEN_FIELD to JsonPrimitive(hidden)))
     }
 
     fun newGroups(): List<JsonObject> {

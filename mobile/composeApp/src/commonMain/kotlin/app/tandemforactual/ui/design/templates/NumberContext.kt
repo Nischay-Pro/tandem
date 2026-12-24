@@ -51,10 +51,10 @@ internal val LocalButtonsColumn = compositionLocalOf<ColumnScope?> { null }
 /** What a keypad in a sheet's buttons leaves for the field above it when the window is short. */
 private val FIELD_ROOM = 96.dp
 
-/** The most room the keypad takes: all the buttons leave less [FIELD_ROOM], but never under one key row. */
+/** The most room the keypad takes: all the buttons leave less [FIELD_ROOM], but never under one key row or its own minimum. */
 private fun Modifier.leaveRoomForField(): Modifier =
     layout { measurable, constraints ->
-        val least = minOf(MIN_TOUCH_TARGET.roundToPx(), constraints.maxHeight)
+        val least = maxOf(minOf(MIN_TOUCH_TARGET.roundToPx(), constraints.maxHeight), constraints.minHeight)
         val room =
             if (constraints.hasBoundedHeight) {
                 (constraints.maxHeight - FIELD_ROOM.roundToPx()).coerceAtLeast(
@@ -66,6 +66,10 @@ private fun Modifier.leaveRoomForField(): Modifier =
         val placeable = measurable.measure(constraints.copy(maxHeight = room))
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
+
+/** Whether a [ProvideNumberKeypad] is above, so a keypad may open in the buttons of this sheet or page. */
+@Composable
+internal fun hasNumberKeypad(): Boolean = LocalNumberContext.current != null
 
 /** Gives the fields below it one number keypad; the caller places it with [NumberKeypadSlot]. */
 @Composable

@@ -3,10 +3,15 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupRename
+import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupVisibilityChange
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.allCategoryGroups
@@ -33,7 +38,10 @@ internal fun EditCategoryGroupDialog(
     groups: List<LiveCategoryGroupSummary>,
     screen: CategoryGroupScreenState,
     scope: CoroutineScope,
+    onHidden: () -> Unit,
 ) {
+    var confirmingHide by rememberSaveable(group.id) { mutableStateOf(false) }
+    HideGroupConfirmation(confirmingHide, state, mobileSession, group, screen, scope, onHidden) { confirmingHide = false }
     CategoryGroupNameDialog(
         visible = screen.showGroupDialog,
         title = stringResource(Res.string.budget_edit_category_group),
@@ -67,6 +75,7 @@ internal fun EditCategoryGroupDialog(
                 }
             }
         },
+        onHide = { confirmingHide = true }.takeUnless { state.readOnlyMode },
         onDelete = {
             screen.deleteGroupDestinationId = ""
             screen.showGroupDialog = false
@@ -126,4 +135,33 @@ internal fun AddCategoryDialog(
             }
         },
     )
+}
+
+@Composable
+private fun HideGroupConfirmation(
+    visible: Boolean,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    group: LiveCategoryGroupSummary,
+    screen: CategoryGroupScreenState,
+    scope: CoroutineScope,
+    onHidden: () -> Unit,
+    onClose: () -> Unit,
+) {
+    HideConfirmationDialog(visible, group.name, group = true, onDismissRequest = onClose) {
+        onClose()
+        scope.launch {
+            val saved =
+                mobileSession.budgetQueue.enqueueBudgetCategoryGroupVisibilityChange(
+                    state.selectedBudgetId,
+                    group.id,
+                    hidden = true,
+                    encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
+                )
+            if (saved) {
+                screen.showGroupDialog = false
+                onHidden()
+            }
+        }
+    }
 }

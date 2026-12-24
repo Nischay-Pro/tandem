@@ -99,6 +99,24 @@ internal object AmountTextScanner {
         return (texts + slotted).sorted().toList()
     }
 
+    /** The lines of [source] holding a money `Text` call that cuts what doesn't fit with an ellipsis or a clip. */
+    fun shortenedViolations(source: String): List<Int> {
+        val code = withoutComments(source)
+        val money = moneyReference(code)
+        return textCall
+            .findAll(code)
+            .mapNotNull { call ->
+                val arguments = argumentsOf(code, call.range.last)
+                val text = textOf(splitArguments(arguments))
+                val drawsMoney =
+                    text != null && (money.containsMatchIn(text) || moneyName.matches(text) || "amountAnnotatedString(" in text)
+                code.lineAt(call.range.first).takeIf { drawsMoney && shortening.containsMatchIn(arguments) }
+            }.sorted()
+            .toList()
+    }
+
+    private val shortening = Regex("""TextOverflow\.(?:Ellipsis|Clip)""")
+
     private fun argumentsOf(
         code: String,
         open: Int,

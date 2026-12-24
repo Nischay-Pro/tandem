@@ -26,7 +26,7 @@ class QueuedBudgetMonthTest : LocalBudgetRepositoryFixtures() {
                         item("hold", "HOLD_BUDGET_NEXT_MONTH", "hold", """{\"month\":\"2026-12\",\"amountMinor\":4000}""", 1L),
                         item("set", "SET_CATEGORY_AMOUNT", "coffee", """{\"month\":\"2026-11\",\"amountMinor\":5000}""", 2L),
                         item("other", "SET_CATEGORY_AMOUNT", "coffee", """{\"month\":\"2026-12\",\"amountMinor\":1}""", 3L, "budget-2"),
-                        item("hide", "HIDE_CATEGORY", "coffee", null, 4L),
+                        item("rename", "RENAME_CATEGORY", "coffee", null, 4L),
                     ),
                     """{"operationOrder":["set","hold"]}""",
                 )

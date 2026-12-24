@@ -6,8 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +58,7 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -240,70 +241,81 @@ private fun HomeLayoutRow(
     onDragBy: (Float) -> Unit,
     onDragStopped: () -> Unit,
 ) {
-    val palette = tandemPalette
     val title = stringResource(item.module.title())
-    val contentAlpha by animateFloatAsState(
+    val iconAlpha by animateFloatAsState(
         if (item.shown) 1f else 0.55f,
         tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
         label = "home-layout-alpha",
     )
+    val toggle =
+        Modifier
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .toggleable(value = item.shown, role = Role.Switch, onValueChange = onToggle)
+    val handle: @Composable () -> Unit = {
+        ReorderDragHandle(
+            itemName = title,
+            enabled = canMoveUp || canMoveDown,
+            canMoveUp = canMoveUp,
+            canMoveDown = canMoveDown,
+            onMoveUp = onMoveUp,
+            onMoveDown = onMoveDown,
+            onDragStarted = onDragStarted,
+            onDragBy = onDragBy,
+            onDragStopped = onDragStopped,
+        )
+    }
+    val switch: @Composable () -> Unit = {
+        Box(Modifier.sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET), contentAlignment = Alignment.Center) {
+            TandemSwitchTrack(item.shown)
+        }
+    }
+    val padding =
+        PaddingValues(start = TandemSpacing.medium, end = TandemSpacing.extraSmall, top = TandemSpacing.small, bottom = TandemSpacing.small)
     SurfaceCard(modifier.fillMaxWidth(), animateSizeChanges = false) {
-        Row(
-            Modifier.fillMaxWidth().padding(
-                start = TandemSpacing.medium,
-                end = TandemSpacing.extraSmall,
-                top = TandemSpacing.small,
-                bottom = TandemSpacing.small,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        ) {
+        if (isLargeText()) {
+            Column(Modifier.fillMaxWidth().then(toggle).padding(padding), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                HomeLayoutRowLabel(item, title, advancedOnlyHint, tracking, iconAlpha, Modifier.fillMaxWidth())
+                Row(Modifier.align(Alignment.End), verticalAlignment = Alignment.CenterVertically) {
+                    switch()
+                    handle()
+                }
+            }
+        } else {
             Row(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(TandemShapes.control))
-                    .toggleable(value = item.shown, role = Role.Switch, onValueChange = onToggle),
+                Modifier.fillMaxWidth().padding(padding),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             ) {
-                HomeLayoutRowLabel(item, title, advancedOnlyHint, tracking, contentAlpha)
-                Box(Modifier.sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET), contentAlignment = Alignment.Center) {
-                    TandemSwitchTrack(item.shown)
+                Row(Modifier.weight(1f).then(toggle), verticalAlignment = Alignment.CenterVertically) {
+                    HomeLayoutRowLabel(item, title, advancedOnlyHint, tracking, iconAlpha, Modifier.weight(1f))
+                    switch()
                 }
+                handle()
             }
-            ReorderDragHandle(
-                itemName = title,
-                enabled = canMoveUp || canMoveDown,
-                canMoveUp = canMoveUp,
-                canMoveDown = canMoveDown,
-                onMoveUp = onMoveUp,
-                onMoveDown = onMoveDown,
-                onDragStarted = onDragStarted,
-                onDragBy = onDragBy,
-                onDragStopped = onDragStopped,
-            )
         }
     }
 }
 
-/** Icon, title and detail of a Home layout row, faded when the section is hidden. */
+/** Icon, title and detail of a Home layout row; only the icon fades when the section is hidden, the words stay readable. */
 @Composable
-private fun RowScope.HomeLayoutRowLabel(
+private fun HomeLayoutRowLabel(
     item: HomeLayoutItem,
     title: String,
     advancedOnlyHint: Boolean,
     tracking: Boolean,
-    contentAlpha: Float,
+    iconAlpha: Float,
+    modifier: Modifier,
 ) {
     val palette = tandemPalette
     Row(
-        Modifier.weight(1f).graphicsLayer { alpha = contentAlpha },
+        modifier,
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         Box(
             Modifier
                 .size(TandemLayout.compactListRowLeadingSize)
+                .graphicsLayer { alpha = iconAlpha }
                 .clip(RoundedCornerShape(TandemShapes.control))
                 .background(palette.raised),
             contentAlignment = Alignment.Center,

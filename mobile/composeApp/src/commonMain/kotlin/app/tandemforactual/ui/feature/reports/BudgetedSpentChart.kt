@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -127,17 +127,18 @@ internal fun BudgetedSpentValueBar(
 ) {
     val trackColor = tandemPalette.raised
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = tandemPalette.muted, fontSize = TandemTypography.caption, modifier = Modifier.width(76.dp))
-            Text(
-                amountAnnotatedString(data.money(valueMinor), data.displaySettings?.currencyFractionDigits ?: 2),
-                style = tabularTextStyle,
-                color = color,
-                fontSize = TandemTypography.caption,
-                modifier = Modifier.weight(1f),
-                textAlign = TextAlign.End,
-            )
-        }
+        LabelAndValue(
+            label = { Text(label, color = tandemPalette.muted, fontSize = TandemTypography.caption) },
+            value = {
+                Text(
+                    amountAnnotatedString(data.money(valueMinor), data.displaySettings?.currencyFractionDigits ?: 2),
+                    style = tabularTextStyle,
+                    color = color,
+                    fontSize = TandemTypography.caption,
+                    textAlign = TextAlign.End,
+                )
+            },
+        )
         Canvas(Modifier.fillMaxWidth().height(6.dp)) {
             val fraction = (valueMinor.toDouble() / maxValueMinor.coerceAtLeast(1L).toDouble()).toFloat().coerceIn(0f, 1f)
             val cornerRadius = CornerRadius(TandemShapes.small.toPx())

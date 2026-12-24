@@ -68,6 +68,19 @@ class QueuedStructureTest {
         assertEquals(listOf(31_000L, -12_000L, 19_000L), raised.totals())
     }
 
+    @Test
+    fun aWaitingHideTakesAGroupOrCategoryOutOfTheTotalsAndAShowBringsItBack() {
+        val hideFood = edit(QueuedEditKind.HIDE_CATEGORY_GROUP, "food")
+        val hideCoffee = edit(QueuedEditKind.HIDE_CATEGORY, "coffee")
+
+        assertEquals(listOf(24_000L, -10_000L, 14_000L), month(hideFood).totals())
+        assertEquals(listOf(24_000L, -10_000L, 14_000L), month(hideCoffee).totals())
+        assertEquals(listOf(31_500L, -12_500L, 19_000L), month(edit(QueuedEditKind.SHOW_CATEGORY_GROUP, "old")).totals())
+        assertEquals(listOf(31_500L, -12_500L, 19_000L), month(edit(QueuedEditKind.SHOW_CATEGORY, "gym"), move("gym", "food")).totals())
+        assertEquals(listOf(30_000L, -12_000L, 18_000L), month(hideCoffee, edit(QueuedEditKind.SHOW_CATEGORY, "coffee")).totals())
+        assertEquals(listOf(30_000L, -12_000L, 18_000L), month(edit(QueuedEditKind.HIDE_CATEGORY_GROUP, "old")).totals())
+    }
+
     private fun trackingSaved(month: JsonObject) = month.long("totalIncome")!! + month.long("totalSpent")!!
 
     private fun month(vararg edits: QueuedBudgetEdit) = december.withQueuedEdits("2026-12", edits.toList(), emptyList())

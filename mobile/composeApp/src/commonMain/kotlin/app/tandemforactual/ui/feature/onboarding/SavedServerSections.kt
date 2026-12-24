@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.rows.breakableAddress
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -101,7 +102,7 @@ private fun RemoveServerDialog(
     val vault = LocalEncryptedBudgetVault.current
     val loss by produceState<PlanLoss?>(null, server) { value = mobileSession.planLossFor(server) }
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.switch_budget_remove_server_title, serverAddressHost(server.serverUrl)),
+        title = stringResource(Res.string.switch_budget_remove_server_title, breakableAddress(serverAddressHost(server.serverUrl))),
         message = stringResource(Res.string.switch_budget_remove_server_message),
         confirmLabel = stringResource(Res.string.switch_budget_remove_server_confirm),
         dismissLabel = stringResource(Res.string.switch_budget_remove_server_dismiss),
