@@ -4,23 +4,26 @@ import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncRequest
 import app.tandemforactual.data.actual.SyncResponse
-import app.tandemforactual.data.actual.decodeResponseLazily
+import app.tandemforactual.data.actual.decodeResponseFile
 import io.ktor.client.HttpClient
 import io.ktor.client.request.header
-import io.ktor.client.request.post
+import io.ktor.client.request.preparePost
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.HttpResponse
-import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import io.ktor.utils.io.ClosedByteChannelException
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.io.IOException
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -111,16 +114,30 @@ class ActualServerClient(
 
     var token: String? = null
 
-    suspend fun sync(request: SyncRequest): SyncResponse {
-        val response =
-            http.post("$base/sync/sync") {
+    /** Where a sync reply is kept while it is read; the budget storage's scratch folder, which is swept when the app starts. */
+    internal var scratchDirectory: String = SystemTemporaryDirectory.toString()
+
+    /**
+     * The server's reply is written to a file and read from it a message at a time, so a reply as big as the budget is
+     * never held in memory; the file goes with [SyncResponse.release].
+     */
+    suspend fun sync(request: SyncRequest): SyncResponse =
+        http
+            .preparePost("$base/sync/sync") {
                 auth()
                 contentType(ContentType("application", "actual-sync"))
                 setBody(SyncProtocol.encode(request))
+            }.execute { response ->
+                if (!response.status.isSuccess()) throw failure(response)
+                val path = "$scratchDirectory/sync-reply-${Uuid.random()}"
+                var read = false
+                try {
+                    response.saveTo(path, MAX_SYNC_REPLY_BYTES, "invalid-sync-reply")
+                    SyncProtocol.decodeResponseFile(path).also { read = true }
+                } finally {
+                    if (!read) storage { SystemFileSystem.delete(Path(path), mustExist = false) }
+                }
             }
-        if (!response.status.isSuccess()) throw failure(response)
-        return SyncProtocol.decodeResponseLazily(response.bodyAsBytes())
-    }
 
     /** Signs a request; a request an API key can't make fails here instead of reading as an expired sign-in. */
     internal fun io.ktor.client.request.HttpRequestBuilder.auth() {
@@ -212,3 +229,5 @@ private val STATUS_REASONS =
         413 to "file-too-large",
         429 to "rate-limited",
     )
+
+private const val MAX_SYNC_REPLY_BYTES = 1L shl 30

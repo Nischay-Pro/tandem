@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.LinkedAccount
+import app.tandemforactual.data.actual.ProtocolException
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncRequest
 import app.tandemforactual.data.actual.SyncResponse
@@ -18,6 +19,7 @@ import io.ktor.utils.io.ByteChannel
 import io.ktor.utils.io.ClosedByteChannelException
 import java.io.File
 import java.io.IOException
+import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -57,6 +59,46 @@ class ActualServerClientTest {
                 downloaded.delete()
                 assertEquals(ActualKeyInfo("key", "salt", "test"), client.keyInfo("file"))
                 assertEquals("{}", client.sync(SyncRequest(emptyList(), "file", "group", "", "since")).merkle)
+            }
+        }
+
+    @Test
+    fun aSyncReplyIsKeptInAFileUntilItIsReleased() =
+        runBlocking {
+            val body = SyncProtocol.encode(SyncResponse(emptyList(), """{"hash":7}"""))
+            HttpClient(MockEngine { respond(body) }).use { http ->
+                val scratch = Files.createTempDirectory("scratch").toFile()
+                val client =
+                    ActualServerClient(http, "https://budget.example").also {
+                        it.token = "session"
+                        it.scratchDirectory = scratch.path
+                    }
+
+                val response = client.sync(SyncRequest(emptyList(), "file", "group", "", "since"))
+
+                assertEquals("""{"hash":7}""", response.merkle)
+                assertEquals(1, scratch.list().orEmpty().size)
+                response.release()
+                assertEquals(0, scratch.list().orEmpty().size)
+                assertTrue(scratch.delete())
+            }
+        }
+
+    @Test
+    fun aSyncReplyThatCannotBeReadLeavesNoFile() =
+        runBlocking {
+            HttpClient(MockEngine { respond(byteArrayOf(0x0B)) }).use { http ->
+                val scratch = Files.createTempDirectory("scratch").toFile()
+                val client =
+                    ActualServerClient(http, "https://budget.example").also {
+                        it.token = "session"
+                        it.scratchDirectory = scratch.path
+                    }
+
+                assertFailsWith<ProtocolException> { client.sync(SyncRequest(emptyList(), "file", "group", "", "since")) }
+
+                assertEquals(0, scratch.list().orEmpty().size)
+                assertTrue(scratch.delete())
             }
         }
 
