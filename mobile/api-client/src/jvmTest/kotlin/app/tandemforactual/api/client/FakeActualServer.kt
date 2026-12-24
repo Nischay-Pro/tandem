@@ -373,7 +373,7 @@ private fun b64(bytes: ByteArray) =
 /** Keeps budget databases in a temporary directory. */
 internal class TempBudgetFiles : ActualBudgetFiles {
     val directory: File = createTempDirectory("budgets").toFile()
-    val scratch: File = directory.resolve("scratch").apply { mkdirs() }
+    val scratch: File = createTempDirectory("budget-scratch").toFile()
 
     private fun file(budgetId: String) = directory.resolve("$budgetId.sqlite")
 
