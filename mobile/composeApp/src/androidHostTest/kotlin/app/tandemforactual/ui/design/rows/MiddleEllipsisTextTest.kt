@@ -13,4 +13,9 @@ class MiddleEllipsisTextTest {
     fun leavesWhatFitsWhole() {
         assertEquals("tandem.example.com", middleEllipsized("tandem.example.com", 18) { it.length })
     }
+
+    @Test
+    fun anAddressBreaksAfterItsSeparatorsNotInsideAWord() {
+        assertEquals("budget.\u200Bexample.\u200Bcom", breakableAddress("budget.example.com"))
+    }
 }

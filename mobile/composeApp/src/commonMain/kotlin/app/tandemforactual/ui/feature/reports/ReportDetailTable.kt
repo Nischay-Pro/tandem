@@ -32,10 +32,12 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SideBySideOrStacked
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_assets_amount
@@ -193,31 +195,30 @@ private fun TableAmountPair(
     end: String,
     digits: Int,
 ) {
-    Row(
-        Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
-        Text(
-            amountAnnotatedString(start, digits),
-            style = tabularTextStyle,
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.positive,
-            fontSize = TandemTypography.caption,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            amountAnnotatedString(end, digits),
-            style = tabularTextStyle,
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.negative,
-            fontSize = TandemTypography.caption,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
+    val palette = tandemPalette
+    SideBySideOrStacked(
+        listOf(
+            { box ->
+                Text(
+                    amountAnnotatedString(start, digits),
+                    style = tabularTextStyle,
+                    modifier = box,
+                    color = palette.positive,
+                    fontSize = TandemTypography.caption,
+                )
+            },
+            { box ->
+                Text(
+                    amountAnnotatedString(end, digits),
+                    style = tabularTextStyle,
+                    modifier = box,
+                    color = palette.negative,
+                    fontSize = TandemTypography.caption,
+                    textAlign = if (isLargeText()) TextAlign.Start else TextAlign.End,
+                )
+            },
+        ),
+    )
 }
 
 @Composable

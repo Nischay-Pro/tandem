@@ -24,6 +24,39 @@ class AmountTextStyleTest {
     }
 
     @Test
+    fun moneyTextIsNeverShortened() {
+        val violations =
+            Konsist
+                .scopeFromProduction("composeApp")
+                .files
+                .filter { "/src/commonMain/" in it.path }
+                .flatMap { file -> AmountTextScanner.shortenedViolations(file.text).map { "${file.path.substringAfter("/kotlin/")}:$it" } }
+        if (violations.isNotEmpty()) {
+            fail("Money drawn with an ellipsis or a clip; let it wrap or stack instead:\n" + violations.sorted().joinToString("\n"))
+        }
+    }
+
+    @Test
+    fun scannerFlagsShortenedMoneyOnly() {
+        val shortened =
+            """
+            fun Row(state: AppState) {
+                Text(state.maskedCurrency(5), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(amountAnnotatedString(start, digits), overflow = TextOverflow.Clip)
+            }
+            """.trimIndent()
+        val kept =
+            """
+            fun Row(state: AppState) {
+                Text(state.maskedCurrency(5), style = tabularTextStyle)
+                Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            """.trimIndent()
+        assertEquals(listOf(2, 3), AmountTextScanner.shortenedViolations(shortened))
+        assertEquals(emptyList<Int>(), AmountTextScanner.shortenedViolations(kept))
+    }
+
+    @Test
     fun scannerFlagsOnlyUnstyledMoney() {
         val unstyled =
             """

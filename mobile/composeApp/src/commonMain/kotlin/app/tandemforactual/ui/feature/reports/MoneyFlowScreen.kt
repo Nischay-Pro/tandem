@@ -57,6 +57,7 @@ import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.rows.SideBySideOrStacked
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -226,23 +227,34 @@ internal fun MoneyFlowTotals(
     val income = flow.links.filter { it.to == hub }.sumOf { it.amount } - overspent
     val spent = flow.links.filter { it.from == hub }.sumOf { it.amount } - saved
     val palette = tandemPalette
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        MoneyFlowTotal(stringResource(Res.string.money_flow_node_income), income, format, palette.text, Modifier.weight(1f)) {
-            onOpen(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")))
-        }
-        MoneyFlowTotal(stringResource(Res.string.money_flow_spent), spent, format, palette.text, Modifier.weight(1f)) {
-            onOpen(listOf(FlowFilter(FlowFilterField.SPENDING, emptyList(), "")))
-        }
-        val short = overspent > 0L
-        MoneyFlowTotal(
-            stringResource(if (short) Res.string.money_flow_node_overspent else Res.string.money_flow_node_saved),
-            if (short) overspent else saved,
-            format,
-            if (short) palette.negative else palette.positive,
-            Modifier.weight(1f),
-            null,
-        )
-    }
+    val short = overspent > 0L
+    val incomeLabel = stringResource(Res.string.money_flow_node_income)
+    val spentLabel = stringResource(Res.string.money_flow_spent)
+    val savedLabel = stringResource(if (short) Res.string.money_flow_node_overspent else Res.string.money_flow_node_saved)
+    SideBySideOrStacked(
+        listOf(
+            { box ->
+                MoneyFlowTotal(incomeLabel, income, format, palette.text, box) {
+                    onOpen(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")))
+                }
+            },
+            { box ->
+                MoneyFlowTotal(spentLabel, spent, format, palette.text, box) {
+                    onOpen(listOf(FlowFilter(FlowFilterField.SPENDING, emptyList(), "")))
+                }
+            },
+            { box ->
+                MoneyFlowTotal(
+                    savedLabel,
+                    if (short) overspent else saved,
+                    format,
+                    if (short) palette.negative else palette.positive,
+                    box,
+                    null,
+                )
+            },
+        ),
+    )
 }
 
 @Composable

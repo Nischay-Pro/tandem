@@ -8,12 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -26,7 +24,6 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import app.tandemforactual.api.client.TandemApiClient
@@ -53,6 +50,7 @@ import org.robolectric.annotation.Config
 
 private const val LANDSCAPE = "en-rUS-w923dp-h411dp"
 private const val SMALL = "en-rUS-w320dp-h470dp"
+private const val TINY = "en-rUS-w320dp-h300dp"
 private const val KEYS = "1234567890"
 
 /** A keypad in the buttons of a sheet or dialog, in windows too short for header, keypad and buttons together, at text size 2.0. */
@@ -65,9 +63,7 @@ class FooterKeypadShortWindowTest {
 
     private fun show(content: @Composable () -> Unit) {
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, fontScale = 2f)) {
-                TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
-            }
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
         }
         composeTestRule.waitForIdle()
     }
@@ -113,7 +109,7 @@ class FooterKeypadShortWindowTest {
     }
 
     @Test
-    @Config(qualifiers = LANDSCAPE)
+    @Config(qualifiers = LANDSCAPE, fontScale = 2f)
     fun aSheetKeypadInALandscapePhoneHasEveryKeyAndItsButton() {
         addAccount()
         everyKeyCanBePressed("Current balance")
@@ -121,7 +117,7 @@ class FooterKeypadShortWindowTest {
     }
 
     @Test
-    @Config(qualifiers = SMALL)
+    @Config(qualifiers = SMALL, fontScale = 2f)
     fun aSheetKeypadInASmallWindowHasEveryKeyAndItsButton() {
         addAccount()
         everyKeyCanBePressed("Current balance")
@@ -129,7 +125,7 @@ class FooterKeypadShortWindowTest {
     }
 
     @Test
-    @Config(qualifiers = LANDSCAPE)
+    @Config(qualifiers = LANDSCAPE, fontScale = 2f)
     fun aDialogKeypadInALandscapePhoneHasEveryKeyDoneAndSave() {
         updateBalance()
         everyKeyCanBePressed("New balance")
@@ -138,11 +134,33 @@ class FooterKeypadShortWindowTest {
     }
 
     @Test
-    @Config(qualifiers = SMALL)
+    @Config(qualifiers = SMALL, fontScale = 2f)
     fun aDialogKeypadInASmallWindowHasEveryKeyDoneAndSave() {
         updateBalance()
         everyKeyCanBePressed("New balance")
         assertReachable("Save")
+        doneClosesTheKeypad()
+    }
+
+    private fun assertReachableByScrolling(label: String) {
+        val buttons = composeTestRule.onAllNodes(hasText(label) and hasClickAction())
+        buttons[buttons.fetchSemanticsNodes().size - 1].performScrollTo().assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = TINY, fontScale = 2f)
+    fun aSheetTooShortForTheButtonsAndOneKeyRowScrollsThemWithTheBody() {
+        addAccount()
+        everyKeyCanBePressed("Current balance")
+        assertReachableByScrolling("Add account")
+    }
+
+    @Test
+    @Config(qualifiers = TINY, fontScale = 2f)
+    fun aDialogTooShortForTheButtonsAndOneKeyRowScrollsThemWithTheBody() {
+        updateBalance()
+        everyKeyCanBePressed("New balance")
+        assertReachableByScrolling("Save")
         doneClosesTheKeypad()
     }
 
@@ -181,15 +199,15 @@ class FooterKeypadShortWindowTest {
     }
 
     @Test
-    @Config(qualifiers = LANDSCAPE)
+    @Config(qualifiers = LANDSCAPE, fontScale = 2f)
     fun aSheetWithoutAKeypadIsTheSameUnderOneInALandscapePhone() = assertButtonsUnchangedUnderAKeypadAbove()
 
     @Test
-    @Config(qualifiers = "en-rUS-w411dp-h923dp")
+    @Config(qualifiers = "en-rUS-w411dp-h923dp", fontScale = 2f)
     fun aSheetWithoutAKeypadIsTheSameUnderOneInANormalWindow() = assertButtonsUnchangedUnderAKeypadAbove()
 
     @Test
-    @Config(qualifiers = LANDSCAPE)
+    @Config(qualifiers = LANDSCAPE, fontScale = 2f)
     fun aSheetWithAClosedKeypadShowsAllItsButtonsInALandscapePhone() {
         show { ProvideNumberKeypad(DecimalSeparators('.', ',')) { tallButtons(keypadSlot = true)() } }
 

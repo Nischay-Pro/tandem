@@ -26,7 +26,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -40,6 +39,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemLabelEnter
 import app.tandemforactual.ui.design.theme.tandemLabelExit
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -63,7 +63,7 @@ internal fun FloatingAction(
     modifier: Modifier = Modifier,
 ) {
     val palette = tandemPalette
-    val isCompact = compact || LocalDensity.current.fontScale >= 1.5f
+    val isCompact = compact || isLargeText()
     val shape = RoundedCornerShape(TandemShapes.capsule)
     val morph = spring<Dp>(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow)
     val horizontalPadding by animateDpAsState(

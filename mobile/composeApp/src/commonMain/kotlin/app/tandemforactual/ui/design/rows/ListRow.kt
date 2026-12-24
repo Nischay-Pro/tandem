@@ -62,6 +62,7 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
@@ -88,7 +89,7 @@ internal fun ListRow(
     val titleColor = options.shownTitleColor(palette)
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val fontScale = LocalDensity.current.fontScale
-    val stackTrailing = fontScale >= 1.5f
+    val stackTrailing = isLargeText()
     val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || options.keepsLeading(leading))
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)
@@ -360,7 +361,8 @@ internal fun RowScope.ListRowBody(
         val width = constraints.maxWidth
         val gap = TandemLayout.listRowGap.roundToPx()
         val value = measurables.getOrNull(1)?.measure(Constraints(maxWidth = width, maxHeight = constraints.maxHeight))
-        val titleRoom = maxOf(LIST_ROW_MIN_TITLE_WIDTH.roundToPx(), measurables[0].minIntrinsicWidth(constraints.maxHeight))
+        val titleRoom =
+            maxOf((LIST_ROW_MIN_TITLE_WIDTH * maxOf(1f, fontScale)).roundToPx(), measurables[0].minIntrinsicWidth(constraints.maxHeight))
         val beside = value == null || value.width == 0 || value.width + gap <= width - titleRoom
         val textWidth = if (value != null && value.width > 0 && beside) width - value.width - gap else width
         val label = measurables[0].measure(Constraints(textWidth, textWidth, 0, constraints.maxHeight))
