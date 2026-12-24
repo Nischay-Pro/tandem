@@ -95,43 +95,49 @@ class ActualMessageStore(
         clock: StoredClock,
         deferUnknownSchema: Boolean,
         save: Boolean = true,
-    ): List<CrdtMessage> =
-        db.transaction {
-            val fresh = compare(messages.distinctBy { it.timestamp.toString() }).sortedBy { it.first.timestamp.toString() }
-            val applied = mutableListOf<CrdtMessage>()
-            for ((message, old) in fresh) {
-                if (!old && applyCell(message, deferUnknownSchema)) applied += message
-                db.execute(
-                    "INSERT INTO messages_crdt (timestamp, dataset, row, column, value) VALUES (?, ?, ?, ?, ?)",
-                    message.timestamp.toString(),
-                    message.dataset,
-                    message.row,
-                    message.column,
-                    message.value.serialize(),
-                )
-            }
-            clock.merkle = clock.merkle.insertAll(fresh.map { it.first.timestamp }).prune()
-            if (save) saveClock(clock)
-            applied
-        }
+    ): List<CrdtMessage> {
+        val applied = mutableListOf<CrdtMessage>()
+        applyAll(messages.asSequence(), clock, deferUnknownSchema, messages.size.coerceAtLeast(1), save) { applied += it }
+        return applied
+    }
 
-    private fun compare(messages: List<CrdtMessage>): List<Pair<CrdtMessage, Boolean>> =
-        messages.mapNotNull { message ->
-            val logged =
-                db
-                    .query(
-                        "SELECT timestamp FROM messages_crdt WHERE dataset = ? AND row = ? AND column = ? AND timestamp >= ?",
+    /**
+     * Applies [messages] in the order they arrive, [batch] at a time, in one transaction, so a budget's whole message log
+     * is never in memory at once. A batch is compared with the log after the ones before it were written, which gives
+     * every cell the same last writer as one sorted batch, and the Merkle trie is pruned once, at the end. Returns how many
+     * cells were written, each also handed to [onApplied].
+     */
+    fun applyAll(
+        messages: Sequence<CrdtMessage>,
+        clock: StoredClock,
+        deferUnknownSchema: Boolean,
+        batch: Int = APPLY_BATCH,
+        save: Boolean = true,
+        onApplied: (CrdtMessage) -> Unit = {},
+    ): Int =
+        db.transaction {
+            var applied = 0
+            messages.chunked(batch).forEach { chunk ->
+                val fresh = db.compareWithLog(chunk.distinctBy { it.timestamp.toString() }).sortedBy { it.first.timestamp.toString() }
+                for ((message, old) in fresh) {
+                    if (!old && applyCell(message, deferUnknownSchema)) {
+                        applied++
+                        onApplied(message)
+                    }
+                    db.execute(
+                        "INSERT INTO messages_crdt (timestamp, dataset, row, column, value) VALUES (?, ?, ?, ?, ?)",
+                        message.timestamp.toString(),
                         message.dataset,
                         message.row,
                         message.column,
-                        message.timestamp.toString(),
-                    ).map { it["timestamp"] as String }
-            val ts = message.timestamp.toString()
-            when {
-                logged.isEmpty() -> message to false
-                ts in logged -> null
-                else -> message to logged.any { it > ts }
+                        message.value.serialize(),
+                    )
+                }
+                clock.merkle = clock.merkle.insertAll(fresh.map { it.first.timestamp })
             }
+            clock.merkle = clock.merkle.prune()
+            if (save) saveClock(clock)
+            applied
         }
 
     private fun applyCell(
@@ -187,6 +193,7 @@ class ActualMessageStore(
     fun replayPending(): Int = PendingMessages(db).replay()
 
     companion object {
+        private const val APPLY_BATCH = 2_000
         private const val CLIENT_ID_LENGTH = 16
         private const val HEX_DIGITS = "0123456789abcdef"
 
@@ -224,3 +231,21 @@ class ActualSchemaException(
     message: String,
     cause: Throwable? = null,
 ) : IllegalStateException(message, cause)
+
+private fun ActualDatabase.compareWithLog(messages: List<CrdtMessage>): List<Pair<CrdtMessage, Boolean>> =
+    messages.mapNotNull { message ->
+        val logged =
+            query(
+                "SELECT timestamp FROM messages_crdt WHERE dataset = ? AND row = ? AND column = ? AND timestamp >= ?",
+                message.dataset,
+                message.row,
+                message.column,
+                message.timestamp.toString(),
+            ).map { it["timestamp"] as String }
+        val ts = message.timestamp.toString()
+        when {
+            logged.isEmpty() -> message to false
+            ts in logged -> null
+            else -> message to logged.any { it > ts }
+        }
+    }

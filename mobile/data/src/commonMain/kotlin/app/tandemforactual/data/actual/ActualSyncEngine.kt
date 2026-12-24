@@ -31,7 +31,7 @@ class ActualSyncException(
 
 /** [confirmedThrough] is the last row of the message log Actual is known to have, null when the tries never agreed. */
 data class ActualSyncResult(
-    val received: List<CrdtMessage>,
+    val received: Int,
     val lastSyncedTimestamp: String,
     val confirmedThrough: Long?,
 )
@@ -57,7 +57,7 @@ class ActualSyncEngine(
         lastSyncedTimestamp: String?,
         receiveOnly: Boolean = false,
     ): ActualSyncResult {
-        val received = mutableListOf<CrdtMessage>()
+        var received = 0
         var since = lastSyncedTimestamp ?: ActualTimestamp(now() - 5 * 60 * 1000, 0, "0").toString()
         var count = 0
         var prevDiff: Long? = null
@@ -79,23 +79,24 @@ class ActualSyncEngine(
                 runCatching {
                     MerkleTrie.fromJson(response.merkle)
                 }.getOrElse { throw ActualSyncException("invalid-merkle", cause = it) }
-            val incoming = response.messages.map(::decode)
             var localTimeChanged = false
             var syncedTimestamp = ""
             var lastLogged = 0L
             val diff =
                 guard.locked {
                     localTimeChanged = clock.clock.timestamp.toString() != currentTime
-                    if (incoming.isNotEmpty()) {
+                    val latest = latestTimestamp(response.envelopes)
+                    if (latest != null) {
                         val before = clock.clock.timestamp
                         val merkleBefore = clock.merkle
-                        receive(clock, incoming)
+                        receive(clock, latest)
                         received +=
-                            runCatching { store.apply(incoming, clock, deferUnknownSchema = true) }
-                                .onFailure {
-                                    clock.clock.timestamp = before
-                                    clock.merkle = merkleBefore
-                                }.getOrThrow()
+                            runCatching {
+                                store.applyAll(response.envelopes.asSequence().map(::decode), clock, deferUnknownSchema = true)
+                            }.onFailure {
+                                clock.clock.timestamp = before
+                                clock.merkle = merkleBefore
+                            }.getOrThrow()
                     }
                     syncedTimestamp = clock.clock.timestamp.toString()
                     lastLogged = store.db.lastLogged()
@@ -109,11 +110,17 @@ class ActualSyncEngine(
         }
     }
 
+    /** The newest timestamp among [envelopes], read without keeping any of them. */
+    private fun latestTimestamp(envelopes: Iterable<MessageEnvelope>): ActualTimestamp? =
+        envelopes
+            .asSequence()
+            .map { ActualTimestamp.parse(it.timestamp) ?: throw ActualSyncException("invalid-timestamp") }
+            .maxWithOrNull(compareBy<ActualTimestamp> { it.millis }.thenBy { it.counter })
+
     private fun receive(
         clock: StoredClock,
-        messages: List<CrdtMessage>,
+        latest: ActualTimestamp,
     ) {
-        val latest = messages.maxWith(compareBy<CrdtMessage> { it.timestamp.millis }.thenBy { it.timestamp.counter }).timestamp
         try {
             clock.clock.receive(latest, now())
         } catch (error: ClockDriftException) {

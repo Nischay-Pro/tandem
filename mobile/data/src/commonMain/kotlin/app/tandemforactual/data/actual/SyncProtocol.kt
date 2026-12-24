@@ -38,9 +38,11 @@ data class SyncRequest(
     val since: String = "",
 )
 
+/** [envelopes] is what to read the messages from; for a response decoded lazily it parses them one at a time from the body. */
 data class SyncResponse(
     val messages: List<MessageEnvelope>,
     val merkle: String,
+    val envelopes: Iterable<MessageEnvelope> = messages,
 )
 
 class ProtocolException(
@@ -64,8 +66,8 @@ object SyncProtocol {
     private const val REQUEST_GROUP_ID = 3
     private const val REQUEST_KEY_ID = 5
     private const val REQUEST_SINCE = 6
-    private const val RESPONSE_MESSAGES = 1
-    private const val RESPONSE_MERKLE = 2
+    internal const val RESPONSE_MESSAGES = 1
+    internal const val RESPONSE_MERKLE = 2
 
     fun encode(message: ActualMessage): ByteArray =
         ProtoWriter()
@@ -186,6 +188,24 @@ object SyncProtocol {
     }
 }
 
+/** Like [decodeResponse], but the messages are parsed from [bytes] as they are read, so none are held beside it. */
+fun SyncProtocol.decodeResponseLazily(bytes: ByteArray): SyncResponse {
+    var merkle = ""
+    ProtoReader(bytes).forEachField { field, reader ->
+        if (field == SyncProtocol.RESPONSE_MERKLE) merkle = reader.string() else reader.skip()
+    }
+    return SyncResponse(emptyList(), merkle, Iterable { responseEnvelopes(bytes) })
+}
+
+private fun SyncProtocol.responseEnvelopes(bytes: ByteArray): Iterator<MessageEnvelope> =
+    iterator {
+        val reader = ProtoReader(bytes)
+        while (true) {
+            val field = reader.nextField() ?: break
+            if (field == SyncProtocol.RESPONSE_MESSAGES) yield(decodeEnvelope(reader.lengthDelimited())) else reader.skip()
+        }
+    }
+
 private const val TAG_TYPE_BITS = 3
 private const val WIRE_TYPE_MASK = 7L
 private const val WIRE_VARINT = 0
@@ -259,6 +279,13 @@ private class ProtoReader(
 ) {
     private var position = 0
     private var wireType = 0
+
+    fun nextField(): Int? {
+        if (position >= bytes.size) return null
+        val tag = varint()
+        wireType = (tag and WIRE_TYPE_MASK).toInt()
+        return (tag ushr TAG_TYPE_BITS).toInt()
+    }
 
     fun forEachField(handle: (Int, ProtoReader) -> Unit) {
         while (position < bytes.size) {

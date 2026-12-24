@@ -98,11 +98,11 @@ class ActualSyncEngineEdgeCaseTest {
         val (storeB, clockB, engineB) = devices[1]
         storeA.apply(listOf(CrdtMessage(clockA.clock.send(now), "payees", "p1", "name", CrdtValue.Text("From A"))), clockA, false)
         val first = runBlocking { engineA.fullSync(clockA, null) }
-        assertTrue(first.received.isEmpty())
+        assertEquals(0, first.received)
         assertTrue(server.store.single().isEncrypted)
         assertEquals("key-1", server.requests.first().keyId)
         val second = runBlocking { engineB.fullSync(clockB, null) }
-        assertEquals(1, second.received.size)
+        assertEquals(1, second.received)
         assertEquals("From A", storeB.db.first("SELECT name FROM payees WHERE id = 'p1'")?.get("name"))
         assertEquals(clockA.merkle.hash, clockB.merkle.hash)
     }
