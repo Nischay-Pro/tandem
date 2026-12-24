@@ -1,6 +1,8 @@
 package app.tandemforactual.watch.link
 
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.withContext
 
 /** One side's pairing contribution: its public point and nonce. */
 internal class PairingShare(
@@ -108,7 +110,7 @@ internal suspend fun PlainChannel.watchPairing(
     val exchanged = sharedSecret(keyPair, offer.key) + kem.decapsulate(offer.ciphertext)
     val secrets = pairingSecrets(exchanged, hello, offer, own, proof)
     send(PairConfirm(secrets.confirmation(WATCH_CONFIRM_LABEL)))
-    val answer = timed(PAIRING_ANSWER_TIMEOUT_MS) { expect { it as? PairConfirm } }
+    val answer = timed(PAIRING_PROOF_TIMEOUT_MS) { expect { it as? PairConfirm } }
     if (!answer.mac.sameAs(secrets.confirmation(PHONE_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
     return LinkCredentials(offer.linkId, secrets.linkKey)
 }
@@ -121,7 +123,7 @@ private suspend fun PlainChannel.watchCodeKey(
     val pake = Pake(PAKE_WATCH_ID, PAKE_PHONE_ID, code, environment)
     show(code)
     send(pake.round1())
-    val first = timed(PAIRING_ANSWER_TIMEOUT_MS) { expect { it as? PakeRound1 } }
+    val first = timed(PAIRING_PROOF_TIMEOUT_MS) { expect { it as? PakeRound1 } }
     val second = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PakeRound2 } }
     send(pake.round2(first))
     return pake.key(second)
@@ -129,7 +131,7 @@ private suspend fun PlainChannel.watchCodeKey(
 
 /**
  * The phone's half: offer a share and a new link id, check the watch's commitment, take the user's [proof], check the
- * watch's confirmation, [keep] the link, and only then confirm back. A watch that hangs up while the user is asked
+ * watch's confirmation, [keep] the link, and only then confirm back, [discard]ing the link again if that can't be sent. A watch that hangs up while the user is asked
  * ends the attempt at once, so the window is free for its next one.
  */
 internal suspend fun PlainChannel.phonePairing(
@@ -138,6 +140,7 @@ internal suspend fun PlainChannel.phonePairing(
     environment: PairingEnvironment,
     proof: suspend (PairingMethod) -> String?,
     keep: suspend (LinkCredentials) -> Unit,
+    discard: suspend (LinkCredentials) -> Unit,
 ) {
     val keyPair = environment.entropy.newKeyPair()
     val kem = encapsulate(hello.kemKey, environment.entropy)
@@ -151,7 +154,7 @@ internal suspend fun PlainChannel.phonePairing(
     try {
         val ask =
             suspend {
-                val given = whileOpen { timed(PAIRING_PROOF_TIMEOUT_MS) { proof(hello.method).orEmpty() } }
+                val given = whileOpen { timed(PAIRING_PROMPT_TIMEOUT_MS) { proof(hello.method).orEmpty() } }
                 given.ifEmpty { linkFailure(LinkFailure.REJECTED) }
             }
         val given =
@@ -162,10 +165,26 @@ internal suspend fun PlainChannel.phonePairing(
         val secrets = pairingSecrets(sharedSecret(keyPair, watch.key) + kem.secret, hello, offer, watch, given)
         val answer = timed(HANDSHAKE_TIMEOUT_MS) { expect { it as? PairConfirm } }
         if (!answer.mac.sameAs(secrets.confirmation(WATCH_CONFIRM_LABEL))) linkFailure(LinkFailure.AUTHENTICATION)
-        keep(LinkCredentials(offer.linkId, secrets.linkKey))
-        send(PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)))
+        val credentials = LinkCredentials(offer.linkId, secrets.linkKey)
+        keep(credentials)
+        confirmOrDiscard(credentials, PairConfirm(secrets.confirmation(PHONE_CONFIRM_LABEL)), discard)
     } finally {
         reading.cancel()
+    }
+}
+
+/** Sends [confirm] and keeps the link only if it went out: a link the watch never heard of is [discard]ed again. */
+private suspend fun PlainChannel.confirmOrDiscard(
+    credentials: LinkCredentials,
+    confirm: PairConfirm,
+    discard: suspend (LinkCredentials) -> Unit,
+) {
+    var sent = false
+    try {
+        send(confirm)
+        sent = true
+    } finally {
+        if (!sent) withContext(NonCancellable) { discard(credentials) }
     }
 }
 

@@ -119,6 +119,22 @@ class WatchLinkFlowTest {
         }
 
     @Test
+    fun aCodeTypedWithNoPromptOpenIsNotGivenToALaterAttempt() =
+        runTest {
+            val flow = started()
+            assertTrue(flow.typed("abcd efgh"))
+            assertEquals(LinkNotice.CODE_KEPT, flow.state.value.notice)
+
+            linking.window.fail(WatchAttemptFailure.CANCELLED)
+            runCurrent()
+            val answer = async { linking.ask(WatchProofKind.CODE) }
+            runCurrent()
+
+            assertFalse(answer.isCompleted)
+            answer.cancel()
+        }
+
+    @Test
     fun onlyAQrCodeReadWhileTheWatchAsksIsHandedOverAndOnlyOnce() =
         runTest {
             val flow = started()

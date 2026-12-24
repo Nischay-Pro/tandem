@@ -4,13 +4,18 @@ import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.withTimeoutOrNull
 
 /** Something every open session hears about. */
 internal sealed interface ServerEvent {
@@ -97,22 +102,30 @@ class LinkServer(
         hello: PairHello,
     ) {
         val version = negotiate(channel, hello.versions.toVersionRange())
-        val window =
-            pairing.value?.takeIf { it.isOpen && it.attempt.tryLock() }
-                ?: reject(channel, ErrorCode.BUSY)
+        val job = currentCoroutineContext().job
+        val window = pairing.value?.takeIf { it.begin(job) } ?: reject(channel, ErrorCode.BUSY)
+        var kept: LinkCredentials? = null
         var linked: String? = null
         var failure: LinkFailure? = LinkFailure.CLOSED
         try {
             failure =
                 failureOf {
-                    channel.phonePairing(hello, version, environment, window.proof) { credentials ->
-                        if (!window.claim()) linkFailure(LinkFailure.REJECTED)
-                        keys.store(credentials)
-                        linked = credentials.linkId
-                    }
+                    channel.phonePairing(
+                        hello,
+                        version,
+                        environment,
+                        proof = { method -> window.answeredInTime(job, method) },
+                        keep = { credentials ->
+                            if (!window.claim(job)) linkFailure(LinkFailure.REJECTED)
+                            keys.store(credentials)
+                            kept = credentials
+                        },
+                        discard = { credentials -> keys.discard(credentials.linkId) },
+                    )
                 }
+            if (failure == null) linked = kept?.linkId
         } finally {
-            if (linked != null) window.linked() else window.failed(failure ?: LinkFailure.CLOSED)
+            window.finish(job, linked, failure ?: LinkFailure.CLOSED)
             window.attempt.unlock()
         }
         linked?.let(handler::paired)
@@ -163,3 +176,17 @@ private suspend fun failureOf(block: suspend () -> Unit): LinkFailure? =
     } catch (ignored: IllegalStateException) {
         LinkFailure.PHONE_FAILED
     }
+
+/** The user's answer to [method]'s prompt if it comes while the watch still waits for it; later ones are not taken. */
+private suspend fun PairingWindow.answeredInTime(
+    job: Job,
+    method: PairingMethod,
+): String? {
+    val answer = withTimeoutOrNull(PAIRING_ANSWER_TIMEOUT_MS) { Answer(proof(method)) }
+    if (answer == null || (answer.text?.isNotEmpty() == true && !answered(job))) awaitCancellation()
+    return answer.text
+}
+
+private class Answer(
+    val text: String?,
+)

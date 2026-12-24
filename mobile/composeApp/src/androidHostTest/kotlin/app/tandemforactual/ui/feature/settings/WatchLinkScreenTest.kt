@@ -19,6 +19,9 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -144,6 +147,32 @@ class WatchLinkScreenTest {
         linking.bluetooth.value = BluetoothState.ON
         composeTestRule.onNodeWithText("open Tandem and tap Link phone", substring = true).assertExists()
         assertEquals(1, linking.windows.size)
+    }
+
+    @Test
+    fun theSheetIsToldWhileAWatchIsBeingChecked() {
+        val checking = mutableListOf<Boolean>()
+        show { WatchLinkBody(linking, NearbyDevicesAccess(NearbyDevicesStatus.ALLOWED) {}, {}, {}) { checking += it } }
+        composeTestRule.waitForIdle()
+        CoroutineScope(Dispatchers.Unconfined).launch { linking.ask(WatchProofKind.CODE) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("abcdefgh")
+        composeTestRule.onNodeWithText("Link").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(false, true), checking)
+    }
+
+    @Test
+    fun closingWhileAWatchIsCheckedAsksInItsOwnWords() {
+        show { StopLinkingDialog({ actions += "keep" }) { actions += "stop" } }
+
+        composeTestRule.onNodeWithText("Stop linking?").assertExists()
+        composeTestRule.onNodeWithText("Your watch isn’t linked yet.").assertExists()
+        composeTestRule.onNodeWithText("Keep linking").performClick()
+        composeTestRule.onNodeWithText("Stop").performClick()
+
+        assertEquals(listOf("keep", "stop"), actions)
     }
 
     @Test

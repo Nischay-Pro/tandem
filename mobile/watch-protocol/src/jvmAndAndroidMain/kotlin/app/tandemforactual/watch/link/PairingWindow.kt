@@ -1,6 +1,7 @@
 package app.tandemforactual.watch.link
 
-import java.util.concurrent.atomic.AtomicBoolean
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -40,39 +41,95 @@ class PairingWindow internal constructor(
 ) {
     private val mutableStatus = MutableStateFlow(PairingStatus.WAITING)
     private val mutableFailures = MutableStateFlow<List<LinkFailure>>(emptyList())
-    private val closing = AtomicBoolean(false)
     internal val attempt = Mutex()
+
+    /** Every decision about who the attempt is, whether the user answered it and what the window does next is made under this lock. */
+    private val lock = Any()
+    private var closing = false
+    private var current: Job? = null
+    private var answered = false
+    private var counted = 0
+    private val replaced = mutableSetOf<Job>()
 
     val status: StateFlow<PairingStatus> = mutableStatus.asStateFlow()
 
-    /** Why each attempt that didn't link failed, oldest first. */
+    /** How each attempt that didn't link ended, oldest first, one entry per attempt; one the watch or a newer attempt ended before the user answered shows as [LinkFailure.REJECTED] and isn't counted. */
     val failures: StateFlow<List<LinkFailure>> = mutableFailures.asStateFlow()
 
     /** Stops accepting watches. A watch whose key is already being stored still links. */
     fun close() {
-        closing.set(true)
-        mutableStatus.compareAndSet(PairingStatus.WAITING, PairingStatus.CLOSED)
+        synchronized(lock) {
+            closing = true
+            mutableStatus.compareAndSet(PairingStatus.WAITING, PairingStatus.CLOSED)
+        }
     }
 
-    internal val isOpen: Boolean get() = status.value == PairingStatus.WAITING
-
-    /** Takes the window for an attempt about to store its key, unless it closed first: a close before this always wins. */
-    internal fun claim(): Boolean = mutableStatus.compareAndSet(PairingStatus.WAITING, PairingStatus.LINKING)
-
-    internal fun linked() {
-        mutableStatus.value = PairingStatus.LINKED
-    }
-
-    /** Counts an attempt that didn't link for [failure] and hands back a window it claimed, unless the window closed meanwhile. */
-    internal fun failed(failure: LinkFailure) {
-        mutableFailures.value += failure
-        mutableStatus.compareAndSet(PairingStatus.LINKING, PairingStatus.WAITING)
-        val next =
-            when {
-                closing.get() -> PairingStatus.CLOSED
-                mutableFailures.value.size >= MAX_PAIRING_ATTEMPTS -> PairingStatus.TOO_MANY_ATTEMPTS
-                else -> return
+    /**
+     * Starts an attempt as [job], ending an earlier one the user hasn't answered yet, such as one the watch gave up
+     * without the phone noticing, and returns once [job] holds the window. False, so the watch is told the phone is busy,
+     * when the window is closed or the earlier attempt has its answer, which no other device can push out.
+     */
+    internal suspend fun begin(job: Job): Boolean {
+        val older =
+            synchronized(lock) {
+                val running = current?.takeIf { it.isActive }
+                if (status.value != PairingStatus.WAITING || (running != null && answered)) return false
+                current = job
+                answered = false
+                running?.also { replaced += it }
             }
-        mutableStatus.compareAndSet(PairingStatus.WAITING, next)
+        older?.cancelAndJoin()
+        attempt.lock()
+        return true
+    }
+
+    /** Records that the user answered [job]'s prompt; false when a newer attempt has replaced it, which drops the answer. */
+    internal fun answered(job: Job): Boolean =
+        synchronized(lock) {
+            (current === job).also { if (it) answered = true }
+        }
+
+    /** Takes the window for [job], the newest attempt and an answered one, about to store its key, unless it closed first. */
+    internal fun claim(job: Job): Boolean =
+        synchronized(lock) {
+            current === job && answered && mutableStatus.compareAndSet(PairingStatus.WAITING, PairingStatus.LINKING)
+        }
+
+    /**
+     * Ends [job]'s attempt: linked when [linkedId] is set, else failed for [failure]. An attempt that was replaced or
+     * whose watch left before the user answered doesn't count, and whatever the reason the window opens again.
+     */
+    internal fun finish(
+        job: Job,
+        linkedId: String?,
+        failure: LinkFailure,
+    ) {
+        synchronized(lock) {
+            val wasReplaced = replaced.remove(job)
+            val mine = current === job
+            val wasAnswered = mine && answered
+            if (mine) {
+                current = null
+                answered = false
+            }
+            if (linkedId != null) {
+                mutableStatus.value = PairingStatus.LINKED
+                return
+            }
+            val quiet = wasReplaced || (!wasAnswered && failure in UNANSWERED_ENDS)
+            mutableFailures.value += if (quiet) LinkFailure.REJECTED else failure
+            if (!quiet) counted++
+            mutableStatus.compareAndSet(PairingStatus.LINKING, PairingStatus.WAITING)
+            val next =
+                when {
+                    closing -> PairingStatus.CLOSED
+                    counted >= MAX_PAIRING_ATTEMPTS -> PairingStatus.TOO_MANY_ATTEMPTS
+                    else -> return
+                }
+            mutableStatus.compareAndSet(PairingStatus.WAITING, next)
+        }
     }
 }
+
+/** How an attempt the user never answered ends when its watch leaves, gives up or is told to stop; none of them is a guess. */
+private val UNANSWERED_ENDS = setOf(LinkFailure.CLOSED, LinkFailure.TIMEOUT, LinkFailure.REJECTED)

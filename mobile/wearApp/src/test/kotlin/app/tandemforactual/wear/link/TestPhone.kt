@@ -92,6 +92,10 @@ class TestPhone(
         keys[credentials.linkId] = credentials.key
     }
 
+    override suspend fun discard(linkId: String) {
+        keys.remove(linkId)
+    }
+
     /** Points the watch's link at this phone, with keys kept in [context]'s preferences unsealed. */
     internal fun environment(
         context: Context,

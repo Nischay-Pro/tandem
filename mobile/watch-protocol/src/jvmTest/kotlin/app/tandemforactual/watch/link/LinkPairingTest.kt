@@ -48,7 +48,7 @@ class LinkPairingTest {
         }
 
     @Test
-    fun aStoredLinkIsAnnouncedEvenWhenItsConfirmationCannotBeSent() =
+    fun aLinkWhoseConfirmationCannotBeSentIsRemovedAgainAndNotAnnounced() =
         runTest {
             val rig = Rig(this, phoneSide = editBody("pair_confirm") { throw IOException("dropped") })
             val window = rig.openPairing()
@@ -56,13 +56,10 @@ class LinkPairingTest {
             assertFailsWith<LinkException> { rig.pairWatch() }
             assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
 
-            assertEquals(PairingStatus.LINKED, window.status.value)
-            assertEquals(
-                rig.keys.stored.keys
-                    .toList(),
-                rig.handler.paired,
-            )
-            assertEquals(1, rig.handler.paired.size)
+            assertEquals(PairingStatus.WAITING, window.status.value)
+            assertEquals(emptyMap(), rig.keys.stored)
+            assertEquals(1, rig.keys.discarded.size)
+            assertEquals(emptyList(), rig.handler.paired)
         }
 
     @Test
@@ -87,25 +84,23 @@ class LinkPairingTest {
         }
 
     @Test
-    fun aUserWhoGivesUpUsesAnAttemptAndThreeCloseTheWindow() =
+    fun aUserWhoGivesUpNeverUsesUpTheTries() =
         runTest {
             val rig = Rig(this)
             val answers = mutableListOf<String?>(null, "")
             val window = rig.server.openPairing { answers.removeFirstOrNull() }
 
-            repeat(MAX_PAIRING_ATTEMPTS) {
+            repeat(MAX_PAIRING_ATTEMPTS + 1) {
                 assertEquals(PairingStatus.WAITING, window.status.value)
                 assertEquals(LinkFailure.CLOSED, rig.failedPairing())
                 assertEquals(LinkFailure.REJECTED, rig.outcomes.receive())
             }
 
-            assertEquals(PairingStatus.TOO_MANY_ATTEMPTS, window.status.value)
-            assertEquals(LinkFailure.BUSY, rig.failedPairing())
-            assertEquals(LinkFailure.BUSY, rig.outcomes.receive())
+            assertEquals(PairingStatus.WAITING, window.status.value)
         }
 
     @Test
-    fun pairingNeedsAnOpenWindowAndOneWatchAtATime() =
+    fun pairingNeedsAnOpenWindowAndTheNewestWatchWins() =
         runTest {
             val rig = Rig(this)
             assertEquals(LinkFailure.BUSY, rig.failedPairing())
@@ -113,16 +108,16 @@ class LinkPairingTest {
             rig.openPairing().close()
             assertEquals(LinkFailure.BUSY, rig.failedPairing())
 
-            val scanned = CompletableDeferred<Unit>()
+            var prompts = 0
             rig.server.openPairing {
-                scanned.await()
-                rig.relay.proof(it)
+                if (++prompts == 1) awaitCancellation()
+                while (rig.relay.seen.size < 2) delay(1)
+                rig.relay.seen.last()
             }
-            val first = async { rig.pairWatch() }
+            val first = async { rig.failedPairing() }
             delay(1)
-            assertEquals(LinkFailure.BUSY, rig.failedPairing())
-            scanned.complete(Unit)
-            assertEquals(KEY_BYTES, first.await().key.size)
+            assertEquals(KEY_BYTES, rig.pairWatch().key.size)
+            assertEquals(LinkFailure.CLOSED, first.await())
         }
 
     @Test
@@ -145,7 +140,7 @@ class LinkPairingTest {
                 assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
                 assertEquals(PairingStatus.WAITING, window.status.value)
                 assertEquals(KEY_BYTES, rig.pairWatch(method).key.size)
-                assertEquals(listOf(LinkFailure.CLOSED), window.failures.value)
+                assertEquals(listOf(LinkFailure.REJECTED), window.failures.value)
                 assertEquals(PairingStatus.LINKED, window.status.value)
             }
         }
@@ -170,13 +165,13 @@ class LinkPairingTest {
         }
 
     @Test
-    fun anUnansweredPromptTimesOutOnThePhone() =
+    fun anUnansweredPromptExpiresOnTheWatchBeforeItDoesOnThePhone() =
         runTest {
             val rig = Rig(this)
             rig.server.openPairing { awaitCancellation() }
 
-            assertEquals(LinkFailure.CLOSED, failureAfter(PAIRING_PROOF_TIMEOUT_MS) { rig.pairWatch() })
-            assertEquals(LinkFailure.TIMEOUT, rig.outcomes.receive())
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(PAIRING_PROOF_TIMEOUT_MS) { rig.pairWatch() })
+            assertEquals(LinkFailure.CLOSED, rig.outcomes.receive())
         }
 
     @Test
@@ -186,7 +181,7 @@ class LinkPairingTest {
             rig.keys.storing = CompletableDeferred()
             rig.openPairing()
 
-            assertEquals(LinkFailure.TIMEOUT, failureAfter(PAIRING_ANSWER_TIMEOUT_MS) { rig.pairWatch() })
+            assertEquals(LinkFailure.TIMEOUT, failureAfter(PAIRING_PROOF_TIMEOUT_MS) { rig.pairWatch() })
         }
 
     @Test
@@ -214,14 +209,14 @@ class LinkPairingTest {
         }
 
     @Test
-    fun anAttemptCancelledOnThePhoneCountsAsClosed() =
+    fun anAttemptCancelledOnThePhoneBeforeTheUserAnsweredIsNotCounted() =
         runTest {
             val rig = Rig(this)
             val window = rig.server.openPairing { throw CancellationException("screen gone") }
 
             assertEquals(LinkFailure.CLOSED, rig.failedPairing())
 
-            assertEquals(listOf(LinkFailure.CLOSED), window.failures.value)
+            assertEquals(listOf(LinkFailure.REJECTED), window.failures.value)
             assertEquals(PairingStatus.WAITING, window.status.value)
         }
 
