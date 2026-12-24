@@ -44,6 +44,13 @@ updates:
     ignore:
       # Robolectric pins the Android jars it can run; they move with Robolectric, never on their own.
       - dependency-name: org.robolectric:android-all-instrumented
+      # CodeQL rejects Kotlin 2.4.30 and newer, so Kotlin stays on 2.4 until CodeQL supports 2.5.
+      - dependency-name: "org.jetbrains.kotlin:*"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: "org.jetbrains.kotlin.*"
+        update-types:
+          ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       gradle-non-major:
         patterns:
