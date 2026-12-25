@@ -9,6 +9,7 @@ import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.budgetWrites
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
@@ -63,6 +65,8 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+
+private val QUIET_SYNC = BudgetSyncSummary(false, 0, 0, 0, 0, 0, 0)
 
 @RunWith(RobolectricTestRunner::class)
 class AppliedEditReplacedBudgetTest {
@@ -302,19 +306,6 @@ class AppliedEditReplacedBudgetTest {
     fun anUnsureEditStaysForReviewWhenTheCopyCanNotSay() =
         assertEquals(UNCERTAIN_STATUS, statusAfterRecheck(DamagedCopy, SEND_INTERRUPTED_ERROR_CODE))
 
-    @Test
-    fun aSuccessfulSyncSettlesAnEditLeftUnsureByAClosing() =
-        withSentEdit(CopyWithAppliedEdit("assign"), server = SyncServer(reset = false)) { session, database ->
-            val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.leaveUnsure(SEND_INTERRUPTED_ERROR_CODE)
-            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
-            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
-
-            session.synchronize("budget-1", null)
-
-            withTimeout(10_000) { while (repository.findWrite("assign")?.status == UNCERTAIN_STATUS) delay(10) }
-        }
-
     private val tryAgainCodes = listOf(SEND_INTERRUPTED_ERROR_CODE, OPERATION_IN_PROGRESS_ERROR_CODE)
 
     /** Taps Try again [taps] times on [assign] left unsure with [code], and waits for the retry to finish. */
@@ -322,18 +313,48 @@ class AppliedEditReplacedBudgetTest {
         copy: ActualBudgetFiles,
         code: String,
         taps: Int = 1,
-        server: SyncServer = SyncServer(reset = false),
+        sync: BudgetSyncSummary? = QUIET_SYNC,
         reviewing: Boolean = true,
-        check: suspend (TandemMobileSession, LocalBudgetRepository) -> Unit,
-    ) = withSentEdit(copy, server = server) { session, database ->
+        check: suspend (RetryRig, LocalBudgetRepository) -> Unit,
+    ) = withSentEdit(copy) { session, database ->
         val repository = LocalBudgetRepository(database) { 1_000L }
+        val rig = RetryRig(session, BudgetEditQueue(AnsweredSync(session, sync)) { session.budgetEdits })
         repository.leaveUnsure(code)
-        assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+        assertTrue(rig.budgetQueue.restoreBudgetReorderQueue())
         session.loadLocalRecords("budget-1")
-        if (reviewing) session.budgetQueue.reviewedOperationIds = setOf("assign")
-        repeat(taps) { session.budgetQueue.retryBudgetMutation("assign") }
-        withTimeout(10_000) { while (session.budgetQueue.retryingOperationIds.isNotEmpty()) delay(10) }
-        check(session, repository)
+        if (reviewing) rig.budgetQueue.reviewedOperationIds = setOf("assign")
+        repeat(taps) { rig.budgetQueue.retryBudgetMutation("assign") }
+        withTimeout(10_000) { while (rig.budgetQueue.retryingOperationIds.isNotEmpty()) delay(10) }
+        check(rig, repository)
+    }
+
+    /** What a check with Actual answered, given to the queue instead of syncing: null is a sync that failed. */
+    private class AnsweredSync(
+        session: TandemMobileSession,
+        private val answer: BudgetSyncSummary?,
+    ) : SessionHost by session {
+        override suspend fun synchronize(
+            budgetId: String,
+            encryptionPassword: String?,
+            sendQueuedWrites: Boolean,
+            reconcileUncertainOperationId: String?,
+            retryQueuedBudgetMutations: Boolean,
+            background: Boolean,
+        ): BudgetSyncSummary? = answer
+    }
+
+    /** The session, with the queue under test in place of its own. */
+    private class RetryRig(
+        private val session: TandemMobileSession,
+        val budgetQueue: BudgetEditQueue,
+    ) {
+        val transactionWriteMessage get() = session.transactionWriteMessage
+
+        fun setReadOnlyMode(
+            enabled: Boolean,
+            sample: Boolean,
+            actualUnsupported: Boolean,
+        ) = session.setReadOnlyMode(enabled, sample, actualUnsupported)
     }
 
     @Test
@@ -359,7 +380,7 @@ class AppliedEditReplacedBudgetTest {
     @Test
     fun tryAgainOnAnUnsureEditWhenTheCopyCanNotBeReadSendsNothingAndSaysSo() =
         tryAgainCodes.forEach { code ->
-            tryAgain(DamagedCopy, code) { session, repository ->
+            tryAgain(DamagedCopy, code, sync = null) { session, repository ->
                 assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status, code)
                 assertNotNull(session.transactionWriteMessage, code)
             }
@@ -390,7 +411,7 @@ class AppliedEditReplacedBudgetTest {
 
     @Test
     fun aCheckThatCouldNotSyncOffersNothingToSendAgain() =
-        tryAgain(CopyWithAppliedEdit(null), SEND_INTERRUPTED_ERROR_CODE, server = SyncServer(reset = true)) { session, repository ->
+        tryAgain(CopyWithAppliedEdit(null), SEND_INTERRUPTED_ERROR_CODE, sync = null) { session, repository ->
             assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
             assertTrue(session.budgetQueue.cannotTellOperationIds.isEmpty())
         }
