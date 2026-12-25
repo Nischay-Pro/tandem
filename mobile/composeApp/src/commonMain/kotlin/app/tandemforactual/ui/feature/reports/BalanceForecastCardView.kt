@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.design.charts.ChartLine
 import app.tandemforactual.ui.design.charts.LineSwatch
@@ -81,7 +82,7 @@ internal fun rememberForecastCards(
     pages: List<BudgetDashboardPage>?,
     budget: FormulaBudget?,
     release: ActualRelease,
-): State<Map<String, BalanceForecastCardData>> {
+): State<CardResults<BalanceForecastCardData>> {
     val schedules = mobileSession.scheduleRecords
     val rules = mobileSession.ruleRecords
     val tracking = state.budgetDisplaySettings?.budgetType == TRACKING_BUDGET_TYPE

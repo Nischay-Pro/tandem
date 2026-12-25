@@ -19,7 +19,8 @@ import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.produceLanding
+import app.tandemforactual.ui.core.state.CardResults
+import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import kotlinx.coroutines.flow.conflate
 
@@ -61,17 +62,21 @@ internal fun <M : Any, T> rememberDashboardCards(
     budget: FormulaBudget?,
     select: (BudgetDashboardCard) -> M?,
     compute: (M, FormulaBudget, SummaryCurrencies) -> T,
-): State<Map<String, T>> {
+): State<CardResults<T>> {
     val planning = mobileSession.planning
     val currencyCode = state.budgetCurrencyCode
     val currencies =
         remember(currencyCode, planning.exchangeRates, planning.accountCurrencies) {
             SummaryCurrencies(CountingCurrency(currencyCode, planning.exchangeRates), planning.accountCurrencies)
         }
-    return produceLanding(emptyMap<String, T>(), budget, { emptyMap() }, pages, currencies, compute) { loaded ->
-        val cards = pages.orEmpty().flatMap { it.cards }.mapNotNull { card -> select(card)?.let { card.id to it } }
-        cards.associate { (id, meta) -> id to compute(meta, loaded, currencies) }
-    }
+    val cards =
+        pages
+            .orEmpty()
+            .flatMap { it.cards }
+            .mapNotNull { card -> select(card)?.let { card.id to it } }
+            .toMap()
+    val queries = cards.mapValues { listOf(it.value, currencies, compute) }
+    return produceCardResults(budget, queries) { loaded, id -> compute(cards.getValue(id), loaded, currencies) }
 }
 
 /** Picks the calendar or Age of Money settings of cards of [type]. */

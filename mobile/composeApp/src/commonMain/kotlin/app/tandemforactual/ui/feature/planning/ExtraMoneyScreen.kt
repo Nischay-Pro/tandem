@@ -43,7 +43,6 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
@@ -73,12 +72,9 @@ internal fun ExtraMoneyScreen(
         }
         return
     }
-    val typical = rememberTypicalMonth(state, mobileSession)
-    if (typical == null) {
-        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
-        return
+    TypicalMonthPage(rememberTypicalMonth(state, mobileSession)) { typical ->
+        ExtraMoneyContent(state, mobileSession, navigation, liveAccounts, thisMonth, typical)
     }
-    ExtraMoneyContent(state, mobileSession, navigation, liveAccounts, thisMonth, typical)
 }
 
 @Composable

@@ -26,7 +26,8 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.state.produceLanding
+import app.tandemforactual.ui.core.state.CardResults
+import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.NoteText
@@ -126,12 +127,17 @@ internal fun rememberSankeyCards(
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
     budget: FormulaBudget?,
-): State<Map<String, SankeyCard>> {
+): State<CardResults<SankeyCard>> {
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
-    return produceLanding(emptyMap<String, SankeyCard>(), budget, { emptyMap() }, pages, release) { loaded ->
-        pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }.associate { card ->
-            card.id to sankeyCard(checkNotNull(card.sankey), loaded, CARD_MAX_NODES, release)
-        }
+    val cards =
+        pages
+            .orEmpty()
+            .flatMap { it.cards }
+            .filter { it.sankey != null }
+            .associateBy { it.id }
+    val queries = cards.mapValues { listOf(it.value.sankey, release) }
+    return produceCardResults(budget, queries) { loaded, id ->
+        sankeyCard(checkNotNull(cards.getValue(id).sankey), loaded, CARD_MAX_NODES, release)
     }
 }
 

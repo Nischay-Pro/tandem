@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -134,6 +135,6 @@ internal fun rememberSummaryCards(
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
     budget: FormulaBudget?,
-): State<Map<String, SummaryCard>> = rememberDashboardCards(state, mobileSession, pages, budget, { it.summary }, ::summaryCard)
+): State<CardResults<SummaryCard>> = rememberDashboardCards(state, mobileSession, pages, budget, { it.summary }, ::summaryCard)
 
 private val SUMMARY_SKELETON_HEIGHT = 48.dp

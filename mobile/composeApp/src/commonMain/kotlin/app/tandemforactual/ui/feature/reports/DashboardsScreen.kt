@@ -49,12 +49,14 @@ import app.tandemforactual.ui.core.session.budget.saveFormulaCard
 import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.ReportKind
-import app.tandemforactual.ui.core.state.produceLanding
+import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.core.state.waitingEditsFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -64,6 +66,7 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.report_load_failed
 import app.tandemforactual.ui.generated.resources.reports_dashboard_custom_report
 import app.tandemforactual.ui.generated.resources.reports_dashboard_empty
 import app.tandemforactual.ui.generated.resources.reports_dashboard_empty_detail
@@ -117,14 +120,16 @@ internal fun DashboardsScreen(
         }
         val cards =
             DashboardCards(
-                formulaResults,
-                sankeyCards,
-                summaryCards,
-                calendarCards,
-                ageCards,
-                crossoverCards,
-                monteCarloCards,
-                forecastCards,
+                formulaResults.values,
+                sankeyCards.values,
+                summaryCards.values,
+                calendarCards.values,
+                ageCards.values,
+                crossoverCards.values,
+                monteCarloCards.values,
+                forecastCards.values,
+                listOf(formulaResults, sankeyCards, summaryCards, calendarCards, ageCards, crossoverCards, monteCarloCards, forecastCards)
+                    .fold(emptyMap()) { failures, results -> failures + results.failures() },
             ) { editor.openCard(page.id, it) }
         page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
         if (!formulaCards) return@PageColumn
@@ -195,6 +200,7 @@ private class DashboardCards(
     val crossovers: Map<String, CrossoverCardData>,
     val monteCarlos: Map<String, MonteCarloCardData>,
     val forecasts: Map<String, BalanceForecastCardData>,
+    val failures: Map<String, () -> Unit>,
     val editFormula: (BudgetDashboardCard) -> Unit,
 )
 
@@ -211,6 +217,7 @@ private fun DashboardCardSlot(
     val hidden = hiddenExperimentalCard(card.type, settings)
     when {
         hidden != null -> ExperimentalCardNotice(card.title, hidden)
+        card.id in results.failures -> DashboardCardFailed(card.title, results.failures.getValue(card.id))
         card.formula != null -> FormulaCardView(card, results.formulas[card.id], settings, hideAmounts) { results.editFormula(card) }
         card.sankey != null -> SankeyCardView(card, results.sankeys[card.id], settings, hideAmounts, onOpenActivity)
         card.summary != null -> SummaryCardView(card, results.summaries[card.id], settings, hideAmounts)
@@ -221,6 +228,14 @@ private fun DashboardCardSlot(
         card.balanceForecast != null -> BalanceForecastCardView(card, results.forecasts[card.id], settings, hideAmounts)
         else -> DashboardCardView(card, onOpenReport)
     }
+}
+
+@Composable
+private fun DashboardCardFailed(
+    title: String,
+    onRetry: () -> Unit,
+) {
+    SectionCard(title, null) { ErrorState(stringResource(Res.string.report_load_failed), onRetry) }
 }
 
 @Composable
@@ -248,13 +263,22 @@ private fun rememberFormulaResults(
     pages: List<BudgetDashboardPage>?,
     displaySettings: BudgetDisplaySettings?,
     budget: FormulaBudget?,
-): State<Map<String, FormulaCardResult>> =
-    produceLanding(emptyMap<String, FormulaCardResult>(), budget, { emptyMap() }, pages, displaySettings) { loaded ->
+): State<CardResults<FormulaCardResult>> =
+    produceCardResults(budget, formulaQueries(pages, displaySettings)) { loaded, id ->
         val format = formulaNumberFormat(displaySettings)
-        pages.orEmpty().flatMap { it.cards }.filter { it.formula != null }.associate { card ->
-            card.id to evaluateFormulaCard(checkNotNull(card.formula), loaded, format)
-        }
+        val card = pages.orEmpty().flatMap { it.cards }.first { it.id == id }
+        evaluateFormulaCard(checkNotNull(card.formula), loaded, format)
     }
+
+private fun formulaQueries(
+    pages: List<BudgetDashboardPage>?,
+    displaySettings: BudgetDisplaySettings?,
+): Map<String, Any?> =
+    pages
+        .orEmpty()
+        .flatMap { it.cards }
+        .filter { it.formula != null }
+        .associate { it.id to listOf(it.formula, displaySettings) }
 
 /** The Tandem report that shows what a dashboard card charts, or null when there isn't one. */
 internal fun dashboardReport(type: String): ReportKind? =
