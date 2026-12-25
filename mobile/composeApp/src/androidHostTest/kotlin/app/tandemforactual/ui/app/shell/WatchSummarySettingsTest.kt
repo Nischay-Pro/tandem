@@ -27,7 +27,7 @@ class WatchSummarySettingsTest {
                 { selectedBudgetId = "budget-2" },
                 { selectedBudget = "Household" },
                 { privacyModeEnabled = false },
-                { readOnlyMode = true },
+                { lockEditing = true },
                 { biometricLockEnabled = true },
                 { lastTransactionAccountId = "savings" },
                 { pinnedCategoryIds = "budget-1:groceries" },
