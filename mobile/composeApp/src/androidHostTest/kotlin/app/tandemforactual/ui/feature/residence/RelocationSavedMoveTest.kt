@@ -76,6 +76,11 @@ class RelocationSavedMoveTest {
 
     private fun planned() = JurisdictionTimeline.plannedMove(session.planning.jurisdictionPeriods, "2026-01")
 
+    private fun homeEnds() =
+        session.planning.jurisdictionPeriods
+            .first { it.id == "home" }
+            .through
+
     private fun nodes(
         text: String,
         substring: Boolean = false,
@@ -96,23 +101,15 @@ class RelocationSavedMoveTest {
         showWithMoveSaved()
         composeTestRule.onNodeWithText("Remove").performClick()
         composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
-        composeTestRule.waitUntil(5_000) { planned() == null }
+        composeTestRule.waitUntil(5_000) { planned() == null && homeEnds() == null }
         val notice = checkNotNull(session.transactions.undoNotice)
         assertEquals(uiText(Res.string.residence_move_removed, "Canada"), notice.message)
         assertNull(planned())
         val left = session.planning.jurisdictionPeriods.associateBy { it.id }
         assertEquals(setOf("home", "tax"), left.keys)
-        assertNull(left.getValue("home").through)
 
         runBlocking { checkNotNull(notice.undo).invoke() }
-        composeTestRule.waitUntil(5_000) { planned() != null }
-        assertNotNull(planned())
-        assertEquals(
-            "2099-02",
-            session.planning.jurisdictionPeriods
-                .first { it.id == "home" }
-                .through,
-        )
+        composeTestRule.waitUntil(5_000) { planned() != null && homeEnds() == "2099-02" }
     }
 
     @Test
