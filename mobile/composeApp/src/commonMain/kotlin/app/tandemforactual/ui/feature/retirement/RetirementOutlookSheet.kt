@@ -12,6 +12,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.RetirementOutlook
@@ -20,6 +22,9 @@ import app.tandemforactual.ui.core.MAX_AGE_DIGITS
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
+import app.tandemforactual.ui.core.state.forBudget
+import app.tandemforactual.ui.core.state.readSaved
+import app.tandemforactual.ui.core.ui.OnOpened
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -72,10 +77,42 @@ internal class OutlookFields(
     var inflation by mutableStateOf<String?>(rateText(outlook?.inflationBasisPoints ?: RetirementOutlook.DEFAULT_INFLATION_BASIS_POINTS))
 }
 
+/** The assumptions as typed, for the system to restore; the saved list is read back safely and for [currentAge] only. */
+internal fun outlookFieldsSaver(currentAge: Int): Saver<OutlookFields, Any> =
+    Saver(
+        save = { with(it) { listOf(retirementAge, targetAge, spending, contribution, returnRate, volatility, inflation) } },
+        restore = { saved ->
+            readSaved(saved) {
+                OutlookFields(null, currentAge).also {
+                    it.retirementAge = nullableString()
+                    it.targetAge = nullableString()
+                    it.spending = nullableString()
+                    it.contribution = nullableString()
+                    it.returnRate = nullableString()
+                    it.volatility = nullableString()
+                    it.inflation = nullableString()
+                }
+            }
+        },
+    )
+
+/** Puts every field back to the saved outlook's. */
+internal fun OutlookFields.resetTo(outlook: RetirementOutlook?) {
+    val fresh = OutlookFields(outlook, currentAge)
+    retirementAge = fresh.retirementAge
+    targetAge = fresh.targetAge
+    spending = fresh.spending
+    contribution = fresh.contribution
+    returnRate = fresh.returnRate
+    volatility = fresh.volatility
+    inflation = fresh.inflation
+}
+
 /** Whether the sheet's save can run now, and whether one is running. */
 internal class SaveState(
     val enabled: Boolean,
     val running: Boolean,
+    val budgetId: String = "",
 )
 
 private fun rateText(basisPoints: Int): String = basisPoints.toLong().hundredthsText()
@@ -131,7 +168,9 @@ internal fun RetirementOutlookSheet(
     onDismiss: () -> Unit,
     onSave: (RetirementOutlook) -> Unit,
 ) {
-    val fields = remember(visible) { OutlookFields(outlook, currentAge) }
+    val budgetId = saving.budgetId
+    val fields = rememberSaveable(saver = outlookFieldsSaver(currentAge).forBudget(budgetId)) { OutlookFields(outlook, currentAge) }
+    OnOpened(visible, budgetId, "outlook-open") { fields.resetTo(outlook) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
     var attempts by remember(visible) { mutableIntStateOf(0) }
     val errorInView = remember { BringIntoViewRequester() }

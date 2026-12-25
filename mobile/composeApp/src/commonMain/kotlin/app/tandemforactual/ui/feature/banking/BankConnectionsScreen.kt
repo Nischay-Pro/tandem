@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
@@ -99,7 +96,7 @@ internal fun BankConnectionsScreen(
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     SignCheckFlagsEffect(state, mobileSession, liveAccounts)
     val linked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
-    val ui = remember(state.selectedBudgetId) { BankConnectionsState() }
+    val ui = rememberBankConnectionsState(state)
     LaunchedEffect(state.selectedBudgetId, ui.reload) {
         ui.linkedAccountsLoadState = BankDataLoadState.LOADING
         ui.syncIntervalLoadState = BankDataLoadState.LOADING
@@ -122,6 +119,7 @@ internal fun BankConnectionsScreen(
         }
     }
     val actions = BankConnectionsActions(ui, scope, state, mobileSession, password)
+    BankConnectionsRestoreEffect(state, mobileSession, ui, actions, linked)
     BankConnectionsContent(state, mobileSession, liveAccounts, linked, ui, actions, password, scope) { accountId ->
         state.selectedAccountId = accountId
         navigation.open(AppRoute.ACCOUNT_DETAIL)

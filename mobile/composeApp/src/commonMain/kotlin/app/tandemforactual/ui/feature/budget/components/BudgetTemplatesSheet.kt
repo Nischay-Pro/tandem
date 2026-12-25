@@ -11,10 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,6 +26,10 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.categoryCountLabel
+import app.tandemforactual.ui.core.state.rememberBudgetChoice
+import app.tandemforactual.ui.core.state.rememberBudgetText
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -86,18 +88,14 @@ internal fun BudgetTemplatesSheet(
     val scope = rememberCoroutineScope()
     val currentBudgetTemplates = rememberCurrentBudgetTemplates(state)
     val currentTemplateAssignments = rememberTemplateAssignments(groups)
-    var confirmingTemplate by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf<BudgetTemplate?>(null) }
-    var deletingTemplate by remember(state.selectedBudgetId) { mutableStateOf<BudgetTemplate?>(null) }
+    val budgetId = state.selectedBudgetId
+    var confirmingName by rememberBudgetChoice(budgetId, "template-confirm", state.selectedMonthId)
+    var deletingName by rememberBudgetChoice(budgetId, "template-delete")
+    ClosedWhenSubmitted(state, mobileSession, "budget-templates", onDismiss)
     val applyTemplate: (BudgetTemplate) -> Unit = { template ->
         scope.launch {
-            val applied =
-                mobileSession.budgetEdits.applyBudgetTemplate(
-                    state.selectedBudgetId,
-                    state.selectedMonthId,
-                    template.assignments,
-                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                )
-            confirmingTemplate = null
+            val applied = state.submitting("budget-templates") { mobileSession.applyTemplate(state, template) }
+            confirmingName = null
             if (applied) onDismiss()
         }
     }
@@ -114,30 +112,30 @@ internal fun BudgetTemplatesSheet(
             onDismiss = onDismiss,
             onApply = { template ->
                 if (budgetTemplateReplacedCount(template.assignments, currentTemplateAssignments) > 0) {
-                    confirmingTemplate = template
+                    confirmingName = template.name
                 } else {
                     applyTemplate(template)
                 }
             },
-            onDelete = { deletingTemplate = it },
+            onDelete = { deletingName = it.name },
         )
     }
-    confirmingTemplate?.takeIf { visible }?.let { template ->
+    currentBudgetTemplates.firstOrNull { it.name == confirmingName }?.takeIf { visible }?.let { template ->
         ReplaceAmountsDialog(
             template,
             budgetTemplateReplacedCount(template.assignments, currentTemplateAssignments),
             state,
             mobileSession,
-            onDismiss = { confirmingTemplate = null },
+            onDismiss = { confirmingName = null },
             onConfirm = { applyTemplate(template) },
         )
     }
-    deletingTemplate?.takeIf { visible }?.let { template ->
+    currentBudgetTemplates.firstOrNull { it.name == deletingName }?.takeIf { visible }?.let { template ->
         DeleteTemplateDialog(
             template = template,
             state = state,
             mobileSession = mobileSession,
-            onDismiss = { deletingTemplate = null },
+            onDismiss = { deletingName = null },
         )
     }
 }
@@ -292,7 +290,7 @@ private fun SaveTemplateSection(
     mobileSession: TandemMobileSession,
     currentTemplateAssignments: List<Pair<String, Long>>,
 ) {
-    var budgetTemplateNameDraft by rememberSaveable(state.selectedBudgetId) { mutableStateOf("") }
+    var budgetTemplateNameDraft by rememberBudgetText(state.selectedBudgetId, "template-name")
     val canSaveCurrentTemplate =
         currentTemplateAssignments.isNotEmpty() && currentTemplateAssignments.size <= MAX_BUDGET_TEMPLATE_ASSIGNMENTS
     TextFieldCard(
@@ -321,3 +319,13 @@ private fun SaveTemplateSection(
         budgetTemplateNameDraft = ""
     }
 }
+
+private suspend fun TandemMobileSession.applyTemplate(
+    state: AppState,
+    template: BudgetTemplate,
+) = budgetEdits.applyBudgetTemplate(
+    state.selectedBudgetId,
+    state.selectedMonthId,
+    template.assignments,
+    state.encryptedPassword.takeIf { it.isNotBlank() },
+)

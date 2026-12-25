@@ -5,8 +5,6 @@ package app.tandemforactual.ui.feature.retirement
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -19,6 +17,9 @@ import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
+import app.tandemforactual.ui.core.state.rememberBudgetChoice
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
+import app.tandemforactual.ui.core.ui.OnOpened
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -113,9 +114,16 @@ internal fun RetirementTargetsSheet(
     onDismiss: () -> Unit,
     onSave: (RetirementTargets) -> Unit,
 ) {
-    var rate by remember(visible) { mutableStateOf<String?>(targets.targetSavingsRateBasisPoints.toLong().hundredthsText()) }
-    var salary by remember(visible) { mutableStateOf(targets.salaryMinor?.hundredthsText()) }
-    var invalid by remember(visible) { mutableStateOf(false) }
+    val budgetId = saving.budgetId
+    val startRate = targets.targetSavingsRateBasisPoints.toLong().hundredthsText()
+    var rate by rememberBudgetChoice(budgetId, "targets-rate") { startRate }
+    var salary by rememberBudgetChoice(budgetId, "targets-salary") { targets.salaryMinor?.hundredthsText() }
+    var invalid by rememberBudgetFlag(budgetId, "targets-invalid")
+    OnOpened(visible, budgetId, "targets-open") {
+        rate = startRate
+        salary = targets.salaryMinor?.hundredthsText()
+        invalid = false
+    }
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         val close = rememberFormDiscardGuard(visible, listOf(rate, salary, keypad.sumWaiting), onDiscard = onDismiss)
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {

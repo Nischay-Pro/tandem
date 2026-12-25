@@ -65,6 +65,9 @@ internal val appStateSaver: Saver<AppState, Any> =
                     "selectedTransactionIsTransfer" to state.selectedTransactionIsTransfer,
                     "selectedConflictOperationId" to state.selectedConflictOperationId,
                     "ruleEditorRuleId" to state.ruleEditorRuleId,
+                    "customReportBudgetId" to state.selectedBudgetId,
+                    "selectedCustomReportId" to state.selectedCustomReportId,
+                    "selectedCustomReportName" to state.selectedCustomReportName,
                     "ruleEditorBudgetId" to state.selectedBudgetId,
                     FORM_SNAPSHOTS_KEY to state.formSnapshots.encode(),
                     SUBMISSIONS_KEY to state.submissions.encode(state.selectedBudgetId),
@@ -152,6 +155,10 @@ internal val appStateSaver: Saver<AppState, Any> =
                 selectedTransactionNotes = saved["selectedTransactionNotes"] as? String ?: selectedTransactionNotes
                 selectedTransactionIsTransfer = saved["selectedTransactionIsTransfer"] as? Boolean ?: selectedTransactionIsTransfer
                 selectedConflictOperationId = saved["selectedConflictOperationId"] as? String ?: selectedConflictOperationId
+                if (saved["customReportBudgetId"] == selectedBudgetId) {
+                    selectedCustomReportId = saved["selectedCustomReportId"] as? String ?: ""
+                    selectedCustomReportName = saved["selectedCustomReportName"] as? String ?: ""
+                }
                 if (saved["ruleEditorBudgetId"] == selectedBudgetId) ruleEditorRuleId = saved["ruleEditorRuleId"] as? String
                 formSnapshots.restore(saved[FORM_SNAPSHOTS_KEY], selectedBudgetId)
                 submissions.restore(saved[SUBMISSIONS_KEY], selectedBudgetId)

@@ -35,9 +35,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.CountingNotes
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -91,21 +93,24 @@ internal fun CustomReportScreen(
     val submit = rememberSubmitOnce()
     val saved = mobileSession.planning.customReports.firstOrNull { it.id == state.selectedCustomReportId }
     var justSaved by remember { mutableStateOf<CustomReport?>(null) }
-    var draft by remember(state.selectedCustomReportId) {
-        mutableStateOf(customReportDraft(state.selectedCustomReportId, saved, justSaved))
-    }
+    val read = mobileSession.planning.planningRead
+    val restored = remember { state.formSnapshots.take(CUSTOM_REPORT_FORM, state.selectedBudgetId)?.let(RestoredReport::decode) }
     val baseline = customReportDraft(state.selectedCustomReportId, saved, justSaved)
+    var draft by remember(state.selectedCustomReportId, read) {
+        mutableStateOf(restored.draftOr(state.selectedCustomReportId, saved, baseline).takeIf { read || saved == null } ?: baseline)
+    }
+    CustomReportRestoreEffect(state, mobileSession, draft, baseline, read && restored.changedElsewhere(state.selectedCustomReportId, saved))
+    ClosedWhenSubmitted(state, mobileSession, NEW_REPORT_FORM) { draft = baseline }
     UnsavedChangesGuard(state, AppRoute.CUSTOM_REPORT, draft != baseline)
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
     val names = mobileSession.rememberReportNames(state.selectedBudgetId)
-    val customValid = draft.customDatesValid()
     val result = rememberCustomReportResult(state, mobileSession, draft, names)
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(state, draft, release, names, { draft = it }, { picking = it })
-        CustomReportOutcome(state, navigation, draft, names, draft.notice(customValid, release), result)
+        CustomReportOutcome(state, navigation, draft, names, draft.notice(draft.customDatesValid(), release), result)
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {
                 naming = true
@@ -119,7 +124,9 @@ internal fun CustomReportScreen(
     ReportNameSheet(naming, suggestedName, { naming = false }) { name ->
         val report = draft.copy(id = draft.id.ifBlank { Uuid.random().toString() }, name = name)
         submit.attempt {
-            if (!mobileSession.planning.saveCustomReport(state.selectedBudgetId, report)) return@attempt
+            if (!state.submitting(NEW_REPORT_FORM) { mobileSession.planning.saveCustomReport(state.selectedBudgetId, report) }) {
+                return@attempt
+            }
             justSaved = report
             draft = report
             state.selectedCustomReportId = report.id
@@ -374,3 +381,5 @@ private fun ReportResult(
     ReportHeadline(state, report, result)
     CustomReportGraph(state, navigation, report, result, names)
 }
+
+private const val NEW_REPORT_FORM = "custom-report-new"

@@ -92,7 +92,8 @@ internal fun TagsScreen(
         repository.observeNotesWithHash(budgetId).map(::tagUsage).collect { value = it }
     }
     var query by rememberSaveable(budgetId) { mutableStateOf("") }
-    val editor = rememberTagEditorState(budgetId)
+    val editor = rememberTagEditorState(state)
+    TagEditorRestoreEffect(state, mobileSession, editor, tags)
     val visible =
         remember(tags, query) {
             val needle = normalisedText(query.removePrefix("#"))

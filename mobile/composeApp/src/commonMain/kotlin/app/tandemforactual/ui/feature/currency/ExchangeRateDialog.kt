@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.RATE_INTEGER_DIGITS
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.rememberBudgetText
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -59,13 +60,14 @@ internal fun ExchangeRateDialog(
     budgetCurrency: String,
     settings: BudgetDisplaySettings?,
     rates: List<ExchangeRate>,
+    budgetId: String = "",
     onDismiss: () -> Unit,
     onSave: (ExchangeRate, Boolean) -> Unit,
 ) {
     val history = currency?.let { rateHistory(it, budgetCurrency, rates) }.orEmpty()
     val existing = history.lastOrNull()
-    var rate by remember(currency) { mutableStateOf(existing?.value?.let(::editableRate).orEmpty()) }
-    var date by remember(currency) { mutableStateOf(platformTodayIsoDate()) }
+    var rate by rememberBudgetText(budgetId, "rate-value", currency) { existing?.value?.let(::editableRate).orEmpty() }
+    var date by rememberBudgetText(budgetId, "rate-date", currency) { platformTodayIsoDate() }
     var error by remember(currency) { mutableStateOf<StringResource?>(null) }
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemChoiceDialog(visible = currency != null, onDismissRequest = onDismiss) {

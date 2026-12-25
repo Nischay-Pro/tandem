@@ -8,8 +8,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -25,6 +23,8 @@ import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.isTransferPayee
+import app.tandemforactual.ui.core.state.rememberBudgetText
+import app.tandemforactual.ui.core.ui.OnOpened
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -82,10 +82,12 @@ internal suspend fun TandemMobileSession.suggestedReviewCategory(
 internal fun ReviewCategoryPicker(
     visible: Boolean,
     categories: List<Pair<String, String>>,
+    budgetId: String = "",
     onDismiss: () -> Unit,
     onPick: (String) -> Unit,
 ) {
-    var query by remember(visible) { mutableStateOf("") }
+    var query by rememberBudgetText(budgetId, "review-search")
+    OnOpened(visible, budgetId, "review-search-open") { query = "" }
     val shown = ActualPickerSearch.CATEGORIES.matches(categories, query, { it.second })
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
