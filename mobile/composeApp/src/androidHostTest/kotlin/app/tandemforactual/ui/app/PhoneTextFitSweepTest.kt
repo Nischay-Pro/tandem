@@ -33,6 +33,10 @@ class PhoneTextFitSweepTest {
 
     @Test
     @Config(qualifiers = WindowPresets.PHONE)
+    fun phoneLargestText() = composeTestRule.sweepRoutes(fontScale = LARGEST_TEXT, strictText = true)
+
+    @Test
+    @Config(qualifiers = WindowPresets.PHONE)
     fun phoneLargeText() = composeTestRule.sweepRoutes(fontScale = LARGE_TEXT, strictText = true)
 }
 

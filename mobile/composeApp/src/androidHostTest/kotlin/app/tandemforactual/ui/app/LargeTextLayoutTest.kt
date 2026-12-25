@@ -1,0 +1,123 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.app
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.ui.SyncStatusRing
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import com.composables.icons.lucide.CircleAlert
+import com.composables.icons.lucide.Lucide
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** At the largest text and the narrowest windows the floating buttons and the sync ring leave the page its room. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class LargeTextLayoutTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    private fun show(
+        fontScale: Float,
+        content: @Composable () -> Unit,
+    ) {
+        composeTestRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { content() }
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    @Composable
+    private fun PageOverButton() {
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().aboveDockedActions(floatingActionsDocked())) {
+                Box(Modifier.fillMaxSize().testTag(PAGE))
+            }
+            FloatingTransactionAction(
+                compact = false,
+                enabled = true,
+                onClick = {},
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(end = TandemSpacing.large, bottom = TandemSpacing.large)
+                        .testTag(BUTTON),
+            )
+        }
+    }
+
+    private fun assertPageEndsAboveTheButton() {
+        val page = composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot()
+        val button = composeTestRule.onNodeWithTag(BUTTON).getBoundsInRoot()
+        assertTrue(page.bottom <= button.top, "The page ends at ${page.bottom}, the button starts at ${button.top}")
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun theAddButtonLiesBelowThePageAtTwiceTheTextSize() {
+        show(2f) { PageOverButton() }
+        assertPageEndsAboveTheButton()
+    }
+
+    @Test
+    @Config(qualifiers = "w275dp-h640dp-xxhdpi")
+    fun theAddButtonLiesBelowThePageInANarrowWindow() {
+        show(1f) { PageOverButton() }
+        assertPageEndsAboveTheButton()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun thePageKeepsItsFullHeightAtNormalSizes() {
+        show(1f) { PageOverButton() }
+        val page = composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot()
+        val button = composeTestRule.onNodeWithTag(BUTTON).getBoundsInRoot()
+        assertTrue(page.bottom > button.top)
+    }
+
+    @Test
+    @Config(qualifiers = "w275dp-h640dp-xxhdpi")
+    fun theSyncRingIsSmallerInANarrowWindow() {
+        show(1f) {
+            Box(Modifier.fillMaxWidth().height(400.dp)) {
+                Box(Modifier.testTag(RING)) { SyncStatusRing(Lucide.CircleAlert, Color(0xFF7A4B00), active = false, caption = null) }
+            }
+        }
+        val ring = composeTestRule.onNodeWithTag(RING).getUnclippedBoundsInRoot()
+        assertTrue(ring.height <= 64.dp + TandemSpacing.medium * 2, "The ring's box is ${ring.height} tall")
+    }
+
+    private companion object {
+        const val PAGE = "page"
+        const val BUTTON = "button"
+        const val RING = "ring"
+    }
+}

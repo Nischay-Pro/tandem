@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -16,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.app.FloatingActionClearance
+import app.tandemforactual.ui.app.PageAboveFloatingActions
 import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
@@ -51,7 +50,6 @@ import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
@@ -141,7 +139,7 @@ internal fun BudgetScreen(
     BudgetScrollToSummaryEffect(state)
     BudgetSheetRequestEffect(state, dialogs, openHold)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFloatingActionClearance provides FloatingActionClearance) {
+        PageAboveFloatingActions {
             BudgetList(
                 context = context,
                 month = month,

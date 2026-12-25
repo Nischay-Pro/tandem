@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.reports.shiftReportMonthId
@@ -74,8 +76,6 @@ internal fun BudgetAppHeader(
     onOpenMenu: (() -> Unit)?,
     groupSectionKeys: List<String> = emptyList(),
 ) {
-    val palette = tandemPalette
-    var headerMenuExpanded by rememberSaveable(route) { mutableStateOf(false) }
     Row(
         Modifier
             .fillMaxWidth()
@@ -84,32 +84,25 @@ internal fun BudgetAppHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            val stacked = isTightWidth()
+            val actions: @Composable RowScope.() -> Unit = {
+                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
+                MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
+                BudgetHeaderOptions(state, groupSectionKeys, onBudget)
+            }
             Row(
                 modifier = Modifier.padding(bottom = TandemSpacing.extraSmall).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeaderMenuButton(route, LocalInterfaceMode.current, onOpenMenu)
-                BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget)
-                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
-                MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
-                Box {
-                    TandemIconButton(
-                        Lucide.EllipsisVertical,
-                        stringResource(Res.string.header_budget_options),
-                        onClick = { headerMenuExpanded = true },
-                    )
-                    BudgetHeaderMenu(
-                        expanded = headerMenuExpanded,
-                        state = state,
-                        groupSectionKeys = groupSectionKeys,
-                        onDismiss = { headerMenuExpanded = false },
-                        onSwitchBudget = {
-                            headerMenuExpanded = false
-                            onBudget()
-                        },
-                    )
+                if (stacked) {
+                    Spacer(Modifier.weight(1f))
+                } else {
+                    BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget, Modifier.weight(1f))
                 }
+                actions()
             }
+            if (stacked) BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget, Modifier.fillMaxWidth())
             BudgetMonthSwitcher(state)
         }
     }
@@ -117,17 +110,17 @@ internal fun BudgetAppHeader(
 
 /** Budget name with the sync caption below it, opening the budget picker when tapped. */
 @Composable
-private fun RowScope.BudgetHeaderTitle(
+private fun BudgetHeaderTitle(
     headerTitle: String,
     syncCaption: String?,
     syncStatus: MainCloudStatus,
     onBudget: () -> Unit,
+    modifier: Modifier,
 ) {
     val palette = tandemPalette
     val interactions = remember { MutableInteractionSource() }
     Column(
-        Modifier
-            .weight(1f)
+        modifier
             .padding(end = TandemSpacing.small)
             .heightIn(min = MIN_TOUCH_TARGET)
             .tandemPressable(interactions)
@@ -138,7 +131,7 @@ private fun RowScope.BudgetHeaderTitle(
                 role = Role.Button,
                 onClickLabel = stringResource(Res.string.header_choose_budget),
                 onClick = onBudget,
-            ),
+            ).padding(horizontal = TandemSpacing.xxSmall),
         verticalArrangement = Arrangement.Center,
     ) {
         Row(
@@ -167,6 +160,33 @@ private fun RowScope.BudgetHeaderTitle(
                 fontSize = TandemTypography.caption,
             )
         }
+    }
+}
+
+/** The budget's options button with its menu. */
+@Composable
+private fun BudgetHeaderOptions(
+    state: AppState,
+    groupSectionKeys: List<String>,
+    onBudget: () -> Unit,
+) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    Box {
+        TandemIconButton(
+            Lucide.EllipsisVertical,
+            stringResource(Res.string.header_budget_options),
+            onClick = { expanded = true },
+        )
+        BudgetHeaderMenu(
+            expanded = expanded,
+            state = state,
+            groupSectionKeys = groupSectionKeys,
+            onDismiss = { expanded = false },
+            onSwitchBudget = {
+                expanded = false
+                onBudget()
+            },
+        )
     }
 }
 

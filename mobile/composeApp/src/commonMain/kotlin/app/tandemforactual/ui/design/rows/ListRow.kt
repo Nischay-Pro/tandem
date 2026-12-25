@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -64,6 +63,7 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.hidesDecorativeIcons
 import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -107,9 +107,8 @@ private fun ListRowBody(
     val palette = tandemPalette
     val titleColor = options.shownTitleColor(palette)
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
-    val fontScale = LocalDensity.current.fontScale
     val stackTrailing = isLargeText()
-    val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || options.keepsLeading(leading))
+    val showLeading = leading != RowLeading.None && (!hidesDecorativeIcons() || options.keepsLeading(leading))
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)
     Row(
@@ -519,6 +518,3 @@ private fun ListRowTrailing(
         )
     }
 }
-
-/** At the largest text sizes a row drops its decorative icon so the words keep the room. */
-private const val LEADING_HIDDEN_FONT_SCALE = 1.8f
