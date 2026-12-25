@@ -18,10 +18,7 @@ internal class FormSubmissions {
     }
 
     /** Whether the system restored [id] as submitted; asked once, then forgotten. */
-    fun consume(id: String): Boolean {
-        marked -= id
-        return restored.remove(id)
-    }
+    fun consume(id: String): Boolean = restored.remove(id)
 
     /** Forgets what the system restored and no screen asked about. */
     fun dropUntaken() {
@@ -33,7 +30,11 @@ internal class FormSubmissions {
         restored.clear()
     }
 
-    fun encode(budgetId: String): List<String> = if (marked.isEmpty()) emptyList() else listOf(budgetId) + marked.sorted()
+    /** What to save: the running writes, and the restored ones no screen has asked about when the app ends again. */
+    fun encode(budgetId: String): List<String> {
+        val ids = (marked + restored).sorted()
+        return if (ids.isEmpty()) emptyList() else listOf(budgetId) + ids
+    }
 
     fun restore(
         saved: Any?,

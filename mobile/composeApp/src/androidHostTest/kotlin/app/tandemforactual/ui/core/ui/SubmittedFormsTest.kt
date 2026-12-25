@@ -66,6 +66,25 @@ class SubmittedFormsTest {
     }
 
     @Test
+    fun askingAboutAFormWhoseWriteIsRunningKeepsItsMark() {
+        state.submissions.mark("loan-payment")
+
+        assertFalse(state.submissions.consume("loan-payment"))
+
+        assertEquals(listOf("household-budget", "loan-payment"), state.submissions.encode("household-budget"))
+    }
+
+    @Test
+    fun aRestoredMarkIsSavedAgainWhenTheAppEndsBeforeAScreenAsked() {
+        val saved = listOf("household-budget", "loan-payment")
+        state.submissions.restore(saved, "household-budget")
+
+        assertEquals(saved, state.submissions.encode("household-budget"))
+        assertTrue(state.submissions.consume("loan-payment"))
+        assertEquals(emptyList(), state.submissions.encode("household-budget"))
+    }
+
+    @Test
     fun aSubmittedFormStaysClosedAfterTheSystemEndsTheApp() {
         val restoration = StateRestorationTester(composeTestRule)
         show(restoration)
