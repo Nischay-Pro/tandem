@@ -5,7 +5,6 @@ import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.first
 
 fun LocalBudgetRepository.observeRecords(
     budgetId: String,
@@ -13,7 +12,7 @@ fun LocalBudgetRepository.observeRecords(
 ): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeVisible(budgetId, recordType).stabilized()
 
 fun LocalBudgetRepository.observeSearchableTransactions(budgetId: String): Flow<List<SearchableBudgetTransaction>> =
-    database.budgetRecordDao().observeSearchableTransactions(budgetId).stabilized()
+    database.budgetRecordDao().observeSearchableTransactions(budgetId).stabilizedWithoutHistory { it.sharingValues() }
 
 fun LocalBudgetRepository.observeRecordIds(
     budgetId: String,
@@ -31,12 +30,6 @@ fun LocalBudgetRepository.observeRecentRecords(
     recordType: String,
     limit: Int,
 ): Flow<List<BudgetRecordEntity>> = database.budgetRecordDao().observeRecentVisible(budgetId, recordType, limit).stabilized()
-
-fun LocalBudgetRepository.observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>> =
-    database.budgetRecordDao().observeUncategorizedTransactions(budgetId).stabilized()
-
-suspend fun LocalBudgetRepository.findUncategorizedTransactions(budgetId: String): List<BudgetRecordEntity> =
-    database.budgetRecordDao().observeUncategorizedTransactions(budgetId).first()
 
 fun LocalBudgetRepository.observeRecentTransactionsForAccount(
     budgetId: String,

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.waitingToReview
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -127,7 +128,8 @@ internal fun HomeScreen(
     val toBudgetCard: @Composable () -> Unit = {
         HomeToBudgetEntry(toBudget ?: 0, state, settings, navigation) { autoAssigning = true }
     }
-    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized) }
+    val waiting = mobileSession.waitingToReview(uncategorized)
+    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, waiting) }
     val hasToBudget = toBudget != null
     val loaded = rememberHomeLoaded(state, mobileSession, accounts, month)
     val cards =
@@ -255,6 +257,7 @@ private fun rememberHomeData(
             homeData(accounts, month, schedules, transactions, uncategorized)
         }
     return data.copy(
+        uncategorizedCount = maxOf(mobileSession.uncategorizedCount, data.uncategorizedCount),
         savingsGoalCount = mobileSession.planning.savingsGoals.size,
         sharedBillCount = mobileSession.planning.sharedBills.size,
         hasCreditCards = accounts.any { !it.closed && it.isCreditCard(mobileSession.planning.debtTerms) },
@@ -311,7 +314,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.REVIEW_INBOX -> {
-            ReviewInboxCard(module, state, navigation, uncategorized)
+            ReviewInboxCard(module, state, navigation, uncategorized, mobileSession.waitingToReview(uncategorized))
         }
 
         HomeModule.CATEGORY_PROGRESS -> {

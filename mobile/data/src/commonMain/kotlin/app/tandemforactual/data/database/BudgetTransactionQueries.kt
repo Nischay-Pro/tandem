@@ -3,14 +3,29 @@ package app.tandemforactual.data.database
 import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
+/** The budget's off-budget accounts, read like the screens do: a flag that is `true` or the text "true". Their transactions carry no category. */
+private const val OFF_BUDGET_ACCOUNTS =
+    """
+    SELECT recordId FROM (
+      SELECT recordId, CASE WHEN json_valid(COALESCE(localJson, remoteJson)) THEN COALESCE(localJson, remoteJson) END AS body
+      FROM budget_records
+      WHERE budgetId = :budgetId AND recordType = 'account')
+    WHERE json_type(body, '$.offbudget') = 'true'
+      OR (json_type(body, '$.offbudget') = 'text' AND json_extract(body, '$.offbudget') = 'true')
+      OR json_type(body, '$.offBudget') = 'true'
+      OR (json_type(body, '$.offBudget') = 'text' AND json_extract(body, '$.offBudget') = 'true')
+    """
+
 /** The payees that move money to a budget account. Actual gives such a transfer no category, whether or not it is linked. */
 private const val BUDGET_TRANSFER_PAYEES =
     """
     SELECT payee.recordId FROM budget_records payee
     JOIN budget_records account ON account.budgetId = payee.budgetId AND account.recordType = 'account'
-      AND account.recordId = json_extract(COALESCE(payee.localJson, payee.remoteJson), '$.transfer_acct')
+      AND account.recordId = json_extract(
+        CASE WHEN json_valid(COALESCE(payee.localJson, payee.remoteJson)) THEN COALESCE(payee.localJson, payee.remoteJson) END,
+        '$.transfer_acct')
     WHERE payee.budgetId = :budgetId AND payee.recordType = 'payee' AND payee.remoteDeleted = 0 AND account.remoteDeleted = 0
-      AND COALESCE(json_extract(COALESCE(account.localJson, account.remoteJson), '$.offbudget'), 0) = 0
+      AND account.recordId NOT IN ($OFF_BUDGET_ACCOUNTS)
     """
 
 /** A new split becomes a parent only once Actual has it. Until then its lines, which carry the categories, are in its own body. */
@@ -46,18 +61,47 @@ interface BudgetTransactionQueries {
     )
     suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
 
+    /**
+     * The newest [limit] on-budget transactions waiting for a category, without the body the server sent: the screens read
+     * the cached columns and the body of an edit waiting on this device, never the server's. A budget nobody has
+     * categorized yet lists every transaction here, so only a window of them is read; [observeUncategorizedCount] has
+     * the whole number.
+     */
     @Query(
         """
-    SELECT * FROM budget_records
+    SELECT budgetId, recordType, recordId, NULL AS remoteJson, remoteRevision, localJson, localDeleted, remoteDeleted,
+           syncGeneration, recordDate, accountId, categoryId, payeeId, amountMinor, budgetMonth, displayName, notes,
+           cleared, reconciled, approved, matched, transfer, isParent, sortOrder, parentId
+    FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
+      AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
+      AND amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
+    LIMIT :limit
     """,
     )
-    fun observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>>
+    fun observeUncategorizedTransactions(
+        budgetId: String,
+        limit: Int,
+    ): Flow<List<BudgetRecordEntity>>
+
+    @Query(
+        """
+    SELECT COUNT(*) FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
+      AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
+      AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
+      AND amountMinor IS NOT NULL
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    """,
+    )
+    fun observeUncategorizedCount(budgetId: String): Flow<Long>
 
     @Query(
         """

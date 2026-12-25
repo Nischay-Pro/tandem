@@ -84,17 +84,18 @@ internal fun HomeSetupCard(
     }
 }
 
-/** The first few uncategorized transactions waiting for review. */
+/** The first few of the [count] uncategorized transactions waiting for review. */
 @Composable
 internal fun ReviewInboxCard(
     module: HomeModule,
     state: AppState,
     navigation: AppNavigation,
     items: List<TransactionItem>,
+    count: Int = items.size,
 ) {
     SectionCard(
         stringResource(module.title()),
-        pluralStringResource(Res.plurals.home_to_review, items.size, items.size),
+        pluralStringResource(Res.plurals.home_to_review, count, count),
         stringResource(Res.string.sync_review),
         onClick = { navigation.open(AppRoute.REVIEW_TRANSACTIONS) },
     ) {

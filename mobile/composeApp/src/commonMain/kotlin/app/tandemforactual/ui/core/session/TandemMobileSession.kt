@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.ActualLoginMethods
@@ -438,8 +439,15 @@ internal class TandemMobileSession(
     var transactionRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set
 
+    /** The newest few uncategorized transactions; [uncategorizedCount] is how many there are. */
     var uncategorizedTransactionRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set
+
+    var uncategorizedCount by mutableIntStateOf(0)
+        internal set
+
+    /** Review cards skipped so far; the uncategorized window grows by this so skipping never hides the rest. */
+    var reviewSkipped by mutableIntStateOf(0)
 
     var activitySearchRecords by mutableStateOf<List<SearchableBudgetTransaction>>(emptyList())
         internal set

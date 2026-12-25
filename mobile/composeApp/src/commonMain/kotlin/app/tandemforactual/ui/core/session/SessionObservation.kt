@@ -17,7 +17,6 @@ import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.observeSearchableTransactions
 import app.tandemforactual.data.store.observeSyncState
 import app.tandemforactual.data.store.observeTransactionCount
-import app.tandemforactual.data.store.observeUncategorizedTransactions
 import app.tandemforactual.data.store.observeWaitingActivity
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.recentPayeeIds
@@ -101,9 +100,7 @@ private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) 
         launch {
             localRepository.observeRecentRecords(budgetId, TRANSACTION_RECORD, RECENT_TRANSACTION_COUNT).collect { transactionRecords = it }
         }
-        launch {
-            localRepository.observeUncategorizedTransactions(budgetId).collect { uncategorizedTransactionRecords = it }
-        }
+        launch { observeUncategorizedOf(localRepository, budgetId) }
         launch {
             localRepository.observeTransactionCount(budgetId).collect {
                 cachedTransactionCount = it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
