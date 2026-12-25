@@ -86,9 +86,7 @@ internal suspend fun LocalBudgetRepository.settleTransferSides(
 internal suspend fun LocalBudgetRepository.showWaitingTransferSides(budgetId: String) {
     val dao = database.budgetRecordDao()
     forEachPendingWrite(budgetId, TRANSACTION_RECORD_TYPE) { write ->
-        if (write.action !=
-            LocalWriteAction.DELETE.name
-        ) {
+        if (write.action != LocalWriteAction.DELETE.name) {
             dao.find(budgetId, TRANSACTION_RECORD_TYPE, write.recordId)?.let { mirrorTransferSides(dao, it) }
         }
     }

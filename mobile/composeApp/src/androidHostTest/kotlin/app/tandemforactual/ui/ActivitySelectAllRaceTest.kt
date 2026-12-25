@@ -28,10 +28,10 @@ class ActivitySelectAllRaceTest {
         runTest {
             val ways =
                 listOf(
-                    ::leavingByUntickingTheLastRow,
-                    ::leavingByClose,
-                    ::leavingBySelectAllToggledOff,
-                    ::leavingByKeepOnlyNothing,
+                    this@ActivitySelectAllRaceTest::leavingByUntickingTheLastRow,
+                    this@ActivitySelectAllRaceTest::leavingByClose,
+                    this@ActivitySelectAllRaceTest::leavingBySelectAllToggledOff,
+                    this@ActivitySelectAllRaceTest::leavingByKeepOnlyNothing,
                 )
             for (leave in ways) {
                 val selection = ActivitySelectionState()

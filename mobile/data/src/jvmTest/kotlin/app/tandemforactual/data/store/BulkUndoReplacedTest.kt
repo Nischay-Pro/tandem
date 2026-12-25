@@ -175,6 +175,23 @@ class BulkUndoReplacedTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun twoEditsOfOneBulkActionOnARowAreMergedInPlaceWithNothingReplaced() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.edit("first", "first-payee", key = bulkIdempotencyKey("g1", "op-first"))
+                repository.edit("second", "second-payee", key = bulkIdempotencyKey("g1", "op-second"))
+
+                assertEquals(listOf("""{"payee":"second-payee"}"""), repository.waitingPayees())
+                assertEquals(emptyList(), repository.budgetWrites(BUDGET).filter { it.status == "superseded" })
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aLaterBulkActionOverARowTakesItOverFromTheEarlierOne() =
         runBlocking {
             val database = newDatabase()

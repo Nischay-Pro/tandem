@@ -96,7 +96,7 @@ class ActivityWindowsTest : LocalBudgetRepositoryFixtures() {
     fun payeeOrderListsEachGroupOfEqualNamesTogetherNewestFirstLikeTheSortDoes() =
         onBudget(payeeRows()) { repository ->
             val payees = repository.findActivityPayeeIds(BUDGET)
-            val groups = activityPayeeGroups(payees, ::payeeName)
+            val groups = activityPayeeGroups(payees, this::payeeName)
             assertTrue(payees.hasNoPayee)
             assertFalse("p-parent-only" in payees.ids)
             assertTrue(groups.any { it.payeeIds.size > 1 })
