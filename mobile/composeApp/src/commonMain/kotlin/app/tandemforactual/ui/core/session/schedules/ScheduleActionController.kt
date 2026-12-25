@@ -6,7 +6,6 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.cancelQueuedScheduleAction
 import app.tandemforactual.data.store.findWrite
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.recoverInterruptedScheduleActions
 import app.tandemforactual.data.store.retryScheduleActionCheck
@@ -174,7 +173,7 @@ internal class ScheduleActionController(
                 val before = posts(pendingScheduleActions)
                 pendingScheduleActions = localRepository.readScheduleActionQueue()
                 scheduleActionQueueLoaded = true
-                if (!budgetId.isNullOrBlank()) host.replacePendingWrites(localRepository.readPendingWrites(budgetId))
+                if (!budgetId.isNullOrBlank()) host.refreshPendingWrites(localRepository, budgetId)
                 val after = posts(pendingScheduleActions)
                 ((before - after.keys).values + (after - before.keys).values).map { it.budgetId }.toSet()
             }

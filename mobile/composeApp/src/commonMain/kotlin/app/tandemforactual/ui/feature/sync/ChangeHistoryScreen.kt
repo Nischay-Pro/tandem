@@ -14,6 +14,7 @@ import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
+import app.tandemforactual.data.database.WaitingBulkGroup
 import app.tandemforactual.data.planning.PlanningHistory
 import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.changeHistory
 import app.tandemforactual.ui.core.session.planning.undoChange
+import app.tandemforactual.ui.core.session.transactions.waitingBulkGroups
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -58,33 +60,60 @@ internal fun ChangeHistoryScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    val scope = rememberCoroutineScope()
     var history by remember(state.selectedBudgetId) { mutableStateOf<BudgetChangeHistory?>(null) }
     var extension by remember(state.selectedBudgetId) { mutableStateOf<PlanningHistory?>(null) }
+    var waiting by remember(state.selectedBudgetId) { mutableStateOf(emptyList<WaitingBulkGroup>()) }
+    var sources by remember(state.selectedBudgetId) { mutableStateOf(emptyMap<String, String>()) }
     var loading by remember { mutableStateOf(true) }
     var reload by remember { mutableIntStateOf(0) }
-    var filter by rememberSaveable { mutableStateOf(ChangeFilter.ALL) }
-    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    var undone by rememberSaveable(state.selectedBudgetId) { mutableStateOf(emptyList<String>()) }
-    var confirmingUndo by remember { mutableStateOf<ChangeSet?>(null) }
-    var sources by remember(state.selectedBudgetId) { mutableStateOf(emptyMap<String, String>()) }
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     LaunchedEffect(state.selectedBudgetId, reload) {
         loading = true
         history = mobileSession.insights.loadChangeHistory(state.selectedBudgetId, password)
         extension = mobileSession.planning.changeHistory(state.selectedBudgetId)
         sources = mobileSession.automationSources(state.selectedBudgetId)
+        waiting = mobileSession.transactions.waitingBulkGroups(state.selectedBudgetId)
         loading = false
     }
+    ChangeHistoryContent(state, mobileSession, LoadedHistory(history, extension, waiting, sources, loading)) { reload++ }
+}
+
+/** What the screen has loaded so far. */
+private data class LoadedHistory(
+    val history: BudgetChangeHistory?,
+    val extension: PlanningHistory?,
+    val waiting: List<WaitingBulkGroup>,
+    val sources: Map<String, String>,
+    val loading: Boolean,
+)
+
+@Composable
+private fun ChangeHistoryContent(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    loaded: LoadedHistory,
+    onReload: () -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    val (history, extension, waiting, sources, loading) = loaded
+    var filter by rememberSaveable { mutableStateOf(ChangeFilter.ALL) }
+    var expanded by rememberSaveable { mutableStateOf<String?>(null) }
+    var undone by rememberSaveable(state.selectedBudgetId) { mutableStateOf(emptyList<String>()) }
+    var confirmingUndo by remember { mutableStateOf<ChangeSet?>(null) }
+    var confirmingGroup by remember { mutableStateOf<WaitingBulkGroup?>(null) }
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val names = rememberRecordNames(mobileSession, state.conflictPrivacy)
     val texts = ChangeTexts(ChangeDescriber(names, state), ExtensionChangeDescriber(names, state))
     val visible = (visibleChangeSets(history, filter) + visibleExtensionSets(extension, filter)).sortedByDescending { it.millis }
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
         isRefreshing = loading && history != null,
-        onRefresh = { reload++ },
+        onRefresh = onReload,
     ) {
         changeFilterItem(filter) { filter = it }
+        waitingBulkGroupItems(waiting, mobileSession.nowEpochMillis(), !state.readOnlyMode && !mobileSession.isPerformingBudgetAction) {
+            confirmingGroup = it
+        }
         changeHistoryStatusItems(history, loading, visible.isEmpty())
         changeSetItems(visible) { set ->
             val thisDevice = if (set.extension) extension?.node else history?.deviceNode
@@ -101,13 +130,16 @@ internal fun ChangeHistoryScreen(
             )
         }
     }
+    confirmingGroup?.let { group ->
+        WaitingUndoDialog(state.selectedBudgetId, group, mobileSession, onDismiss = { confirmingGroup = null }, onDone = onReload)
+    }
     confirmingUndo?.let { set ->
         UndoChangeDialog(texts.title(set), set, onDismiss = { confirmingUndo = null }) {
             confirmingUndo = null
             scope.launch {
                 if (mobileSession.undoFromHistory(state.selectedBudgetId, set, password)) undone = undone + set.key
                 expanded = null
-                reload++
+                onReload()
             }
         }
     }

@@ -21,17 +21,6 @@ suspend fun LocalBudgetRepository.readPendingWritesFor(
         .sortedWith(compareBy({ it.createdAtEpochMs }, { it.operationId }))
 }
 
-/** The next [limit] writes of the bulk action [group] after [after] (an operation id), in operation id order. */
-suspend fun LocalBudgetRepository.bulkGroupWrites(
-    group: String,
-    after: String,
-    limit: Int,
-): List<OutboxOperationEntity> {
-    val prefix = bulkIdempotencyKey(group, "")
-    val prefixEnd = prefix.dropLast(1) + (prefix.last() + 1)
-    return database.outboxDao().findByKeyPrefix(prefix, prefixEnd, after, limit)
-}
-
 /** Removes old terminal history while preserving writes that still need a user or server decision. */
 suspend fun LocalBudgetRepository.pruneTerminalWrites(nowEpochMs: Long = now()): Int =
     database.outboxDao().deleteExpiredTerminalWrites(nowEpochMs - TERMINAL_OUTBOX_RETENTION_MILLIS)

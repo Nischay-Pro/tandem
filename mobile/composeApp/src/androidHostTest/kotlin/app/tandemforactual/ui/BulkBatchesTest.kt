@@ -20,7 +20,9 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
+import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
+import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_category_set
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -50,22 +53,26 @@ class BulkBatchesTest {
         suspend fun undo() = checkNotNull(session.transactions.undoNotice?.undo).invoke()
     }
 
-    private fun withBudget(block: suspend Budget.() -> Unit) =
-        runBlocking {
-            val database =
-                Room
-                    .inMemoryDatabaseBuilder<TandemDatabase>()
-                    .setDriver(AndroidSQLiteDriver())
-                    .setQueryCoroutineContext(Dispatchers.IO)
-                    .build()
-            try {
-                val repository = LocalBudgetRepository(database) { 100L }
-                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
-                Budget(repository, TandemMobileSession(TandemApiClient(), database, { 100L })).block()
-            } finally {
-                database.close()
-            }
+    private fun withBudget(
+        between: suspend (TandemMobileSession) -> Unit = {},
+        block: suspend Budget.() -> Unit,
+    ) = runBlocking {
+        val database =
+            Room
+                .inMemoryDatabaseBuilder<TandemDatabase>()
+                .setDriver(AndroidSQLiteDriver())
+                .setQueryCoroutineContext(Dispatchers.IO)
+                .build()
+        try {
+            val repository = LocalBudgetRepository(database) { 100L }
+            repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
+            lateinit var session: TandemMobileSession
+            session = TandemMobileSession(TandemApiClient(), database, { 100L }, betweenBulkBatches = { between(session) })
+            Budget(repository, session).block()
+        } finally {
+            database.close()
         }
+    }
 
     private fun records() =
         (0 until ROWS).map { record("t$it", """"amount":-${it + 1},"notes":null,"cleared":false,"category":null""") } +
@@ -170,9 +177,22 @@ class BulkBatchesTest {
         }
 
     @Test
-    fun readOnlyModeStopsTheRunAfterTheBatchInHandAndKeepsWhatWasQueued() =
+    fun manyDeletesKeepNoIdsInTheNoticeAndUndoByGroup() =
         withBudget {
-            session.transactions.betweenBulkBatches = { session.setReadOnlyMode(enabled = true) }
+            val ids = (0 until ROWS).map { "t$it" }.toSet()
+            assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, ids))
+            val notice = assertNotNull(session.transactions.undoNotice)
+            assertTrue(notice.transactionIds.isEmpty())
+            assertNotNull(notice.deleteGroup)
+            assertEquals(ROWS, queued().count { it.action == "DELETE" })
+
+            session.transactions.undoTransactionDeletes(notice)
+            assertTrue(queued().isEmpty())
+        }
+
+    @Test
+    fun readOnlyModeStopsTheRunAfterTheBatchInHandAndKeepsWhatWasQueued() =
+        withBudget(between = { it.setReadOnlyMode(enabled = true) }) {
             val everyRow = (0 until ROWS).map { "t$it" }
             assertFalse(session.transactions.applyBulkEdit(BUDGET, everyRow, BulkTransactionEdit.SetCategory("food")))
             assertEquals(BORDER, queued().size)
@@ -181,12 +201,13 @@ class BulkBatchesTest {
 
     @Test
     fun cancelStopsAfterTheBatchInHandAndTheNoticeSaysHowFarItGot() =
-        withBudget {
-            session.transactions.betweenBulkBatches = {
-                session.transactions.undoNotices
-                    .firstNotNullOf { it.undo }
+        withBudget(
+            between = {
+                it.transactions.undoNotices
+                    .firstNotNullOf { notice -> notice.undo }
                     .invoke()
-            }
+            },
+        ) {
             val everyRow = (0 until ROWS).map { "t$it" }
             assertFalse(session.transactions.applyBulkEdit(BUDGET, everyRow, BulkTransactionEdit.SetCategory("food")))
             assertEquals(BORDER, queued().size)

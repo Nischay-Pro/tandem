@@ -3,10 +3,11 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
+import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.observePendingWrites
 import app.tandemforactual.data.store.observeSyncState
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
@@ -95,10 +96,14 @@ private suspend fun TandemMobileSession.copyState(
     val id = budget.budgetId
     val complete = repositories.firstOrNull { id in it.findCachedBudgetIds() }
     val locked = budget.isEncrypted && boundEncryptedBudgetId != id
-    val writes = repositories.flatMap { it.readPendingWrites(id) }.distinctBy { it.operationId }
-    val queued = writes.filter { it.status == QUEUED_STATUS || it.status == SENDING_STATUS }.map { it.operationId }
-    val waiting = (queued + budgetQueue.pendingBudgetMutationsFor(id).map { it.operationId }).distinct().size
-    val undecided = writes.any { it.status == UNCERTAIN_STATUS || it.status == CONFLICT_STATUS || it.status == REJECTED_STATUS }
+    val stores = repositories.distinct()
+    val counted = stores.sumOf { it.countWrites(id, QUEUED_STATUS) + it.countWrites(id, SENDING_STATUS) }
+    val uncounted =
+        budgetQueue.pendingBudgetMutationsFor(id).map { it.operationId }.distinct().count { operationId ->
+            stores.none { it.findWrite(operationId)?.status in setOf(QUEUED_STATUS, SENDING_STATUS) }
+        }
+    val waiting = counted + uncounted
+    val undecided = stores.any { store -> listOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS).any { store.countWrites(id, it) > 0 } }
     val lockedUnsent = locked && id in vaultsWithUnsent
     val stored = budget.isEncrypted && vault.holdsCopyOf(id)
     return BudgetCopyState(

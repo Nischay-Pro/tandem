@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.updateAndGet
 /** Creating, updating and deleting transactions, with undo for deletes. */
 internal class TransactionController(
     internal val host: SessionHost,
+    /** Runs after each batch of a bulk action, so a test can change the world between two batches. */
+    internal val betweenBulkBatches: suspend () -> Unit = {},
 ) {
     /** Shows the shared undo notice for any action, so every undo in the app looks and behaves the same. */
     fun showUndoNotice(
@@ -30,7 +32,7 @@ internal class TransactionController(
         actionLabel: UiText?,
         undo: suspend () -> Unit,
     ) {
-        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo, actionLabel = actionLabel) }
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo = undo, actionLabel = actionLabel) }
     }
 
     /** The undo notice for a change still on its way to Actual: its countdown waits while [applying] says so. */
@@ -40,7 +42,7 @@ internal class TransactionController(
         applying: () -> Boolean,
         undo: suspend () -> Unit,
     ) {
-        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo, applying = applying) }
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), undo = undo, applying = applying) }
     }
 
     /** A short message in the undo notice's place, with no action. */
@@ -100,9 +102,6 @@ internal class TransactionController(
         liveNotices.update { (it + notice).takeLast(UNDO_NOTICE_STACK_LIMIT) }
     }
 
-    /** Runs after each batch of a bulk action, so a test can change the world between two batches. */
-    internal var betweenBulkBatches: suspend () -> Unit = {}
-
     /** The notices whose Undo is working, so a second tap does nothing and the countdown waits. */
     internal val undoing = UndoingNotices()
 
@@ -111,7 +110,9 @@ internal class TransactionController(
         id: Long,
         transactionIds: Set<String>,
     ) {
-        liveNotices.update { notices -> notices.map { if (it.id == id) it.copy(transactionIds = transactionIds) else it } }
+        liveNotices.update { notices ->
+            notices.map { notice -> if (notice.id == id) notice.copy(transactionIds = transactionIds, deleteGroup = null) else notice }
+        }
     }
 
     private val liveNotices = MutableStateFlow<List<UndoNotice>>(emptyList())

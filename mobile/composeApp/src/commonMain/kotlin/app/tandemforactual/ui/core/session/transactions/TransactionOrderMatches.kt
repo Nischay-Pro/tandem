@@ -53,7 +53,7 @@ private fun BulkSelection.orderWrite(
             JsonObject(Json.parseToJsonElement(json).jsonObject + (IS_PARENT_FIELD to JsonPrimitive(true)))
         }
     val request = write.request.copy(optimisticJson = optimistic?.toString(), optimisticProjection = optimistic?.toProjection())
-    return BulkWrite(request, write.previous)
+    return BulkWrite(request)
 }
 
 private fun orderFields(application: OrderApplication): JsonObject =

@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
@@ -114,8 +115,12 @@ internal interface SessionRecordsHost {
         payeeRecords = records
     }
 
-    fun replacePendingWrites(writes: List<OutboxOperationEntity>) {
-        pendingWrites = writes
+    /** The one place the shown list of waiting writes is read back from the store. */
+    suspend fun refreshPendingWrites(
+        repository: LocalBudgetRepository,
+        budgetId: String,
+    ) {
+        pendingWrites = repository.readPendingWrites(budgetId)
     }
 
     fun clearCachedBudgetPresentation()

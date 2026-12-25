@@ -8,7 +8,7 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetAccountLedger
 import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.newestWrites
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
 import app.tandemforactual.ui.core.AMOUNT_MINOR_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
@@ -87,10 +87,8 @@ internal suspend fun BudgetEdits.importStatementTransactions(
     )
 }
 
-/** Transaction changes this device made in the last 90 days, newest first, including ones already sent. */
-internal suspend fun BudgetEdits.deviceWriteHistory(budgetId: String): List<OutboxOperationEntity> =
-    host.repository
-        ?.budgetWrites(budgetId)
-        ?.filter { it.recordType == TRANSACTION_RECORD }
-        ?.sortedByDescending { it.updatedAtEpochMs }
-        .orEmpty()
+/** The [limit] newest transaction changes this device made, including ones already sent. */
+internal suspend fun BudgetEdits.deviceWriteHistory(
+    budgetId: String,
+    limit: Int,
+): List<OutboxOperationEntity> = host.repository?.newestWrites(budgetId, TRANSACTION_RECORD, limit).orEmpty()

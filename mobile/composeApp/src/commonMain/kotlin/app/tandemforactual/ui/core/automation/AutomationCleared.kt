@@ -9,7 +9,8 @@ import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
+import app.tandemforactual.data.store.syncedPartIds
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.IS_CHILD_COLUMN
 import app.tandemforactual.ui.core.IS_CHILD_FIELD
@@ -51,12 +52,10 @@ suspend fun markAutomatedTransactionCleared(
     val body =
         record?.takeUnless { it.remoteDeleted }?.recordBody()
             ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, uiText(Res.string.automation_error_not_on_device))
-    val pending = repository.readPendingWrites(budgetId)
+    val partWrites = repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, record.syncedPartIds() + transactionId)
     val waiting =
-        record.hasWaitingPart(pending.waitingDeleteIds()) ||
-            pending.any {
-                it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
-            }
+        record.hasWaitingPart(partWrites.waitingDeleteIds()) ||
+            partWrites.any { it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
     val base = record.remoteJson
     val revision = record.remoteRevision
     clearRefusal(body, unsynced = waiting || base == null || revision.isNullOrBlank())?.let { throw refused(it) }

@@ -14,7 +14,8 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
+import app.tandemforactual.data.store.syncedPartIds
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INCOME
@@ -147,8 +148,7 @@ private suspend fun TransactionController.readTransactionEditBase(
     transactionId: String,
     removeSplit: Boolean,
 ): TransactionEditBase? {
-    val pendingWrites = localRepository.readPendingWrites(budgetId)
-    val pendingForRecord = pendingWrites.filter { it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
+    val pendingForRecord = localRepository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId))
     val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS) }
     if (blockingWrite != null) {
         host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
@@ -165,7 +165,8 @@ private suspend fun TransactionController.readTransactionEditBase(
         )
         return null
     }
-    val waitingIds = if (removeSplit) pendingWrites.waitingTransactionIds() else pendingWrites.waitingDeleteIds()
+    val partWrites = localRepository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, current.syncedPartIds())
+    val waitingIds = if (removeSplit) partWrites.waitingTransactionIds() else partWrites.waitingDeleteIds()
     if (current.hasWaitingPart(waitingIds)) {
         host.reportTransactionWriteMessage(pendingTransactionEditMessage())
         return null

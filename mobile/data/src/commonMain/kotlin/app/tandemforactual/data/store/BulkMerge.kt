@@ -97,6 +97,17 @@ fun bulkIdempotencyKey(
     operationId: String,
 ): String = "$BULK_KEY_PREFIX$groupId:$operationId"
 
+private const val REPLACED_KEY_PREFIX = "replaced:"
+
+/** The key a waiting write keeps once bulk action [groupId] has replaced it, so the action's undo can find it again. */
+fun replacedIdempotencyKey(
+    groupId: String,
+    operationId: String,
+): String = "$REPLACED_KEY_PREFIX$groupId:$operationId"
+
+/** The prefix of [replacedIdempotencyKey] for every write bulk action [groupId] replaced. */
+fun replacedKeyPrefix(groupId: String): String = replacedIdempotencyKey(groupId, "")
+
 /** The bulk action a write belongs to, or null for a write made on its own. */
 fun bulkGroupOf(idempotencyKey: String): String? =
     idempotencyKey
@@ -104,3 +115,12 @@ fun bulkGroupOf(idempotencyKey: String): String? =
         ?.removePrefix(BULK_KEY_PREFIX)
         ?.substringBefore(':', "")
         ?.ifEmpty { null }
+
+private const val SUPERSEDED_BY_PREFIX = "superseded-by:"
+
+/** The error code of a waiting write that [operationId] replaced, naming it. */
+fun supersededByCode(operationId: String): String = "$SUPERSEDED_BY_PREFIX$operationId"
+
+/** The write that replaced a superseded one, or null for any other error code. */
+fun supersededBy(errorCode: String?): String? =
+    errorCode?.takeIf { it.startsWith(SUPERSEDED_BY_PREFIX) }?.removePrefix(SUPERSEDED_BY_PREFIX)

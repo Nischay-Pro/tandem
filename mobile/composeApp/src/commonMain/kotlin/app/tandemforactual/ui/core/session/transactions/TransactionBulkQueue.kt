@@ -1,55 +1,37 @@
 package app.tandemforactual.ui.core.session.transactions
 
-import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
-import app.tandemforactual.data.store.LocalRecordProjection
-import app.tandemforactual.data.store.LocalWriteAction
-import app.tandemforactual.data.store.LocalWriteRequest
-import app.tandemforactual.data.store.bulkGroupOf
-import app.tandemforactual.data.store.bulkGroupWrites
-import app.tandemforactual.data.store.discardWrite
+import app.tandemforactual.data.store.discardBulkGroup
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.enqueueWrites
-import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.BULK_BATCH_SIZE
 import app.tandemforactual.ui.core.BULK_PROGRESS_FROM_ROWS
-import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
-import app.tandemforactual.ui.core.session.recoverExpected
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_cancel
 import app.tandemforactual.ui.generated.resources.session_bulk_change_failed
 import app.tandemforactual.ui.generated.resources.session_bulk_nothing_to_change
 import app.tandemforactual.ui.generated.resources.session_bulk_progress
 import app.tandemforactual.ui.generated.resources.session_bulk_stopped
-import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial
-import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial_title
-import kotlin.uuid.Uuid
-
-internal class BulkUndoStep(
-    val operationId: String,
-    val previous: OutboxOperationEntity,
-)
 
 /**
- * What a bulk action has done so far, kept small however many rows it covers: counts, the ids of splits and transfers
- * already planned, and the waiting writes it replaced. Everything else it queued is found again by its [group].
+ * What a bulk action has done so far, kept small however many rows it covers: counts and the ids of splits and transfers
+ * already planned. Everything it queued or replaced is found again by its [group].
  */
 internal class BulkRun(
     val group: String,
 ) {
-    val replaced = ArrayList<BulkUndoStep>()
     val owners = HashSet<String>()
     var changed = 0
     var unchanged = 0
     var leftOut = 0
+    var skipped = 0
     var waitingTransfersOnly = true
     var processed = 0
     var lastWaiting: BulkSelection? = null
@@ -64,16 +46,8 @@ internal suspend fun TransactionController.queueBulkBatch(
     val repository = host.repository ?: return false
     return savingTransaction(
         {
-            run {
-                val queued = repository.enqueueWrites(writes.map(BulkWrite::request))
-                queued.zip(writes).forEach { (write, bulk) ->
-                    val previous = bulk.previous
-                    if (write.replacedUnsent && previous != null && bulkGroupOf(previous.idempotencyKey) != tally.group) {
-                        tally.replaced += BulkUndoStep(write.operation.operationId, previous)
-                    }
-                }
-                true
-            }
+            queueAll(repository, writes, tally)
+            true
         },
         { error ->
             if (error is LocalOperationConflictException) {
@@ -84,6 +58,28 @@ internal suspend fun TransactionController.queueBulkBatch(
             false
         },
     )
+}
+
+/** Queues [writes] together; if one is stale, queues them one by one and skips the stale ones, counting them in [tally]. */
+internal suspend fun queueAll(
+    repository: LocalBudgetRepository,
+    writes: List<BulkWrite>,
+    tally: BulkRun,
+) {
+    val together =
+        try {
+            repository.enqueueWrites(writes.map(BulkWrite::request))
+        } catch (_: LocalOperationConflictException) {
+            null
+        }
+    if (together != null) return
+    writes.forEach { bulk ->
+        try {
+            repository.enqueueWrite(bulk.request)
+        } catch (_: LocalOperationConflictException) {
+            tally.skipped++
+        }
+    }
 }
 
 /** A notice that says how far a long bulk action has got, with a Cancel; returns its id. */
@@ -100,7 +96,7 @@ private fun TransactionController.showBulkProgress(
             message,
             budgetId,
             emptySet(),
-            { cancel() },
+            undo = { cancel() },
             actionLabel = uiText(Res.string.session_bulk_cancel),
             applying = { true },
         )
@@ -166,75 +162,16 @@ internal suspend fun TransactionController.enqueueBulk(
 }
 
 /**
- * Takes back every write of a bulk action that is still on this device, a portion at a time; the rest are undone from
- * Change History.
+ * Takes back every write of a bulk action that is still on this device, a portion at a time, and puts back the edits it
+ * replaced; the rest are undone from Change History.
  */
 private suspend fun TransactionController.undoBulk(
     budgetId: String,
     tally: BulkRun,
 ) {
     val repository = host.repository ?: return
-    val synced = repository.undoReplaced(tally) + repository.undoGroup(tally.group)
+    if (host.refuseWriteInReadOnlyMode()) return
+    val result = repository.discardBulkGroup(budgetId, tally.group, BULK_BATCH_SIZE)
     host.loadLocalRecords(budgetId)
-    if (synced > 0) {
-        showSaveNotice(
-            budgetId,
-            uiText(Res.string.session_bulk_undo_partial_title),
-            uiText(Res.string.session_bulk_undo_partial),
-            InlineMessageKind.WARNING,
-            null,
-        )
-    }
-}
-
-/** Puts back the waiting writes the action replaced; how many could not be, because they were sent meanwhile. */
-private suspend fun LocalBudgetRepository.undoReplaced(tally: BulkRun): Int =
-    tally.replaced.count { step ->
-        val write = findWrite(step.operationId)
-        val undone =
-            write != null &&
-                write.isStillLocal() &&
-                recoverExpected({ enqueueWrite(step.previous.restored()).let { true } }, { false })
-        !undone
-    }
-
-/** Discards the group's writes still on this device, a page at a time; how many could not be. */
-private suspend fun LocalBudgetRepository.undoGroup(group: String): Int {
-    var synced = 0
-    var after = ""
-    while (true) {
-        val page = bulkGroupWrites(group, after, BULK_BATCH_SIZE)
-        if (page.isEmpty()) return synced
-        synced +=
-            page.count { write -> !(write.isStillLocal() && recoverExpected({ discardWrite(write.operationId).let { true } }, { false })) }
-        after = page.last().operationId
-    }
-}
-
-private fun OutboxOperationEntity.isStillLocal() = status == QUEUED_STATUS && serverOperationId == null
-
-private fun OutboxOperationEntity.restored(): LocalWriteRequest {
-    val operationId = Uuid.random().toString()
-    return LocalWriteRequest(
-        operationId = operationId,
-        idempotencyKey = operationId,
-        budgetId = budgetId,
-        recordType = recordType,
-        recordId = recordId,
-        action = LocalWriteAction.valueOf(action),
-        baseRevision = baseRevision,
-        baseSnapshotJson = baseSnapshotJson,
-        patchJson = patchJson,
-        optimisticJson = optimisticJson,
-        createdAtEpochMs = createdAtEpochMs,
-        optimisticProjection =
-            LocalRecordProjection(
-                optimisticRecordDate,
-                optimisticAccountId,
-                optimisticCategoryId,
-                optimisticPayeeId,
-                optimisticAmountMinor,
-                optimisticBudgetMonth,
-            ),
-    )
+    showBulkUndoResult(budgetId, result)
 }

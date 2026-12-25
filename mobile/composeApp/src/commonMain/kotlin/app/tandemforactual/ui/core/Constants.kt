@@ -638,5 +638,11 @@ internal const val HOME_TOP_SPENDING_CATEGORIES = 4
 /** How many transactions a bulk action reads, plans and queues at a time, so its memory doesn't grow with the selection. */
 internal const val BULK_BATCH_SIZE = 500
 
+/** The most bulk actions Change History lists as waiting to send. */
+internal const val WAITING_BULK_GROUPS_SHOWN = 20
+
+/** The most changes the sync history of this device lists. */
+internal const val DEVICE_HISTORY_LIMIT = 200
+
 /** A bulk action over more transactions than this shows its progress, with a Cancel. */
 internal const val BULK_PROGRESS_FROM_ROWS = 1_000

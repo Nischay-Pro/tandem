@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -24,6 +26,15 @@ internal fun TandemMobileSession.waitingEditCount(
 ): Int {
     val sendable = setOf(QUEUED_STATUS, SENDING_STATUS)
     val saved = writes.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in sendable }
+    return waitingEditCountOf(budgetId, saved, extensionRecords)
+}
+
+/** The same count from how many saved edits wait, for a budget whose writes aren't held in memory. */
+internal fun TandemMobileSession.waitingEditCountOf(
+    budgetId: String,
+    saved: Int,
+    extensionRecords: Int,
+): Int {
     val underReview = budgetQueue.budgetMutationReviewsFor(budgetId).mapTo(mutableSetOf()) { it.operationId }
     val moves = budgetQueue.pendingBudgetMutationsFor(budgetId).count { it.operationId !in underReview }
     return saved + moves + extensionRecords
@@ -39,7 +50,10 @@ internal fun TandemMobileSession.reviewEditCount(budgetId: String): Int {
 /** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */
 internal fun TandemMobileSession.pendingEditCount(budgetId: String): Int = waitingEditCount(budgetId) + reviewEditCount(budgetId)
 
-private val SENT_RECORDS = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
+internal suspend fun LocalBudgetRepository.sentWriteCount(budgetId: String): Int =
+    listOf(QUEUED_STATUS, SENDING_STATUS).sumOf { countWrites(budgetId, SENT_RECORDS.toList(), it) }
+
+internal val SENT_RECORDS = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
 
 /** The open budget's extension records waiting for extension sync, none while it is off. */
 internal fun TandemMobileSession.openExtensionRecords(): Int =

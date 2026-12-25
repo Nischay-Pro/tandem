@@ -49,10 +49,8 @@ internal class BudgetWriteSync(
     ): WriteCounts {
         val counts = WriteCounts()
         val uncertainOperations =
-            repository.readPendingWrites(budgetId).filter {
-                it.recordType == "transaction" &&
-                    it.status == "uncertain" &&
-                    (reconcileUncertainOperationId == null || it.operationId == reconcileUncertainOperationId)
+            repository.uncertainTransactionWrites(budgetId).filter {
+                reconcileUncertainOperationId == null || it.operationId == reconcileUncertainOperationId
             }
         uncertainOperations.forEach { operation ->
             val resolution = reconcileUncertain(operation, generation, encryptionPassword)

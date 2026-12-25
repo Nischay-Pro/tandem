@@ -74,6 +74,8 @@ private suspend fun LocalBudgetRepository.consolidateWrite(
     queued: OutboxOperationEntity,
 ): EnqueuedLocalWrite {
     if (!queued.consolidates(request.action)) throw LocalOperationConflictException()
+    val supersededKey = supersededKeyFor(request, queued)
+    if (supersededKey != null) return supersedeQueued(request, queued, supersededKey)
     val operation =
         request.toEntity().copy(
             operationId = queued.operationId,

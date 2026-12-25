@@ -205,7 +205,8 @@ class SessionBudgetWritesTest {
                 assertTrue(session.transactions.deleteTransactionsWithUndo("budget-1", setOf("txn-new", "txn-1")))
                 val notice = assertNotNull(session.transactions.undoNotice)
                 assertEquals(pluralUiText(Res.plurals.session_transactions_deleted, 2, "2"), notice.message)
-                assertEquals(setOf("txn-new", "txn-1"), notice.transactionIds)
+                assertEquals(setOf("txn-new"), notice.transactionIds)
+                assertNotNull(notice.deleteGroup)
                 assertTrue(session.transactionRecords.none { it.recordId == "txn-new" })
 
                 session.transactions.undoTransactionDeletes(notice)

@@ -10,7 +10,6 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteOperationStatus
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryRejectedCreate
 import app.tandemforactual.data.store.retryUncertainWrite
 import app.tandemforactual.data.store.serverReasonFor
@@ -33,6 +32,7 @@ import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.apiFailureHttpStatus
 import app.tandemforactual.ui.core.session.apiFailureMessage
 import app.tandemforactual.ui.core.session.budget.discardWaitingBudgetMutation
+import app.tandemforactual.ui.core.session.budget.discardedWith
 import app.tandemforactual.ui.core.session.budget.mayBeInActual
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
@@ -102,7 +102,7 @@ internal class ConflictController(
             sendQueuedWrites = false,
             retryQueuedBudgetMutations = false,
         ) ?: return false
-        val operation = host.repository?.readPendingWrites(budgetId)?.firstOrNull { it.operationId == operationId }
+        val operation = host.repository?.findWrite(operationId)
         val confirmed = operation?.status == CONFLICT_STATUS
         if (confirmed) serverConfirmedConflictOperationId = operationId
         return confirmed
@@ -130,7 +130,7 @@ internal class ConflictController(
                 reportConflictResolution(operationId, uiText(Res.string.session_conflict_storage_unavailable))
             }
 
-            localRepository.readPendingWrites(budgetId).none { it.operationId == operationId && it.status == CONFLICT_STATUS } -> {
+            localRepository.findWrite(operationId)?.status != CONFLICT_STATUS -> {
                 reportConflictResolution(operationId, uiText(Res.string.session_conflict_no_longer_needs_review))
                 host.loadLocalRecords(budgetId)
             }
@@ -378,7 +378,7 @@ private suspend fun SessionHost.discardWaitingWrite(
     operation: OutboxOperationEntity?,
 ) {
     val budgetMutation = operation?.recordType == BUDGET_MUTATION_RECORD
-    val removedMessage = removedMessage(operation, localRepository.readPendingWrites(budgetId))
+    val removedMessage = removedMessage(operation, localRepository)
     when {
         budgetMutation && !budgetQueue.restoreBudgetReorderQueue() -> {
             reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
@@ -415,7 +415,7 @@ private suspend fun SessionHost.discardQueuedBudgetMutation(
     encryptionPassword: String?,
     localRepository: LocalBudgetRepository,
 ) {
-    val removedMessage = removedMessage(operation, localRepository.readPendingWrites(budgetId))
+    val removedMessage = removedMessage(operation, localRepository)
     val block = budgetQueue.discardWaitingBudgetMutation(localRepository, operation.operationId)
     if (block == null) {
         budgetQueue.retryQueuedBudgetReorders()
@@ -426,11 +426,12 @@ private suspend fun SessionHost.discardQueuedBudgetMutation(
 }
 
 /** What to say once [operation] is removed; read before removing it, while the queue still knows how far it got. */
-private fun SessionHost.removedMessage(
+private suspend fun SessionHost.removedMessage(
     operation: OutboxOperationEntity?,
-    writes: List<OutboxOperationEntity>,
+    repository: LocalBudgetRepository,
 ): UiText {
-    val mayBeInActual = operation != null && budgetQueue.mayBeInActual(operation, writes)
+    val dropped = operation?.let { budgetQueue.discardedWith(it.operationId) }.orEmpty().mapNotNull { repository.findWrite(it.operationId) }
+    val mayBeInActual = operation != null && budgetQueue.mayBeInActual(operation, dropped)
     return discardedPendingWriteMessage(if (mayBeInActual) UNCERTAIN_STATUS else operation?.status)
 }
 

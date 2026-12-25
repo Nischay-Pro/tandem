@@ -68,6 +68,8 @@ internal data class UndoNotice(
     val message: UiText,
     val budgetId: String,
     val transactionIds: Set<String>,
+    /** The bulk delete whose writes Undo takes back a page at a time, besides [transactionIds]. */
+    val deleteGroup: String? = null,
     /** Undoes an action other than a transaction delete; deletes are undone by [transactionIds]. */
     val undo: (suspend () -> Unit)? = null,
     val title: UiText? = null,

@@ -5000,6 +5000,7 @@
     <string name="session_bulk_merge_sync_first">Sync these transactions before merging them.</string>
     <string name="session_bulk_merged">Merged 2 transactions</string>
     <string name="session_bulk_message_left_out">%1$s · %2$s left out: bill waiting to sync</string>
+    <string name="session_bulk_message_skipped">%1$s · %2$s skipped: changed meanwhile</string>
     <string name="session_bulk_message_unchanged">%1$s · %2$s, %3$s unchanged</string>
     <string name="session_bulk_moved">Moved</string>
     <string name="session_bulk_nothing_to_change">Nothing to change. They already match or are syncing.</string>
@@ -5009,6 +5010,7 @@
     <string name="session_bulk_progress">%1$s · %2$s of %3$s</string>
     <string name="session_bulk_schedule_linked">Linked to schedule</string>
     <string name="session_bulk_schedule_unlinked">Schedule unlinked</string>
+    <string name="session_bulk_skipped_all">%1$s skipped: changed meanwhile</string>
     <string name="session_bulk_stopped">%1$s · stopped at %2$s of %3$s</string>
     <string name="session_bulk_tag_added">Tag added</string>
     <string name="session_bulk_tag_removed">Tag removed</string>
@@ -5016,6 +5018,10 @@
         <item quantity="one">%1$s transaction</item>
         <item quantity="other">%1$s transactions</item>
     </plurals>
+    <string name="session_bulk_undo_kept">They stay as they are now.</string>
+    <string name="session_bulk_undo_kept_title">Some changes were edited since</string>
+    <string name="session_bulk_undo_not_restored">Those transactions changed since, so the earlier edits stay gone.</string>
+    <string name="session_bulk_undo_not_restored_title">Some earlier edits could not come back</string>
     <string name="session_bulk_undo_partial">Undo them from Change history.</string>
     <string name="session_bulk_undo_partial_title">Some changes already synced</string>
     <plurals name="session_card_due_many">
@@ -6378,6 +6384,7 @@
     <string name="sync_history_show_all">Show all %1$d</string>
     <string name="sync_history_show_details">Show details</string>
     <string name="sync_history_show_fewer">Show fewer</string>
+    <string name="sync_history_show_older">Show older changes</string>
     <string name="sync_history_subject_for">%1$s for %2$s</string>
     <string name="sync_history_target_snoozed">Snoozed target for %1$s in %2$s</string>
     <string name="sync_history_target_unsnoozed">Unsnoozed target for %1$s</string>
@@ -6403,6 +6410,10 @@
     <string name="sync_history_verb_changed">Changed</string>
     <string name="sync_history_verb_deleted">Deleted</string>
     <string name="sync_history_verb_restored">Restored</string>
+    <string name="sync_history_waiting_detail">Not sent to Actual yet.</string>
+    <string name="sync_history_waiting_more">Older ones show once these are sent or undone.</string>
+    <string name="sync_history_waiting_title">Waiting to send</string>
+    <string name="sync_history_waiting_undo_message">Takes these changes back before they reach Actual.</string>
     <string name="sync_history_yes">Yes</string>
     <string name="sync_keep_edit">Keep edit</string>
     <string name="sync_last_synced_at">Last synced %1$s</string>

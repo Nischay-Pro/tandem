@@ -75,16 +75,23 @@ suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): Outb
     }
 }
 
-/** Discards a write. [evenIfApplied] also drops one this device's copy already holds, for a copy that can never upload it. */
+/**
+ * Discards a write. [evenIfApplied] also drops one this device's copy already holds, for a copy that can never upload it;
+ * [onlyUnsent] refuses a write that has been tried or may have reached Actual, checked as it is discarded.
+ */
 suspend fun LocalBudgetRepository.discardWrite(
     operationId: String,
     evenIfApplied: Boolean = false,
+    onlyUnsent: Boolean = false,
 ): OutboxOperationEntity =
     database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
         if (operation.status !in WAITING_WRITE_STATUSES) {
             throw InvalidLocalWriteException("This write is not in a discardable state")
+        }
+        if (onlyUnsent && (operation.status != "queued" || operation.serverOperationId != null)) {
+            throw InvalidLocalWriteException("This write was tried and can no longer be taken back")
         }
         if (!evenIfApplied && operation.status == "queued" && operation.serverOperationId != null) {
             throw InvalidLocalWriteException("This write is already in the budget and only waiting to upload")

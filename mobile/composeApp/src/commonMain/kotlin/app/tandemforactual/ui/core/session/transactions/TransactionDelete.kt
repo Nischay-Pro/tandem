@@ -8,12 +8,15 @@ import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.WaitingPostedBillException
 import app.tandemforactual.data.store.WaitingTransferSideException
+import app.tandemforactual.data.store.discardBulkGroup
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.restoreDiscardedCreate
 import app.tandemforactual.data.store.waitingPostedBillIds
+import app.tandemforactual.ui.core.BULK_BATCH_SIZE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.formatInteger
@@ -71,7 +74,8 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val progress = BulkProgress(this, budgetId, uiText(Res.string.session_bulk_deleting), deletes.size)
-    val deleted = deleteInBatches(budgetId, deletes.keys.toList(), group, progress)
+    val discardedCreates = HashSet<String>()
+    val deleted = deleteInBatches(budgetId, deletes.keys.toList(), group, progress, discardedCreates)
     progress.finish()
     if (group != null) host.loadLocalRecords(budgetId)
     val covered = deleted.flatMapTo(HashSet()) { deletes.getValue(it) }
@@ -94,7 +98,8 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
                 id = id,
                 message = message,
                 budgetId = budgetId,
-                transactionIds = deleted,
+                transactionIds = if (group == null) deleted else discardedCreates,
+                deleteGroup = group,
                 applying = { id in undoing },
             )
         }
@@ -108,13 +113,30 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
     if (undoNotices.none { it.id == notice.id } || !undoing.begin(notice.id)) return
     try {
         val restored = notice.transactionIds.filterTo(mutableSetOf()) { restoreDeletedTransaction(localRepository, notice.budgetId, it) }
-        host.loadLocalRecords(notice.budgetId)
         val sent = notice.transactionIds - restored
-        val left = if (sent.isEmpty()) emptySet() else undoSentDeletes(localRepository, notice.budgetId, sent)
+        val left = if (sent.isEmpty()) HashSet() else undoSentDeletes(localRepository, notice.budgetId, sent).toHashSet()
+        notice.deleteGroup?.let { group ->
+            val result =
+                localRepository.discardBulkGroup(notice.budgetId, group, BULK_BATCH_SIZE, onSent = { page ->
+                    val stillDeleted = localRepository.stillDeleted(notice.budgetId, page.mapTo(HashSet()) { it.recordId })
+                    if (stillDeleted.isNotEmpty()) left += undoSentDeletes(localRepository, notice.budgetId, stillDeleted)
+                })
+            if (result.kept > 0 || result.notRestored > 0) showBulkUndoResult(notice.budgetId, result)
+        }
+        host.loadLocalRecords(notice.budgetId)
         if (left.isEmpty()) dismissUndoNotice(notice.id) else keepUndoNotice(notice.id, left)
     } finally {
         undoing.end(notice.id)
     }
+}
+
+/** Of [ids], the transactions whose delete still stands, so an undo repeated after the app closed doesn't revert them twice. */
+private suspend fun LocalBudgetRepository.stillDeleted(
+    budgetId: String,
+    ids: Set<String>,
+): Set<String> {
+    val live = findRecordsByIds(budgetId, TRANSACTION_RECORD, ids).mapTo(HashSet()) { it.recordId }
+    return ids - live
 }
 
 private suspend fun restoreDeletedTransaction(
@@ -147,6 +169,7 @@ internal suspend fun TransactionController.deleteTransaction(
     budgetId: String,
     transactionId: String,
     group: String? = null,
+    onDiscardedCreate: () -> Unit = {},
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_delete_transaction_wrong_account))) return false
     val localRepository = host.repository
@@ -160,7 +183,7 @@ internal suspend fun TransactionController.deleteTransaction(
             .filter { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
             .maxByOrNull { it.updatedAtEpochMs }
     if (pendingForRecord?.action == LocalWriteAction.CREATE.name && pendingForRecord.status == QUEUED_STATUS) {
-        return discardQueuedTransactionCreate(localRepository, budgetId, pendingForRecord)
+        return discardQueuedTransactionCreate(localRepository, budgetId, pendingForRecord).also { if (it) onDiscardedCreate() }
     }
     if (pendingForRecord != null && pendingForRecord.status != QUEUED_STATUS) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_delete_review_first))

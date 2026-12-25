@@ -7,9 +7,9 @@ import app.tandemforactual.api.client.forgetSession
 import app.tandemforactual.api.client.readServerCapabilities
 import app.tandemforactual.api.client.refreshLocalServer
 import app.tandemforactual.api.client.setLocalServerUrl
+import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.hasCachedSnapshot
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.retryUncertainWrite
 import app.tandemforactual.ui.core.CONFLICT_STATUS
@@ -32,7 +32,6 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
     val main = mainStorage?.repository
     return budgets.map { budget ->
         val open = budget.budgetId == openBudgetId
-        val writes = if (open) pendingWrites else main?.readPendingWrites(budget.budgetId).orEmpty()
         val sync = if (open) localSyncState else main?.readSyncState(budget.budgetId)
         BudgetSyncOverview(
             budgetId = budget.budgetId,
@@ -41,11 +40,23 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
             locked = budget.isEncrypted && !open,
             lastSyncedAtEpochMs = sync?.lastSyncedAtEpochMs,
             failed = sync?.lastErrorCode != null || budget.budgetId in hiddenSyncFailures,
-            waiting = waitingEditCount(budget.budgetId, writes, extensionRecords = if (open) openExtensionRecords() else 0),
-            needsReview = writes.count { it.status == UNCERTAIN_STATUS || it.status == CONFLICT_STATUS || it.status == REJECTED_STATUS },
+            waiting =
+                if (open) {
+                    waitingEditCount(budget.budgetId, extensionRecords = openExtensionRecords())
+                } else {
+                    waitingEditCountOf(budget.budgetId, main?.sentWriteCount(budget.budgetId) ?: 0, extensionRecords = 0)
+                },
+            needsReview =
+                if (open) {
+                    pendingWrites.count { it.status in REVIEW_STATUSES }
+                } else {
+                    REVIEW_STATUSES.sumOf { main?.countWrites(budget.budgetId, it) ?: 0 }
+                },
         )
     }
 }
+
+private val REVIEW_STATUSES = setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
 
 internal fun TandemMobileSession.syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
 

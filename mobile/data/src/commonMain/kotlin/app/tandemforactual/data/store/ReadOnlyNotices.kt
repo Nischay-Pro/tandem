@@ -41,5 +41,4 @@ suspend fun AppPreferencesStore.clearReadOnlyNotices() {
 }
 
 /** Writes waiting on this device to reach Actual: what read-only holds back. */
-suspend fun LocalBudgetRepository.heldWriteCount(budgetId: String): Int =
-    budgetWrites(budgetId).count { it.status == LocalWriteStatus.QUEUED.name.lowercase() }
+suspend fun LocalBudgetRepository.heldWriteCount(budgetId: String): Int = countWrites(budgetId, LocalWriteStatus.QUEUED.name.lowercase())

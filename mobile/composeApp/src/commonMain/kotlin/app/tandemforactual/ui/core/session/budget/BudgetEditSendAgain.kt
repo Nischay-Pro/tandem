@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session.budget
 
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findWrite
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -30,7 +29,7 @@ private suspend fun BudgetEditQueue.sendAgainNow(operationId: String) {
     val budgetId = if (repository != null && readOnlyReason == null) requeueUnderLock(repository, operationId) else null
     if (repository != null && budgetId != null) {
         cannotTellOperationIds -= operationId
-        host.replacePendingWrites(repository.readPendingWrites(budgetId))
+        host.refreshPendingWrites(repository, budgetId)
         retryQueuedBudgetReorders()
     }
 }

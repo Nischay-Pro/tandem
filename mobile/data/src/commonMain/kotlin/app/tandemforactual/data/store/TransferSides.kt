@@ -85,10 +85,11 @@ internal suspend fun LocalBudgetRepository.settleTransferSides(
 /** Gives every transfer already waiting to be sent its other side, for changes made before Tandem showed it. */
 internal suspend fun LocalBudgetRepository.showWaitingTransferSides(budgetId: String) {
     val dao = database.budgetRecordDao()
-    database
-        .outboxDao()
-        .findPending(budgetId)
-        .filter { it.recordType == TRANSACTION_RECORD_TYPE && it.action != LocalWriteAction.DELETE.name }
-        .mapNotNull { dao.find(budgetId, TRANSACTION_RECORD_TYPE, it.recordId) }
-        .forEach { mirrorTransferSides(dao, it) }
+    forEachPendingWrite(budgetId, TRANSACTION_RECORD_TYPE) { write ->
+        if (write.action !=
+            LocalWriteAction.DELETE.name
+        ) {
+            dao.find(budgetId, TRANSACTION_RECORD_TYPE, write.recordId)?.let { mirrorTransferSides(dao, it) }
+        }
+    }
 }

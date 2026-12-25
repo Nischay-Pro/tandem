@@ -75,10 +75,9 @@ internal class BulkSelection(
     fun hasWaitingPartDelete(id: String): Boolean = records[id]?.hasWaitingPart(waitingDeletes) == true
 }
 
-/** One write of a bulk action, and the waiting write it replaces, which undo puts back. */
+/** One write of a bulk action. */
 internal class BulkWrite(
     val request: LocalWriteRequest,
-    val previous: OutboxOperationEntity? = null,
 )
 
 private val BLOCKING_STATUSES = setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS)
@@ -198,7 +197,7 @@ private fun BulkSelection.queuedCreateWrite(
     if (!CREATE_FIELDS.containsAll(createFields.keys - RECONCILED_FIELD)) return null
     val patch = create.editedCreatePatch(createFields)
     val optimistic = JsonObject(current + createFields)
-    return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now), create)
+    return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now))
 }
 
 private fun BulkSelection.syncedUpdateWrite(
@@ -216,7 +215,7 @@ private fun BulkSelection.syncedUpdateWrite(
         waiting.firstOrNull { it.status == QUEUED_STATUS && it.serverOperationId == null && it.action == LocalWriteAction.UPDATE.name }
     val patch = JsonObject(queued?.let { Json.parseToJsonElement(it.patchJson).jsonObject }.orEmpty() + fields)
     val optimistic = JsonObject(current + fields)
-    return BulkWrite(bulkRequest(budgetId, record.recordId, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now), queued)
+    return BulkWrite(bulkRequest(budgetId, record.recordId, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now))
 }
 
 /** A delete of [id], or null when it has edits waiting that need to sync first. */

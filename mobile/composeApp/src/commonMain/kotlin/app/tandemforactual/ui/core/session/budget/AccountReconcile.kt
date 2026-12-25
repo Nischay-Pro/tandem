@@ -9,7 +9,8 @@ import app.tandemforactual.data.store.enqueueWrites
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.observeClearedAccountBalance
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
+import app.tandemforactual.data.store.syncedPartIds
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -96,11 +97,13 @@ private suspend fun BudgetEdits.planReconcile(
     ids: List<String>,
     clearedChoices: Map<String, Boolean>,
 ): ReconcilePlan {
-    val waitingDeletes = localRepository.readPendingWrites(budgetId).waitingDeleteIds()
     val picked = localRepository.findRecordsByIds(budgetId, TRANSACTION_RECORD, ids).associateBy(BudgetRecordEntity::recordId)
     val wholes = ids.map { id -> id to picked[id]?.let { localRepository.wholeTransaction(budgetId, it) } }
     val choices = wholes.associate { (id, whole) -> (whole?.recordId ?: id) to (clearedChoices[whole?.recordId] ?: clearedChoices[id]) }
-    val recordsById = wholes.mapNotNull { it.second }.filterNot { it.hasWaitingPart(waitingDeletes) }.associateBy { it.recordId }
+    val whole = wholes.mapNotNull { it.second }
+    val waitingDeletes =
+        localRepository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, whole.flatMap { it.syncedPartIds() }).waitingDeleteIds()
+    val recordsById = whole.filterNot { it.hasWaitingPart(waitingDeletes) }.associateBy { it.recordId }
     val requests = mutableListOf<LocalWriteRequest>()
     val refusal =
         choices

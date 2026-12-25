@@ -25,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.session_bulk_merge_split
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_sync_first
 import app.tandemforactual.ui.generated.resources.session_bulk_merged
 import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
+import app.tandemforactual.ui.generated.resources.session_bulk_message_skipped
 import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_moved
 import app.tandemforactual.ui.generated.resources.session_bulk_payee_cleared
@@ -169,6 +170,7 @@ internal fun bulkMessage(
     changed: Int,
     unchanged: Int,
     leftOut: Int = 0,
+    skipped: Int = 0,
 ): UiText {
     val count = pluralUiText(Res.plurals.session_bulk_transaction_count, changed, formatInteger(changed))
     val message =
@@ -177,10 +179,20 @@ internal fun bulkMessage(
         } else {
             uiText(Res.string.session_dot_pair, verb, count)
         }
-    return if (leftOut > 0) {
-        val left = pluralUiText(Res.plurals.session_bulk_transaction_count, leftOut, formatInteger(leftOut))
-        uiText(Res.string.session_bulk_message_left_out, message, left)
+    val withLeftOut =
+        if (leftOut > 0) {
+            val left = pluralUiText(Res.plurals.session_bulk_transaction_count, leftOut, formatInteger(leftOut))
+            uiText(Res.string.session_bulk_message_left_out, message, left)
+        } else {
+            message
+        }
+    return if (skipped > 0) {
+        uiText(
+            Res.string.session_bulk_message_skipped,
+            withLeftOut,
+            pluralUiText(Res.plurals.session_bulk_transaction_count, skipped, formatInteger(skipped)),
+        )
     } else {
-        message
+        withLeftOut
     }
 }
