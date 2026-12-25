@@ -21,6 +21,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
@@ -100,7 +101,10 @@ class TransactionFormKeyboardTest {
 
         val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed().getBoundsInRoot()
         val cancel = composeTestRule.onNodeWithText("Cancel").assertIsDisplayed().getBoundsInRoot()
-        assertTrue(keypad.left >= cancel.right, "keypad $keypad is not beside the form's buttons $cancel")
+        assertTrue(
+            cancel.top >= keypad.bottom - 1.dp && cancel.left >= keypad.left - 1.dp,
+            "the buttons $cancel are not under the keypad $keypad",
+        )
         val left = composeTestRule.onNodeWithText("Left to split").getBoundsInRoot()
         assertTrue(left.right <= keypad.left, "the totals $left sit under the keypad $keypad")
     }

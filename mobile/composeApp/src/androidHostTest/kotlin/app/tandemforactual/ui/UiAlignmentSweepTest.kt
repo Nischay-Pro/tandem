@@ -101,9 +101,11 @@ class UiAlignmentSweepTest {
                         ScheduleFormOptions(emptyList(), emptyList(), emptyList()),
                         ScheduleFormActions("Save schedule") { saved += 1 },
                     )
-                Column {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { form.body() }
-                    form.footer { cancelled += 1 }
+                form.provide {
+                    Column {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { form.body() }
+                        form.footer { cancelled += 1 }
+                    }
                 }
             }
         }

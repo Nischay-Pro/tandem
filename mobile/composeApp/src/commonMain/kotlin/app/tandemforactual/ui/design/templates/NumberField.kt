@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.unitsToPlainNumber
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -102,6 +104,7 @@ internal fun NumberField(
 ) {
     val title = if (optional) stringResource(Res.string.templates_number_optional, label) else label
     var top by remember { mutableFloatStateOf(0f) }
+    var blockHeight by remember { mutableIntStateOf(0) }
     var left by remember { mutableFloatStateOf(0f) }
     val shown = keypad.shown(id, value)?.let { numberDisplay(it, spec, separators) }
     val client = NumberClient(spec, value, separators, onValueChange, { left }) { top }
@@ -109,13 +112,13 @@ internal fun NumberField(
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
-    BringIntoViewWhileOpening(keypad, active, bringIntoView)
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
+    KeepActiveFieldInView(keypad.top.takeIf { active }, value to fieldError, { top }, { blockHeight }, bringIntoView)
     LaunchedEffect(keypad.refusals, active) {
         if (active && keypad.message != null) {
             delay(KEYPAD_REFUSAL_SHOWN_MILLIS)
-            keypad.message = null
+            keypad.forgetRefusal()
         }
     }
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
@@ -134,6 +137,7 @@ internal fun NumberField(
                 .bringIntoViewRequester(bringIntoView)
                 .onGloballyPositioned {
                     top = it.positionInRoot().y
+                    blockHeight = it.size.height
                     left = it.positionInRoot().x
                 },
         )
@@ -145,6 +149,7 @@ internal fun NumberField(
             .bringIntoViewRequester(bringIntoView)
             .onGloballyPositioned {
                 top = it.positionInRoot().y
+                blockHeight = it.size.height
                 left = it.positionInRoot().x
             },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -181,18 +186,23 @@ private fun NumberFieldFrame(
     val clipboard = rememberTextClipboard()
     val openLabel = stringResource(Res.string.templates_open_number_keypad)
     val active = keypad.activeId == id
+    val fold = LocalKeypadFold.current
+    val open = {
+        fold.unfold()
+        keypad.open(id)
+    }
     FieldFrame(
         label,
         modifier =
             Modifier
                 .closesKeypadOnEscape(keypad)
-                .combinedClickable(onLongClick = { menu = true }, onClickLabel = openLabel, onClick = { keypad.open(id) })
+                .combinedClickable(onLongClick = { menu = true }, onClickLabel = openLabel, onClick = open)
                 .clearAndSetSemantics {
                     contentDescription = spoken
                     role = Role.Button
                     selected = active
                     onClick(openLabel) {
-                        keypad.open(id)
+                        open()
                         true
                     }
                     error?.let { semanticsError(it) }
@@ -254,6 +264,7 @@ private fun ProminentMoney(
     val exact = value?.plainNumberToUnits(digits)
     val units = exact ?: value?.plainNumberToRoundedUnits(digits) ?: 0L
     val active = keypad.activeId == id
+    val fold = LocalKeypadFold.current
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         TransactionAmountField(
@@ -262,7 +273,10 @@ private fun ProminentMoney(
             transactionType = tone,
             showCursor = active,
             fractionDigits = digits,
-            onShowKeypad = { keypad.open(id) },
+            onShowKeypad = {
+                fold.unfold()
+                keypad.open(id)
+            },
             selected = active && keypad.money.amountSelected,
             expression = keypad.money.takeIf { active }?.pendingExpression(digits, format),
             errorMessage = error,

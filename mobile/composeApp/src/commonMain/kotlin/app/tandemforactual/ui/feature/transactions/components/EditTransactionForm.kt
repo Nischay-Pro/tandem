@@ -157,6 +157,7 @@ private fun EditTransactionFormContent(
     TransactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val dismissKeypad = dismissKeypadAction(amountEntry) { foreign.finishSum(state, editing = true) }
     val saveEditTransaction = editSaveAction(state, navigation, baseline, onSaveTransaction)
+    val canSave = { editCanSave(state, baseline, foreign, offBudget) }
     SavedFeedbackTimer(baseline)
     TransactionFormScaffold(
         layout,
@@ -165,6 +166,22 @@ private fun EditTransactionFormContent(
         onNumberKeypadOpen = dismissKeypad,
         onEscapeKeypad = dismissKeypad,
         keypad = foreign.keypad(state, layout, editing = true, dismissKeypad),
+        actionBar = {
+            EditTransactionActionBar(
+                amountEntry.keypadVisible && !layout.keypadBeside,
+                saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || canSave()),
+                saved = baseline.savedFeedback,
+                onCancel = {
+                    dismissKeypad()
+                    navigation.back()
+                },
+                onSave = {
+                    foreign.saveAfterSum(state, editing = true, dismissKeypad, canSave) {
+                        confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
+                    }
+                },
+            )
+        },
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmount, dismissKeypad, true)
@@ -178,21 +195,6 @@ private fun EditTransactionFormContent(
                 onDeleteTransaction { deleted -> if (deleted) navigation.backToList() }
             }
         }
-        EditTransactionActionBar(
-            amountEntry.keypadVisible && !layout.keypadBeside,
-            saveEnabled =
-                !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign, offBudget)),
-            saved = baseline.savedFeedback,
-            onCancel = {
-                dismissKeypad()
-                navigation.back()
-            },
-            onSave = {
-                foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign, offBudget) }) {
-                    confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
-                }
-            },
-        )
     }
     EditTransactionAccountPicker(state, liveAccounts, pickers)
     TransactionFormDatePicker(state, pickers)

@@ -36,6 +36,8 @@ import app.tandemforactual.ui.app.FloatingSyncAction
 import app.tandemforactual.ui.app.FloatingTransactionAction
 import app.tandemforactual.ui.app.LocalWindowHinge
 import app.tandemforactual.ui.app.WindowHinge
+import app.tandemforactual.ui.app.aboveDockedActions
+import app.tandemforactual.ui.app.floatingActionsDocked
 import app.tandemforactual.ui.app.footUnderFloatingAction
 import app.tandemforactual.ui.app.showsBottomNavigation
 import app.tandemforactual.ui.core.QUEUED_STATUS
@@ -65,7 +67,9 @@ import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.decodeAccountPhoto
 import app.tandemforactual.ui.design.templates.BottomBarSpace
+import app.tandemforactual.ui.design.templates.DockedKeypad
 import app.tandemforactual.ui.design.templates.LocalBottomBarSpace
+import app.tandemforactual.ui.design.templates.LocalDockedKeypad
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.templates.bottomBarPage
@@ -278,11 +282,14 @@ private fun ShellRoutePage(
         val barSpace = rememberBottomBarSpace(chrome, visibleRoute, includeChrome)
         Box(Modifier.weight(1f).fillMaxWidth().then(barSpace?.let { Modifier.bottomBarPage(it) } ?: Modifier)) {
             val actions = routeFloatingActions(ctx, visibleRoute, chrome.window.compactHeight)
+            val dockedKeypad = remember { DockedKeypad() }
+            val docked = floatingActionsDocked(actions.any && !dockedKeypad.open)
             CompositionLocalProvider(
-                LocalFloatingActionClearance provides if (actions.any) FloatingActionClearance else 0.dp,
+                LocalFloatingActionClearance provides if (actions.any && !docked) FloatingActionClearance else 0.dp,
                 LocalBottomBarSpace provides barSpace,
+                LocalDockedKeypad provides dockedKeypad,
             ) {
-                ShellScreen(ctx, visibleEntry)
+                Box(Modifier.fillMaxSize().aboveDockedActions(docked)) { ShellScreen(ctx, visibleEntry) }
                 RouteFloatingActions(ctx, visibleRoute, actions, routeScrollState, routeLazyListState)
             }
         }
@@ -399,7 +406,10 @@ private fun BoxScope.RouteFloatingActions(
             }
         val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
         AnimatedVisibility(
-            visible = !hidesAddOverPageFoot(route, addOverPageFoot) && !selecting,
+            visible =
+                !hidesAddOverPageFoot(route, addOverPageFoot, floatingActionsDocked()) &&
+                    !selecting &&
+                    LocalDockedKeypad.current?.open != true,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

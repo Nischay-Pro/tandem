@@ -7,6 +7,8 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -23,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -32,6 +35,8 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.PointerType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick
@@ -40,11 +45,14 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.reportMonthLabel
+import app.tandemforactual.ui.core.keyboard.KeyPress
 import app.tandemforactual.ui.core.keyboard.keyPress
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.rows.RowContextMenu
 import app.tandemforactual.ui.design.rows.RowMenuAction
+import app.tandemforactual.ui.design.theme.KeypadFold
+import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -79,6 +87,8 @@ internal fun RowScope.BudgetGridCell(
     menu: List<RowMenuAction>,
 ) {
     val grid = context.grid
+    val fold = LocalKeypadFold.current
+    var pointer by remember { mutableStateOf(PointerType.Touch) }
     val focused = grid.focus == key
     val requester = remember { FocusRequester() }
     val menuAnchor = remember { mutableStateOf<Offset?>(null) }
@@ -97,17 +107,23 @@ internal fun RowScope.BudgetGridCell(
                 .gridCellChrome(focused, grid.selected(context.data, key))
                 .focusRequester(requester)
                 .onFocusChanged { if (it.isFocused && grid.focus != key) grid.focusOn(key) }
-                .onKeyEvent { !grid.editing && grid.onCellKey(it.keyPress(), currentContext.data, currentContext.io) }
+                .onKeyEvent { typedOnCell(grid, fold, it.keyPress(), currentContext) }
                 .focusable()
-                .pointerInput(key) {
+                .pointerInput(Unit) {
+                    awaitEachGesture { pointer = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).type }
+                }.pointerInput(key) {
                     detectTapGestures(
-                        onTap = { currentContext.let { grid.tap(key, it.data, it.io) } },
+                        onTap = {
+                            if (pointer == PointerType.Mouse) fold.fold() else fold.unfold()
+                            currentContext.let { grid.tap(key, it.data, it.io) }
+                        },
                         onLongPress = { menuAnchor.value = it },
                     )
                 }.semantics {
                     role = Role.Button
                     selected = focused
                     onClick(editLabel) {
+                        fold.unfold()
                         currentContext.let { grid.tap(key, it.data, it.io) }
                         true
                     }
@@ -116,6 +132,19 @@ internal fun RowScope.BudgetGridCell(
             BudgetGridCellContent(context, key, focused && grid.editing)
         }
     }
+}
+
+/** Keys on a cell that is not being typed into; opening it with a key folds the keypad, as typing in it does. */
+private fun typedOnCell(
+    grid: BudgetGridState,
+    fold: KeypadFold,
+    press: KeyPress?,
+    context: GridCellContext,
+): Boolean {
+    if (grid.editing) return false
+    val handled = grid.onCellKey(press, context.data, context.io)
+    if (handled && grid.editing) fold.fold()
+    return handled
 }
 
 @Composable

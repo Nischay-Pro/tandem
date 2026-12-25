@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.accounts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -54,6 +55,8 @@ import app.tandemforactual.ui.design.rows.lazySectionCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.CheckBoxMark
 import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
+import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
@@ -117,32 +120,37 @@ internal fun AccountReconcileDialog(
             onDismissRequest = requestDismiss,
             onDismissed = onDismiss,
         ) {
-            SurfaceCard(Modifier.fillMaxSize()) {
-                Column(Modifier.fillMaxSize()) {
-                    ReconcileList(
-                        Modifier.weight(1f),
-                        ReconcileListContent(state, accountName, accountCurrency, transactions, selectedIds),
-                        ReconcileStatement(statementBalance, busy, onStatementBalanceChange, requestDismiss),
-                        loadMore.takeIf { hasMoreTransactions },
-                        onSelectedChange,
-                    )
-                    NumberKeypadSlot()
-                    ReconcileFooter(
-                        state,
-                        accountCurrency,
-                        projectedClearedBalance,
-                        differenceMinor,
-                        message,
-                        busy,
-                        canFinishReconciliation(statementMinor, differenceMinor, busy),
-                        keypad.activeId == null,
-                        requestDismiss,
-                    ) {
-                        when {
-                            !sheetVisible || !keypad.commit() -> Unit
-                            differenceMinor == 0L -> onConfirm(0L, requestDismiss)
-                            else -> onAsk { asking.value = true }
-                        }
+            val footer: @Composable ColumnScope.() -> Unit = {
+                NumberKeypadSlot()
+                ReconcileFooter(
+                    state,
+                    accountCurrency,
+                    projectedClearedBalance,
+                    differenceMinor,
+                    message,
+                    busy,
+                    canFinishReconciliation(statementMinor, differenceMinor, busy),
+                    keypad.activeId == null,
+                    requestDismiss,
+                ) {
+                    when {
+                        !sheetVisible || !keypad.commit() -> Unit
+                        differenceMinor == 0L -> onConfirm(0L, requestDismiss)
+                        else -> onAsk { asking.value = true }
+                    }
+                }
+            }
+            KeypadBesideWhenShort(Modifier.fillMaxSize(), side = footer) {
+                SurfaceCard(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize()) {
+                        ReconcileList(
+                            Modifier.weight(1f),
+                            ReconcileListContent(state, accountName, accountCurrency, transactions, selectedIds),
+                            ReconcileStatement(statementBalance, busy, onStatementBalanceChange, requestDismiss),
+                            loadMore.takeIf { hasMoreTransactions },
+                            onSelectedChange,
+                        )
+                        if (!LocalKeypadBeside.current) footer()
                     }
                 }
             }

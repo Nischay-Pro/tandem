@@ -63,6 +63,7 @@ internal fun TandemTheme(
         LocalInterfaceMode provides interfaceMode,
         LocalTandemPalette provides animatedPalette,
         LocalReduceMotion provides reduceMotion,
+        LocalKeypadFold provides remember { KeypadFold() },
     ) {
         val interFamily = tandemInterFamily()
         val materialTypography = remember(interFamily) { tandemTypography(interFamily) }

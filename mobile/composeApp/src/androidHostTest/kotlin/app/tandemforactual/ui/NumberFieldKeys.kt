@@ -9,6 +9,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.ComposeContentTestRule
@@ -74,3 +75,12 @@ internal fun ComposeContentTestRule.pressTopNumber(
     label: String,
     keys: String,
 ) = pressNumber(label, keys, onAllNodes(hasContentDescription(label, substring = true) and hasClickAction()).fetchSemanticsNodes().size - 1)
+
+/** Every vertical scroll area on screen as "value/maximum at bounds", so a failure says whether a page could scroll at all. */
+internal fun ComposeContentTestRule.scrollSummary(): String =
+    onAllNodes(SemanticsMatcher.keyIsDefined(SemanticsProperties.VerticalScrollAxisRange), useUnmergedTree = true)
+        .fetchSemanticsNodes()
+        .joinToString("; ", "scroll areas [", "]") { node ->
+            val range = node.config[SemanticsProperties.VerticalScrollAxisRange]
+            "${range.value()}/${range.maxValue()} at ${node.boundsInRoot}"
+        }

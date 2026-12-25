@@ -14,7 +14,6 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.MONTH_LENGTH
-import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -38,8 +37,6 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
-import app.tandemforactual.ui.design.templates.NumberKeypadSlot
-import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_deposit_interest
 import app.tandemforactual.ui.generated.resources.accounts_loan
@@ -139,17 +136,14 @@ private fun ExtraPaymentField(
     text: String,
     onChange: (String) -> Unit,
 ) {
-    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
-        AmountTextField(
-            state.budgetDisplaySettings,
-            "loan.extra",
-            stringResource(Res.string.planning_debt_extra_each_month),
-            text,
-            onChange,
-            placeholder = state.formatCurrency(0),
-        )
-        NumberKeypadSlot()
-    }
+    AmountTextField(
+        state.budgetDisplaySettings,
+        "loan.extra",
+        stringResource(Res.string.planning_debt_extra_each_month),
+        text,
+        onChange,
+        placeholder = state.formatCurrency(0),
+    )
 }
 
 @Composable

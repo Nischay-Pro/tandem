@@ -19,7 +19,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.isLargeText
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_field_header
@@ -60,7 +60,7 @@ internal fun ConflictCompareTable(
 ) {
     val palette = tandemPalette
     val deviceHeader = stringResource(Res.string.sync_conflict_this_device)
-    val stacked = isLargeText()
+    val stacked = isTightWidth()
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(vertical = TandemSpacing.small)) {
             if (!stacked) ConflictTableHeader(deviceHeader, actualLabel)

@@ -1,70 +1,73 @@
 package app.tandemforactual.ui.design.templates
 
-import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class AmountKeypadLayoutTest {
-    private fun widthsOf(rows: List<List<KeypadCell>>) = rows.map { row -> row.sumOf { it.span } }.toSet()
-
-    private fun keysOf(rows: List<List<KeypadCell>>) = rows.flatten().map { it.key }
-
-    @Test
-    fun theKeypadDropsColumnsSoEveryKeyKeepsItsTouchSize() {
-        assertEquals(setOf(6), widthsOf(keypadLayoutFor(304.dp)))
-        assertEquals(setOf(5), widthsOf(keypadLayoutFor(264.dp)))
-        assertEquals(setOf(4), widthsOf(keypadLayoutFor(220.dp)))
-        assertEquals(setOf(4), widthsOf(keypadLayoutFor(120.dp)))
-    }
-
-    @Test
-    fun everyGridIsFullAndHasEveryKeyOnce() {
-        listOf(304.dp, 264.dp, 220.dp).map(::keypadLayoutFor).forEach { rows ->
-            assertEquals(1, widthsOf(rows).size)
-            assertEquals(18, keysOf(rows).size)
-            assertEquals(18, keysOf(rows).toSet().size)
-        }
-        assertEquals(
-            listOf(KeypadCell("=", 2), KeypadCell("done", 2)),
-            keypadLayoutFor(220.dp).last(),
+    private val variants =
+        mapOf(
+            "money" to keypadGrid(),
+            "numbers" to keypadGrid(calculator = false),
+            "signed" to keypadGrid(calculator = false, signed = true),
         )
-        assertEquals(listOf("7", "8", "9", "÷"), keypadLayoutFor(220.dp).first().map { it.key })
+
+    private fun KeypadCell.covers(
+        row: Int,
+        column: Int,
+    ) = row in this.row until this.row + rows && column in this.column until this.column + columns
+
+    @Test
+    fun everyDigitIsInTheSamePlaceInEveryVariant() {
+        val places = variants.values.map { grid -> grid.filter { it.key in "0123456789" }.associate { it.key to (it.row to it.column) } }
+        assertEquals(1, places.toSet().size)
+        assertEquals(10, places.first().size)
+        assertEquals(mapOf("7" to (0 to 0), "8" to (0 to 1), "9" to (0 to 2), "0" to (3 to 0)), places.first().filterKeys { it in "7890" })
     }
 
     @Test
-    fun withoutADecimalKeyTheKeyBesideItTakesItsCell() {
-        listOf(304.dp, 264.dp, 220.dp).map { keypadLayoutFor(it, hasDecimal = false) }.forEach { rows ->
-            assertEquals(1, widthsOf(rows).size)
-            assertEquals(17, keysOf(rows).toSet().size)
-            assertEquals(false, "." in keysOf(rows))
-        }
-        assertEquals(KeypadCell("0", 2), keypadLayoutFor(304.dp, hasDecimal = false).last()[3])
-        assertEquals(KeypadCell("0", 2), keypadLayoutFor(264.dp, hasDecimal = false).last().first())
-        assertEquals(
-            listOf(KeypadCell("0", 2), KeypadCell("⌫", 1), KeypadCell("+", 1)),
-            keypadLayoutFor(220.dp, hasDecimal = false)[3],
-        )
-        listOf(304.dp, 264.dp, 220.dp).forEach { width ->
-            val widened = keypadLayoutFor(width, hasDecimal = false).flatten().filter { it.span > 1 && it.key != "=" && it.key != "done" }
-            assertEquals(listOf(KeypadCell("0", 2)), widened)
+    fun everyGridFillsFiveColumnsByFourRowsWithNoGapOrOverlap() {
+        variants.forEach { (name, grid) ->
+            repeat(KEYPAD_ROWS) { row ->
+                repeat(KEYPAD_COLUMNS) { column ->
+                    assertEquals(1, grid.count { it.covers(row, column) }, "$name has one key at row $row column $column")
+                }
+            }
         }
     }
 
     @Test
-    fun aNumberPadHasNoSumKeysAtAnyWidth() {
-        listOf(120.dp, 220.dp, 304.dp).forEach { width ->
-            val keys = keysOf(keypadLayoutFor(width, calculator = false))
-            assertEquals(listOf("7", "8", "9", "4", "5", "6", "1", "2", "3", ".", "0", "⌫", "done"), keys)
+    fun keysAreReadAcrossAndDownWithEachOneOnce() {
+        variants.forEach { (name, grid) ->
+            assertEquals(grid.sortedWith(compareBy({ it.row }, { it.column })), grid, name)
+            assertEquals(grid.size, grid.map { it.key }.toSet().size, name)
         }
-        val noDecimal = keypadLayoutFor(304.dp, hasDecimal = false, calculator = false)
-        assertEquals(KeypadCell("0", 2), noDecimal[3].first())
-        assertEquals(listOf(KeypadCell("done", 3)), noDecimal.last())
     }
 
     @Test
-    fun aSignKeyIsOnlyOnThePadOfAFieldThatTakesNegatives() {
-        assertEquals(false, "±" in keysOf(keypadLayoutFor(304.dp, calculator = false)))
-        val signed = keypadLayoutFor(304.dp, calculator = false, signed = true)
-        assertEquals(listOf(KeypadCell("±", 1), KeypadCell("done", 2)), signed.last())
+    fun theRightHandKeysFollowTheKindOfNumber() {
+        val money = variants.getValue("money").associateBy { it.key }
+        assertEquals(KeypadCell("⌫", 0, 4), money.getValue("⌫"))
+        assertEquals(KeypadCell("done", 2, 4, rows = 2), money.getValue("done"))
+        assertEquals(KeypadCell("0", 3, 0, columns = 2), money.getValue("0"))
+        val numbers = variants.getValue("numbers").associateBy { it.key }
+        assertEquals(KeypadCell("⌫", 0, 3, columns = 2), numbers.getValue("⌫"))
+        assertEquals(KeypadCell("done", 1, 3, rows = 3, columns = 2), numbers.getValue("done"))
+        val signed = variants.getValue("signed").associateBy { it.key }
+        assertEquals(KeypadCell("±", 1, 3, columns = 2), signed.getValue("±"))
+        assertEquals(KeypadCell("done", 2, 3, rows = 2, columns = 2), signed.getValue("done"))
+        assertFalse(variants.getValue("numbers").any { it.key in "÷×−+=±" })
+    }
+
+    @Test
+    fun withoutADecimalKeyZeroTakesThreeColumnsAndTheGridStaysFull() {
+        listOf(keypadGrid(hasDecimal = false), keypadGrid(hasDecimal = false, calculator = false)).forEach { grid ->
+            assertFalse(grid.any { it.key == "." })
+            assertEquals(KeypadCell("0", 3, 0, columns = 3), grid.first { it.key == "0" })
+            repeat(KEYPAD_ROWS) { row ->
+                repeat(KEYPAD_COLUMNS) { column -> assertTrue(grid.count { it.covers(row, column) } == 1) }
+            }
+        }
     }
 }

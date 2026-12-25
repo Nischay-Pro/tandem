@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.Text
 import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -9,6 +11,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -47,7 +50,10 @@ class AmountKeypadKeysTest {
         val entry = AmountEntryState(keypadVisible = true)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                AmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
+                Column {
+                    Text("Amount")
+                    AmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
+                }
             }
         }
         val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG)
@@ -61,7 +67,7 @@ class AmountKeypadKeysTest {
         composeTestRule.waitForIdle()
         assertEquals("12.50", state.transactionAmount)
 
-        keypad.performKeyInput {
+        composeTestRule.onRoot().performKeyInput {
             pressKey(Key.Backspace)
             pressKey(Key.Backspace)
             pressKey(Key.NumPad7)
@@ -69,7 +75,7 @@ class AmountKeypadKeysTest {
         composeTestRule.waitForIdle()
         assertEquals("1.27", state.transactionAmount)
 
-        keypad.performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         assertFalse(entry.keypadVisible)
     }
@@ -270,5 +276,54 @@ class AmountKeypadKeysTest {
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("First row").assertIsDisplayed()
+    }
+
+    private fun recordingActions(
+        hasNext: Boolean,
+        log: MutableList<String>,
+        onDecimal: (() -> Unit)? = null,
+    ) = AmountKeypadActions(
+        onDigit = { log += "digit $it" },
+        onDelete = { log += "delete" },
+        onOperator = { log += "operator $it" },
+        onEquals = { log += "equals" },
+        onDone = { log += "done" },
+        onDecimal = onDecimal,
+        onClear = null,
+        calculates = false,
+        onSign = null,
+        hasNext = hasNext,
+    )
+
+    private fun tab() = KeyEvent(android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_TAB))
+
+    @Test
+    fun tabMovesOnToTheNextFieldButLeavesTheKeyToTheFormAfterTheLastOne() {
+        val log = mutableListOf<String>()
+
+        assertEquals(true, handleAmountKeypadKey(tab(), recordingActions(hasNext = true, log)))
+        assertEquals(false, handleAmountKeypadKey(tab(), recordingActions(hasNext = false, log)))
+
+        assertEquals(listOf("done", "done"), log)
+    }
+
+    @Test
+    fun digitsOfAnyScriptAreDigits() {
+        val log = mutableListOf<String>()
+        val actions = recordingActions(hasNext = false, log)
+
+        "٣٤۵".forEach { assertEquals(true, handleAmountKeypadCharacter(it, actions)) }
+
+        assertEquals(listOf("digit 3", "digit 4", "digit 5"), log)
+    }
+
+    @Test
+    fun theArabicDecimalMarkIsADecimalKey() {
+        var decimals = 0
+        val actions = recordingActions(hasNext = false, mutableListOf()) { decimals++ }
+
+        assertEquals(true, handleAmountKeypadCharacter('٫', actions))
+
+        assertEquals(1, decimals)
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -16,7 +15,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.FloatingAction
-import app.tandemforactual.ui.app.FloatingActionClearance
+import app.tandemforactual.ui.app.PageAboveFloatingActions
 import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.navigation.openRulesUsing
@@ -49,7 +48,6 @@ import app.tandemforactual.ui.core.usage.WhereUsedSheet
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
-import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -138,10 +136,9 @@ internal fun CategoryGroupScreen(
         )
     val context = CategoryGroupListContext(state, navigation, mobileSession, screen, reorder, isLiveBudget, isTrackingBudget)
     Box(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFloatingActionClearance provides FloatingActionClearance) {
-            CategoryGroupList(group, orderedCategories, hidden, context, scope)
-        }
-        if (group != null && shouldShowBudgetCreateAction(isLiveBudget, screen.selectedCategoryOrderId != null)) {
+        val addShown = group != null && shouldShowBudgetCreateAction(isLiveBudget, screen.selectedCategoryOrderId != null)
+        PageAboveFloatingActions(addShown) { CategoryGroupList(group, orderedCategories, hidden, context, scope) }
+        if (addShown) {
             AddCategoryAction(context, Modifier.align(Alignment.BottomEnd))
         }
     }

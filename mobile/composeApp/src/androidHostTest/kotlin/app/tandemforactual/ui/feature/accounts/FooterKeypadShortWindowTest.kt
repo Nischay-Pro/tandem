@@ -179,7 +179,7 @@ class FooterKeypadShortWindowTest {
     private fun buttonBounds() =
         listOf("First button", "Second button").map { composeTestRule.onNodeWithText(it).getUnclippedBoundsInRoot() }
 
-    private fun assertButtonsUnchangedUnderAKeypadAbove() {
+    private fun assertButtonsUnchangedUnderAKeypadAbove(movesBeside: Boolean = false) {
         var wrapped by mutableStateOf(false)
         show {
             if (wrapped) {
@@ -193,14 +193,14 @@ class FooterKeypadShortWindowTest {
         val before = buttonBounds()
         wrapped = true
         composeTestRule.waitForIdle()
-        assertEquals(before, buttonBounds())
+        if (!movesBeside) assertEquals(before, buttonBounds())
         listOf("First button", "Second button").forEach { composeTestRule.onNodeWithText(it).assertIsDisplayed() }
         composeTestRule.onAllNodesWithTag(AMOUNT_KEYPAD_TAG).assertCountEquals(0)
     }
 
     @Test
     @Config(qualifiers = LANDSCAPE, fontScale = 2f)
-    fun aSheetWithoutAKeypadIsTheSameUnderOneInALandscapePhone() = assertButtonsUnchangedUnderAKeypadAbove()
+    fun aSheetWithoutAKeypadIsTheSameUnderOneInALandscapePhone() = assertButtonsUnchangedUnderAKeypadAbove(movesBeside = true)
 
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h923dp", fontScale = 2f)

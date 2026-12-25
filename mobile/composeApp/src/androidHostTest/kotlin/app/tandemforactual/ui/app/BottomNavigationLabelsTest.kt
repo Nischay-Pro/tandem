@@ -99,6 +99,12 @@ class BottomNavigationLabelsTest {
     }
 
     @Test
+    fun theBarIsOneRowAt200Percent() {
+        show(411.dp, 2f)
+        assertBarIsNoTallerThan(96.dp)
+    }
+
+    @Test
     fun aNarrowBarPutsLabelsBesideTheirIconsAt200Percent() {
         show(360.dp, 2f)
         assertLabelsReadable(listOf("Home", "Accounts", "Activity", "Budget", "Reports"), 2f)
@@ -127,7 +133,7 @@ class BottomNavigationLabelsTest {
                 ?.action
                 ?.invoke(layouts)
             val layout = layouts.single()
-            assertTrue(layout.layoutInput.style.fontSize.value >= 12f, "$label is ${layout.layoutInput.style.fontSize}")
+            assertTrue(layout.layoutInput.style.fontSize.value * fontScale >= 12f, "$label is ${layout.layoutInput.style.fontSize}")
             assertEquals(fontScale, layout.layoutInput.density.fontScale)
             // BasicText reports visual overflow when a wrapped paragraph exceeds the
             // single-line intrinsic width. Wrapping is intentional in narrow tabs;

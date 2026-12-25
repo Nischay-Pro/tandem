@@ -64,9 +64,11 @@ class ScheduleFormPayeeTest {
                         ScheduleFormOptions(emptyList(), listOf("p1" to "Landlord"), emptyList()),
                         ScheduleFormActions("Save schedule") { saved += 1 },
                     )
-                Column {
-                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { form.body() }
-                    form.footer {}
+                form.provide {
+                    Column {
+                        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) { form.body() }
+                        form.footer {}
+                    }
                 }
             }
         }

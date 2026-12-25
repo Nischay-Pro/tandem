@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import app.tandemforactual.ui.core.state.BudgetAssignmentPresentation
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.presentBudgetAssignment
 
 /**
  * Month figures shown in the hold-for-next-month sheet: [heldForNextMonthMinor] is all that's held, as Actual shows it,
@@ -20,3 +22,17 @@ internal class HoldSheetFigures(
 
     val canDisableAutoHold: Boolean get() = heldForNextMonthMinor > 0L && heldByHandMinor == 0L
 }
+
+/** The hold sheet's figures for [liveBudgetMonth], with [readyToAssignMinor] as To budget. */
+internal fun holdSheetFigures(
+    liveBudgetMonth: LiveBudgetMonthSummary?,
+    readyToAssignMinor: Long,
+): HoldSheetFigures =
+    HoldSheetFigures(
+        readyToAssignMinor = readyToAssignMinor,
+        assignmentPresentation = presentBudgetAssignment(readyToAssignMinor),
+        heldForNextMonthMinor = liveBudgetMonth?.heldForNextMonthMinor?.coerceAtLeast(0) ?: 0L,
+        heldPending = liveBudgetMonth?.heldForNextMonthPending == true,
+        heldByHandMinor = liveBudgetMonth?.heldByHandMinor?.coerceAtLeast(0) ?: 0L,
+        autoHeldMinor = liveBudgetMonth?.autoHeldMinor ?: 0L,
+    )

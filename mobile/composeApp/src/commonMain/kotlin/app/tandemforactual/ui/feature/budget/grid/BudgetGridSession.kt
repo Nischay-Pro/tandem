@@ -21,7 +21,7 @@ internal fun rememberBudgetGridIo(
     mobileSession: TandemMobileSession,
 ): BudgetGridIo {
     val clipboard = LocalClipboardManager.current
-    return remember(state, mobileSession, clipboard) { SessionGridIo(state, mobileSession, clipboard) }
+    return remember(state, mobileSession, clipboard, state.selectedBudgetId) { SessionGridIo(state, mobileSession, clipboard) }
 }
 
 @Suppress("DEPRECATION")
@@ -30,7 +30,12 @@ private class SessionGridIo(
     private val mobileSession: TandemMobileSession,
     private val clipboard: ClipboardManager,
 ) : BudgetGridIo {
+    private val budgetId = state.selectedBudgetId
+    private val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+
     override val editable: Boolean get() = !state.readOnlyMode
+
+    override val masked: Boolean get() = state.privacyModeEnabled
 
     override fun format(amountMinor: Long): String = state.formatAmount(amountMinor)
 
@@ -38,8 +43,6 @@ private class SessionGridIo(
 
     override fun write(writes: List<GridWrite>) {
         if (!editable) return
-        val budgetId = state.selectedBudgetId
-        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
         mobileSession.sessionScope.launch {
             writes.forEach { write ->
                 mobileSession.budgetEdits.setBudgetCategoryAmount(budgetId, write.categoryId, write.monthId, write.amountMinor, password)
