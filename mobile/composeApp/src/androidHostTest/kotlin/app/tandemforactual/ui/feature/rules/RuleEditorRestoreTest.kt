@@ -69,8 +69,9 @@ class RuleEditorRestoreTest {
     private fun showAfterProcessEnds(afterRestore: () -> Unit) {
         var state = openState()
         val restoration = StateRestorationTester(composeTestRule)
+        // The pane: a dialog keeps its saved state in the activity, which this tester doesn't restore.
         restoration.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { RuleEditorSheet(state, session) {} }
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) { RuleEditorPane(state, session) {} }
         }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Last").performClick()

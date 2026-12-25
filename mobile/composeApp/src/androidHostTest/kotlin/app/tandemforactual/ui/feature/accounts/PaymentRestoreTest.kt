@@ -29,14 +29,14 @@ class PaymentRestoreTest {
         draft.date = "2027-01-15"
         val reply = CompletableDeferred<CardPaymentMatches?>()
         composeTestRule.setContent { CardPaymentMatchLookup(true, draft, 25_000, "checking") { reply.await() } }
+        composeTestRule.mainClock.advanceTimeBy(5_000)
         composeTestRule.waitForIdle()
         assertFalse(draft.lookedUp)
         assertNull(draft.matches)
 
         reply.complete(found)
-        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(5_000) { draft.lookedUp }
 
-        assertTrue(draft.lookedUp)
         assertNotNull(draft.matches)
     }
 
