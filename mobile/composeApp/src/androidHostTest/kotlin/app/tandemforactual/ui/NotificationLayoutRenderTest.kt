@@ -71,7 +71,6 @@ class NotificationLayoutRenderTest {
                 navigation,
                 emptyList(),
                 month = null,
-                thisMonth = null,
                 schedules = emptyList(),
                 transactions = emptyList(),
             )

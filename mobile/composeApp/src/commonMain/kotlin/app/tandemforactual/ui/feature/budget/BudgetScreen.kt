@@ -163,7 +163,7 @@ internal fun BudgetScreen(
         }
     }
     BudgetScreenSheets(dialogs, hold, state, mobileSession, groups, displayGroups, holdFigures, isLiveBudget, state.isTrackingBudget, scope)
-    AutoAssignSheet(dialogs.showAutoAssign, state, mobileSession, liveBudgetMonth) { dialogs.showAutoAssign = false }
+    AutoAssignSheet(dialogs.showAutoAssign, state, mobileSession, liveBudgetMonth, state.selectedMonthId) { dialogs.showAutoAssign = false }
 }
 
 @Composable

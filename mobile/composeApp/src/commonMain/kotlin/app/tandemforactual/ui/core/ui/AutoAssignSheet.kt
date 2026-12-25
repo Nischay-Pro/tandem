@@ -68,15 +68,16 @@ internal fun AutoAssignSheet(
     state: AppState,
     mobileSession: TandemMobileSession,
     month: LiveBudgetMonthSummary?,
+    monthId: String,
     onDismiss: () -> Unit,
 ) {
     val available = month?.toBudgetMinor ?: 0
     var rule by remember { mutableStateOf(AutoAssignRule.COVER_OVERSPENDING) }
     var history by remember { mutableStateOf<List<LiveBudgetMonthSummary>>(emptyList()) }
-    LaunchedEffect(visible, state.selectedBudgetId, state.selectedMonthId) {
+    LaunchedEffect(visible, state.selectedBudgetId, monthId) {
         if (!visible) return@LaunchedEffect
         mobileSession.feedback.clearBudgetActionMessage()
-        history = loadHistory(state, mobileSession)
+        history = loadHistory(state, mobileSession, monthId)
     }
     val changes = remember(rule, month, history, available) { month?.let { planAutoAssign(rule, it, history, available) }.orEmpty() }
     val scope = rememberCoroutineScope()
@@ -100,7 +101,7 @@ internal fun AutoAssignSheet(
                             val applied =
                                 mobileSession.budgetEdits.applyBudgetTemplate(
                                     state.selectedBudgetId,
-                                    state.selectedMonthId,
+                                    monthId,
                                     changes.map { it.categoryId to it.toMinor },
                                     state.encryptedPassword.takeIf { it.isNotBlank() },
                                 )
@@ -155,9 +156,10 @@ private fun AutoAssignPreview(
 private suspend fun loadHistory(
     state: AppState,
     mobileSession: TandemMobileSession,
+    monthId: String,
 ): List<LiveBudgetMonthSummary> {
     val repository = mobileSession.repository ?: return emptyList()
-    val selected = state.selectedMonthId.takeIf { it.length >= MONTH_LENGTH } ?: return emptyList()
+    val selected = monthId.takeIf { it.length >= MONTH_LENGTH } ?: return emptyList()
     val budgetId = state.selectedBudgetId
     val queue = mobileSession.budgetQueue
     val monthIds = generateSequence(monthBefore(selected), ::monthBefore).take(ASSIGN_HISTORY_MONTHS).toList()
