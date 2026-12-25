@@ -15,7 +15,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
-@Config(qualifiers = "w240dp-h240dp-round-xhdpi-en-rUS")
+@Config(qualifiers = "en-rUS-w240dp-h240dp-round-xhdpi")
 class HiddenNamesConfirmTest {
     @get:Rule
     val composeTestRule = createComposeRule()
