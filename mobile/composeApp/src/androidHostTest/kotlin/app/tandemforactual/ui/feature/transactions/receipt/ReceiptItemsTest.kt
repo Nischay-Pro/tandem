@@ -26,6 +26,21 @@ class ReceiptItemsTest {
         )
 
     @Test
+    fun aDateLineInAnyLanguageIsNotAnItem() {
+        val lines =
+            listOf(
+                "REWE Markt",
+                "Datum: 24.12.2026 12.34",
+                "Fecha 24/12/2026 12.34",
+                "Brot  2.49",
+                "Käse 3.99",
+                "SUMME 6.48",
+            )
+
+        assertEquals(listOf(ReceiptLineItem("Brot", 249), ReceiptLineItem("Käse", 399)), parseReceiptItems(lines))
+    }
+
+    @Test
     fun readsTheItemsUpToTheSubtotalAndLeavesOutDiscountsAndTax() {
         assertEquals(
             listOf(

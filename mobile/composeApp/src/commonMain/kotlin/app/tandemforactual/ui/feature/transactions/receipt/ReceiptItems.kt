@@ -27,9 +27,10 @@ private val notAnItem =
     Regex(
         """\b(tax|vat|gst|hst|pst|tip|gratuity|service\s*charge|fees?|shipping|delivery|handling|postage|discount|coupon|savings?|""" +
             """saved|promo|rounding|change|cash|visa|mastercard|amex|debit|credit|tender(ed)?|paid|payment|points|qty|items?|date|""" +
-            """(?<!-)time|tel|phone)\b""",
+            """datum|fecha|data|tijd|uhrzeit|zeit|hora|ora|(?<!-)time|tel|phone)\b""",
         RegexOption.IGNORE_CASE,
     )
+private val dateStamp = Regex("""\b\d{1,2}[-/.]\d{1,2}[-/.](\d{4}|\d{2})\b|\b\d{4}[-/.]\d{1,2}[-/.]\d{1,2}\b""")
 private val leadingQuantity = Regex("""^\d+(?:[.,]\d+)?\s*[x@×](?=\s|\d)\s*(\d+[.,]\d{2}\s+)?""", RegexOption.IGNORE_CASE)
 private val trailingQuantity = Regex("""\s\d+(?:[.,]\d+)?\s*[x@×]\s*(\d+[.,]\d{2})?\s*(ea|each)?$""", RegexOption.IGNORE_CASE)
 private val leadingCode = Regex("""^\d{4,}\s+""")
@@ -56,7 +57,11 @@ private fun receiptLineItem(
     label: String,
     price: MatchResult,
 ): ReceiptLineItem? {
-    val skipped = itemsEnd.containsMatchIn(label) || notAnItem.containsMatchIn(label) || isCredit(line, price.range)
+    val skipped =
+        itemsEnd.containsMatchIn(label) ||
+            notAnItem.containsMatchIn(label) ||
+            dateStamp.containsMatchIn(line) ||
+            isCredit(line, price.range)
     val name = itemName(label)
     val whole = price.groupValues[1].filter(Char::isDigit).toLongOrNull()
     if (skipped || name == null || whole == null) return null
