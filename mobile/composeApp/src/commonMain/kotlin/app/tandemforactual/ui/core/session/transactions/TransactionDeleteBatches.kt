@@ -21,7 +21,7 @@ internal suspend fun TransactionController.deleteInBatches(
     ids: List<String>,
     group: String?,
     progress: BulkProgress,
-    discardedCreates: MutableSet<String>,
+    discardedCreates: MutableMap<String, String>,
 ): Set<String> {
     val deleted = LinkedHashSet<String>()
     val chunks = ids.chunked(BULK_BATCH_SIZE)
@@ -47,12 +47,12 @@ private suspend fun TransactionController.deleteChunk(
     budgetId: String,
     chunk: List<String>,
     group: String?,
-    discardedCreates: MutableSet<String>,
+    discardedCreates: MutableMap<String, String>,
 ): List<String> {
     if (group != null && chunk.size > 1 && enqueueCleanDeletes(budgetId, chunk, group)) return chunk
     val done = ArrayList<String>()
     for (id in chunk) {
-        if (!deleteTransaction(budgetId, id, group) { discardedCreates += id }) break
+        if (!deleteTransaction(budgetId, id, group) { discardedCreates[id] = it }) break
         done += id
     }
     return done

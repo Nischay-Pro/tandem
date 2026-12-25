@@ -18,7 +18,7 @@ suspend fun LocalBudgetRepository.readPendingWritesFor(
         .distinct()
         .chunked(QUERY_ID_CHUNK)
         .flatMap { database.outboxDao().findPendingForRecords(budgetId, recordType, it) }
-        .sortedWith(compareBy({ it.createdAtEpochMs }, { it.operationId }))
+        .sortedBy { it.createdAtEpochMs }
 }
 
 /** Removes old terminal history while preserving writes that still need a user or server decision. */

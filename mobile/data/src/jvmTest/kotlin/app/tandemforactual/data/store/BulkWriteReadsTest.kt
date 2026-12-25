@@ -32,8 +32,7 @@ class BulkWriteReadsTest : LocalBudgetRepositoryFixtures() {
                 val found = repository.readPendingWritesFor(BUDGET, "transaction", ids + ids.take(5))
 
                 assertEquals(450, found.size)
-                assertEquals(ids.toSet(), found.map { it.recordId }.toSet())
-                assertEquals(found.map { it.operationId }, found.map { it.operationId }.sorted())
+                assertEquals(ids, found.map { it.recordId })
                 assertTrue(repository.readPendingWritesFor(BUDGET, "transaction", emptyList()).isEmpty())
                 assertTrue(repository.readPendingWritesFor(BUDGET, "payee", ids).isEmpty())
             } finally {

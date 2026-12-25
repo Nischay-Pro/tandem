@@ -11,7 +11,7 @@ data class WaitingBulkGroup(
 
 interface OutboxBulkQueries {
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId IN (:recordIds) AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, operationId ASC",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId IN (:recordIds) AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, rowid ASC",
     )
     suspend fun findPendingForRecords(
         budgetId: String,
@@ -38,7 +38,7 @@ interface OutboxBulkQueries {
     ): Int
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType IN (:recordTypes) AND status IN (:statuses) AND (patchJson LIKE '%' || :text || '%' OR optimisticJson LIKE '%' || :text || '%') ORDER BY createdAtEpochMs ASC, operationId ASC",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType IN (:recordTypes) AND status IN (:statuses) AND (patchJson LIKE '%' || :text || '%' OR optimisticJson LIKE '%' || :text || '%') ORDER BY createdAtEpochMs ASC, rowid ASC",
     )
     suspend fun findMentioning(
         budgetId: String,
@@ -48,7 +48,7 @@ interface OutboxBulkQueries {
     ): List<OutboxOperationEntity>
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND status = :status ORDER BY createdAtEpochMs ASC, operationId ASC",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND status = :status ORDER BY createdAtEpochMs ASC, rowid ASC",
     )
     suspend fun findByTypeAndStatus(
         budgetId: String,
@@ -81,7 +81,7 @@ interface OutboxBulkQueries {
     ): Int
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType ORDER BY updatedAtEpochMs DESC, operationId DESC LIMIT :limit",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType ORDER BY updatedAtEpochMs DESC, rowid DESC LIMIT :limit",
     )
     suspend fun findNewest(
         budgetId: String,

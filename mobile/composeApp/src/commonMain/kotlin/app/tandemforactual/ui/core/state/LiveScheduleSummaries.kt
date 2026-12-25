@@ -89,7 +89,7 @@ internal fun allScheduleSummaries(
         }
     pendingActions
         .filter { it.action == EDIT_ACTION && it.recordId in projectedSchedules && !it.waitsForNewerChoice() }
-        .sortedWith(compareBy(OutboxOperationEntity::createdAtEpochMs, OutboxOperationEntity::operationId))
+        .sortedBy { it.createdAtEpochMs }
         .forEach { action ->
             val fields =
                 runCatching {
