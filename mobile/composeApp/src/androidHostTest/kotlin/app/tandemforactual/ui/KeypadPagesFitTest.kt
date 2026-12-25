@@ -29,6 +29,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.DpRect
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import androidx.compose.ui.unit.width
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.RetirementProfile
