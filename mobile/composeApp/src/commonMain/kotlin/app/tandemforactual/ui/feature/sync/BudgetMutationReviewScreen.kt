@@ -12,6 +12,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
@@ -30,6 +31,7 @@ import app.tandemforactual.ui.core.session.isRejectedBudgetOrderRequest
 import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.Heading
@@ -41,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_encrypted
 import app.tandemforactual.ui.generated.resources.sync_mutation_next_assign_again
 import app.tandemforactual.ui.generated.resources.sync_mutation_next_reorder_again
-import app.tandemforactual.ui.generated.resources.sync_mutation_no_longer_needs_review
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_conflict
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_not_received
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_other
@@ -52,6 +53,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_replaced
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_sending
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_uncertain
 import app.tandemforactual.ui.generated.resources.sync_mutation_pending
+import app.tandemforactual.ui.generated.resources.sync_mutation_settled
 import app.tandemforactual.ui.generated.resources.sync_mutation_unlock_first
 import app.tandemforactual.ui.generated.resources.sync_mutation_what_happened
 import app.tandemforactual.ui.generated.resources.sync_mutation_what_next
@@ -114,7 +116,7 @@ internal fun BudgetMutationReviewScreen(
 
     PageColumn {
         if (operation == null) {
-            Heading(stringResource(Res.string.sync_mutation_no_longer_needs_review))
+            Heading(stringResource(Res.string.sync_mutation_settled))
             mobileSession.transactionWriteMessage?.resolve()?.let { InfoBubble(it) }
         } else {
             BudgetMutationReviewContent(operation, mutation, itemName, changeTitle, statusLabel, state, mobileSession)
@@ -172,6 +174,7 @@ private fun BudgetMutationReviewContent(
         budgetMutationLastSyncedAssignment(mutation, operation, state, mobileSession),
         reviewedAmountChanges(operation, mutation, state, mobileSession),
         toBudgetCapNote(mutation),
+        month = reviewedMonth(mutation),
     )
     if (operation.waitsForNewerChoice()) {
         val versions = newerBudgetVersions(mutation, state, mobileSession)
@@ -186,7 +189,7 @@ private fun BudgetMutationReviewContent(
                     Res.string.sync_mutation_what_happened
                 },
             ),
-        explanation = budgetMutationReason(operation, mutation, itemName, budgetReplaced),
+        explanation = budgetMutationReason(operation, mutation, itemName, budgetReplaced, mobileSession),
     )
     if (operation.status == REJECTED_STATUS &&
         operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE &&
@@ -211,6 +214,9 @@ private fun BudgetMutationReviewContent(
     }
     mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
 }
+
+private fun reviewedMonth(mutation: QueuedBudgetReorder?): String? =
+    mutation?.let { budgetMutationMonthLabel(mutationPayload(it)?.stringValue(MONTH_FIELD)) }
 
 /** Before and after for each amount, unless Actual may already have the change: the last synced amount can include it. */
 @Composable

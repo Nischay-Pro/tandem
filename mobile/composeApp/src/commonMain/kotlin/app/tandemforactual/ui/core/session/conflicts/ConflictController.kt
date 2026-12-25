@@ -181,7 +181,7 @@ internal class ConflictController(
         val localRepository = host.repository ?: return
         val operation = localRepository.findWrite(operationId)
         // The server can't confirm anything about a budget it no longer has.
-        val confirmable = budgetId !in host.replacedBudgets && operation?.recordType != BUDGET_MUTATION_RECORD
+        val confirmable = budgetId !in host.replacedBudgets && operation?.recordType !in LOCALLY_DISCARDED_RECORDS
         val uncertain = confirmable && operation?.status == UNCERTAIN_STATUS
         when {
             host.writeLock.serverReasonFor(operation?.budgetId ?: budgetId) != null -> {
@@ -464,5 +464,7 @@ private suspend fun requeued(retry: suspend () -> Unit): Boolean =
     } catch (_: InvalidLocalWriteException) {
         false
     }
+
+private val LOCALLY_DISCARDED_RECORDS = setOf(BUDGET_MUTATION_RECORD, SCHEDULE_ACTION_RECORD)
 
 private val DISCARD_STARTED_SYNCING_MESSAGE = uiText(Res.string.session_discard_started_syncing)

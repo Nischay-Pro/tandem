@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_REJECTED_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -36,6 +37,8 @@ import org.robolectric.RobolectricTestRunner
 class BudgetMutationRejectionWordingTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    private val noSession = TandemMobileSession(TandemApiClient(), null, { 0L })
 
     private val move =
         QueuedBudgetReorder("budget-1", "budget-2026-11", BudgetReorderKind.MOVE_BUDGET_MONEY, "a:b", null, emptyList(), null)
@@ -72,7 +75,7 @@ class BudgetMutationRejectionWordingTest {
         budgetReplaced: Boolean,
     ): Pair<String, String> =
         budgetMutationOutcomeExplanation(operation, move, budgetReplaced) to
-            budgetMutationReason(operation, move, "Car maintenance", budgetReplaced)
+            budgetMutationReason(operation, move, "Car maintenance", budgetReplaced, noSession)
 
     private fun wording(errorCode: String): Pair<String, String> {
         var wording = "" to ""
@@ -100,7 +103,7 @@ class BudgetMutationRejectionWordingTest {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Column {
                     NewerChangeChoice(true, true, false, { chosen += "mine" }, { chosen += "actual" })
-                    Text(budgetMutationReason(rejected(CHANGED_ON_ANOTHER_DEVICE), move, "Food", budgetReplaced = false))
+                    Text(budgetMutationReason(rejected(CHANGED_ON_ANOTHER_DEVICE), move, "Food", false, noSession))
                 }
             }
         }
@@ -192,5 +195,112 @@ class BudgetMutationRejectionWordingTest {
             listOf("If To budget has less than this on arrival, only that moves.", null, null),
             notes,
         )
+    }
+
+    private fun reason(
+        recordType: String,
+        mutation: QueuedBudgetReorder?,
+        session: TandemMobileSession,
+        status: String = REJECTED_STATUS,
+    ): String {
+        val operation =
+            rejected(INVALID_REQUEST_ERROR_CODE).copy(
+                recordType = recordType,
+                recordId = "gone",
+                action = mutation?.kind?.name ?: "EDIT",
+                status = status,
+            )
+        var text = ""
+        composeTestRule.setContent { text = budgetMutationReason(operation, mutation, "Library card", false, session) }
+        composeTestRule.waitForIdle()
+        return text
+    }
+
+    private fun change(kind: BudgetReorderKind) = QueuedBudgetReorder("budget-1", "scope", kind, "gone", null, emptyList(), null)
+
+    private fun other(type: String) = activityTransaction("other", "2026-11-01", 0).copy(recordType = type)
+
+    @Test
+    fun aRenameOfAPayeeMergedAwayInActualSaysSo() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.payeeRecords = listOf(other("payee"))
+
+        assertEquals(
+            "This payee was merged or deleted in Actual.",
+            reason(BUDGET_MUTATION_RECORD, change(BudgetReorderKind.RENAME_PAYEE), session),
+        )
+    }
+
+    @Test
+    fun aRenameOfADeletedAccountSaysSo() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.accountRecords = listOf(other("account"))
+
+        assertEquals(
+            "This account was deleted in Actual.",
+            reason(BUDGET_MUTATION_RECORD, change(BudgetReorderKind.RENAME_ACCOUNT), session),
+        )
+    }
+
+    @Test
+    fun aRenameOfADeletedCategorySaysSo() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.categoryRecords = listOf(other("category"))
+
+        assertEquals(
+            "This category was deleted in Actual.",
+            reason(BUDGET_MUTATION_RECORD, change(BudgetReorderKind.RENAME_CATEGORY), session),
+        )
+    }
+
+    @Test
+    fun aScheduleEditOfADeletedScheduleSaysSo() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.scheduleRecords = listOf(other("schedule"))
+
+        assertEquals("This schedule was deleted in Actual.", reason(SCHEDULE_ACTION_RECORD, null, session))
+    }
+
+    @Test
+    fun aPayeeThatStillExistsKeepsTheGenericCheckMessage() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.payeeRecords = listOf(other("payee"), other("payee").copy(recordId = "gone"))
+
+        assertEquals(
+            "This change failed Tandem’s checks and wasn’t sent.",
+            reason(BUDGET_MUTATION_RECORD, change(BudgetReorderKind.RENAME_PAYEE), session),
+        )
+    }
+
+    @Test
+    fun anImportWithAnUnknownStatusSaysWhereToLook() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.accountRecords = listOf(other("account").copy(recordId = "account-1", displayName = "Everyday Checking"))
+        val import =
+            change(BudgetReorderKind.IMPORT_STATEMENT).copy(
+                payloadJson =
+                    """{"accountId":"account-1","transactions":[{"date":"2026-12-03","payeeName":"Corner Bakery"},{"date":"2026-12-18"}]}""",
+            )
+
+        val text = reason(BUDGET_MUTATION_RECORD, import, session, UNCERTAIN_STATUS)
+
+        assertTrue(text.startsWith("Look in Everyday Checking from "), text)
+        assertTrue(text.endsWith("."), text)
+    }
+
+    @Test
+    fun aBudgetAmountReviewShowsItsMonth() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                BudgetMutationChangeDetails(
+                    "Assign money",
+                    null,
+                    listOf(BudgetAmountChange("Groceries", "120.00", "150.00")),
+                    month = "December 2026",
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("December 2026").assertExists()
     }
 }
