@@ -15,3 +15,13 @@ internal fun QuickActionEvents.consumeMoveMoneyDraft(): MoveMoneyDraft? = moveMo
 internal fun QuickActionEvents.consumeBillScheduleId(): String? = billScheduleId.take()
 
 internal fun QuickActionEvents.consumeRequestedAccount(): String? = requestedAccountId.take()
+
+/** Forgets a waiting add request with whatever it carried, when the budget can't take it. */
+internal fun QuickActionEvents.dropAddTransaction() {
+    consumeAddTransaction()
+    consumeReceiptScan()
+    consumeSharedText()
+    consumeSharedReceiptPhoto()
+    consumeQuickAddDraft()
+    consumeRequestedAccount()
+}

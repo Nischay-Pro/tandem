@@ -144,13 +144,8 @@ private fun QuickAddEffect(ctx: ShellContext) {
         shell.liveAccounts.isEmpty(),
         ctx.contentLocked,
     ) {
-        val budgetReady =
-            state.selectedBudgetId.isNotBlank() &&
-                !state.readOnlyMode &&
-                route.isTab() &&
-                !ctx.contentLocked &&
-                shell.liveAccounts.any { !it.offBudget }
-        if (!quickAddRequested || !budgetReady) return@LaunchedEffect
+        if (quickAddRequested && ctx.refuseQuickAddWhileReadOnly()) return@LaunchedEffect
+        if (!quickAddRequested || !ctx.canOpenQuickAdd()) return@LaunchedEffect
         delay(TandemMotion.ROUTE_MILLIS * 2L)
         if (!shell.routeTransitionInputBlocked && QuickActionEvents.consumeAddTransaction()) {
             if (QuickActionEvents.consumeReceiptScan()) state.receiptScanRequested = true

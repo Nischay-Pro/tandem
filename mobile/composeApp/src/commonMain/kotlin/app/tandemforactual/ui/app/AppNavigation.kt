@@ -58,6 +58,7 @@ internal fun FloatingTransactionAction(
     enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onBlocked: (() -> Unit)? = null,
 ) {
     val label = stringResource(Res.string.nav_add_transaction)
     val readOnly = stringResource(Res.string.nav_read_only_on)
@@ -67,6 +68,7 @@ internal fun FloatingTransactionAction(
         label = label,
         contentDescription = if (enabled) label else "$label, $readOnly",
         icon = Lucide.Plus,
+        onBlocked = onBlocked,
         onClick = onClick,
         modifier = modifier,
     )

@@ -30,6 +30,19 @@ class QuickActionEventsTest {
     }
 
     @Test
+    fun aDroppedAddRequestLeavesNothingForALaterBudget() {
+        QuickActionEvents.requestAddTransaction("checking")
+        assertTrue(QuickActionEvents.addTransactionRequested.value)
+
+        QuickActionEvents.dropAddTransaction()
+
+        assertFalse(QuickActionEvents.addTransactionRequested.value)
+        assertFalse(QuickActionEvents.consumeAddTransaction())
+        assertNull(QuickActionEvents.consumeQuickAddDraft())
+        assertNull(QuickActionEvents.consumeRequestedAccount())
+    }
+
+    @Test
     fun aBillLinkNamesTheScheduleBehindTheWidgetRow() {
         assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/bill?id=rent%402026-12-01"))
         assertEquals(QuickAction.BILL, QuickActionEvents.consumeDestination())
