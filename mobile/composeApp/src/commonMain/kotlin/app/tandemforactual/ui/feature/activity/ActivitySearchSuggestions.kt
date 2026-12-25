@@ -109,7 +109,7 @@ private fun tagSuggestions(
     return ActualPickerSearch.TAGS
         .matches(records.flatMap { it.tagNames }.distinct(), requestedTag, { it })
         .take(MAX_TAG_SUGGESTIONS)
-        .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, it)) }
+        .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, named(it))) }
 }
 
 private fun ActivitySearchSuggestionList.addDateQuery(dateQuery: ActivitySearchDateQuery) {
@@ -173,7 +173,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
     ActualPickerSearch.TAGS
         .matches(records.flatMap { it.tagNames }.distinct(), dateLabel, { it })
         .take(MAX_TAG_MATCHES)
-        .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag)) }
+        .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, named(tag))) }
 }
 
 private fun ActivitySearchSuggestionList.addDateMatches(

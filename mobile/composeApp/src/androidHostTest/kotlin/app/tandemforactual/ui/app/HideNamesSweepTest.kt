@@ -54,7 +54,8 @@ class HideNamesSweepTest {
 
     @Test
     fun theSweepSeesNamesWhileShown() {
-        val shown = sweep(hideNames = false).map { it.substringBefore(':') }.toSet()
+        val found = sweep(hideNames = false)
+        val shown = found.map { it.substringBefore(':') }.toSet()
         val expected =
             listOf(
                 AppRoute.HOME,
@@ -66,8 +67,10 @@ class HideNamesSweepTest {
                 AppRoute.ACTIVITY,
                 AppRoute.MONTHLY_REVIEW,
                 AppRoute.SCHEDULES,
+                AppRoute.TAGS,
             )
         assertTrue(expected.all { it.name in shown }, "shown on: $shown")
+        assertTrue(found.any { "Marisol" in it }, "no note seen: $found")
     }
 
     private fun sweep(hideNames: Boolean): List<String> {
@@ -79,19 +82,22 @@ class HideNamesSweepTest {
                 experienceSettingsJson =
                     encodeExperienceSettings(mapOf(selectedBudgetId to ExperienceSettings(selectedGoals = FinancialGoal.entries.toSet())))
             }
+        val database = databases.open()
+        val tag = record("tag", "tag-1", json = """{"id":"tag-1","tag":"maria-rent"}""").copy(budgetId = "budget")
+        runBlocking { database.budgetRecordDao().put(tag) }
         val session =
-            TandemMobileSession(TandemApiClient(), databases.open(), { 0L }).apply {
+            TandemMobileSession(TandemApiClient(), database, { 0L }).apply {
                 isLoadingSelectedBudgetMonth = false
                 accountRecords =
                     listOf(
-                        record("account", "checking", LONG_ACCOUNT, "{}"),
+                        record("account", "checking", LONG_ACCOUNT, """{"note":"$SAMPLE_NOTE"}"""),
                         record("account", "card", CARD_ACCOUNT, "{}"),
                         record("account", "savings", SAVINGS_ACCOUNT, "{}"),
                     )
                 categoryGroupRecords = listOf(record("category_group", "essentials", LONG_GROUP, "{}"))
                 categoryRecords =
                     listOf(
-                        record("category", "groceries", LONG_CATEGORY, """{"cat_group":"essentials"}"""),
+                        record("category", "groceries", LONG_CATEGORY, """{"cat_group":"essentials","note":"$SAMPLE_NOTE"}"""),
                         record("category", "rent", "Rent", """{"cat_group":"essentials"}"""),
                     )
                 payeeRecords = listOf(record("payee", "costco", LONG_PAYEE, "{}"))
@@ -134,7 +140,19 @@ class HideNamesSweepTest {
 
     private companion object {
         val NAMES =
-            listOf(SCHEDULE_NAME, GOAL_NAME, BILL_NAME, LONG_ACCOUNT, LONG_GROUP, LONG_CATEGORY, LONG_PAYEE, CARD_ACCOUNT, SAVINGS_ACCOUNT)
+            listOf(
+                "Marisol",
+                "maria-rent",
+                SCHEDULE_NAME,
+                GOAL_NAME,
+                BILL_NAME,
+                LONG_ACCOUNT,
+                LONG_GROUP,
+                LONG_CATEGORY,
+                LONG_PAYEE,
+                CARD_ACCOUNT,
+                SAVINGS_ACCOUNT,
+            )
         val SWEPT_ROUTES =
             listOf(
                 AppRoute.HOME,

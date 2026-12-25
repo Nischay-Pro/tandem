@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -37,6 +38,7 @@ class NoteSectionTest {
     val composeTestRule = createComposeRule()
 
     private var note by mutableStateOf("Pay rent early #bills")
+    private var namesHidden by mutableStateOf(false)
     private val saved = mutableListOf<String>()
     private val session = TandemMobileSession(TandemApiClient(), null, { 0L })
     private val field get() = composeTestRule.onNode(hasSetTextAction())
@@ -50,14 +52,16 @@ class NoteSectionTest {
     @Composable
     private fun Section(readOnly: Boolean) {
         TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-            NoteSection(
-                note,
-                hideAmounts = false,
-                editor = editor(readOnly),
-                mobileSession = session,
-                budgetId = "budget-1",
-                stateKey = "month-note:budget-1:2026-05",
-            )
+            CompositionLocalProvider(LocalMaskNames provides namesHidden) {
+                NoteSection(
+                    note,
+                    hideAmounts = false,
+                    editor = editor(readOnly),
+                    mobileSession = session,
+                    budgetId = "budget-1",
+                    stateKey = "month-note:budget-1:2026-05",
+                )
+            }
         }
     }
 
@@ -138,6 +142,19 @@ class NoteSectionTest {
         tap("Replace it")
         composeTestRule.onNodeWithText("May 2026").assertDoesNotExist()
         assertEquals(listOf("Mine"), saved)
+    }
+
+    @Test
+    fun hiddenNamesMaskTheNoteButTheNewerNoteStaysReadable() {
+        namesHidden = true
+        show(readOnly = false)
+        composeTestRule.onNodeWithText("Pay rent early #bills").assertDoesNotExist()
+        composeTestRule.onNodeWithText("•••••").assertExists()
+        openEditor()
+        field.performTextReplacement("Mine")
+        changeElsewhere("Rent for Marisol")
+        tap("Save")
+        composeTestRule.onNodeWithText("Rent for Marisol").assertExists()
     }
 
     @Test

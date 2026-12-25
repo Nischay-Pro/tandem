@@ -27,6 +27,7 @@ import app.tandemforactual.data.store.observeNotesWithHash
 import app.tandemforactual.data.store.tagUsage
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.rememberBudgetTags
 import app.tandemforactual.ui.core.tags.tagColor
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -155,10 +157,11 @@ private fun LazyListScope.tagItems(
 ) {
     items(tags, key = { "tag-${it.id}" }) { tag ->
         val uses = usage[tag.name] ?: 0
+        val shownName = maskedName("#${tag.name}")
         SurfaceCard(Modifier.animateItem()) {
             ListRow(
-                "#${tag.name}",
-                subtitle = tag.description,
+                shownName,
+                subtitle = tag.description?.let { maskedName(it) },
                 trailing = pluralUiText(Res.plurals.tags_uses, uses, formatInteger(uses)).resolve(),
                 leading = RowLeading.Icon(Lucide.Hash, tint = tagColor(tag.color)),
                 options =
@@ -167,7 +170,7 @@ private fun LazyListScope.tagItems(
                         trailingAction =
                             ListRowAction(
                                 Lucide.Pencil,
-                                stringResource(Res.string.tags_edit_named, tag.name),
+                                stringResource(Res.string.tags_edit_named, maskedName(tag.name)),
                                 enabled = canEdit,
                             ) { onEdit(tag) },
                     ),
@@ -212,7 +215,7 @@ private fun FoundTagsCard(
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             ) {
-                names.take(MAX_FOUND_SHOWN).forEach { TagPill(it, null) }
+                names.take(MAX_FOUND_SHOWN).forEach { TagPill(maskedName(it), null) }
             }
             TandemActionButton(
                 stringResource(Res.string.tags_found_save),
@@ -234,7 +237,8 @@ internal fun openActivityForTag(
 ) {
     state.activitySearchQuery = ""
     state.activitySearchFocusRequest += 1
-    state.activitySearchFilters = listOf(ActivitySearchFilter(ActivitySearchField.TAG, name, uiText(Res.string.activity_search_tag, name)))
+    state.activitySearchFilters =
+        listOf(ActivitySearchFilter(ActivitySearchField.TAG, name, uiText(Res.string.activity_search_tag, named(name))))
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }
 

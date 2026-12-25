@@ -79,6 +79,7 @@ internal const val CARD_ACCOUNT = "Rewards credit card with travel insurance"
 internal const val SCHEDULE_NAME = "Monthly rent for the apartment downtown"
 internal const val GOAL_NAME = "Holiday trip to Lisbon with Maria"
 internal const val BILL_NAME = "Rent shared with Maria and Alex"
+internal const val SAMPLE_NOTE = "Rent for Marisol"
 internal const val SAVINGS_ACCOUNT = "Long-term savings for the house deposit"
 private const val BIG = 9_876_543_210_99L
 
@@ -95,7 +96,8 @@ internal fun sampleState(): AppState =
         selectedTransactionPayeeName = LONG_PAYEE
         selectedTransactionCategoryName = LONG_CATEGORY
         selectedTransactionAmountMinor = -BIG
-        selectedTransactionNotes = "Weekly shop for the whole family, including the party supplies for Saturday"
+        selectedTransactionNotes = "$SAMPLE_NOTE, including the party supplies for Saturday"
+        transactionNotes = SAMPLE_NOTE
         transactionPayee = LONG_PAYEE
         transactionCategory = LONG_CATEGORY
         transactionAccount = LONG_ACCOUNT
@@ -141,7 +143,7 @@ private val sampleTransactions =
             account = LONG_ACCOUNT,
             accountId = "checking",
             recordId = "t1",
-            notes = "Weekly shop for the whole family",
+            notes = SAMPLE_NOTE,
             dateIso = "2026-11-26",
             categoryId = "groceries",
         ),
