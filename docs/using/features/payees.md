@@ -48,6 +48,18 @@ Choosing **No default** takes the category action out of that rule, and deletes 
 
 Hidden categories aren't offered.
 
+## Learn categories
+
+Tandem learns a payee's usual category the way Actual does. After you save an entry in the entry form, add, edit or split, Tandem looks at that payee's five newest entries. If at least three of them share a category and your entry is one of the five, it makes the rule "payee is this payee, set the category", or changes the payee's existing rule to that category. Otherwise nothing changes. The rule is an ordinary rule, so it shows in [Rules](rules.md) and reaches every device.
+
+- Only the entry form teaches. Bulk edits, imports, schedules, bank sync, the watch and automations don't, though their entries still count among the five.
+- Entries in closed accounts and the parent line of a split don't count. The lines of a split do.
+- It happens when the entry reaches Actual, so an entry that is turned down or discarded teaches nothing.
+- The switch **Learn categories from payees** at the top of the list turns learning off for the whole budget, as in Actual. Tap a payee to turn it off for that payee only.
+- Turning learning off doesn't delete rules already made.
+
+Changing either switch needs a connection to Actual.
+
 ## Merge payees
 
 Merging moves one payee's transactions to another and removes the first payee.

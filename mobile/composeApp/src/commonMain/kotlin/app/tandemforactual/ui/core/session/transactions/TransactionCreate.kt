@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.createdIdsAmong
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.teachingCategories
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
@@ -71,6 +72,7 @@ internal suspend fun TransactionController.createTransaction(
     confirmedFutureDate: String? = null,
     splitLines: List<NewSplitPart>? = null,
     rulesSetCategory: Boolean = false,
+    learnCategories: Boolean = false,
     transactionId: String = Uuid.random().toString(),
     operationId: String = Uuid.random().toString(),
 ): Boolean {
@@ -94,8 +96,9 @@ internal suspend fun TransactionController.createTransaction(
             isTransfer,
             splitLines?.withRealIds(created),
         ) ?: return false
-    val writeRequest =
+    val prepared =
         prepareNewTransactionWriteRequest(budgetId, transactionId, operationId, target, amount, date, realPayeeId, notes, rulesSetCategory)
+    val writeRequest = if (learnCategories) prepared.teachingCategories() else prepared
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 

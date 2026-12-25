@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.withoutTeachMark
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DELETED_RECORD_REVISION
@@ -180,7 +181,8 @@ internal class TransactionConflictResolution(
         val (operation, current, revision) = review
         val baseJson = current.remoteJson
         val base = baseJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-        val patch = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject }.getOrNull()
+        val written = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject }.getOrNull()
+        val patch = written?.withoutTeachMark()
         return when {
             current.remoteDeleted && operation.action == LocalWriteAction.DELETE.name -> {
                 store.discardWrite(operationId)
@@ -204,7 +206,7 @@ internal class TransactionConflictResolution(
                 val action = replacementAction(operation)
                 val rebased = patch?.takeIf { action == LocalWriteAction.UPDATE }?.let { JsonObject(base + it) }
                 store.enqueueWrite(
-                    replacementWriteRequest(replacementId, budgetId, operationId, operation, action, revision, baseJson, patch, rebased),
+                    replacementWriteRequest(replacementId, budgetId, operationId, operation, action, revision, baseJson, rebased),
                 )
                 sync.synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
                 conflictResolutionOutcome(store.findWrite(replacementId), action)
@@ -236,7 +238,6 @@ internal class TransactionConflictResolution(
         action: LocalWriteAction,
         revision: String,
         baseJson: String,
-        patch: JsonObject?,
         rebased: JsonObject?,
     ): LocalWriteRequest =
         LocalWriteRequest(
@@ -248,7 +249,7 @@ internal class TransactionConflictResolution(
             action = action,
             baseRevision = revision,
             baseSnapshotJson = baseJson,
-            patchJson = if (action == LocalWriteAction.DELETE) EMPTY_JSON_OBJECT else checkNotNull(patch).toString(),
+            patchJson = if (action == LocalWriteAction.DELETE) EMPTY_JSON_OBJECT else confirmedOperation.patchJson,
             optimisticJson = rebased?.toString(),
             createdAtEpochMs = nowEpochMillis(),
             optimisticProjection = rebased?.toProjection(),

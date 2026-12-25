@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.RemoteOperationStatus
 import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.bulkIdempotencyKey
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.importBudgetWrites
@@ -285,6 +286,41 @@ class DirectBudgetSyncRemoteTest {
         1L,
         1L,
     )
+
+    @Test
+    fun learnsACategoryOnlyFromFormSavesSentOnTheirOwn(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles(), today = { "2026-11-21" })
+            client.signInWithPassword("https://budget.example", "test", "Phone")
+            val remote = DirectBudgetSyncRemote(client)
+            val budget = client.budget("group")
+            val records = budget.snapshot("2026-11-21").records
+            val checking = records.first { it.type == "account" && it.body["name"] == JsonPrimitive("Checking") }.id
+            val groceries = records.first { it.type == "category" && it.body["name"] == JsonPrimitive("Groceries") }.id
+            val bakery = client.edit("group") { it.createPayee("Harbour Bakery") }
+
+            fun entry(
+                day: Int,
+                teaches: Boolean,
+                key: String = UUID.randomUUID().toString(),
+            ) = op(
+                "CREATE",
+                UUID.randomUUID().toString(),
+                """{"account":"$checking","amount":-850,"date":"2026-11-0$day","payee":"$bakery","category":"$groceries",""" +
+                    """"notes":null,"cleared":false${if (teaches) ""","teaches_categories":true""" else ""}}""",
+            ).copy(idempotencyKey = key)
+
+            suspend fun learnedRules() = budget.locked { budget.db.query("SELECT id FROM rules WHERE tombstone = 0").size }
+
+            remote.submitOperation(entry(1, teaches = false), null)
+            remote.submitOperation(entry(2, teaches = true, key = bulkIdempotencyKey("group-edit", UUID.randomUUID().toString())), null)
+            remote.submitOperation(entry(3, teaches = false), null)
+            val before = learnedRules()
+            remote.submitOperation(entry(4, teaches = true), null)
+
+            assertEquals(before + 1, learnedRules())
+        }
 
     @Test
     fun sendsAnAddThatWasQueuedAsItsWholeRecord(): Unit =

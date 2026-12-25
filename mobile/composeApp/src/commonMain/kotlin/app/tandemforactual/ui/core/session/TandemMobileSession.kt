@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.session.activity.ActivityController
 import app.tandemforactual.ui.core.session.banking.BankingController
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
+import app.tandemforactual.ui.core.session.budget.CategoryLearningSettings
 import app.tandemforactual.ui.core.session.budget.payeeRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
@@ -82,6 +83,12 @@ internal class TandemMobileSession(
             { mainStorage?.database?.let(::AppPreferencesStore) },
             { budgetId -> planning.bankSyncSignFlips(budgetId) },
         ) { budgetId, password, message, action ->
+            feedback.performBudgetAction(budgetId, password, message, action = action)
+        }
+
+    /** The switches that let Actual learn a payee's category from the entries saved. */
+    val learning =
+        CategoryLearningSettings(apiClient) { budgetId, password, message, action ->
             feedback.performBudgetAction(budgetId, password, message, action = action)
         }
 

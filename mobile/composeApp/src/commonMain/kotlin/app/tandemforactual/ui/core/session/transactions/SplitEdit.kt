@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.syncedPartIds
+import app.tandemforactual.data.store.teachingCategories
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
@@ -71,6 +72,7 @@ internal data class SplitEdit(
 internal suspend fun TransactionController.updateSplit(
     budgetId: String,
     edit: SplitEdit,
+    learnCategories: Boolean = false,
 ): Boolean {
     val invalid = uiText(Res.string.session_split_invalid).takeUnless { edit.isValid() }
     if (refuseTransactionWrite(uiText(Res.string.session_edit_transaction_wrong_account), invalid)) return false
@@ -110,7 +112,7 @@ internal suspend fun TransactionController.updateSplit(
         host.reportTransactionWriteMessage(uiText(Res.string.session_split_transfer))
         return false
     }
-    val request = SplitEditRequest(budgetId, edit, base, queuedCreate, revision, baseJson)
+    val request = SplitEditRequest(budgetId, edit, base, queuedCreate, revision, baseJson, learnCategories)
     return saveSplitEdit(localRepository, request)
 }
 
@@ -131,6 +133,7 @@ private class SplitEditRequest(
     val queuedCreate: OutboxOperationEntity?,
     val revision: String?,
     val baseJson: String,
+    val learnCategories: Boolean,
 ) {
     val editingLocalCreate get() = queuedCreate != null
 }
@@ -161,7 +164,7 @@ private suspend fun TransactionController.saveSplitEdit(
                         optimisticJson = optimistic.toString(),
                         createdAtEpochMs = host.nowEpochMillis(),
                         optimisticProjection = optimistic.toProjection(),
-                    ),
+                    ).let { if (request.learnCategories) it.teachingCategories() else it },
                 )
                 host.loadLocalRecords(budgetId)
                 true

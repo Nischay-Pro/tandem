@@ -104,6 +104,7 @@ internal class BudgetActions(
                         updateDetails = true,
                         confirmedFutureDate = confirmedFutureDate,
                         removeSplit = convertingSplitToTransfer,
+                        learnCategories = true,
                     )
                 haptics.performResult(saved)
                 if (saved) {
@@ -148,7 +149,7 @@ internal class BudgetActions(
         val after = state.formCategoryEntries(mobileSession)
         launchSave {
             val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
-            val saved = mobileSession.transactions.updateSplit(state.selectedBudgetId, edit)
+            val saved = mobileSession.transactions.updateSplit(state.selectedBudgetId, edit, learnCategories = true)
             haptics.performResult(saved)
             if (saved) {
                 rememberSavedTransaction(originalAmount)
@@ -231,6 +232,7 @@ internal class BudgetActions(
                     ?.takeIf { state.transactionType != TRANSFER }
                     ?.newParts(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
             rulesSetCategory = !state.keepCategoryOverRules,
+            learnCategories = true,
             transactionId = transactionId,
             operationId = transactionId,
         )

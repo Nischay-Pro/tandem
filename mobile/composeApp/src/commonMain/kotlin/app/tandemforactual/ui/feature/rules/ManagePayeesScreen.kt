@@ -64,10 +64,13 @@ internal fun ManagePayeesScreen(
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
     val selectedDefaultCategoryLabel = defaultCategoryLabel(selectedDefaultCategories, categoryOptions)
     val findPayee = stringResource(Res.string.rules_find_payee)
+    val learning = mobileSession.learning.enabledForBudget(state.selectedBudgetId)
+    LoadCategoryLearning(state, mobileSession)
     PageLazyColumn {
         item(key = "manage-payees-search") {
             ActivitySearchInput(searchQuery, onValueChange = { searchQuery = it }, placeholder = findPayee)
         }
+        item(key = "manage-payees-learning") { BudgetCategoryLearning(learning, state, mobileSession) }
         item(key = "manage-payees-summary") {
             PayeeListSummary(
                 payeeCountSummary(visiblePayees.size, payees.size, searchQuery.isNotBlank()).resolve(),
