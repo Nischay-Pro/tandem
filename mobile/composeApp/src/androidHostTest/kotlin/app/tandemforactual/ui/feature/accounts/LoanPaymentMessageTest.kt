@@ -36,7 +36,7 @@ class LoanPaymentMessageTest {
     @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+    private val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
     private val observing = databases.scope()
     private val loan = LiveAccountSummary("loan", "Car loan", -900_000, AccountKind.LOAN, offBudget = true)
     private val old = "Your edit was discarded.".asUiText()

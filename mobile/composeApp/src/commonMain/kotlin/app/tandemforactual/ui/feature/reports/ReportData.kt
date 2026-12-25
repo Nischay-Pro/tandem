@@ -7,7 +7,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.counting.CountedFlows
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.monthIdOf
@@ -16,18 +18,17 @@ import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.landingResults
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberWaitingEdits
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.checkup_unnamed
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
 import org.jetbrains.compose.resources.stringResource
 
@@ -97,20 +98,20 @@ internal fun rememberReportData(
         }
     val cacheKey = remember(countingKey, waiting) { "$countingKey|${waiting.hashCode()}" }
     val cachedData = reportsDataCache.get(cacheKey)
+    val latest = rememberUpdatedState(counting)
     val countedFlow =
-        remember(countingKey, counting, window, categoryNames, today, unnamed) {
-            counting?.let { countedReportFlow(it, window, today, categoryNames, unnamed).keyedBy(countingKey) } ?: emptyFlow()
+        remember(countingKey, window, categoryNames, today, unnamed) {
+            latest.landingResults { countedReports(it, window, today, categoryNames, unnamed) }.keyedBy(countingKey)
         }
     val budgetedFlow =
-        remember(cacheKey, models, counting, waiting, window, categoryNames, today) {
-            counting
-                ?.let { counted ->
-                    reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames, counted, waiting, today) }
-                }?.keyedBy(cacheKey) ?: emptyFlow()
+        remember(cacheKey, models, waiting, window, categoryNames, today) {
+            reportFlow(models) {
+                it.budgetedAndSpent.observe(budgetId, window, categoryNames, snapshotFlow { latest.value }.filterNotNull(), waiting, today)
+            }.keyedBy(cacheKey)
         }
     val netWorthFlow =
-        remember(countingKey, counting, netWorthWindow, today) {
-            counting?.let { netWorthReportFlow(it, netWorthWindow.monthIds, today).keyedBy(countingKey) } ?: emptyFlow()
+        remember(countingKey, netWorthWindow, today) {
+            latest.landingResults { it.netWorthPoints(netWorthWindow.monthIds, today) }.keyedBy(countingKey)
         }
     val cachedCounted = cachedData?.let { Keyed(countingKey, Result.success(CountedReports(it.categories, it.monthly, it.counted))) }
     val counted by countedFlow.collectAsState(cachedCounted)
@@ -218,26 +219,6 @@ internal fun countedReports(
     val flows = counting.flows(reportCountingWindow(window, counting.monthStart, today))
     return CountedReports(countedCategoryPoints(flows, categoryNames, unnamed), countedMonthlyPoints(counting, window, today), flows)
 }
-
-private fun countedReportFlow(
-    counting: AppCounting,
-    window: ReportWindow,
-    today: String,
-    categoryNames: Map<String, String>,
-    unnamed: String,
-): Flow<Result<CountedReports>> =
-    flow { emit(Result.success(countedReports(counting, window, today, categoryNames, unnamed))) }
-        .catch { error -> emit(Result.failure(error)) }
-        .flowOn(Dispatchers.Default)
-
-private fun netWorthReportFlow(
-    counting: AppCounting,
-    monthIds: List<String>,
-    today: String,
-): Flow<Result<List<NetWorthPoint>>> =
-    flow { emit(Result.success(counting.netWorthPoints(monthIds, today))) }
-        .catch { error -> emit(Result.failure(error)) }
-        .flowOn(Dispatchers.Default)
 
 /** A report's query as results, failing instead of throwing, or nothing while no budget is open. */
 private fun <T> reportFlow(

@@ -134,6 +134,8 @@ internal fun restoreTransactionFormBaseline(
             state.transactionNotes = ""
             state.transactionSplit = null
             state.transactionReceiptPhoto = null
+            state.newTransactionSubmissionId = ""
+            state.newTransactionRestoredUnchecked = false
         }
 
         AppRoute.EDIT_TRANSACTION -> {

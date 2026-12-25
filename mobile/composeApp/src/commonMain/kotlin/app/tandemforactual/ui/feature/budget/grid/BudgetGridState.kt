@@ -3,9 +3,11 @@ package app.tandemforactual.ui.feature.budget.grid
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
+import app.tandemforactual.ui.core.state.readSaved
 
 private data class GridEdit(
     val key: GridKey,
@@ -135,7 +137,25 @@ internal class BudgetGridState {
         return true
     }
 
-    private companion object {
-        const val HISTORY = 50
+    companion object {
+        private const val HISTORY = 50
+
+        /** Keeps the selected cells and the open fill sheet when the system restarts the app; typing and undo start afresh. */
+        val Saver: Saver<BudgetGridState, Any> =
+            Saver(
+                save = { listOf(it.focus.encode(), it.anchor.encode(), it.bulkOpen) },
+                restore = { saved ->
+                    readSaved(saved) {
+                        val focus = string().decodeKey()
+                        val anchor = string().decodeKey()
+                        val bulkOpen = bool()
+                        BudgetGridState().apply {
+                            this.focus = focus
+                            this.anchor = anchor
+                            this.bulkOpen = bulkOpen
+                        }
+                    }
+                },
+            )
     }
 }

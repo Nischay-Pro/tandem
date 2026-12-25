@@ -226,7 +226,7 @@ private fun splitEditLineJson(
     buildJsonObject {
         line.id?.let { put(ID_FIELD, it) }
         put(AMOUNT_FIELD, line.amountMinor)
-        put(CATEGORY_FIELD, line.categoryId)
+        put(CATEGORY_FIELD, line.categoryId?.takeIf(String::isNotBlank))
         val notes = savedNotes ?: line.notes.takeIf(String::isNotBlank)?.let { JsonPrimitive(it) }
         notes?.let { put(NOTES_FIELD, it) }
         line.payeeId?.let { put(PAYEE_FIELD, it) }

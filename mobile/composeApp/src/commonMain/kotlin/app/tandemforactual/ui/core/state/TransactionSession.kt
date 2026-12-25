@@ -31,6 +31,8 @@ internal fun AppState.clearTransactionSession() {
     newTransactionCategoryId = ""
     transactionDate = platformTodayIsoDate()
     newTransactionInitialDate = ""
+    newTransactionSubmissionId = ""
+    newTransactionRestoredUnchecked = false
     transactionType = SPENDING
     transactionNotes = ""
     selectedTransactionAmountMinor = null
@@ -53,6 +55,9 @@ internal fun AppState.forgetBudgetViews() {
     selectedCategoryId = ""
     selectedMonth = currentMonthLabel()
     selectedMonthId = currentMonthId()
+    formSnapshots.clear()
+    submissions.clearAll()
+    ruleEditorRuleId = null
     pendingScheduleToOpenId = null
     pendingScheduleEditId = null
     pendingScheduleSeed = null

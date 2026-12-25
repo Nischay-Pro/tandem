@@ -149,9 +149,13 @@ fun ConfirmScreen(
             }
             item {
                 Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
-                    LabelledRow(stringResource(R.string.watch_category), draft.categoryName ?: stringResource(R.string.watch_none))
-                    draft.payee?.let { LabelledRow(stringResource(R.string.watch_payee), it) }
-                    summary?.accountName?.let { LabelledRow(stringResource(R.string.watch_account), it) }
+                    if (summary?.namesHidden == true) {
+                        Text(stringResource(R.string.watch_no_category_hidden), style = MaterialTheme.typography.bodySmall)
+                    } else {
+                        LabelledRow(stringResource(R.string.watch_category), draft.categoryName ?: stringResource(R.string.watch_none))
+                        draft.payee?.let { LabelledRow(stringResource(R.string.watch_payee), it) }
+                        summary?.accountName?.let { LabelledRow(stringResource(R.string.watch_account), it) }
+                    }
                 }
             }
         }
@@ -202,4 +206,6 @@ fun SentScreen(
 private const val SENT_SHOWN_MS = 1_600L
 private const val FULL_SHOWN_MS = 3_200L
 
-private val QuickAddDelivery.sent: Boolean get() = this == QuickAddDelivery.SENT || this == QuickAddDelivery.SAVED
+private val QuickAddDelivery.sent: Boolean get() =
+    this == QuickAddDelivery.SENT || this == QuickAddDelivery.SAVED ||
+        this == QuickAddDelivery.HELD

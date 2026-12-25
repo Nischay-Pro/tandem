@@ -34,12 +34,14 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
@@ -57,6 +59,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.BackProgress
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemBrandMark
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -68,6 +71,8 @@ import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.backProgress
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
+import app.tandemforactual.ui.design.theme.keyboardInsetPx
 import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -126,7 +131,8 @@ internal fun AppMenu(
 ) {
     val reduceMotion = tandemReduceMotion
     val back = rememberBackProgress(visible)
-    TandemBackHandler(enabled = visible, onBack = onClose, onBackProgress = back::update)
+    var query by rememberSaveable { mutableStateOf("") }
+    MenuBackHandling(visible, query, back, { query = "" }, onClose)
     AnimatedVisibility(
         visible = visible,
         enter =
@@ -146,11 +152,58 @@ internal fun AppMenu(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
-                AppMenuTopBar(onClose, onBudgetSettings, onSwitchBudget)
-                MenuBody(state, syncStatus, syncCaption, syncUpdateAvailable, items, onBudgetSettings, onSyncCenter, onAbout, onLicenses)
+                if (!(query.isNotBlank() && keyboardCrampsPage())) AppMenuTopBar(onClose, onBudgetSettings, onSwitchBudget)
+                MenuBody(
+                    state,
+                    syncStatus,
+                    syncCaption,
+                    syncUpdateAvailable,
+                    items,
+                    query,
+                    { query = it },
+                    onBudgetSettings,
+                    onSyncCenter,
+                    onAbout,
+                    onLicenses,
+                )
             }
         }
     }
+}
+
+/** Back closes the keyboard first, then clears the search, then the menu. */
+@Composable
+private fun MenuBackHandling(
+    visible: Boolean,
+    query: String,
+    back: BackProgress,
+    onClearQuery: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val keyboardUp = keyboardInsetPx() > 0
+    val closing = !keyboardUp && query.isBlank()
+    TandemBackHandler(
+        enabled = visible,
+        onBack = {
+            when {
+                keyboardUp -> {
+                    keyboard?.hide()
+                    focus.clearFocus()
+                }
+
+                query.isNotBlank() -> {
+                    onClearQuery()
+                }
+
+                else -> {
+                    onClose()
+                }
+            }
+        },
+        onBackProgress = { progress, direction -> if (closing) back.update(progress, direction) },
+    )
 }
 
 @Composable
@@ -160,12 +213,14 @@ private fun ColumnScope.MenuBody(
     syncCaption: String?,
     syncUpdateAvailable: Boolean,
     items: List<AppMenuItem>,
+    query: String,
+    onQueryChange: (String) -> Unit,
     onBudgetSettings: () -> Unit,
     onSyncCenter: () -> Unit,
     onAbout: () -> Unit,
     onLicenses: () -> Unit,
 ) {
-    var searching by remember { mutableStateOf(false) }
+    val searching = query.isNotBlank()
     val hideIdentity = searching && currentWindowSizeInfo().compactHeight
     val budget = state.selectedBudget.ifBlank { stringResource(Res.string.menu_budget_fallback) }
     Column(
@@ -182,8 +237,8 @@ private fun ColumnScope.MenuBody(
                 SyncRow(syncStatus, syncCaption, syncUpdateAvailable, onSyncCenter)
             }
         }
-        MenuFeatures(state, items, onSearching = { searching = it })
-        MenuFooter(onAbout, onLicenses)
+        MenuFeatures(state, items, query, onQueryChange)
+        if (!searching) MenuFooter(onAbout, onLicenses)
     }
 }
 

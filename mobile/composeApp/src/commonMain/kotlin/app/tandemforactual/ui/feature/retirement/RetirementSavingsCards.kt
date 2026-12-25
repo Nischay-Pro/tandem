@@ -14,7 +14,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,8 +39,11 @@ import app.tandemforactual.ui.core.session.planning.retirementTargets
 import app.tandemforactual.ui.core.session.planning.saveRetirementTargets
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -126,12 +128,16 @@ internal fun RetirementSavingsCards(
     val budgetId = state.selectedBudgetId
     val stored by remember(budgetId) { mobileSession.planning.retirementTargets(budgetId) }.collectAsState(null)
     val targets = stored ?: return
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberBudgetFlag(state.selectedBudgetId, "retirement-targets")
     val submit = rememberSubmitOnce()
+    ClosedWhenSubmitted(state, mobileSession, "retirement-targets") { editing = false }
     val progress = rememberSavingsProgress(state, mobileSession, liveAccounts, profiles, movements, today, targets)
 
     fun save(changed: RetirementTargets) =
-        submit.attempt { if (mobileSession.planning.saveRetirementTargets(budgetId, changed)) editing = false }
+        submit.attempt {
+            val saved = state.submitting("retirement-targets") { mobileSession.planning.saveRetirementTargets(budgetId, changed) }
+            if (saved) editing = false
+        }
     SavingsRateCard(progress.rate, targets.targetSavingsRateBasisPoints, state.privacyModeEnabled) { editing = true }
     MissingRatesMessage(progress.missingRates)
     when {
@@ -162,7 +168,7 @@ internal fun RetirementSavingsCards(
         targets,
         salarySettings(mobileSession.budgetDisplaySettings, progress.targetsCurrency, state.budgetCurrencyCode),
         progress.targetsCurrency,
-        SaveState(!state.readOnlyMode, submit.running),
+        SaveState(!state.readOnlyMode, submit.running, state.selectedBudgetId),
         onDismiss = { editing = false },
         onSave = ::save,
     )

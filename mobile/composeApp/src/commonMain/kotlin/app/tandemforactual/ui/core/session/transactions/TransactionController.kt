@@ -65,7 +65,7 @@ internal class TransactionController(
     /** Shows a short confirmation in the same place as the undo notice, with nothing to undo. */
     fun showSaveNotice(
         budgetId: String,
-        title: UiText,
+        title: UiText?,
         message: UiText,
         kind: InlineMessageKind,
         detail: UiText?,

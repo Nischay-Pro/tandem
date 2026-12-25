@@ -25,6 +25,9 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
 import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.rememberBudgetChoice
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
+import app.tandemforactual.ui.core.state.rememberBudgetText
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -129,7 +132,8 @@ internal fun UpcomingLengthCard(
     mobileSession: TandemMobileSession,
 ) {
     val length = mobileSession.upcomingLength
-    var choosing by remember { mutableStateOf(false) }
+    val budgetId = state.selectedBudgetId
+    var choosing by rememberBudgetFlag(budgetId, "upcoming-length")
     var saveFailed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
@@ -144,7 +148,7 @@ internal fun UpcomingLengthCard(
         }
         if (saveFailed) budgetActionFeedbackMessage(mobileSession)
     }
-    UpcomingLengthDialog(choosing, length, onDismiss = { choosing = false }) { picked ->
+    UpcomingLengthDialog(choosing, budgetId, length, onDismiss = { choosing = false }) { picked ->
         choosing = false
         scope.launch {
             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
@@ -156,17 +160,20 @@ internal fun UpcomingLengthCard(
 @Composable
 private fun UpcomingLengthDialog(
     visible: Boolean,
+    budgetId: String,
     current: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var chosen by remember { mutableStateOf<String?>(current) }
-    var custom by remember { mutableStateOf(isCustomUpcomingLength(current)) }
+    var chosen by rememberBudgetChoice(budgetId, "upcoming-length-chosen") { current }
+    var custom by rememberBudgetFlag(budgetId, "upcoming-length-custom") { isCustomUpcomingLength(current) }
+    var wasVisible by rememberBudgetFlag(budgetId, "upcoming-length-visible") { visible }
     LaunchedEffect(visible) {
-        if (visible) {
+        if (visible && !wasVisible) {
             chosen = current
             custom = isCustomUpcomingLength(current)
         }
+        wasVisible = visible
     }
     ProvideNumberKeypad(platformDeviceSeparators()) { keypad ->
         TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
@@ -195,7 +202,7 @@ private fun UpcomingLengthDialog(
                 }
                 DividerLine()
                 LengthRow(stringResource(Res.string.schedules_upcoming_length_custom), selected = custom) { custom = true }
-                AnimatedReveal(custom) { CustomLength(current) { chosen = it } }
+                AnimatedReveal(custom) { CustomLength(budgetId, current) { chosen = it } }
             }
         }
     }
@@ -231,12 +238,15 @@ private fun LengthActions(
 /** Actual's custom length: a number and a unit, reported as the length they make, or null while the number is unusable. */
 @Composable
 private fun CustomLength(
+    budgetId: String,
     current: String,
     onChange: (String?) -> Unit,
 ) {
     val (startCount, startUnit) = customUpcomingLengthParts(current.takeIf(::isCustomUpcomingLength) ?: CUSTOM_START)
-    var count by remember(current) { mutableStateOf(startCount.toString()) }
-    var unit by remember(current) { mutableStateOf(startUnit.takeIf { it in UPCOMING_LENGTH_UNITS } ?: UPCOMING_LENGTH_UNITS.first()) }
+    var count by rememberBudgetText(budgetId, "upcoming-length-count", current) { startCount.toString() }
+    var unit by rememberBudgetText(budgetId, "upcoming-length-unit", current) {
+        startUnit.takeIf { it in UPCOMING_LENGTH_UNITS } ?: UPCOMING_LENGTH_UNITS.first()
+    }
     LaunchedEffect(Unit) { onChange(customUpcomingLength(count, unit)) }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         FormNumberField(

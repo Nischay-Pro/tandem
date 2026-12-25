@@ -3,8 +3,6 @@
 package app.tandemforactual.ui.feature.currency
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.currencyInfo
@@ -23,6 +21,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.state.rememberBudgetChoice
 import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.accountTypeIcon
@@ -87,16 +86,17 @@ internal fun ExchangeRatesScreen(
             .filter { it != budgetCurrency }
             .distinct()
             .sorted()
-    var picking by remember { mutableStateOf<LiveAccountSummary?>(null) }
-    var editing by remember { mutableStateOf<String?>(null) }
+    var pickingId by rememberBudgetChoice(state.selectedBudgetId, "currency-account")
+    val picking = open.firstOrNull { it.id == pickingId }
+    var editing by rememberBudgetChoice(state.selectedBudgetId, "currency-rate")
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(stringResource(Res.string.currency_intro, budgetCurrency))
         if (foreign.isNotEmpty()) {
             ForeignCurrencySections(state, mobileSession, foreign, budgetCurrency) { editing = it }
         }
-        AccountCurrenciesSection(state, open, currencies, budgetCurrency) { picking = it }
+        AccountCurrenciesSection(state, open, currencies, budgetCurrency) { pickingId = it.id }
     }
-    AccountCurrencyDialog(picking, budgetCurrency, currencies, onDismiss = { picking = null }) { account, code ->
+    AccountCurrencyDialog(picking, budgetCurrency, currencies, onDismiss = { pickingId = null }) { account, code ->
         submit.attempt {
             val saved =
                 mobileSession.planning.saveAccountCurrency(
@@ -105,7 +105,7 @@ internal fun ExchangeRatesScreen(
                     if (code == budgetCurrency) "" else code,
                 )
             if (!saved) return@attempt
-            picking = null
+            pickingId = null
             if (code != budgetCurrency &&
                 rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates) == null
             ) {
@@ -113,10 +113,9 @@ internal fun ExchangeRatesScreen(
             }
         }
     }
-    ExchangeRateDialog(editing, budgetCurrency, state.budgetDisplaySettings, mobileSession.planning.exchangeRates, onDismiss = {
-        editing =
-            null
-    }) { rate, delete ->
+    val rates = mobileSession.planning.exchangeRates
+    val budgetId = state.selectedBudgetId
+    ExchangeRateDialog(editing, budgetCurrency, state.budgetDisplaySettings, rates, budgetId, { editing = null }) { rate, delete ->
         submit.attempt {
             if (mobileSession.planning.replaceExchangeRateOn(state.selectedBudgetId, rate, delete)) editing = null
         }

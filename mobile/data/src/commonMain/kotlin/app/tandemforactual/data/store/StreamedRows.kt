@@ -35,23 +35,29 @@ private const val CHARGE_AMOUNT_COLUMN = 2
 
 /**
  * The transactions of [budgetId] on or after [fromDate] (all of them when null) as counting reads them, in the order
- * [LocalBudgetRepository.findRecords] lists them, each read from the database straight into its counted form.
+ * [LocalBudgetRepository.findRecords] lists them, each read from the database straight into its counted form. Repeated
+ * dates and ids are held once.
  */
 internal suspend fun LocalBudgetRepository.readCountedTransactions(
     budgetId: String,
     payees: List<JsonObject>,
     fromDate: String?,
+    isCurrent: () -> Boolean = { true },
 ): List<CountedTransaction> {
     val reader = RowReader(payees)
     val counted = ArrayList<CountedTransaction>()
+    val pool = HashMap<String, String>()
+
+    fun SQLiteStatement.shared(column: Int): String? = textOrNull(column)?.let { pool.getOrPut(it) { it } }
     streamRows(COUNTED_ROWS, listOf(budgetId, fromDate, fromDate)) { row ->
+        if (!isCurrent()) throw RepositoryReplaced()
         reader
             .read(
                 row.getText(ID_COLUMN),
-                row.textOrNull(DATE_COLUMN),
-                row.textOrNull(ACCOUNT_COLUMN),
-                row.textOrNull(CATEGORY_COLUMN),
-                row.textOrNull(PAYEE_COLUMN),
+                row.shared(DATE_COLUMN),
+                row.shared(ACCOUNT_COLUMN),
+                row.shared(CATEGORY_COLUMN),
+                row.shared(PAYEE_COLUMN),
                 row.takeUnless { it.isNull(AMOUNT_COLUMN) }?.getLong(AMOUNT_COLUMN),
                 row.getLong(PARENT_COLUMN) != 0L,
             )?.let(counted::add)
@@ -67,6 +73,9 @@ internal suspend fun LocalBudgetRepository.readChargeRows(budgetId: String): Lis
     }
     return charges
 }
+
+/** Thrown inside a read to stop it when the repository it reads is no longer the one in use. */
+internal class RepositoryReplaced : RuntimeException("The repository being read was replaced")
 
 private suspend fun LocalBudgetRepository.streamRows(
     sql: String,

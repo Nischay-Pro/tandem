@@ -9,8 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.autoSaver
-import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -23,8 +23,13 @@ import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.ofState
+import app.tandemforactual.ui.core.state.readSaved
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
+import app.tandemforactual.ui.core.ui.ChangedElsewhereNotice
+import app.tandemforactual.ui.core.ui.DropWhenSourceChanged
+import app.tandemforactual.ui.core.ui.SheetRestore
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -83,10 +88,19 @@ internal data class HoldingDraft(
     val currency: String,
 )
 
-private val HoldingDraftSaver =
-    listSaver<HoldingDraft, String>(
+internal val HoldingDraftSaver =
+    Saver<HoldingDraft, Any>(
         save = { listOf(it.name, it.units, it.cost, it.price, it.currency) },
-        restore = { HoldingDraft(it[0], it[1], it[2], it[3], it[4]) },
+        restore = { saved -> readSaved(saved) { HoldingDraft(string(), string(), string(), string(), string()) } },
+    )
+
+private fun holdingDraft(holding: Holding?) =
+    HoldingDraft(
+        holding?.name.orEmpty(),
+        holding?.units.orEmpty(),
+        holding?.costBasisMinor?.hundredthsText().orEmpty(),
+        holding?.priceMinor?.hundredthsText().orEmpty(),
+        holding?.currency.orEmpty(),
     )
 
 /** Units as typed, a plain decimal; null unless above zero. */
@@ -153,28 +167,22 @@ internal fun HoldingSheet(
     accountCurrency: String,
     state: AppState,
     today: String,
+    restore: SheetRestore = SheetRestore.None,
     onDismiss: () -> Unit,
     onSave: suspend (Holding?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
     val panes = state.paneMemory
-    var draft by panes.rememberAcrossPanes("holding-draft", accountId, holding?.id, visible, saver = HoldingDraftSaver.ofState()) {
-        mutableStateOf(
-            HoldingDraft(
-                holding?.name.orEmpty(),
-                holding?.units.orEmpty(),
-                holding?.costBasisMinor?.hundredthsText().orEmpty(),
-                holding?.priceMinor?.hundredthsText().orEmpty(),
-                holding?.currency.orEmpty(),
-            ),
-        )
-    }
+    val fresh = holdingDraft(holding)
+    val draftSaver = HoldingDraftSaver.ofState().forBudget(restore.budgetId)
+    var draft by panes.rememberAcrossPanes("holding-draft", accountId, restore.count, saver = draftSaver) { mutableStateOf(fresh) }
     var error by remember(holding?.id, visible) { mutableStateOf<StringResource?>(null) }
     val submit = rememberSubmitOnce()
     val save: (Holding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    val started = panes.rememberAcrossPanes("holding-started", accountId, holding?.id, visible, saver = autoSaver<String>()) { "$draft" }
+    val started = panes.rememberAcrossPanes("holding-started", accountId, restore.count, saver = autoSaver<String>()) { "$draft" }
+    DropWhenSourceChanged(visible, restore, started, "$fresh")
     val close = rememberDiscardChangesGuard("$draft" != started, onDismiss)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
@@ -182,7 +190,7 @@ internal fun HoldingSheet(
                 header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = close) },
                 actions = {
                     NumberKeypadSlot()
-                    HoldingSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
+                    HoldingSheetActions(holding != null, submit.running, restore.recordsRead, onRemove = { save(null) }) {
                         if (!keypad.commit()) return@HoldingSheetActions
                         val result = holdingFrom(holding, accountId, accountCurrency, draft, today)
                         error = (result.exceptionOrNull() as? HoldingProblem)?.text
@@ -190,6 +198,7 @@ internal fun HoldingSheet(
                     }
                 },
             ) {
+                ChangedElsewhereNotice(restore)
                 HoldingFields(draft, accountCurrency, settings) { draft = it }
                 error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
             }
@@ -201,6 +210,7 @@ internal fun HoldingSheet(
 private fun HoldingSheetActions(
     removable: Boolean,
     saving: Boolean,
+    loaded: Boolean,
     onRemove: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -223,6 +233,7 @@ private fun HoldingSheetActions(
             stringResource(Res.string.holding_sheet_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
+            enabled = loaded,
             loading = saving,
             onClick = onSave,
         )

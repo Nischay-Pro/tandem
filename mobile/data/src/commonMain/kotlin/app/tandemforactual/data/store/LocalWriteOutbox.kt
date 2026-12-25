@@ -91,7 +91,7 @@ suspend fun LocalBudgetRepository.discardWrite(
                 updatedAtEpochMs = now(),
             )
         outbox.put(discarded)
-        discardUndoBehind(operation)
+        if (operation.status != "uncertain") discardUndoBehind(operation)
         if (operation.recordType == SCHEDULE_ACTION_RECORD_TYPE) reconcilePostedBills(operation.budgetId)
         restoreRemoteOverlay(operation)
         reapplyNewestUnresolvedWrite(operation)
@@ -103,7 +103,7 @@ private val SCHEDULE_UNDO_ACTIONS = mapOf("skip" to "unskip", "post" to "unpost"
 
 /**
  * Discards the waiting undo of a discarded schedule [action]: with the action gone there is nothing to take back, and
- * sending the undo would move the schedule back.
+ * sending the undo would move the schedule back. An action whose result is unknown keeps its undo, since it may be applied.
  */
 private suspend fun LocalBudgetRepository.discardUndoBehind(action: OutboxOperationEntity) {
     val undo = SCHEDULE_UNDO_ACTIONS[action.action]

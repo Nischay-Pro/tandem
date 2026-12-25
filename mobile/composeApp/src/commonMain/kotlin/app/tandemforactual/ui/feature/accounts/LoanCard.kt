@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AmortisationRow
@@ -18,12 +19,15 @@ import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.ofState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.FormMessageEffect
+import app.tandemforactual.ui.core.ui.showCheckLastChange
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -78,8 +82,10 @@ internal fun LoanCard(
     val apr = terms.aprBasisPoints ?: return
     val payment = terms.minimumPaymentMinor ?: return
     val owed = -(account.balanceMinor ?: return)
+    RestoreLoanAttempt(state, account.id, mobileSession::showCheckLastChange)
     val pending = PendingLoanPayments.attempt(state.selectedBudgetId, account.id)
-    var paying by state.paneMemory.rememberAcrossPanes("loan-payment-open", account.id) { mutableStateOf(false) }
+    val openSaver = autoSaver<Boolean>().ofState().forBudget(state.selectedBudgetId)
+    var paying by state.paneMemory.rememberAcrossPanes("loan-payment-open", account.id, saver = openSaver) { mutableStateOf(false) }
     FormMessageEffect(account.id.takeIf { paying }, mobileSession)
     paymentToRecord(pending, owed, apr, payment)?.let { split ->
         LoanPaymentSheet(paying, account, split, state, mobileSession) { paying = false }

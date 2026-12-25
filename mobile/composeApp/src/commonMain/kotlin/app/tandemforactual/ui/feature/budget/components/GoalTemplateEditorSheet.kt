@@ -15,7 +15,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,9 +37,12 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -61,6 +64,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.GoalTemplateDraft
+import app.tandemforactual.ui.feature.budget.GoalTemplateDraftSaver
 import app.tandemforactual.ui.feature.budget.GoalTemplateKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add
@@ -131,10 +135,17 @@ private fun GoalTemplateEditorContent(
     onClose: () -> Unit,
 ) {
     val keypad = currentNumberKeypad()
-    var draft by remember(visible, category.id) { mutableStateOf(GoalTemplateDraft()) }
+    var draft by rememberSaveable(category.id, saver = GoalTemplateDraftSaver.forBudget(state.selectedBudgetId)) {
+        mutableStateOf(GoalTemplateDraft())
+    }
     val line = draft.line()
     val busy = mobileSession.isPerformingBudgetAction
-    val close = rememberDiscardChangesGuard(draft != GoalTemplateDraft(), onClose)
+    val closeAndReset = {
+        draft = GoalTemplateDraft()
+        onClose()
+    }
+    ClosedWhenSubmitted(state, mobileSession, "goal-template", closeAndReset)
+    val close = rememberDiscardChangesGuard(draft != GoalTemplateDraft(), closeAndReset)
     TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             modifier = Modifier.heightIn(max = 720.dp),
@@ -149,13 +160,15 @@ private fun GoalTemplateEditorContent(
                         val added = draft.line() ?: return@SheetActions
                         scope.launch {
                             val saved =
-                                mobileSession.budgetEdits.setBudgetCategoryNote(
-                                    state.selectedBudgetId,
-                                    category.id,
-                                    noteWithTemplateLine(note, added),
-                                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                                )
-                            if (saved) onClose()
+                                state.submitting("goal-template") {
+                                    mobileSession.budgetEdits.setBudgetCategoryNote(
+                                        state.selectedBudgetId,
+                                        category.id,
+                                        noteWithTemplateLine(note, added),
+                                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                                    )
+                                }
+                            if (saved) closeAndReset()
                         }
                     },
                     enabled = (line != null || keypad.sumWaiting) && !state.readOnlyMode && !busy,

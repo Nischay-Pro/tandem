@@ -48,6 +48,7 @@ struct QuickAddFlow: View {
     }
 
     private func nextStep(after step: Step?) -> Step {
+        if summary.namesHidden == true { return .confirm }
         if step == nil, !categories.isEmpty || !recentCategories.isEmpty { return .category }
         if step == nil || step == .category, !payees.isEmpty { return .payee }
         return .confirm
@@ -109,6 +110,11 @@ struct QuickAddFlow: View {
                     .font(.system(.title, design: .rounded, weight: .semibold))
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .leading)
+                if summary.namesHidden == true {
+                    Text("No category: names are hidden")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
                 if let category {
                     Label(category.name, systemImage: "tag")
                 }

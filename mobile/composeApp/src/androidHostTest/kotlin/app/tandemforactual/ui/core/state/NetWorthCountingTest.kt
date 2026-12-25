@@ -5,12 +5,7 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 
 class NetWorthCountingTest {
     private val calendar = MonthStart(1, previousWorkingDay = false)
@@ -82,7 +77,7 @@ class NetWorthCountingTest {
     @Test
     fun accountTotalsAddTheChosenAccountsInTheBudgetsCurrency() {
         val rates = listOf(ExchangeRate("EUR", "USD", "2", "2026-01-01"))
-        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").build()
+        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").built()
         val total = built.accountsTotal(listOf("bank", "card", "euro"))
         assertEquals(1_700, total.totalMinor)
         assertEquals(true, total.approximate)
@@ -92,7 +87,7 @@ class NetWorthCountingTest {
     @Test
     fun aGroupTotalAddsItsRowsWhateverTheirSplitsPartsAddUpTo() {
         val rates = listOf(ExchangeRate("EUR", "USD", "2", "2026-01-01"))
-        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").build()
+        val built = CountingInputs("home", rows, records, mapOf("euro" to "EUR"), "USD", rates, calendar, "2026-12-03").built()
         val rows = built.todayBalances.byAccount.filterKeys { it in listOf("bank", "card", "euro") }
         assertEquals(built.accountsTotal(rows.keys).totalMinor, built.groupTotal(rows).totalMinor)
         val whole = rows + ("bank" to rows.getValue("bank") - 300)
@@ -100,18 +95,5 @@ class NetWorthCountingTest {
         assertEquals(0, built.groupTotal(emptyMap()).totalMinor)
     }
 
-    @Test
-    fun aBuildThatFinishesAfterANewerOneLandedIsDropped() {
-        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())))
-
-        fun built(today: String) = CountingInputs("home", rows, records, emptyMap(), "USD", emptyList(), calendar, today).build()
-
-        val newer = built("2026-12-03")
-        runBlocking {
-            holder.land(2, newer)
-            holder.land(1, built("2026-11-01"))
-        }
-        assertSame(newer, holder.valueFor("home"))
-        assertNull(holder.valueFor("work"))
-    }
+    private fun CountingInputs.built() = requireNotNull(runBlocking { build() })
 }

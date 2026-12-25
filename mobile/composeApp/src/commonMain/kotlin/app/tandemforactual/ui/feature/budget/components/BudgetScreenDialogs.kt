@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 internal class BudgetScreenDialogs(
     showCopyLastMonth: MutableState<Boolean>,
     showTemplates: MutableState<Boolean>,
+    showAutoAssign: MutableState<Boolean>,
     showCreateCategoryGroup: MutableState<Boolean>,
     categoryGroupNameDraft: MutableState<String>,
     newCategoryGroupIsIncome: MutableState<Boolean>,
@@ -23,7 +24,7 @@ internal class BudgetScreenDialogs(
     var showCreateCategoryGroup by showCreateCategoryGroup
     var categoryGroupNameDraft by categoryGroupNameDraft
     var newCategoryGroupIsIncome by newCategoryGroupIsIncome
-    var showAutoAssign by mutableStateOf(false)
+    var showAutoAssign by showAutoAssign
 
     fun openCreateCategoryGroup() {
         categoryGroupNameDraft = ""
@@ -39,10 +40,18 @@ internal fun rememberBudgetScreenDialogs(
 ): BudgetScreenDialogs {
     val showCopyLastMonth = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
     val showTemplates = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
+    val showAutoAssign = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
     val showCreateCategoryGroup = rememberSaveable(budgetId) { mutableStateOf(false) }
     val categoryGroupNameDraft = rememberSaveable(budgetId) { mutableStateOf("") }
     val newCategoryGroupIsIncome = rememberSaveable(budgetId) { mutableStateOf(false) }
-    return remember(showCopyLastMonth, showTemplates, showCreateCategoryGroup, categoryGroupNameDraft, newCategoryGroupIsIncome) {
-        BudgetScreenDialogs(showCopyLastMonth, showTemplates, showCreateCategoryGroup, categoryGroupNameDraft, newCategoryGroupIsIncome)
+    return remember(showCopyLastMonth, showTemplates, showAutoAssign, showCreateCategoryGroup, categoryGroupNameDraft) {
+        BudgetScreenDialogs(
+            showCopyLastMonth,
+            showTemplates,
+            showAutoAssign,
+            showCreateCategoryGroup,
+            categoryGroupNameDraft,
+            newCategoryGroupIsIncome,
+        )
     }
 }

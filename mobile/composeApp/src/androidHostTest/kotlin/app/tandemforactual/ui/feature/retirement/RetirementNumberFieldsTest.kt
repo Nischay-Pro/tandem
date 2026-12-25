@@ -52,7 +52,7 @@ class RetirementNumberFieldsTest {
     @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+    private val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
     private val observing = databases.scope()
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private var backs = 0

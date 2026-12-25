@@ -35,11 +35,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -277,7 +279,7 @@ class OfflineSessionWritesTest {
                         name = "Corner Market",
                     )
 
-                session.budgetQueue.remapCreatedIds(request, null, "real-payee", null)
+                session.budgetQueue.remapCreatedIds(request, null, null, "real-payee", null)
 
                 assertEquals(
                     "real-payee",
@@ -290,6 +292,11 @@ class OfflineSessionWritesTest {
                 database.close()
             }
         }
+
+    private fun splitLinesOf(body: String): List<JsonObject> {
+        val parsed = Json.parseToJsonElement(body).jsonObject
+        return parsed.getValue("subtransactions").jsonArray.map { it.jsonObject }
+    }
 
     @Test
     fun offBudgetAccountsTakeTransactionsWithoutACategory() =
@@ -330,7 +337,116 @@ class OfflineSessionWritesTest {
                 assertTrue(""""category":null""" in queued.patchJson)
                 assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
                 assertNull(queued.optimisticCategoryId)
-                assertFalse("subtransactions" in queued.patchJson)
+                listOf(queued.patchJson, queued.optimisticJson.orEmpty()).forEach { body ->
+                    val lines = splitLinesOf(body)
+                    assertEquals(listOf(-75_000L, -75_000L), lines.map { it.getValue("amount").jsonPrimitive.long })
+                    assertEquals(listOf(JsonNull, JsonNull), lines.map { it["category"] })
+                }
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "car",
+                        payeeId = null,
+                        categoryId = "category-removed-after-selection",
+                        amountText = "-20.00",
+                        dateText = "2026-11-13",
+                        notes = "Fuel",
+                        encryptionPassword = null,
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+                val plain = repository.readPendingWrites("budget-1").single { it.optimisticAmountMinor == -2_000L }
+                assertFalse("subtransactions" in plain.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun theFirstSaveAfterTheNewPayeeWasCreatedGoesOutWithTheRealPayee() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = seedOwnedBudget(database, listOf(checkingAccount, foodCategory))
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Baeckerei Sommer", null))
+                val create =
+                    QueuedBudgetReorder(
+                        "budget-1",
+                        "payees",
+                        BudgetReorderKind.CREATE_PAYEE,
+                        localPayeeId,
+                        null,
+                        emptyList(),
+                        null,
+                        name = "Baeckerei Sommer",
+                    )
+                session.budgetQueue.remapCreatedIds(create, null, null, "payee-real", null)
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = localPayeeId,
+                        categoryId = "food",
+                        amountText = "-7.40",
+                        dateText = "2026-11-12",
+                        notes = "",
+                        encryptionPassword = null,
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+
+                val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                assertEquals(JsonPrimitive("payee-real"), Json.parseToJsonElement(queued.patchJson).jsonObject["payee"])
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aSplitLinePayeeCreatedOfflineIsRewrittenWhenTheCreateFinishes() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = seedOwnedBudget(database, listOf(checkingAccount, foodCategory))
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Baeckerei Sommer", null))
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = null,
+                        categoryId = null,
+                        amountText = "-10.00",
+                        dateText = "2026-11-12",
+                        notes = "",
+                        encryptionPassword = null,
+                        splitLines = listOf(NewSplitPart(-600L, "food", payeeId = localPayeeId), NewSplitPart(-400L, "food")),
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+                val create =
+                    QueuedBudgetReorder(
+                        "budget-1",
+                        "payees",
+                        BudgetReorderKind.CREATE_PAYEE,
+                        localPayeeId,
+                        null,
+                        emptyList(),
+                        null,
+                        name = "Baeckerei Sommer",
+                    )
+
+                session.budgetQueue.remapCreatedIds(create, null, null, "payee-real", null)
+
+                val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                assertTrue("payee-real" in queued.patchJson)
+                assertFalse(localPayeeId in queued.patchJson)
             } finally {
                 database.close()
             }

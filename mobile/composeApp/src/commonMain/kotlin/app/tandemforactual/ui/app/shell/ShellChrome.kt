@@ -129,7 +129,8 @@ internal fun ShellFrame(
     )
     val headerClockMs = rememberHeaderClock(ctx, isAppInForeground)
     val deviceOnline by DeviceConnectivity.online.collectAsState()
-    val chrome = ShellChromeState(ctx, window, mainCloudStatus(ctx, deviceOnline == false), headerClockMs)
+    val cloudStatus = rememberSettledCloudStatus(mainCloudStatus(ctx, deviceOnline == false))
+    val chrome = ShellChromeState(ctx, window, cloudStatus, headerClockMs)
     val tabletopFold by ctx.env.tabletopFold.collectAsState()
     val noticeClearance = remember { NoticeClearance() }
     val typing = remember { TypingState() }
@@ -265,6 +266,7 @@ internal fun ShellHeader(
             onAddTransaction =
                 if (chrome.window.compactHeight && ctx.headerOffersAdd(headerRoute)) ({ navigation.newTransaction(null) }) else null,
             addTransactionEnabled = !state.readOnlyMode,
+            onAddBlocked = { mobileSession.refuseWriteInReadOnlyMode() },
             syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
             onRefreshBudgets =
                 ctx.signInActions::refreshBudgets.takeIf { mobileSession.isAuthenticated && mobileSession.isServerReachable },

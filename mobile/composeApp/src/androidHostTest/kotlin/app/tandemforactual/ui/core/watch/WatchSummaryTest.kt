@@ -3,12 +3,17 @@ package app.tandemforactual.ui.core.watch
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.markWatchEntryAttempted
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.upcomingBills
+import app.tandemforactual.data.store.watchBudgetTag
+import app.tandemforactual.data.store.watchEntryMayHaveBeenAdded
+import app.tandemforactual.data.store.watchEntryWasAdded
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.NOW
 import app.tandemforactual.ui.TODAY
@@ -248,6 +253,118 @@ class WatchSummaryTest {
             }
         }
 
+    private suspend fun pending(database: TandemDatabase) = LocalBudgetRepository(database) { NOW }.readPendingWrites(BUDGET).size
+
+    private fun withTag(
+        entry: WatchQuickAdd,
+        tag: String?,
+    ) = entry.copy(budgetTag = tag)
+
+    @Test
+    fun anEntryEnteredUnderTheOpenBudgetIsAddedAndOneWithoutATagIsAddedAsBefore() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+
+            val same = add(database, open, withTag(WatchQuickAdd("tag-same", -700, "groceries", null, NOW), tag)).result
+            val old = add(database, open, WatchQuickAdd("tag-none", -300, "groceries", null, NOW)).result
+
+            assertEquals(WatchQuickAddStatus.ADDED, same.status)
+            assertEquals(WatchQuickAddStatus.ADDED, old.status)
+            assertEquals(2, pending(database))
+        }
+
+    @Test
+    fun anEntryEnteredUnderAnotherBudgetIsNotAddedAndTheWatchGetsAmountAndReason() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+            val switched = open + ("selectedBudgetId" to "other-budget")
+
+            val refused = add(database, switched, withTag(WatchQuickAdd("tag-other", -1_250, "groceries", null, NOW), tag)).result
+
+            assertEquals(WatchQuickAddStatus.REFUSED, refused.status)
+            assertTrue(refused.message.orEmpty().contains("12.50"), refused.message)
+            assertTrue(refused.message.orEmpty().contains("another budget"), refused.message)
+            assertEquals(0, pending(database))
+        }
+
+    @Test
+    fun anEntryThatMayHaveBeenAddedBeforeACrashIsRefusedWithTheCarefulText() =
+        withBudget { database ->
+            val store = AppPreferencesStore(database)
+            val tag = store.watchBudgetTag(BUDGET)
+            val entry = withTag(WatchQuickAdd("tag-crash", -700, "groceries", null, NOW), tag)
+            store.markWatchEntryAttempted(entry.entryId)
+
+            val refused = add(database, open + ("selectedBudgetId" to "other-budget"), entry).result
+
+            assertEquals(WatchQuickAddStatus.REFUSED, refused.status)
+            assertTrue(refused.message.orEmpty().contains("may already be"), refused.message)
+            assertEquals(0, pending(database))
+        }
+
+    @Test
+    fun aRefusedAddLeavesNoMarkBehind() =
+        withBudget { database ->
+            val store = AppPreferencesStore(database)
+
+            add(database, open, WatchQuickAdd("cat-gone-2", -700, "deleted-category", null, NOW))
+
+            assertFalse(store.watchEntryMayHaveBeenAdded("cat-gone-2"))
+            assertFalse(store.watchEntryWasAdded("cat-gone-2"))
+        }
+
+    @Test
+    fun aLostConfirmationFollowedByABudgetSwitchNeitherAddsTwiceNorSaysNotAdded() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+            val entry = withTag(WatchQuickAdd("tag-resent", -700, "groceries", null, NOW), tag)
+
+            val first = add(database, open, entry).result
+            val switched = open + ("selectedBudgetId" to "other-budget")
+            val again = add(database, switched, entry).result
+
+            assertEquals(WatchQuickAddStatus.ADDED, first.status)
+            assertEquals(WatchQuickAddStatus.REPEATED, again.status)
+            assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun theMemoryOfWhatWasAddedSurvivesARestartOfThePhone() =
+        withBudget { database ->
+            val tag = AppPreferencesStore(database).watchBudgetTag(BUDGET)
+            val entry = withTag(WatchQuickAdd("tag-restart", -700, "groceries", null, NOW), tag)
+            add(database, open, entry)
+
+            val after = AppPreferencesStore(database)
+            val again = add(database, open + ("selectedBudgetId" to "other-budget"), entry).result
+
+            assertEquals(tag, after.watchBudgetTag(BUDGET))
+            assertEquals(WatchQuickAddStatus.REPEATED, again.status)
+            assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun aCategoryThatIsNotInTheBudgetIsRefusedButNoCategoryStaysAllowed() =
+        withBudget { database ->
+            val unknown = add(database, open, WatchQuickAdd("cat-gone", -700, "deleted-category", null, NOW)).result
+            val none = add(database, open, WatchQuickAdd("cat-none", -700, null, null, NOW)).result
+
+            assertEquals(WatchQuickAddStatus.REFUSED, unknown.status)
+            assertTrue(unknown.message.orEmpty().contains("7.00"), unknown.message)
+            assertEquals(WatchQuickAddStatus.ADDED, none.status)
+            assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun theSummaryCarriesTheBudgetsOwnTagAndNoOtherBudgetSharesIt() =
+        withBudget { database ->
+            val store = AppPreferencesStore(database)
+            val tag = assertNotNull(summary(database, open)?.budgetTag)
+
+            assertEquals(tag, store.watchBudgetTag(BUDGET))
+            assertTrue(tag != store.watchBudgetTag("other-budget"))
+        }
+
     private suspend fun summary(
         database: TandemDatabase,
         preferences: Map<String, String>,
@@ -272,6 +389,115 @@ class WatchSummaryTest {
             try {
                 LocalBudgetRepository(database) { NOW }.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
                 block(database)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun hidingNamesTooSendsNoNamesButTheBudgetsAndKeepsTheIds() =
+        withBudget { database ->
+            val hidden = open + ("privacyModeEnabled" to "true") + ("privacyMaskNames" to "true")
+            val summary = assertNotNull(summary(database, hidden))
+            val json = WatchCodec.encode(summary).decodeToString()
+
+            assertEquals("Household", summary.budgetName)
+            assertEquals(listOf("groceries", "dining"), summary.categories.map { it.id })
+            assertTrue(summary.categories.all { it.name == "•••••" })
+            assertTrue(summary.quickCategories.all { it.name == "•••••" })
+            assertTrue(summary.recentPayees.isEmpty())
+            assertEquals("•••••", summary.accountName)
+            assertTrue(summary.namesHidden)
+            assertEquals(listOf("•••••"), summary.bills.map { it.name })
+            listOf(
+                "Groceries",
+                "Dining",
+                "Rent",
+                "Checking",
+                "Internet",
+                "Corner",
+                "Green Market",
+            ).forEach { assertFalse(it in json, json) }
+        }
+
+    @Test
+    fun hidingAmountsAloneStillSendsTheNames() =
+        withBudget { database ->
+            val summary = assertNotNull(summary(database, open + ("privacyModeEnabled" to "true")))
+
+            assertEquals(listOf("Groceries", "Dining"), summary.categories.map { it.name })
+            assertEquals("Checking", summary.accountName)
+            assertFalse(summary.namesHidden)
+        }
+
+    @Test
+    fun theNameSettingDoesNothingWithoutPrivacyMode() =
+        withBudget { database ->
+            val summary = assertNotNull(summary(database, open + ("privacyMaskNames" to "true")))
+
+            assertEquals(listOf("Groceries", "Dining"), summary.categories.map { it.name })
+        }
+
+    @Test
+    fun billsBeyondTheThreeShownAreCountedAndRangesAndRoughAmountsAreMarked() =
+        runBlocking {
+            val database = memoryDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                val extra =
+                    listOf(
+                        record("schedule", "water", """{"id":"water","name":"Water","next_date":"2026-12-01","amount":-3000}"""),
+                        record("schedule", "phone", """{"id":"phone","name":"Phone","next_date":"2026-12-02","amount":-4000}"""),
+                        record("schedule", "gym", """{"id":"gym","name":"Gym","next_date":"2026-12-03","amount":-2000}"""),
+                    )
+                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records() + extra)
+                val summary = assertNotNull(summary(database, open))
+
+                assertEquals(3, summary.bills.size)
+                assertEquals(upcomingBills(repository, BUDGET, TODAY).size - 3, summary.billsMore)
+                assertTrue(summary.billsMore >= 1)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aRangeAndARoughAmountReachTheWatchMarkedAndHiddenAmountsLeaveThemOut() =
+        runBlocking {
+            val database = memoryDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { NOW }
+                val schedules =
+                    listOf(
+                        record(
+                            "schedule",
+                            "range",
+                            """{"id":"range","name":"Power","next_date":"2026-11-29","amount":{"num1":-9000,"num2":-5000}}""",
+                        ),
+                        record(
+                            "schedule",
+                            "rough",
+                            """{"id":"rough","name":"Water","next_date":"2026-11-29","amount":-4000,"_rule":"rule-rough","rule":"rule-rough"}""",
+                        ),
+                        record(
+                            "rule",
+                            "rule-rough",
+                            """{"id":"rule-rough","conditions":[{"field":"amount","op":"isapprox","value":-4000}],"actions":[]}""",
+                        ),
+                    )
+                repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records() + schedules)
+                val bill = assertNotNull(summary(database, open)).bills.first { it.name == "Power" }
+
+                assertEquals(-9000L, bill.amountMinor)
+                assertEquals(-5000L, bill.amountHighMinor)
+                assertFalse(bill.approximate)
+                val rough = assertNotNull(summary(database, open)).bills.first { it.name == "Water" }
+                assertTrue(rough.approximate)
+                assertNull(rough.amountHighMinor)
+                val hidden = assertNotNull(summary(database, open + ("privacyModeEnabled" to "true"))).bills.first { it.name == "Power" }
+                assertNull(hidden.amountMinor)
+                assertNull(hidden.amountHighMinor)
+                assertFalse(hidden.approximate)
             } finally {
                 database.close()
             }

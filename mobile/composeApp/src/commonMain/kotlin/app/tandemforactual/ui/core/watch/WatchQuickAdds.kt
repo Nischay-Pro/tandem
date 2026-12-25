@@ -2,12 +2,21 @@ package app.tandemforactual.ui.core.watch
 
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WatchQuickAddRefusal
+import app.tandemforactual.data.store.clearWatchEntryAttempt
+import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.data.store.markWatchEntryAttempted
+import app.tandemforactual.data.store.rememberWatchEntryAdded
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.watchBudgetTag
+import app.tandemforactual.data.store.watchEntryMayHaveBeenAdded
+import app.tandemforactual.data.store.watchEntryWasAdded
 import app.tandemforactual.data.store.watchQuickAddRefusal
+import app.tandemforactual.ui.core.CATEGORY_RECORD
 import app.tandemforactual.ui.core.LAST_TRANSACTION_ACCOUNT_ID_KEY
 import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
 import app.tandemforactual.ui.core.SELECTED_BUDGET_ENCRYPTED_KEY
@@ -20,15 +29,20 @@ import app.tandemforactual.ui.core.automation.AutomationTransactionInput
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
 import app.tandemforactual.ui.core.automation.automationDecimal
 import app.tandemforactual.ui.core.automation.hidesNames
+import app.tandemforactual.ui.core.automation.matching
 import app.tandemforactual.ui.core.automation.sealAutomatedTransaction
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_error_no_budget
 import app.tandemforactual.ui.generated.resources.watch_quick_add_failed
 import app.tandemforactual.ui.generated.resources.watch_quick_add_locked
 import app.tandemforactual.ui.generated.resources.watch_quick_add_off
+import app.tandemforactual.ui.generated.resources.watch_quick_add_other_budget
+import app.tandemforactual.ui.generated.resources.watch_quick_add_other_budget_maybe
 import app.tandemforactual.ui.generated.resources.watch_quick_add_read_only
+import app.tandemforactual.ui.generated.resources.watch_quick_add_repeated
 import app.tandemforactual.ui.generated.resources.watch_quick_add_save_failed
 import app.tandemforactual.ui.generated.resources.watch_quick_add_sealed
+import app.tandemforactual.ui.generated.resources.watch_quick_add_unknown_category
 import app.tandemforactual.ui.generated.resources.watch_quick_add_unlock_once
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
@@ -51,12 +65,45 @@ suspend fun addFromWatch(
 ): WatchQuickAddOutcome {
     val refusal = watchQuickAddRefusalText(preferences)
     val budgetId = sharedBudgetId(preferences)
-    return when {
-        refusal != null -> entry.refused(refusal, watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY)
-        budgetId == null -> entry.refused(getString(Res.string.automation_error_no_budget))
-        else -> addToSharedBudget(mainDatabase, preferences, entry, entryDateIso, nowEpochMs, openBudget, whenLocked, budgetId)
+    val store = AppPreferencesStore(mainDatabase)
+    var started = false
+    val outcome =
+        when {
+            refusal != null -> {
+                entry.refused(refusal, watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY)
+            }
+
+            budgetId == null -> {
+                entry.refused(getString(Res.string.automation_error_no_budget))
+            }
+
+            store.watchEntryWasAdded(entry.entryId) -> {
+                WatchQuickAddOutcome(
+                    WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REPEATED, getString(Res.string.watch_quick_add_repeated)),
+                )
+            }
+
+            entry.budgetTag != null && entry.budgetTag != store.watchBudgetTag(budgetId) -> {
+                val maybe = store.watchEntryMayHaveBeenAdded(entry.entryId)
+                val text = if (maybe) Res.string.watch_quick_add_other_budget_maybe else Res.string.watch_quick_add_other_budget
+                entry.refused(getString(text, entry.amountText()))
+            }
+
+            else -> {
+                started = true
+                store.markWatchEntryAttempted(entry.entryId)
+                addToSharedBudget(mainDatabase, preferences, entry, entryDateIso, nowEpochMs, openBudget, whenLocked, budgetId)
+            }
+        }
+    if (outcome.result.status == WatchQuickAddStatus.ADDED || outcome.result.status == WatchQuickAddStatus.REPEATED) {
+        store.rememberWatchEntryAdded(entry.entryId)
+    } else if (started) {
+        store.clearWatchEntryAttempt(entry.entryId)
     }
+    return outcome
 }
+
+private fun WatchQuickAdd.amountText() = automationDecimal(amountMinor, 2)
 
 private fun WatchQuickAdd.refused(
     message: String,
@@ -86,7 +133,18 @@ private suspend fun addToSharedBudget(
                 )
         }
     return try {
-        val account = watchAccount(LocalBudgetRepository(database, writeLock = ReadingOnly) { nowEpochMs }, budgetId, preferences)?.first
+        val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { nowEpochMs }
+        val chosen = entry.categoryId
+        if (chosen != null && repository.findRecords(budgetId, CATEGORY_RECORD).matching(chosen) == null) {
+            return WatchQuickAddOutcome(
+                WatchQuickAddResult(
+                    entry.entryId,
+                    WatchQuickAddStatus.REFUSED,
+                    getString(Res.string.watch_quick_add_unknown_category, entry.amountText()),
+                ),
+            )
+        }
+        val account = watchAccount(repository, budgetId, preferences)?.first
         val added =
             addAutomatedTransaction(
                 database,
@@ -103,8 +161,7 @@ private suspend fun addToSharedBudget(
                 null
             } else {
                 added.notificationSummary(
-                    hideAmounts =
-                        preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                    hideAmounts = preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
                     hideNames = preferences.hidesNames(),
                 )
             }

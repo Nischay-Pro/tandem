@@ -47,7 +47,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -108,12 +107,9 @@ internal fun WhatIfScreen(
         OpenMonthFirst()
         return
     }
-    val typical = rememberTypicalMonth(state, mobileSession)
-    if (typical == null) {
-        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
-        return
+    TypicalMonthPage(rememberTypicalMonth(state, mobileSession)) { typical ->
+        WhatIfContent(state, mobileSession, liveAccounts, thisMonth, typical, open)
     }
-    WhatIfContent(state, mobileSession, liveAccounts, thisMonth, typical, open)
 }
 
 @Composable

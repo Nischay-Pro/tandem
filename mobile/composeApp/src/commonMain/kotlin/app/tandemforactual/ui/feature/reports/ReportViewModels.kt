@@ -7,8 +7,8 @@ import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.state.AppCounting
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOn
-import kotlinx.coroutines.flow.map
 
 internal class ReportsViewModels(
     repository: LocalBudgetRepository,
@@ -27,21 +27,19 @@ internal class BudgetedAndSpentReportViewModel(
         budgetId: String,
         window: ReportWindow,
         categoryNames: Map<String, String>,
-        counting: AppCounting,
+        counting: Flow<AppCounting>,
         waiting: WaitingEdits,
         today: String,
     ): Flow<List<BudgetedSpentPoint>> =
-        repository
-            .observeRecords(budgetId, BUDGET_MONTH_RECORD)
-            .map { monthRecords ->
-                val spending = counting.flows(reportCountingWindow(window, counting.monthStart, today)).spendingByCategory
-                budgetedSpentPoints(
-                    monthRecords,
-                    spending,
-                    window,
-                    categoryNames,
-                    counting.options.hiddenCategoriesInSpending,
-                    waiting,
-                )
-            }.flowOn(Dispatchers.Default)
+        combine(repository.observeRecords(budgetId, BUDGET_MONTH_RECORD), counting) { monthRecords, counted ->
+            val spending = counted.flows(reportCountingWindow(window, counted.monthStart, today)).spendingByCategory
+            budgetedSpentPoints(
+                monthRecords,
+                spending,
+                window,
+                categoryNames,
+                counted.options.hiddenCategoriesInSpending,
+                waiting,
+            )
+        }.flowOn(Dispatchers.Default)
 }

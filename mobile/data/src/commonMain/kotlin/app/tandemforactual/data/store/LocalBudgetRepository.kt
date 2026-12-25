@@ -173,4 +173,7 @@ class LocalBudgetRepository(
     internal val writeLock: WriteLock = PreferenceWriteLock(database),
     internal val today: () -> String = ::deviceTodayIsoDate,
     internal val now: () -> Long,
-)
+) {
+    /** How often the created-id table was read, so a test can tell a batch reads it once and a plain write not at all. */
+    internal var createdIdReads = 0
+}

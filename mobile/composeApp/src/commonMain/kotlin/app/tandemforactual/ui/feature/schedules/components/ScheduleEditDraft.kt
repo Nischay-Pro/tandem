@@ -6,6 +6,8 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
+import app.tandemforactual.ui.core.state.SavedReader
+import app.tandemforactual.ui.core.state.readSaved
 
 /** One "on specific days" entry of a monthly schedule: a day of the month, or the nth weekday ([value] -1 is the last). */
 internal data class SchedulePattern(
@@ -75,20 +77,31 @@ internal class ScheduleEditDraft(
             postsTransactionDraft,
         )
 
+    /** True while a form the system restored hasn't yet been compared with its schedule as it is now. */
+    var restoredUnchecked = false
+
+    fun startedFrom(): ScheduleDraftValues = initial
+
     companion object {
         val Saver: Saver<ScheduleEditDraft, Any> =
             listSaver(
                 save = { listOf(it.values().encode(), it.datePickerTarget, it.editError?.name, it.editErrorField, it.initial.encode()) },
-                restore = {
-                    ScheduleEditDraft(
-                        ScheduleDraftValues.decode(it[0] as List<*>),
-                        it[1] as String?,
-                        (it[2] as String?)?.let(ScheduleDraftProblem::valueOf),
-                        it[3] as String?,
-                        ScheduleDraftValues.decode(it[4] as List<*>),
-                    )
+                restore = { saved ->
+                    val values = ScheduleDraftValues.decode(saved.getOrNull(0))
+                    val initial = ScheduleDraftValues.decode(saved.getOrNull(4))
+                    val problemName = saved.getOrNull(2) as? String
+                    val problem = ScheduleDraftProblem.entries.firstOrNull { it.name == problemName }
+                    if (values == null || initial == null || saved.size != SAVED_FIELDS) {
+                        null
+                    } else {
+                        ScheduleEditDraft(values, saved[1] as? String, problem, saved[3] as? String, initial).also {
+                            it.restoredUnchecked = true
+                        }
+                    }
                 },
             )
+
+        private const val SAVED_FIELDS = 5
     }
 }
 
@@ -136,36 +149,32 @@ internal data class ScheduleDraftValues(
         )
 
     companion object {
-        fun decode(saved: List<*>): ScheduleDraftValues {
-            val fields = saved.iterator()
+        fun decode(saved: Any?): ScheduleDraftValues? = readSaved(saved) { read() }
 
-            fun text() = fields.next() as String
-
-            fun flag() = fields.next() as Boolean
-            return ScheduleDraftValues(
-                name = text(),
-                amount = text(),
-                amountMax = text(),
-                amountRule = text(),
-                outflow = flag(),
-                accountId = text(),
-                payeeId = text(),
-                categoryId = text(),
-                date = text(),
-                frequency = text(),
-                interval = text(),
+        private fun SavedReader.read(): ScheduleDraftValues =
+            ScheduleDraftValues(
+                name = string(),
+                amount = string(),
+                amountMax = string(),
+                amountRule = string(),
+                outflow = bool(),
+                accountId = string(),
+                payeeId = string(),
+                categoryId = string(),
+                date = string(),
+                frequency = string(),
+                interval = string(),
                 patterns =
-                    text().split(',').mapNotNull { entry ->
+                    string().split(',').mapNotNull { entry ->
                         val parts = entry.split(':')
                         parts.getOrNull(1)?.toIntOrNull()?.let { SchedulePattern(parts[0], it) }
                     },
-                skipWeekend = flag(),
-                weekendMode = text(),
-                endMode = text(),
-                endOccurrences = text(),
-                endDate = text(),
-                postsTransaction = flag(),
+                skipWeekend = bool(),
+                weekendMode = string(),
+                endMode = string(),
+                endOccurrences = string(),
+                endDate = string(),
+                postsTransaction = bool(),
             )
-        }
     }
 }

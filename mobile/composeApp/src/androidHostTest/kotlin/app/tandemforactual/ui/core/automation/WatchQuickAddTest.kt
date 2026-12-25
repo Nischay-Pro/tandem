@@ -99,6 +99,29 @@ class WatchQuickAddTest {
             }
         }
 
+    @Test
+    fun aSealedEntryWhoseCategoryIsGoneWaitsUnderToApproveInsteadOfBeingQuietlyUncategorized() =
+        withBudget { vault ->
+            val main = database()
+            try {
+                val encrypted = open + ("selectedBudgetEncrypted" to "true")
+                openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY)
+                addWatchQuickAdd(main, encrypted, WatchQuickAddEntry(ENTRY, "-4.50", "deleted-category", null), TODAY, NOW, inbox)
+                addWatchQuickAdd(main, encrypted, WatchQuickAddEntry("entry-known", "-2.00", "groceries", null), TODAY, NOW, inbox)
+
+                assertEquals(2, openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY).added)
+
+                val notes =
+                    LocalBudgetRepository(vault) { NOW }
+                        .readPendingWrites(BUDGET)
+                        .associate { Json.parseToJsonElement(it.patchJson).jsonObject["amount"].toString() to it.patchJson }
+                assertTrue("#unreviewed" in notes.getValue("-450"))
+                assertFalse("#unreviewed" in notes.getValue("-200"))
+            } finally {
+                main.close()
+            }
+        }
+
     private fun withBudget(block: suspend (TandemDatabase) -> Unit) =
         runBlocking {
             val database = database()

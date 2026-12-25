@@ -2039,6 +2039,9 @@
     <string name="foreign_fee_summary_none">No fee</string>
     <string name="foreign_fee_terms">Fee and how it’s recorded</string>
     <string name="foreign_fee_title">Foreign transaction fee</string>
+    <string name="form_changed_elsewhere">This changed on another device, so what you typed was not kept.</string>
+    <string name="form_not_saved_yet">Not saved yet. Check the details, then tap Save.</string>
+    <string name="form_submitted_check">Check whether your last change was saved.</string>
     <string name="full_value_copy">Copy</string>
     <string name="full_value_shorten">Show shorter</string>
     <string name="full_value_show">Show in full</string>
@@ -4378,6 +4381,7 @@
     <string name="rules_deleting">Deleting…</string>
     <string name="rules_done">Done</string>
     <string name="rules_edit_rule">Edit rule</string>
+    <string name="rules_editor_changed_elsewhere">This rule changed on another device, so what you typed was not kept.</string>
     <string name="rules_editor_unsupported">This rule uses options Tandem can’t edit yet, such as splits or formulas. Edit it in Actual.</string>
     <string name="rules_editor_update_server">Update your Tandem server to add or edit rules here.</string>
     <string name="rules_every_transaction">Every transaction</string>
@@ -4570,6 +4574,7 @@
     <string name="schedules_amount_exact">Exact amount</string>
     <string name="schedules_amount_rule">Amount rule</string>
     <string name="schedules_amount_varies">Variable</string>
+    <string name="schedules_changed_elsewhere">This schedule changed on another device, so what you typed was not kept.</string>
     <string name="schedules_choose_bill">Choose a schedule</string>
     <string name="schedules_choose_bill_detail">Post it, skip it or change it here.</string>
     <string name="schedules_choose_end_date">Choose end date</string>
@@ -6062,6 +6067,10 @@
     <string name="sync_conflict_until_choose">until you choose a version.</string>
     <string name="sync_conflict_values_hidden">Hidden values differ. Turn off Hide budget amounts to compare them.</string>
     <string name="sync_conflict_your_edit">Your edit</string>
+    <string name="sync_deleted_item_account">a deleted account</string>
+    <string name="sync_deleted_item_category">a deleted category</string>
+    <string name="sync_deleted_item_group">a deleted category group</string>
+    <string name="sync_deleted_item_payee">a deleted payee</string>
     <string name="sync_deleted_transaction">Deleted transaction</string>
     <string name="sync_done">Done</string>
     <string name="sync_download_again_confirm">Download again</string>
@@ -6424,13 +6433,17 @@
     <string name="sync_mutation_change_copy_into">Copy last month’s assignments into %1$s</string>
     <string name="sync_mutation_change_delete_category">Delete category %1$s</string>
     <string name="sync_mutation_change_delete_category_group">Delete category group %1$s</string>
+    <string name="sync_mutation_change_delete_category_group_unnamed">Delete category group</string>
+    <string name="sync_mutation_change_delete_category_unnamed">Delete category</string>
     <string name="sync_mutation_change_delete_payee">Delete payee %1$s</string>
+    <string name="sync_mutation_change_delete_payee_unnamed">Delete payee</string>
     <string name="sync_mutation_change_finish_adding">Finish adding %1$s</string>
     <string name="sync_mutation_change_hide">Hide %1$s from the budget</string>
     <string name="sync_mutation_change_hold">Hold %1$s for next month</string>
     <string name="sync_mutation_change_hold_from">Hold %1$s for next month · from %2$s</string>
     <string name="sync_mutation_change_import">Import %1$s</string>
     <string name="sync_mutation_change_merge_payee">Merge %1$s into %2$s</string>
+    <string name="sync_mutation_change_merge_payee_unnamed">Merge payee into %1$s</string>
     <string name="sync_mutation_change_move_money">Move %1$s from %2$s to %3$s</string>
     <string name="sync_mutation_change_move_to_group">Move %1$s to %2$s</string>
     <string name="sync_mutation_change_note">Update the note for %1$s</string>
@@ -6443,7 +6456,10 @@
     <string name="sync_mutation_change_release_hold">Release money held for next month</string>
     <string name="sync_mutation_change_rename">Rename %1$s to %2$s</string>
     <string name="sync_mutation_change_rename_account">Rename account to %1$s</string>
+    <string name="sync_mutation_change_rename_account_unnamed">Rename account</string>
     <string name="sync_mutation_change_rename_payee">Rename payee to %1$s</string>
+    <string name="sync_mutation_change_rename_payee_unnamed">Rename payee</string>
+    <string name="sync_mutation_change_rename_to">Rename to %1$s</string>
     <string name="sync_mutation_change_reopen_account">Reopen account %1$s</string>
     <string name="sync_mutation_change_restore_category">Bring back category %1$s</string>
     <string name="sync_mutation_change_show">Show %1$s in the budget</string>
@@ -6455,7 +6471,7 @@
     <string name="sync_mutation_discard_confirm">Discard change</string>
     <string name="sync_mutation_discard_dismiss">Keep change</string>
     <string name="sync_mutation_discard_item">• %1$s</string>
-    <string name="sync_mutation_discard_message">Remove this budget change from this device?</string>
+    <string name="sync_mutation_discard_message">Remove this change from this device?</string>
     <string name="sync_mutation_discard_title">Discard this change?</string>
     <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s from this device? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_mutation_discard_waiting">This change hasn’t synced yet. Discarding it removes it from this device, so Actual never gets it. This can’t be undone.</string>
@@ -6479,7 +6495,6 @@
     <string name="sync_mutation_new_name_short">new name</string>
     <string name="sync_mutation_next_assign_again">Refresh the budget. After the server is updated, assign again.</string>
     <string name="sync_mutation_next_reorder_again">Check Actual’s order. Confirm the Tandem server is updated, then reorder again.</string>
-    <string name="sync_mutation_no_longer_needs_review">Change no longer needs review</string>
     <string name="sync_mutation_off">Off</string>
     <string name="sync_mutation_on">On</string>
     <string name="sync_mutation_outcome_conflict">The budget changed since this edit. Review the latest value.</string>
@@ -6494,6 +6509,7 @@
     <string name="sync_mutation_pending">Pending</string>
     <string name="sync_mutation_reason_conflict">The budget changed meanwhile. Refresh and review.</string>
     <string name="sync_mutation_reason_hidden_only">%1$s wasn’t found, so nothing was sent. Your amount is unchanged.</string>
+    <string name="sync_mutation_reason_import_uncertain">Look in %1$s from %2$s to %3$s.</string>
     <string name="sync_mutation_reason_other">Couldn’t confirm the result. Check Actual first.</string>
     <string name="sync_mutation_reason_queued">Saved here and waiting to be sent.</string>
     <string name="sync_mutation_reason_sending">Tandem is sending this change to Actual.</string>
@@ -6504,6 +6520,7 @@
     <string name="sync_mutation_save_correction">Save correction</string>
     <string name="sync_mutation_saving_correction">Saving correction</string>
     <string name="sync_mutation_send_again">Send again</string>
+    <string name="sync_mutation_settled">Sent to Actual. Nothing left to review.</string>
     <string name="sync_mutation_summary_add_account">Add account</string>
     <string name="sync_mutation_summary_add_category">Add category</string>
     <string name="sync_mutation_summary_add_group">Add group</string>
@@ -6598,6 +6615,11 @@
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
     <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
+    <string name="sync_rejected_gone_account">This account was deleted in Actual.</string>
+    <string name="sync_rejected_gone_category">This category was deleted in Actual.</string>
+    <string name="sync_rejected_gone_group">This category group was deleted in Actual.</string>
+    <string name="sync_rejected_gone_payee">This payee was merged or deleted in Actual.</string>
+    <string name="sync_rejected_gone_schedule">This schedule was deleted in Actual.</string>
     <string name="sync_rejected_keep_new">Keep transaction</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
     <string name="sync_rejected_new_transaction">New transaction</string>
@@ -6750,6 +6772,7 @@
     <string name="sync_value_cleared">Cleared</string>
     <string name="sync_value_delete">Delete</string>
     <string name="sync_value_deleted">Deleted</string>
+    <string name="sync_value_new_payee">New payee</string>
     <string name="sync_value_no_notes">No notes</string>
     <string name="sync_value_no_payee">No payee</string>
     <string name="sync_value_none">None</string>
@@ -6862,6 +6885,9 @@
     <string name="tools_added_short">Added</string>
     <string name="tools_detail">Add what helps. You can change Home whenever you like.</string>
     <string name="tools_title">Suggested for you</string>
+    <string name="transaction_already_saved">Already saved.</string>
+    <string name="transaction_already_saved_changed">Already saved. Your changes are in.</string>
+    <string name="transaction_already_saved_waiting">Already saved on this device. Waiting to reach Actual.</string>
     <string name="transaction_category_required">Choose a category to save this transaction.</string>
     <string name="transaction_date_today">Today</string>
     <string name="transaction_date_undated">Undated</string>
@@ -6888,6 +6914,7 @@
     <string name="transaction_row_has_receipt">Has a receipt photo</string>
     <string name="transaction_row_select">Select</string>
     <string name="transaction_save_add_another">Save and add another</string>
+    <string name="transaction_saved_earlier_differs">This entry was saved earlier with other details. Open it in Activity to change it.</string>
     <string name="transaction_sync_conflict_detail">This transaction also changed in Actual. Choose which version to keep.</string>
     <string name="transaction_sync_queued_detail">Your edit is saved on this device and will be sent on the next sync.</string>
     <string name="transaction_sync_rejected_detail">Actual didn’t accept this edit. See what happened.</string>
@@ -6988,6 +7015,10 @@
     <string name="transactions_receipt_items_subtotal">Items</string>
     <string name="transactions_receipt_items_total">Total</string>
     <string name="transactions_receipt_no_total">No total found. Try a flatter, well-lit photo.</string>
+    <string name="transactions_receipt_part_date">date</string>
+    <string name="transactions_receipt_part_payee">payee</string>
+    <string name="transactions_receipt_part_total">total</string>
+    <string name="transactions_receipt_partly_read">Found: %1$s. Not recognised: %2$s.</string>
     <string name="transactions_receipt_photo">Receipt</string>
     <string name="transactions_receipt_photo_add">Add receipt photo</string>
     <string name="transactions_receipt_photo_add_detail">Kept on this device and in Tandem’s backups, never sent to Actual</string>
@@ -7125,12 +7156,15 @@
     <string name="watch_quick_add_failed">Tandem couldn’t add it. Open Tandem and try again.</string>
     <string name="watch_quick_add_locked">Open Tandem to unlock</string>
     <string name="watch_quick_add_off">Quick add is off. Turn it on in Tandem under Settings › Watch.</string>
+    <string name="watch_quick_add_other_budget">%1$s was not added: another budget is open here. Open the right budget and add it again.</string>
+    <string name="watch_quick_add_other_budget_maybe">%1$s was not added here: another budget is open. It may already be in the budget you entered it for.</string>
     <string name="watch_quick_add_read_only">Lock editing is on in Tandem. Turn it off to add from your watch.</string>
     <string name="watch_quick_add_repeated">Already added.</string>
     <string name="watch_quick_add_retry">Try adding it again.</string>
     <string name="watch_quick_add_save_failed">Tandem couldn’t save it. Open Tandem and try again.</string>
     <string name="watch_quick_add_sealed">Saved · added when you unlock</string>
     <string name="watch_quick_add_short">Quick add</string>
+    <string name="watch_quick_add_unknown_category">%1$s was not added: its category isn’t in this budget. Add it again.</string>
     <string name="watch_quick_add_unlock_once">Unlock the budget in Tandem once</string>
     <plurals name="watch_status_linked">
         <item quantity="one">%1$d watch linked</item>

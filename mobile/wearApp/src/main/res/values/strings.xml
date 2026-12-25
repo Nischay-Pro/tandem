@@ -15,7 +15,15 @@
   <string name="watch_add_button">+ Add</string>
   <string name="watch_add_transaction">Add a transaction</string>
   <string name="watch_allow">Allow</string>
+  <string name="watch_amount_about">About %1$s</string>
+  <string name="watch_amount_range">%1$s to %2$s</string>
+  <string name="watch_bill_due_today">Due today</string>
+  <string name="watch_bill_overdue">Overdue · %1$s</string>
   <string name="watch_bills">Bills</string>
+  <plurals name="watch_bills_more">
+    <item quantity="one">%1$d more in Tandem</item>
+    <item quantity="other">%1$d more in Tandem</item>
+  </plurals>
   <string name="watch_budget">Budget</string>
   <string name="watch_budgeted">Budgeted</string>
   <string name="watch_cancel">Cancel</string>
@@ -27,6 +35,9 @@
   <string name="watch_delete_digit">Delete a digit</string>
   <string name="watch_delivery_full">Watch is full</string>
   <string name="watch_delivery_full_detail">Bring your phone near so what’s waiting reaches Tandem, then add this again.</string>
+  <string name="watch_delivery_held_detail">Link your phone again. It is added only if you link the same budget.</string>
+  <string name="watch_delivery_not_ready">Not ready yet</string>
+  <string name="watch_delivery_not_ready_detail">Your phone hasn’t sent its budget yet. Nothing was added. Try again in a moment.</string>
   <string name="watch_delivery_saved">Saved on the watch</string>
   <string name="watch_delivery_saved_detail">It goes to Tandem when your phone is near.</string>
   <string name="watch_delivery_sent">Sent to your phone</string>
@@ -81,6 +92,7 @@
   <string name="watch_no_bills">Nothing due in the next month</string>
   <string name="watch_no_budget">Open Tandem on your phone to choose a budget</string>
   <string name="watch_no_category">No category</string>
+  <string name="watch_no_category_hidden">No category: names are hidden</string>
   <string name="watch_none">None</string>
   <string name="watch_open">Open</string>
   <string name="watch_out_of_reach">Phone out of reach · updated %1$s</string>

@@ -12,11 +12,13 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.wear.QR_SCREEN_FRACTION
 import com.google.zxing.BinaryBitmap
 import com.google.zxing.NotFoundException
 import com.google.zxing.RGBLuminanceSource
 import com.google.zxing.common.HybridBinarizer
 import com.google.zxing.qrcode.QRCodeReader
+import kotlin.math.hypot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -78,7 +80,25 @@ class PairingQrRenderTest {
     @Test
     fun theCodeReadsBackOnADarkSurface() = readsOn(Color.Black)
 
+    @Test
+    fun theWholeCodeWithItsBorderFitsTheRoundFaceBelowTheTitle() {
+        val face = 240f
+        val side = QR_SCREEN_FRACTION * face
+        val top = TITLE_HEIGHT_DP
+        val centre = face / 2
+        val corners =
+            listOf(
+                centre - side / 2 to top,
+                centre + side / 2 to top,
+                centre - side / 2 to top + side,
+                centre + side / 2 to top + side,
+            )
+
+        corners.forEach { (x, y) -> assertTrue("corner $x,$y is off the round face", hypot(x - centre, y - centre) <= centre) }
+    }
+
     private companion object {
         const val HALF_LUMINANCE = 128
+        const val TITLE_HEIGHT_DP = 44f
     }
 }

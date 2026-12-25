@@ -17,6 +17,7 @@ class StillToSpendTest {
     fun isTheMonthsTotalBalanceSplitOverTheDaysToGo() {
         val calendar = MonthStart(1, previousWorkingDay = false)
         assertEquals(StillToSpend(400_00, 36_36, 11), stillToSpend(400_00, "2026-11-20", calendar))
+        assertEquals(StillToSpend(272_206, 34_026, 8), stillToSpend(272_206, "2026-11-23", calendar))
         assertEquals(StillToSpend(400_00, 400_00, 1), stillToSpend(400_00, "2026-11-30", calendar))
         assertEquals(StillToSpend(-50_00, -50_00, 11), stillToSpend(-50_00, "2026-11-20", calendar))
         assertEquals(StillToSpend(400_00, 80_00, 5), stillToSpend(400_00, "2026-11-20", MonthStart(25, previousWorkingDay = false)))

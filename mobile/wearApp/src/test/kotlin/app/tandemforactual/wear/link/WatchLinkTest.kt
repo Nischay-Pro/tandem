@@ -186,7 +186,7 @@ class WatchLinkTest {
             first.pairWatch(context)
             WatchStore.unlinked()
 
-            assertEquals(QuickAddDelivery.UNLINKED, QuickAdds.add(context, -1_250, "category-of-a", null))
+            assertEquals(QuickAddDelivery.UNLINKED, QuickAdds.add(context, -1_250, "category-of-a", null, "budget-a"))
             val second = TestPhone(this).apply { linkHere() }
             second.pairWatch(context)
             WatchLink.pull(context, force = true)

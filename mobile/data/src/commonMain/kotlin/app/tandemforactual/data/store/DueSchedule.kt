@@ -22,6 +22,10 @@ data class DueSchedule(
     val name: String,
     val date: String,
     val amountMinor: Long?,
+    /** Both ends, as Actual keeps them, when the schedule's amount is a range. */
+    val rangeMinor: Pair<Long, Long>?,
+    /** The schedule's amount is only roughly what will be paid. */
+    val approximate: Boolean,
 )
 
 /** Open schedules whose next payment falls from [from] through [through], soonest first. */
@@ -55,7 +59,9 @@ private suspend fun openSchedules(
         }
     val earliest = open.minOfOrNull { it.third } ?: return emptyList()
     val linked = repository.scheduleLinkedDates(budgetId, ActualDates.addDays(earliest, -EARLY_PAYMENT_DAYS))
-    val dateOps = repository.scheduleDateOps(budgetId, open.mapNotNull { it.second.text("rule") })
+    val ruleIds = open.mapNotNull { it.second.text("rule") }
+    val dateOps = repository.scheduleDateOps(budgetId, ruleIds)
+    val approximate = repository.scheduleApproximateAmounts(budgetId, ruleIds)
     return open
         .mapNotNull { (id, body, stored) ->
             val next =
@@ -64,8 +70,27 @@ private suspend fun openSchedules(
             val name = body.text("name")?.takeIf { it.isNotBlank() } ?: "A scheduled payment"
             val amount = body["amount"]
             val amountMinor = (amount as? JsonObject)?.let(::scheduledAmount) ?: (amount as? JsonPrimitive)?.longOrNull
-            DueSchedule("$id@$next", id, name, next, amountMinor) to isIncome(amount)
+            val range = (amount as? JsonObject)?.let(::amountRange)
+            DueSchedule("$id@$next", id, name, next, amountMinor, range, body.text("rule") in approximate) to isIncome(amount)
         }.sortedBy { it.first.date }
+}
+
+/** The ids of the schedule rules whose amount condition says "about" rather than exactly. */
+suspend fun LocalBudgetRepository.scheduleApproximateAmounts(
+    budgetId: String,
+    ruleIds: Collection<String>,
+): Set<String> =
+    findRecordsByIds(budgetId, "rule", ruleIds)
+        .filter { record ->
+            val conditions = record.body()?.get("conditions") as? JsonArray ?: return@filter false
+            conditions.mapNotNull { it as? JsonObject }.any { it.text("field") == "amount" && it.text("op") == "isapprox" }
+        }.map { it.recordId }
+        .toSet()
+
+private fun amountRange(amount: JsonObject): Pair<Long, Long>? {
+    val low = (amount["num1"] as? JsonPrimitive)?.longOrNull
+    val high = (amount["num2"] as? JsonPrimitive)?.longOrNull
+    return if (low != null && high != null) low to high else null
 }
 
 /** The dates of the transactions dated [from] on that are linked to a schedule, by schedule id. */

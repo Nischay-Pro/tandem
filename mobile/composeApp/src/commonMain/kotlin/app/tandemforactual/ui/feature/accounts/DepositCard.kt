@@ -3,10 +3,7 @@
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositMath
@@ -22,8 +19,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.state.rememberAcrossPanes
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
+import app.tandemforactual.ui.core.ui.rememberSheetControl
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -78,15 +77,21 @@ internal fun DepositCard(
     account: LiveAccountSummary,
 ) {
     val terms = mobileSession.planning.depositTerms.firstOrNull { it.accountId == account.id }
-    var editing by state.paneMemory.rememberAcrossPanes("deposit-open", account.id) { mutableStateOf(false) }
-    DepositTermsSheet(editing, account, terms, state, onDismiss = { editing = false }) { saved ->
+    val planning = mobileSession.planning
+    val control = rememberSheetControl(account.id, state.selectedBudgetId, planning.planningRead)
+    val opening = control.opening
+    val open = { control.open(null) }
+    ClosedWhenSubmitted(state, mobileSession, "deposit-${account.id}", opening::close)
+    DepositTermsSheet(opening.editing, account, terms, state, control.restore, onDismiss = opening::close) { saved ->
         val done =
-            when {
-                saved != null -> mobileSession.planning.saveDepositTerms(state.selectedBudgetId, saved)
-                terms != null -> mobileSession.planning.deleteDepositTerms(state.selectedBudgetId, terms.id)
-                else -> true
+            state.submitting("deposit-${account.id}") {
+                when {
+                    saved != null -> mobileSession.planning.saveDepositTerms(state.selectedBudgetId, saved)
+                    terms != null -> mobileSession.planning.deleteDepositTerms(state.selectedBudgetId, terms.id)
+                    else -> true
+                }
             }
-        if (done) editing = false
+        if (done) opening.close()
         done
     }
     if (terms == null) {
@@ -96,12 +101,12 @@ internal fun DepositCard(
                 stringResource(Res.string.accounts_deposit_set_up),
                 stringResource(Res.string.accounts_deposit_set_up_detail),
                 leading = RowLeading.Icon(Lucide.PiggyBank),
-                onClick = { editing = true },
+                onClick = open,
             )
         }
         return
     }
-    DepositGrowth(state, account, terms) { editing = true }
+    DepositGrowth(state, account, terms, open)
 }
 
 @Composable

@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
@@ -19,6 +20,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -96,13 +98,18 @@ internal fun DebtTermsSheet(
     terms: DebtTerms?,
     settings: BudgetDisplaySettings?,
     categories: List<LiveCategorySummary>,
+    restore: SheetRestore = SheetRestore.None,
     onSave: (DebtTerms) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var form by remember(account) { mutableStateOf(DebtTermsForm.of(terms, account?.kind)) }
-    var choosingCategory by remember { mutableStateOf(false) }
+    val fresh = DebtTermsForm.of(terms, account?.kind)
+    val formSaver = DebtTermsFormSaver.forBudget(restore.budgetId)
+    var form by rememberSaveable(account?.id, restore.count, saver = formSaver) { mutableStateOf(fresh) }
+    val started = rememberSaveable(account?.id, restore.count, saver = formSaver) { mutableStateOf(fresh) }
+    DropWhenSourceChanged(account != null, restore, started.value, fresh)
+    var choosingCategory by rememberSaveable { mutableStateOf(false) }
     var error by remember(account) { mutableStateOf<StringResource?>(null) }
-    val close = rememberFormDiscardGuard(account, listOf(form), onDiscard = onDismiss)
+    val close = rememberFormDiscardGuard(account?.id to restore.count, listOf(form), saved = true, onDiscard = onDismiss)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = account != null, onDismissRequest = close, onDismissed = {}) {
             SheetCard(
@@ -111,6 +118,7 @@ internal fun DebtTermsSheet(
                     NumberKeypadSlot()
                     SheetActions(
                         label = stringResource(Res.string.debt_terms_save),
+                        enabled = restore.recordsRead,
                         onClick = {
                             if (account != null && keypad.commit()) {
                                 submitDebtTerms(form, terms?.id ?: Uuid.random().toString(), account.id, { error = it }, onSave)
@@ -119,6 +127,7 @@ internal fun DebtTermsSheet(
                     )
                 },
             ) {
+                ChangedElsewhereNotice(restore)
                 DebtTermsIntro()
                 DebtKindPills(form.kind, form.paysInFull, { form = form.copy(kind = it) }, { form = form.copy(paysInFull = it) })
                 PaymentTermsFields(form, settings) { form = it }

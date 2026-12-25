@@ -14,7 +14,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -85,12 +85,13 @@ internal fun SavingsGoalSheet(
     visible: Boolean,
     month: LiveBudgetMonthSummary?,
     settings: BudgetDisplaySettings?,
+    restore: SheetRestore = SheetRestore.None,
     onSave: (SavingsGoal) -> Unit,
     onDelete: (SavingsGoal) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ProvideNumberKeypad(settings.numberSeparators()) {
-        SavingsGoalContent(goal, visible, month, settings, onSave, onDelete, onDismiss)
+        SavingsGoalContent(goal, visible, month, settings, restore, onSave, onDelete, onDismiss)
     }
 }
 
@@ -101,21 +102,24 @@ private fun SavingsGoalContent(
     visible: Boolean,
     month: LiveBudgetMonthSummary?,
     settings: BudgetDisplaySettings?,
+    restore: SheetRestore,
     onSave: (SavingsGoal) -> Unit,
     onDelete: (SavingsGoal) -> Unit,
     onDismiss: () -> Unit,
 ) {
     val keypad = currentNumberKeypad()
-    var name by remember(goal, visible) { mutableStateOf(goal?.name.orEmpty()) }
-    var target by remember(goal, visible) { mutableStateOf(goal?.targetMinor?.let { formatAmount(it, settings) }.orEmpty()) }
-    var date by remember(goal, visible) { mutableStateOf(goal?.targetDate.orEmpty()) }
-    var categoryId by remember(goal, visible) { mutableStateOf(goal?.categoryId) }
-    var keepPrivate by remember(goal, visible) { mutableStateOf(goal?.shared != true) }
-    var choosingCategory by remember { mutableStateOf(false) }
-    var triedSaving by remember(visible) { mutableStateOf(false) }
+    var name by rememberSaveable(goal?.id, restore.count) { mutableStateOf(goal?.name.orEmpty()) }
+    val freshTarget = goal?.targetMinor?.let { formatAmount(it, settings) }.orEmpty()
+    var target by rememberSaveable(goal?.id, restore.count) { mutableStateOf(freshTarget) }
+    var date by rememberSaveable(goal?.id, restore.count) { mutableStateOf(goal?.targetDate.orEmpty()) }
+    var categoryId by rememberSaveable(goal?.id, restore.count) { mutableStateOf(goal?.categoryId) }
+    var keepPrivate by rememberSaveable(goal?.id, restore.count) { mutableStateOf(goal?.shared != true) }
+    var choosingCategory by rememberSaveable { mutableStateOf(false) }
+    var triedSaving by rememberSaveable(restore.count) { mutableStateOf(false) }
     val error = savingsGoalProblem(name, parseAmountMinorUnits(target, settings), date).takeIf { triedSaving }
     val categories = month?.groups.orEmpty().flatMap { it.categories }
-    val close = rememberFormDiscardGuard(goal to visible, listOf(name, target, date, categoryId, keepPrivate), onDiscard = onDismiss)
+    val fields = listOf(name, target, date, categoryId, keepPrivate)
+    val close = rememberFormDiscardGuard(restore.count, fields, saved = true, onDiscard = onDismiss)
     TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             header = {
@@ -124,7 +128,7 @@ private fun SavingsGoalContent(
             },
             actions = {
                 NumberKeypadSlot()
-                SavingsGoalActions(goal, onDelete) {
+                SavingsGoalActions(goal, restore.recordsRead || goal == null, onDelete) {
                     if (!keypad.commit()) return@SavingsGoalActions
                     triedSaving = true
                     val amount = parseAmountMinorUnits(target, settings)
@@ -135,6 +139,7 @@ private fun SavingsGoalContent(
                 }
             },
         ) {
+            ChangedElsewhereNotice(restore)
             TextFieldCard(
                 stringResource(Res.string.savings_goal_name),
                 name,
@@ -183,6 +188,7 @@ private fun SavingsGoalOptions(
 @Composable
 private fun SavingsGoalActions(
     goal: SavingsGoal?,
+    loaded: Boolean,
     onDelete: (SavingsGoal) -> Unit,
     onSave: () -> Unit,
 ) {
@@ -192,6 +198,7 @@ private fun SavingsGoalActions(
             stringResource(Res.string.debt_terms_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
+            enabled = loaded,
             onClick = onSave,
         )
     }

@@ -87,7 +87,7 @@ class HideNamesSweepTest {
         val tag = record("tag", "tag-1", json = """{"id":"tag-1","tag":"maria-rent"}""").copy(budgetId = "budget")
         runBlocking { database.budgetRecordDao().put(tag) }
         val session =
-            TandemMobileSession(TandemApiClient(), database, { 0L }).apply {
+            databases.track(TandemMobileSession(TandemApiClient(), database, { 0L })).apply {
                 isLoadingSelectedBudgetMonth = false
                 accountRecords =
                     listOf(
@@ -121,7 +121,7 @@ class HideNamesSweepTest {
             if (route == AppRoute.TAGS) {
                 composeTestRule.waitUntil(10_000) { composeTestRule.onAllNodesWithText("1 tag").fetchSemanticsNodes().isNotEmpty() }
             }
-            visibleText().filter { text -> NAMES.any { it in text } }.map { "${route.name}: $it" }
+            composeTestRule.settledTexts { visibleText() }.filter { text -> NAMES.any { it in text } }.map { "${route.name}: $it" }
         }
     }
 

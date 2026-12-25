@@ -3,11 +3,12 @@
 package app.tandemforactual.ui.feature.household
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.MAX_DEVICE_NAME_LENGTH
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
+import app.tandemforactual.ui.core.state.rememberBudgetText
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -25,11 +26,17 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RenameDeviceDialog(
     visible: Boolean,
+    budgetId: String,
     initialName: String,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit,
 ) {
-    var draft by remember(visible) { mutableStateOf(initialName) }
+    var draft by rememberBudgetText(budgetId, "device-name") { initialName }
+    var wasVisible by rememberBudgetFlag(budgetId, "device-name-visible") { visible }
+    LaunchedEffect(visible) {
+        if (visible && !wasVisible) draft = initialName
+        wasVisible = visible
+    }
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {

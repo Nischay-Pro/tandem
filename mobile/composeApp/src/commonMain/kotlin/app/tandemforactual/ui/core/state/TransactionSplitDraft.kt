@@ -47,13 +47,17 @@ internal data class TransactionSplitDraft(
         parse: (String) -> Long?,
     ): Long = totalMinor - amounts(parse).sumOf { it ?: 0L }
 
-    /** Ready to save: one line or more, as in Actual, each with a non-zero amount and any category it needs, adding up to the total exactly. */
+    /**
+     * Ready to save: one line or more, as in Actual, each with a non-zero amount and any category it needs, adding up to the
+     * total exactly. Lines of an off-budget account need none.
+     */
     fun isReady(
         totalMinor: Long,
         parse: (String) -> Long?,
+        needsCategories: Boolean = true,
     ): Boolean =
         lines.isNotEmpty() &&
-            lines.all { it.budgetTransfer || it.categoryId.isNotBlank() } &&
+            lines.all { !needsCategories || it.budgetTransfer || it.categoryId.isNotBlank() } &&
             amounts(parse).all { it != null && it != 0L } &&
             remaining(totalMinor, parse) == 0L
 

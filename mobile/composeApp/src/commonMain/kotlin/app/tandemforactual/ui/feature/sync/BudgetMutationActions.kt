@@ -83,7 +83,7 @@ private fun SendAgainWhenNothingWasFound(
     }
 }
 
-/** Retry or check in Actual, and discard when retrying can't help, for a change whose outcome isn't settled. */
+/** Retry, refresh or check in Actual, and always discard, for a change whose outcome isn't settled. */
 @Composable
 private fun UnsettledMutationActions(
     operation: OutboxOperationEntity,
@@ -105,29 +105,18 @@ private fun UnsettledMutationActions(
         enabled = retryEnabled,
     ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
     SendAgainWhenNothingWasFound(operation, retryEnabled, mobileSession)
-    if (!budgetMutationNeedsRefresh(operation.lastErrorCode) && !budgetMutationCanRetry(operation.lastErrorCode)) {
-        TandemActionButton(
-            stringResource(Res.string.sync_mutation_discard_confirm),
-            TandemActionButtonTone.NEUTRAL,
-            Modifier.fillMaxWidth(),
-            enabled = !readOnly,
-            onClick = onDiscard,
-        )
-    }
-    if (budgetMutationCanRetry(operation.lastErrorCode)) {
-        TandemActionButton(
-            stringResource(Res.string.sync_mutation_discard_confirm),
-            TandemActionButtonTone.NEUTRAL,
-            Modifier.fillMaxWidth(),
-            enabled = !readOnly,
-            onClick = onDiscard,
-        )
-    }
+    TandemActionButton(
+        stringResource(Res.string.sync_mutation_discard_confirm),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        enabled = !readOnly,
+        onClick = onDiscard,
+    )
 }
 
 /**
  * Retry, refresh, correct or discard actions for the budget change, depending on its status. Only discard is left once
- * the server no longer has its budget.
+ * the server no longer has its budget, or the item the change is about.
  */
 @Composable
 internal fun BudgetMutationActions(
@@ -140,7 +129,7 @@ internal fun BudgetMutationActions(
     scope: CoroutineScope,
     onDiscard: () -> Unit,
 ) {
-    if (operation.budgetId in mobileSession.replacedBudgets && operation.status !in setOf(QUEUED_STATUS, SENDING_STATUS)) {
+    if (onlyDiscardLeft(operation, mutation, mobileSession)) {
         TandemActionButton(
             stringResource(Res.string.sync_mutation_discard_confirm),
             TandemActionButtonTone.NEUTRAL,
@@ -182,6 +171,14 @@ internal fun BudgetMutationActions(
         }
     }
 }
+
+private fun onlyDiscardLeft(
+    operation: OutboxOperationEntity,
+    mutation: QueuedBudgetReorder?,
+    mobileSession: TandemMobileSession,
+): Boolean =
+    operation.status !in setOf(QUEUED_STATUS, SENDING_STATUS) &&
+        (operation.budgetId in mobileSession.replacedBudgets || goneRejection(operation, mutation, mobileSession) != null)
 
 /** Send a rejected change again, refresh or check Actual first when that's needed, or discard it. */
 @Composable

@@ -43,8 +43,8 @@ fun countingBook(
     currencies: Map<String, String>,
 ): CountingBook = bookOf(sources, accountClasses, currencies, rows.mapNotNull(RowReader(sources.payees)::read))
 
-/** The sources' records read with [transactions], already read one at a time by a [JsonTransactionReader]. */
-internal fun countingBook(
+/** The sources' records read with [transactions], already read one at a time, from the database or by a [JsonTransactionReader]. */
+fun countingBook(
     sources: CountingSources,
     accountClasses: Map<String, AccountClass>,
     currencies: Map<String, String>,

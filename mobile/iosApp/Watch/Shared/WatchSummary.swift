@@ -35,6 +35,7 @@ struct WatchSummary: Codable, Equatable {
     let bills: [Bill]?
     let quickAdd: QuickAdd?
     let lockedByAppLock: Bool?
+    let namesHidden: Bool?
 
     enum CodingKeys: String, CodingKey {
         case version = "v"
@@ -56,6 +57,7 @@ struct WatchSummary: Codable, Equatable {
         case bills = "u"
         case quickAdd = "q"
         case lockedByAppLock = "al"
+        case namesHidden = "nh"
     }
 
     /// WatchConnectivity's application context is meant to stay small; the phone never sends more than this.

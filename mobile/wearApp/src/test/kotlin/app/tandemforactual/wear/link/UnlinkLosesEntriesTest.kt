@@ -96,9 +96,9 @@ class UnlinkLosesEntriesTest {
     }
 
     @Test
-    fun entriesLeftFromAnEarlierLinkAreCountedAndNeverCarriedToANewOne() {
-        store.updateQueue { it.enqueue(entry("a")) }
-        store.linkAgain()
+    fun anEntryWithoutABudgetTagIsNeverCarriedToANewLink() {
+        store.unlinked()
+        store.updateQueue { it.enqueue(entry("b")) }
 
         store.linked(2_000L)
 

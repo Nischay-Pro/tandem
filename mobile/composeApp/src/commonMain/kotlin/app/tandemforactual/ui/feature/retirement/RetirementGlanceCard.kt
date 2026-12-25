@@ -29,7 +29,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.ProgressRing
@@ -108,8 +111,9 @@ internal fun RetirementGlance(
     currentYear: Int,
     onAddBirthYear: () -> Unit,
 ) {
-    var editing by remember { mutableStateOf(false) }
+    var editing by rememberBudgetFlag(state.selectedBudgetId, "glance-outlook")
     val submit = rememberSubmitOnce()
+    ClosedWhenSubmitted(state, mobileSession, "retirement-outlook") { editing = false }
     val outlook = mobileSession.planning.retirementOutlook
     val currentAge = profiles.firstNotNullOfOrNull { it.ageIn(currentYear) }
     val money = rememberOutlookMoney(state, mobileSession, liveAccounts, profiles)
@@ -128,10 +132,13 @@ internal fun RetirementGlance(
         outlook,
         currentAge,
         mobileSession.budgetDisplaySettings,
-        SaveState(!state.readOnlyMode, submit.running),
+        SaveState(!state.readOnlyMode, submit.running, state.selectedBudgetId),
         onDismiss = { editing = false },
     ) {
-        submit.attempt { if (mobileSession.planning.saveRetirementOutlook(state.selectedBudgetId, it)) editing = false }
+        submit.attempt {
+            val saved = state.submitting("retirement-outlook") { mobileSession.planning.saveRetirementOutlook(state.selectedBudgetId, it) }
+            if (saved) editing = false
+        }
     }
 }
 

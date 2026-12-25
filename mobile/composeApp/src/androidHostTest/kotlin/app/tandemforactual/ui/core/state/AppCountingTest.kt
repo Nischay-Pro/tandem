@@ -16,8 +16,12 @@ import kotlin.test.assertNotSame
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
+import kotlinx.coroutines.withTimeout
 
 class AppCountingTest {
     private val records =
@@ -109,33 +113,124 @@ class AppCountingTest {
             currency: String = "USD",
         ) = CountingInputs(budget, rows, records, emptyMap(), currency, emptyList(), calendar, "2026-12-20")
 
-        val first = inputs("home", listOf(row("groceries", -4_000, "food")))
-        assertNull(holder.valueFor("home"))
+        val firstRows = listOf(row("groceries", -4_000, "food"))
+        val first = inputs("home", firstRows)
+        assertNull(holder.valueFor("home", "USD"))
         holder.load(first)
         scheduler.advanceUntilIdle()
-        val built = holder.valueFor("home")
+        val built = holder.valueFor("home", "USD")
         assertEquals(4_000, built?.counting?.flows(CountingWindow("2026-12-01", "2026-12-31", soFar = false))?.spendingMinor)
         assertEquals(-4_000, built?.todayBalances?.byAccount?.get("checking"))
 
-        holder.load(inputs("home", first.rows))
+        holder.load(inputs("home", firstRows))
         holder.load(inputs("home", listOf(row("groceries", -4_000, "food"), row("coffee", -500, "food"))))
-        assertSame(built, holder.valueFor("home"))
+        assertSame(built, holder.valueFor("home", "USD"))
         scheduler.advanceUntilIdle()
         assertEquals(
             -4_500,
             holder
-                .valueFor("home")
+                .valueFor("home", "USD")
                 ?.todayBalances
                 ?.byAccount
                 ?.get("checking"),
         )
 
-        holder.load(inputs("work", first.rows, currency = "EUR"))
-        assertNull(holder.valueFor("work"))
+        holder.load(inputs("work", firstRows, currency = "EUR"))
+        assertNull(holder.valueFor("work", "EUR"))
         scheduler.advanceUntilIdle()
-        assertEquals("work", holder.valueFor("work")?.budgetId)
-        assertNull(holder.valueFor("home"))
+        assertEquals("work", holder.valueFor("work", "EUR")?.budgetId)
+        assertNull(holder.valueFor("home", "USD"))
         assertFalse(first.sameAs(null))
+    }
+
+    @Test
+    fun aSyncThatKeepsChangingTheRowsStillShowsEachFinishedCounting() {
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        val seenWhileBuilding = mutableListOf<String?>()
+        lateinit var holder: AppCountingHolder
+
+        fun inputs(day: Int) =
+            CountingInputs(
+                "home",
+                listOf(row("groceries", -4_000, "food")),
+                records,
+                emptyMap(),
+                "USD",
+                emptyList(),
+                calendar,
+                "2026-12-0$day",
+            )
+
+        holder =
+            AppCountingHolder(CoroutineScope(Dispatchers.Default)) { next ->
+                seenWhileBuilding += holder.valueFor("home", "USD")?.today
+                if (next.today < "2026-12-05") holder.load(inputs(next.today.takeLast(1).toInt() + 1))
+                next.build()
+            }
+        holder.load(inputs(1))
+        runBlocking {
+            withTimeout(10_000) { while (holder.valueFor("home", "USD")?.today != "2026-12-05") delay(10) }
+        }
+        assertEquals(listOf(null, "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"), seenWhileBuilding)
+    }
+
+    @Test
+    fun aThrowingBuildKeepsTheLastCountingAndIsTriedAgainOnlyWhenAskedOrChanged() {
+        val scheduler = TestCoroutineScheduler()
+        var failures = 1
+        val holder =
+            AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler))) { next ->
+                if (failures-- > 0) error("no counting")
+                next.build()
+            }
+        val calendar = MonthStart(1, previousWorkingDay = false)
+        val inputs =
+            CountingInputs(
+                "home",
+                listOf(row("groceries", -4_000, "food")),
+                records,
+                emptyMap(),
+                "USD",
+                emptyList(),
+                calendar,
+                "2026-12-20",
+            )
+        holder.load(inputs)
+        scheduler.advanceUntilIdle()
+        assertNull(holder.valueFor("home", "USD"))
+        holder.retry()
+        scheduler.advanceUntilIdle()
+        val built = holder.valueFor("home", "USD")
+        assertEquals(-4_000, built?.todayBalances?.byAccount?.get("checking"))
+        failures = 1
+        holder.load(
+            CountingInputs("home", listOf(row("coffee", -500, "food")), records, emptyMap(), "USD", emptyList(), calendar, "2026-12-20"),
+        )
+        scheduler.advanceUntilIdle()
+        assertSame(built, holder.valueFor("home", "USD"))
+    }
+
+    @Test
+    fun aChangedCurrencyOrAClearedHolderShowsNoOldCounting() {
+        val scheduler = TestCoroutineScheduler()
+        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(scheduler)))
+        holder.load(
+            CountingInputs(
+                "home",
+                listOf(row("groceries", -4_000, "food")),
+                records,
+                emptyMap(),
+                "USD",
+                emptyList(),
+                MonthStart(1, previousWorkingDay = false),
+                "2026-12-20",
+            ),
+        )
+        scheduler.advanceUntilIdle()
+        assertEquals("home", holder.valueFor("home", "USD")?.budgetId)
+        assertNull(holder.valueFor("home", "EUR"))
+        holder.clear()
+        assertNull(holder.valueFor("home", "USD"))
     }
 
     @Test
@@ -158,10 +253,10 @@ class AppCountingTest {
 
         holder.load(inputs(records.accounts))
         scheduler.advanceUntilIdle()
-        val built = holder.valueFor("home")
+        val built = holder.valueFor("home", "USD")
         holder.load(inputs(records.accounts.toList()))
         scheduler.advanceUntilIdle()
-        assertSame(built, holder.valueFor("home"))
+        assertSame(built, holder.valueFor("home", "USD"))
     }
 
     @Test
@@ -187,17 +282,17 @@ class AppCountingTest {
 
         holder.load(inputs())
         scheduler.advanceUntilIdle()
-        val built = holder.valueFor("home")
+        val built = holder.valueFor("home", "USD")
         holder.load(inputs(amount))
         scheduler.advanceUntilIdle()
-        assertSame(built, holder.valueFor("home"))
+        assertSame(built, holder.valueFor("home", "USD"))
         holder.load(inputs(amount, delete))
         scheduler.advanceUntilIdle()
-        assertNotSame(built, holder.valueFor("home"))
+        assertNotSame(built, holder.valueFor("home", "USD"))
         assertEquals(
             setOf("food"),
             holder
-                .valueFor("home")
+                .valueFor("home", "USD")
                 ?.counting
                 ?.deletes
                 ?.categoryIds,

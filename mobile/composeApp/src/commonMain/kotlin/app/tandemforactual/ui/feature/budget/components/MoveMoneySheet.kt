@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,8 +40,10 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.categoryBalances
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TouchTarget
 import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -99,8 +102,9 @@ internal fun MoveMoneySheet(
     toBudgetMinor: Long?,
     scope: CoroutineScope,
 ) {
-    var picking by remember { mutableStateOf<MoveMoneySide?>(null) }
+    var picking by rememberSaveable { mutableStateOf<MoveMoneySide?>(null) }
     val haptics = rememberTandemHaptics()
+    ClosedWhenSubmitted(state, mobileSession, "move-money") { sheets.showMoveMoneyDialog = false }
     ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         TandemTaskSheet(
             visible = visible,
@@ -352,7 +356,7 @@ private fun submitMove(
         }
     val edit = EditIdentity()
     scope.launch {
-        val moved = mobileSession.applyMoneyMove(target, move, edit)
+        val moved = state.submitting("move-money") { mobileSession.applyMoneyMove(target, move, edit) }
         haptics.performResult(moved)
         if (moved) {
             sheets.showMoveMoneyDialog = false

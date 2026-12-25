@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.createdIdsAmong
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.CLOSED_FIELD
@@ -71,6 +72,7 @@ internal suspend fun TransactionController.createTransaction(
     splitLines: List<NewSplitPart>? = null,
     rulesSetCategory: Boolean = false,
     transactionId: String = Uuid.random().toString(),
+    operationId: String = Uuid.random().toString(),
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_add_transaction_wrong_account))) return false
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false
@@ -81,16 +83,19 @@ internal suspend fun TransactionController.createTransaction(
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
+    val created = localRepository.createdIdsAmong(newTransactionIds(accountId, payeeId, categoryId, splitLines))
+    val realPayeeId = created.real(payeeId)
     val target =
         validatedNewTransactionTarget(
             budgetId,
-            accountId,
-            payeeId,
-            categoryId,
+            created.realId(accountId),
+            realPayeeId,
+            created.real(categoryId),
             isTransfer,
-            splitLines,
+            splitLines?.withRealIds(created),
         ) ?: return false
-    val writeRequest = prepareNewTransactionWriteRequest(budgetId, transactionId, target, amount, date, payeeId, notes, rulesSetCategory)
+    val writeRequest =
+        prepareNewTransactionWriteRequest(budgetId, transactionId, operationId, target, amount, date, realPayeeId, notes, rulesSetCategory)
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 
@@ -133,7 +138,8 @@ private fun TransactionController.validatedNewTransactionTarget(
     val offBudget = account.recordBody().isOffBudgetAccount()
     val requestedCategoryId =
         categoryId.takeIf { transactionTakesCategory(accountId, payeeId, host.accountRecords, host.payeeRecords) }
-    val requestedSplitLines = splitLines.takeUnless { isTransfer || offBudget }
+    val requestedSplitLines =
+        splitLines.takeUnless { isTransfer }?.map { if (offBudget) it.copy(categoryId = "") else it }
     if (
         !validNewTransactionTarget(
             budgetId,
@@ -160,7 +166,7 @@ private fun TransactionController.validNewTransactionTarget(
 ): Boolean {
     if (!validateNewTransactionPayee(account.recordId, payeeId, isTransfer)) return false
     if (!validateNewTransactionCategory(budgetId, categoryId)) return false
-    if (splitLines?.any { !validateNewTransactionCategory(budgetId, it.categoryId) } == true) return false
+    if (splitLines?.any { it.categoryId.isNotBlank() && !validateNewTransactionCategory(budgetId, it.categoryId) } == true) return false
     return true
 }
 

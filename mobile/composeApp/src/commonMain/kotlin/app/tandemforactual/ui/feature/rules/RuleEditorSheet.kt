@@ -25,21 +25,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
-import app.tandemforactual.ui.core.session.budget.deleteBudgetRule
 import app.tandemforactual.ui.core.session.budget.editBudgetRule
+import app.tandemforactual.ui.core.session.showsBudget
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
-import app.tandemforactual.ui.core.state.recordBody
-import app.tandemforactual.ui.core.state.rememberAcrossPanes
-import app.tandemforactual.ui.core.usage.UsageSubject
-import app.tandemforactual.ui.core.usage.rememberRecordUsage
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -60,6 +57,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_add_rule
 import app.tandemforactual.ui.generated.resources.rules_edit_rule
+import app.tandemforactual.ui.generated.resources.rules_editor_changed_elsewhere
 import app.tandemforactual.ui.generated.resources.rules_editor_unsupported
 import app.tandemforactual.ui.generated.resources.rules_editor_update_server
 import app.tandemforactual.ui.generated.resources.rules_new_rule
@@ -158,30 +156,44 @@ private fun RuleEditorContent(
     onDone: () -> Unit,
 ) {
     val record = mobileSession.ruleRecords.firstOrNull { it.recordId == ruleId }
-    val formatAmount: (Long) -> String = { formatAmount(it, state.budgetDisplaySettings) }
-    val body = remember(record) { record?.recordBody() }
-    val existing = remember(body) { body?.toRuleDraftOrNull(formatAmount) }
-    val scheduleId = remember(body) { body?.owningScheduleId() }
-    val unsupported = ruleId.isNotBlank() && record != null && existing == null
-    val initial = existing ?: RuleDraft()
-    var draft by state.paneMemory.rememberAcrossPanes(RULE_DRAFT_MEMORY, ruleId, existing == null) { mutableStateOf(initial) }
-    var savedDraft by state.paneMemory.rememberAcrossPanes(RULE_SAVED_MEMORY, ruleId) { mutableStateOf<RuleDraft?>(null) }
+    CloseWhenRuleGone(ruleId, record == null, mobileSession.showsBudget(state.selectedBudgetId), onDone)
+    ClosedWhenSubmitted(state, mobileSession, RULE_FORM, onDone)
+    val source = rememberRuleSource(record, ruleId, state)
+    val initial = source.initial
+    val loaded = source.loaded
+    val scheduleId = source.scheduleId
+    val unsupported = source.unsupported
+    val edit = state.paneMemory.rememberRuleEdit(RULE_DRAFT_MEMORY, ruleId, state.selectedBudgetId)
+    var changedElsewhere by remember(ruleId) { mutableStateOf(false) }
+    DropEditOfChangedRule(ruleId, loaded, initial, edit) { changedElsewhere = true }
+    val draft = edit.value.draftOr(initial)
+    var savedDraft by state.paneMemory.rememberSavedRuleDraft(RULE_SAVED_MEMORY, ruleId, state.selectedBudgetId)
     ForgetClosedRuleEffect(state, ruleId)
     val hasChanges = !unsupported && draft !in listOf(initial, savedDraft)
     SideEffect { onHasChanges(hasChanges) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
     val busy = mobileSession.isPerformingBudgetAction
-    val canAct = mobileSession.canEditRules && !state.readOnlyMode && !busy
-    val scope = rememberCoroutineScope()
-    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val canAct = loaded && mobileSession.canEditRules && !state.readOnlyMode && !busy
     RuleEditorColumn {
         if (!mobileSession.canEditRules) {
             InlineMessage(stringResource(Res.string.rules_editor_update_server), InlineMessageKind.WARNING)
         }
+        if (changedElsewhere) InlineMessage(stringResource(Res.string.rules_editor_changed_elsewhere), InlineMessageKind.INFO)
         when {
-            scheduleId != null -> RuleOwnedByScheduleNotice(scheduleId, mobileSession.scheduleRecords, onEditSchedule)
-            unsupported -> InlineMessage(stringResource(Res.string.rules_editor_unsupported), InlineMessageKind.WARNING)
-            else -> RuleDraftEditor(state, mobileSession, ruleId, { draft }, canAct, { draft = it }, { savedDraft = it }, onDone)
+            !loaded -> {}
+
+            scheduleId != null -> {
+                RuleOwnedByScheduleNotice(scheduleId, mobileSession.scheduleRecords, onEditSchedule)
+            }
+
+            unsupported -> {
+                InlineMessage(stringResource(Res.string.rules_editor_unsupported), InlineMessageKind.WARNING)
+            }
+
+            else -> {
+                val change = { typed: RuleDraft -> edit.value = RuleEdit(typed, edit.value?.base ?: initial) }
+                RuleDraftEditor(state, mobileSession, ruleId, { draft }, canAct, change, { savedDraft = it }, onDone)
+            }
         }
         if (ruleId.isNotBlank()) {
             RuleManageActions(state, mobileSession, ruleId, canAct, deletable = scheduleId == null) {
@@ -191,14 +203,7 @@ private fun RuleEditorContent(
         }
     }
     if (confirmDelete) {
-        val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.RULE, ruleId)
-        DeleteRuleDialog(busy, usage, onDismiss = { confirmDelete = false }) {
-            scope.launch {
-                val deleted = mobileSession.budgetEdits.deleteBudgetRule(state.selectedBudgetId, ruleId, password)
-                confirmDelete = false
-                if (deleted) onDone()
-            }
-        }
+        DeleteRuleConfirmation(state, mobileSession, ruleId, busy, onDismiss = { confirmDelete = false }, onDeleted = onDone)
     }
 }
 
@@ -215,6 +220,7 @@ private fun ForgetClosedRuleEffect(
     }
 }
 
+private const val RULE_FORM = "rule-editor"
 private const val RULE_DRAFT_MEMORY = "rule-draft"
 private const val RULE_SAVED_MEMORY = "rule-saved"
 private val RULE_EDITOR_MEMORY = listOf(RULE_DRAFT_MEMORY, RULE_SAVED_MEMORY)
@@ -253,7 +259,7 @@ private fun RuleDraftEditor(
                 return@SaveRuleButton
             }
         scope.launch {
-            if (saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password)) {
+            if (state.submitting(RULE_FORM) { saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password) }) {
                 onSaved(saved)
                 apply.offer(body, onDone)
             }

@@ -58,7 +58,7 @@ class HoldSheetKeypadTest {
     @After
     fun stopSessionWork() = runBlocking { session.stopWork() }
 
-    private val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+    private val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
 
     @Test
     @Config(qualifiers = "en-rUS-w411dp-h923dp")
