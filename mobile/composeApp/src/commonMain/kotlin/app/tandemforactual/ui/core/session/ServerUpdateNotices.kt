@@ -6,7 +6,7 @@ import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 
 /** The first version of each Actual release Tandem supports, oldest first. */
-internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.entries.map { it.firstVersion }
+internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.announcedReleases.map { it.firstVersion }
 
 /** The oldest Actual server Tandem supports; an older one gets a notice to update and can't be changed from Tandem. */
 internal val MINIMUM_ACTUAL_VERSION = SUPPORTED_ACTUAL_RELEASES.first()

@@ -16,7 +16,7 @@ class ActualRecurrenceTest {
         val cases = Json.parseToJsonElement(checkNotNull(javaClass.getResource("/actual/schedule-dates.json")).readText()).jsonArray
         var checked = 0
         for (case in cases) {
-            val config = RecurConfig.parse(case.jsonObject.getValue("config").jsonObject)
+            val config = RecurConfig.parse(case.jsonObject.getValue("config").jsonObject, ShortMonths.SKIP)
             for (result in case.jsonObject.getValue("results").jsonArray) {
                 val row = result.jsonObject
                 val day = Day.parse(row.getValue("day").jsonPrimitive.content)
@@ -41,13 +41,13 @@ class ActualRecurrenceTest {
     @Test
     fun conditionValuesCoverFixedAndUnknownDates() {
         val today = Day.parse("2026-11-21")
-        assertEquals("2026-12-01", ActualRecurrence.nextDateFrom(JsonPrimitive("2026-12-01"), today).toString())
-        assertEquals("2026-12-01", ActualRecurrence.nextDateAfter(JsonPrimitive("2026-12-01"), today).toString())
-        assertEquals(null, ActualRecurrence.nextDateFrom(JsonPrimitive("2026-12"), today))
-        assertEquals(null, ActualRecurrence.nextDateAfter(JsonNull, today))
+        assertEquals("2026-12-01", ActualRecurrence.nextDateFrom(JsonPrimitive("2026-12-01"), today, ShortMonths.SKIP).toString())
+        assertEquals("2026-12-01", ActualRecurrence.nextDateAfter(JsonPrimitive("2026-12-01"), today, ShortMonths.SKIP).toString())
+        assertEquals(null, ActualRecurrence.nextDateFrom(JsonPrimitive("2026-12"), today, ShortMonths.SKIP))
+        assertEquals(null, ActualRecurrence.nextDateAfter(JsonNull, today, ShortMonths.SKIP))
         assertEquals(7, Day.parse("2026-11-22").weekday)
 
-        fun config(json: String) = RecurConfig.parse(Json.parseToJsonElement(json).jsonObject)
+        fun config(json: String) = RecurConfig.parse(Json.parseToJsonElement(json).jsonObject, ShortMonths.SKIP)
         assertEquals(
             null,
             ActualRecurrence.nextDate(
@@ -73,7 +73,7 @@ class ActualRecurrenceTest {
 
     @Test
     fun longRunningSchedulesKeepTheirDates() {
-        fun config(json: String) = RecurConfig.parse(Json.parseToJsonElement(json).jsonObject)
+        fun config(json: String) = RecurConfig.parse(Json.parseToJsonElement(json).jsonObject, ShortMonths.SKIP)
         val today = Day.parse("2026-11-21")
         val daily = config("""{"frequency":"daily","start":"2010-01-01"}""")
         assertEquals("2026-11-21", ActualRecurrence.nextDate(daily, today).toString())

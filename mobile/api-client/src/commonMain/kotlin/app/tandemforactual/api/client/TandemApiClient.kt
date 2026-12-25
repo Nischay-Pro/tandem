@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
@@ -66,6 +67,10 @@ class TandemApiClient(
     internal var extensionBackoff = 0L
     internal val openBudgets = mutableMapOf<String, ActualDirectBudget>()
     internal val keyedBudgets = MutableStateFlow<Set<String>>(emptySet())
+    internal val budgetRules = MutableStateFlow<Map<String, ShortMonths?>>(emptyMap())
+
+    /** What each open budget's server does in a month too short for a date; null until that budget's release is known. */
+    val shortMonthsByBudget: StateFlow<Map<String, ShortMonths?>> = budgetRules.asStateFlow()
 
     /** Budgets this device has open with their Actual encryption key, kept current as budgets open and close. */
     val budgetsOpenWithKey: StateFlow<Set<String>> = keyedBudgets.asStateFlow()

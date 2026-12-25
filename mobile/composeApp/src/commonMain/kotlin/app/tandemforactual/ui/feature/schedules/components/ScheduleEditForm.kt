@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.budgetSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.rememberShortMonths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
@@ -124,7 +125,7 @@ internal fun ScheduleFormBody(
     ScheduleAmountFields(state, draft, keypad)
     SchedulePartyFields(state, mobileSession, draft, options, keypad)
     ScheduleRepeatFields(state, draft, keypad)
-    ScheduleUpcomingDates(draft)
+    ScheduleUpcomingDates(draft, rememberShortMonths(mobileSession, state.selectedBudgetId))
     ToggleRow(
         stringResource(Res.string.schedules_add_automatically),
         stringResource(Res.string.schedules_add_automatically_detail),

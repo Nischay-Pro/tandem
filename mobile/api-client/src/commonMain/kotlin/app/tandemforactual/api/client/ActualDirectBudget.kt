@@ -13,6 +13,7 @@ import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.MessageArrivals
+import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.actual.loggedAfter
@@ -110,6 +111,9 @@ class ActualDirectBudget private constructor(
     internal val reader = ActualBudgetReader(db) { server.knownRelease }
     internal val writer = ActualWriter(store, clock, now, newId)
     internal val operations = ActualTransactionOperations(writer)
+
+    /** Told whenever this budget's short-month rule is set, so the screens follow it without waiting for the budget's lock. */
+    internal var ruleChanged: (ShortMonths?) -> Unit = {}
     private val editLog = ActualBudgetEditLog(writer)
 
     /** Syncs with Actual, letting reads and edits use the budget while it waits on the server. */
@@ -117,6 +121,7 @@ class ActualDirectBudget private constructor(
 
     /** Holds the budget only between network calls, unless the caller already holds it for an edit. */
     internal suspend fun synchronize(): ActualSyncResult {
+        learnRelease()
         val lastSyncedTimestamp =
             locked { db.first("SELECT timestamp FROM tandem_direct_sync WHERE id = 1")?.get("timestamp") as String? }
         writeLock.serverReasonFor(groupId)?.let { throw BudgetReadOnlyException(it) }
@@ -140,7 +145,7 @@ class ActualDirectBudget private constructor(
         db.execute("CREATE TABLE IF NOT EXISTS tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
         if (db.first("SELECT value FROM tandem_prefs WHERE id = 'lastScheduleRun'")?.get("value") == today) return false
         ActualBudgetEdits(writer, { today }).schedules.runService(syncSuccess = true)
-        db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES ('lastScheduleRun', ?)", today)
+        if (db.shortMonths != null) db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES ('lastScheduleRun', ?)", today)
         return true
     }
 
@@ -354,6 +359,7 @@ class ActualDirectBudget private constructor(
                 withContext(ProcessLockHeld()) {
                     if (erasures != budgetErasures.value) throw ActualServerException("budget-unavailable")
                     store.reload(clock)
+                    followRelease()
                     block()
                 }
             }

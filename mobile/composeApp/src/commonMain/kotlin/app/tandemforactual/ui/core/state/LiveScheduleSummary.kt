@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.actual.ShortMonths
+import app.tandemforactual.data.actual.markDate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.ACCOUNT_ID_FIELD
@@ -76,6 +78,7 @@ internal fun queuedScheduleSummary(
     payees: Map<String, String>,
     accounts: Map<String, String>,
     unnamed: String,
+    shortMonths: ShortMonths,
 ): LiveScheduleSummary? {
     val payload = runCatching { Json.parseToJsonElement(action.patchJson).jsonObject }.getOrNull() ?: return null
     val fields = payload[FIELDS_FIELD] as? JsonObject ?: return null
@@ -93,7 +96,7 @@ internal fun queuedScheduleSummary(
         id = action.recordId,
         name = fields.stringValue(NAME_FIELD) ?: payeeId?.let(payees::get) ?: unnamed,
         nextDate = start,
-        dateValueJson = date.toString(),
+        dateValueJson = shortMonths.markDate(date.toString()),
         accountId = accountId,
         accountName = accountId?.let(accounts::get),
         payeeId = payeeId,

@@ -10,6 +10,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import app.tandemforactual.data.actual.ShortMonths
+import app.tandemforactual.data.actual.markDate
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.ui.core.format.ordinal
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -319,8 +321,11 @@ private fun ScheduleEndFields(
 
 /** The next few dates the draft's rule falls on, so the repeat settings can be checked before saving. */
 @Composable
-internal fun ScheduleUpcomingDates(draft: ScheduleEditDraft) {
-    val rule = draft.dateRule(null).toString()
+internal fun ScheduleUpcomingDates(
+    draft: ScheduleEditDraft,
+    shortMonths: ShortMonths,
+) {
+    val rule = shortMonths.markDate(draft.dateRule(null).toString())
     val dates = remember(rule) { upcomingScheduleDates(rule, platformTodayIsoDate(), 4) }.map { formatLiveDate(it) }
     val none = stringResource(Res.string.schedules_no_upcoming_dates)
     val spoken = if (dates.isEmpty()) none else stringResource(Res.string.schedules_next_dates, dates.joinToString("; "))

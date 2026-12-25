@@ -14,7 +14,7 @@ class ApiKeySignInTest {
     @Test
     fun anApiKeyOpensItsBudgetsAndBankSyncButNotServerChanges(): Unit =
         runBlocking {
-            val server = FakeActualServer().apply { actualVersion = ActualRelease.entries.last().firstVersion }
+            val server = FakeActualServer().apply { actualVersion = ActualRelease.newest.firstVersion }
             val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles())
             assertTrue(client.readActualLoginMethods(url).apiKeys)
             assertTrue(client.signInWithToken(url, "  $API_KEY\n").budgetIds.isNotEmpty())

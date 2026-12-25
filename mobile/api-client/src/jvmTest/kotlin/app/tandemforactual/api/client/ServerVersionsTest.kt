@@ -88,7 +88,7 @@ class ServerVersionsTest {
     @Test
     fun updatingActualSwitchesTheTemplateRulesWithoutSigningInAgain(): Unit =
         runBlocking {
-            val (oldest, newest) = ActualRelease.entries.first() to ActualRelease.entries.last()
+            val (oldest, newest) = ActualRelease.entries.first() to ActualRelease.newest
             val server = FakeActualServer().apply { actualVersion = oldest.firstVersion }
             val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles())
             client.signInWithPassword("https://budget.example", "test", "Phone")

@@ -37,7 +37,7 @@ internal fun ActualDirectBudget.stageProjection(
     servedCursor: String?,
 ): DirectProjection? {
     val timestamp = clock.clock.timestamp.toString()
-    val state = "$timestamp|$today|${server.knownRelease}"
+    val state = "$timestamp|$today|${server.knownRelease}|${db.shortMonths}"
     val current = servedCursor != null && served == "$servedCursor|$state" && storedCursor() == servedCursor
     if (current) return null
     ensureProjectionTables()

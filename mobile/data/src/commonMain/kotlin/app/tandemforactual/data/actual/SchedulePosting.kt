@@ -57,7 +57,10 @@ fun ActualScheduleEdits.unskip(
     val current = schedule.value("next_date")
     if (current == skippedDate) return@batch
     val dateValue = ruleConditions(schedule).firstOrNull(::isDateCondition)?.get("value")
-    val skippedTo = ActualRecurrence.nextDateAfter(dateValue, Day.parse(skippedDate))?.toString()
+
+    fun after(shortMonths: ShortMonths) = ActualRecurrence.nextDateAfter(dateValue, Day.parse(skippedDate), shortMonths)
+    if (unsure(::after)) changed()
+    val skippedTo = after(db.rule)?.toString()
     if (current != skippedTo) changed()
     setNextDateTo(id, Day.parse(skippedDate))
 }
@@ -113,7 +116,10 @@ private fun ActualScheduleEdits.advanceEarlyPost(schedule: JsonObject) {
     val id = schedule.value("id") as String
     val conditions = ruleConditions(schedule)
     val dateValue = conditions.firstOrNull(::isDateCondition)?.get("value") ?: return
-    if (ActualRecurrence.nextDateAfter(dateValue, next)?.takeIf { it > next } != null) {
+
+    fun after(shortMonths: ShortMonths) = ActualRecurrence.nextDateAfter(dateValue, next, shortMonths)
+    if (unsure(::after)) return
+    if (after(db.rule)?.takeIf { it > next } != null) {
         setNextDate(id, conditions, NextDate.ADVANCE)
     } else {
         writer.update("schedules", id, mapOf("completed" to 1L))

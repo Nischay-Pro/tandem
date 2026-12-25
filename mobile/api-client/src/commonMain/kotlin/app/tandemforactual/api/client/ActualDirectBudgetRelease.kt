@@ -1,0 +1,26 @@
+package app.tandemforactual.api.client
+
+import app.tandemforactual.data.actual.ActualRelease
+
+private const val RELEASE_PREF = "actualRelease"
+
+/**
+ * Points the schedule dates at the Actual release this budget's server runs: the one the server reported, or the one
+ * remembered from the last time when it hasn't been reached since the app started. Neither leaves the release unknown.
+ */
+internal fun ActualDirectBudget.followRelease() {
+    db.execute("CREATE TABLE IF NOT EXISTS tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
+    val remembered = db.first("SELECT value FROM tandem_prefs WHERE id = ?", RELEASE_PREF)?.get("value") as String?
+    val reported = server.knownReleaseOrNull
+    if (reported != null && reported.firstVersion != remembered) {
+        db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES (?, ?)", RELEASE_PREF, reported.firstVersion)
+    }
+    db.shortMonths = (reported ?: remembered?.let(ActualRelease::of))?.shortMonths
+    ruleChanged(db.shortMonths)
+}
+
+/** Reads the server's release once if it isn't known yet, then follows it. */
+internal suspend fun ActualDirectBudget.learnRelease() {
+    server.readRelease()
+    locked { followRelease() }
+}

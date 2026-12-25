@@ -56,7 +56,7 @@ object RuleWire {
         stringifyJson(
             JsonArray(
                 items.map { item ->
-                    val obj = item.jsonObject
+                    val obj = item.jsonObject.let { o -> o["value"]?.let { JsonObject(o + ("value" to it.withoutShortMonthsMark())) } ?: o }
                     val field = (obj["field"] as? JsonPrimitive)?.content
                     internalFields[field]?.let { JsonObject(obj + ("field" to JsonPrimitive(it))) } ?: obj
                 },

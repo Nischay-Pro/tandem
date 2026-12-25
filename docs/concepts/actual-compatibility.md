@@ -18,6 +18,22 @@ Data from a newer Actual can hold things Tandem doesn't know yet. A dashboard ca
 unknown filter shows no figure and says so. A rule with an unknown condition never runs in
 Tandem, and a schedule whose rule has one isn't added automatically.
 
+## Schedules on the 29th, 30th and 31st
+
+Actual 27.1 changed what a monthly schedule does in a month too short for its day. Up to
+26.12 the month is skipped. From 27.1 the schedule uses that month's last day, and a
+yearly schedule on February 29 uses February 28 in other years. Tandem follows the
+release your server reports, so both apps show and write the same dates.
+
+Each budget has its own rule, so two budgets on servers with different releases each show
+and write their own dates. Tandem remembers the release of each budget once it has heard
+from the server.
+
+When Tandem can't tell which release your server runs, for example on the first start
+without a connection, it shows dates the older way and leaves a date it has stored as it
+is. It also doesn't create or change a schedule whose date would differ between the two
+releases, and says to try again once it is connected.
+
 ## Budgets in yen, won or rial
 
 :::warning[Update Actual to 26.12 first]

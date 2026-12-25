@@ -97,19 +97,24 @@ class ActualServerClient(
     }
 
     /** The Actual release this server runs, read once from `/info`; the newest while it can't be read. */
-    internal suspend fun actualRelease(): ActualRelease {
-        release?.let { return it }
-        val version = fetchActualVersion(http, base)
-        rememberActualVersion(version)
-        return ActualRelease.of(version)
+    internal suspend fun actualRelease(): ActualRelease = readRelease() ?: ActualRelease.newest
+
+    /** The Actual release this server runs, read once from `/info`; null while it can't be read. */
+    internal suspend fun readRelease(): ActualRelease? {
+        if (release == null) rememberActualVersion(fetchActualVersion(http, base))
+        return release
     }
 
     /** The release last read from the server, without asking it again; the newest until one is known. */
-    internal val knownRelease get() = release ?: ActualRelease.entries.last()
+    internal val knownRelease get() = release ?: ActualRelease.newest
+
+    /** The release last read from the server, or null until one is known. */
+    internal val knownReleaseOrNull get() = release
 
     /** Follows the Actual [version] the server reports, keeping the last one known while it can't say. */
     internal fun rememberActualVersion(version: String?) {
-        if (version != null) release = ActualRelease.of(version)
+        if (version == null) return
+        release = ActualRelease.of(version)
     }
 
     var token: String? = null

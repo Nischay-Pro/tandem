@@ -15,6 +15,9 @@ class ActualDatabase(
     private val connection: SQLiteConnection,
 ) {
     private var depth = 0
+
+    /** What this budget's server does in a month too short for a date; null until its Actual release is known. */
+    var shortMonths: ShortMonths? = null
     private var closed = false
     private val statements = LinkedHashMap<String, SQLiteStatement>()
 

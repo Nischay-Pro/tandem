@@ -14,6 +14,7 @@ internal suspend fun TandemApiClient.closeBudgets() =
 
 internal fun TandemApiClient.openBudgetsChanged() {
     keyedBudgets.value = openBudgets.filterValues { it.keySecret != null }.keys.toSet()
+    budgetRules.update { rules -> rules.filterKeys(openBudgets::containsKey) }
 }
 
 internal fun TandemApiClient.copyRemoved(budgetId: String) = copiesRemoved.update { it + (budgetId to (it[budgetId] ?: 0) + 1) }

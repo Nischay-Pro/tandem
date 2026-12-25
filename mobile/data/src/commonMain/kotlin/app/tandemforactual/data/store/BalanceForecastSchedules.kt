@@ -82,7 +82,7 @@ internal fun forecastOccurrenceDates(
     val date = schedule.date
     if (date is JsonPrimitive) return listOfNotNull(date.content.takeIf { isIsoDate(it) && it <= end })
     val next = schedule.nextDate?.takeIf(::isIsoDate) ?: return emptyList()
-    val config = (date as? JsonObject)?.takeIf { it["frequency"] != null }?.let(RecurConfig::parse) ?: return emptyList()
+    val config = (date as? JsonObject)?.takeIf { it["frequency"] != null }?.let(RecurConfig::parseRecord) ?: return emptyList()
     val last = Day.parse(end)
     val dates = mutableListOf(next)
     val seen = hashSetOf(next)

@@ -53,8 +53,9 @@ class ActualScheduleEdits(
      */
     fun edit(
         id: String,
-        fields: JsonObject,
+        submitted: JsonObject,
     ) = writer.batch {
+        val fields = submitted.withoutDateMark()
         validateScheduleFields(fields)
         val name = editedName(fields)
         val all = schedules()

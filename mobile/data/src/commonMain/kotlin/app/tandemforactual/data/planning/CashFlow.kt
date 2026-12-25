@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.ActualRecurrence
 import app.tandemforactual.data.actual.Day
+import app.tandemforactual.data.actual.ShortMonths
 import kotlinx.serialization.json.Json
 
 /** The balance at the end of each day from today, and the lowest point it reaches. */
@@ -22,11 +23,12 @@ object CashFlow {
         val start = Day.parse(from)
         val end = Day.parse(to)
         val dates = mutableListOf<Day>()
-        var next = ActualRecurrence.nextDateFrom(value, start)
+        val rule = ShortMonths.markedIn(value)
+        var next = ActualRecurrence.nextDateFrom(value, start, rule)
         while (next != null && next in start..end && dates.size < MAX_OCCURRENCES) {
             if (dates.lastOrNull() == next) break
             dates += next
-            next = ActualRecurrence.nextDateAfter(value, next)
+            next = ActualRecurrence.nextDateAfter(value, next, rule)
         }
         return dates.map { it.toString() }
     }

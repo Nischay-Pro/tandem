@@ -87,6 +87,9 @@ internal class FakeActualServer(
     val downloads = AtomicInteger()
     var extension = false
     var actualVersion = "26.11.0"
+
+    /** The server answers `/info` without a version, as one behind a proxy that strips it does. */
+    var versionHidden = false
     val budgetKey: ActualBudgetKey =
         ActualBudgetKey.derive("key", budgetPassword, "salt", keyIterations ?: ActualKeyCheck.LEGACY_ITERATIONS)
     var lockedGroupId = "locked"
@@ -135,7 +138,7 @@ internal class FakeActualServer(
 
                     "/info" -> {
                         val version = if (request.url.host in otherVersionHosts) "25.1.0" else actualVersion
-                        respond("""{"build":{"name":"@actual-app/sync-server","version":"$version"}}""")
+                        respond(if (versionHidden) "{}" else """{"build":{"name":"@actual-app/sync-server","version":"$version"}}""")
                     }
 
                     "/account/validate" -> {

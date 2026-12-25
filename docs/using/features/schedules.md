@@ -91,6 +91,8 @@ A transaction is matched to a schedule when it has the same payee and account, a
 
 For **Monthly**, tap **Repeat on specific days** to choose the days instead of the start date's day. Each day gets its own card with two rows, like the rest of the form: **Which** (**Last**, or **1st** to **31st**) and **Day** (**Day** for a day of the month, or a weekday). Tap a row to choose from the full list. For example, **Last** and **Day** is the last day of the month, and **2nd** and **Friday** is the second Friday. Use **Add another day** for more, and the **Remove day** button on a card to drop it.
 
+A **Monthly** schedule on the 29th, 30th or 31st, and a **Yearly** one on February 29, meets months too short for its day. Tandem follows your server's Actual release. On Actual 27.1 and newer the schedule falls on that month's last day, so a bill on the 31st is due on February 28 or 29 and April 30. On Actual 26.12 and older the month is skipped, as Actual does. **After a number of repeats** counts each date once, whatever the days you chose. Each budget follows its own server. Until Tandem has heard from your server, it doesn't move a date it has already set, and it asks you to try again before it saves a schedule on those days.
+
 For repeating schedules:
 
 - **Skip weekends** moves a date that falls on a weekend. **On a weekend, move to** is **The Friday before** or **The Monday after**.

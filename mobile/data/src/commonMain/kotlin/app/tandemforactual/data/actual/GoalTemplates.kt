@@ -124,7 +124,7 @@ private const val CLEANUP_PREFIX = "#cleanup"
  */
 fun goalTemplatesFromNote(
     note: String,
-    release: ActualRelease = ActualRelease.entries.last(),
+    release: ActualRelease = ActualRelease.newest,
 ): List<GoalTemplate> {
     val parsed = mutableListOf<GoalTemplate>()
     var description = mutableListOf<String>()

@@ -9,10 +9,15 @@ enum class ActualRelease(
     internal val major: Int,
     internal val minor: Int,
     internal val legacy: ActualLegacyRules?,
+    val announced: Boolean = true,
 ) {
     ACTUAL_26_11(major = 26, minor = 11, legacy = Legacy2611),
     ACTUAL_26_12(major = 26, minor = 12, legacy = null),
+    ACTUAL_27_1(major = 27, minor = 1, legacy = null, announced = false),
     ;
+
+    /** A monthly date on the 29th to 31st takes a short month's last day from 27.1 on, and is skipped before. */
+    val shortMonths get() = if (this >= ACTUAL_27_1) ShortMonths.LAST_DAY else ShortMonths.SKIP
 
     /** Budgets open with an API key made in Actual's security settings. */
     val apiKeys get() = legacy?.apiKeys != false
@@ -48,12 +53,18 @@ enum class ActualRelease(
         /** How many Actual releases Tandem supports at once. */
         const val SUPPORTED_RELEASES = 3
 
+        /** The releases Tandem tells people it supports: the ones announced, oldest first. */
+        val announcedReleases get() = entries.filter { it.announced }
+
+        /** The newest announced release, which is what an unknown version gets. */
+        val newest get() = announcedReleases.last()
+
         /** The rules for a server reporting [version], such as `26.12.0`: the newest when it isn't known, the oldest below it. */
         fun of(version: String?): ActualRelease {
             val parts = version?.split('.')?.take(2)?.map { it.toIntOrNull() }
             val major = parts?.getOrNull(0)
             val minor = parts?.getOrNull(1)
-            if (major == null || minor == null) return entries.last()
+            if (major == null || minor == null) return newest
             return entries.lastOrNull { it.major < major || (it.major == major && it.minor <= minor) } ?: entries.first()
         }
     }

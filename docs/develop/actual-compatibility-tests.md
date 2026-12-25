@@ -82,3 +82,8 @@ newest release. When a new release changes logic Tandem ports:
 When a release leaves the window, delete its `ActualRelease` entry, its
 `Legacy<release>*` files and its fixture folder, and raise
 `MINIMUM_ACTUAL_VERSION`. Nothing else changes.
+
+An entry added before its release is out takes `announced = false`. It is still followed
+when a server reports that version, but it stays out of the supported window and the
+update notices, so no one is told their support is ending. Removing that argument, once
+the release is out, is the whole switch.

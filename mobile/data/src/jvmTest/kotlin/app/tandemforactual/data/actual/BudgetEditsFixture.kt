@@ -49,7 +49,7 @@ internal class BudgetEditsFixture(
 
 internal fun editsFixture(
     name: String = "parity-envelope",
-    release: ActualRelease = ActualRelease.entries.last(),
+    release: ActualRelease = ActualRelease.newest,
 ): BudgetEditsFixture {
     val entries = ZipArchive.read(checkNotNull(BudgetEditsFixture::class.java.getResource("/actual/$name/budget.zip")).readBytes())
     val file =

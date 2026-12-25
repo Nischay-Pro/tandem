@@ -97,14 +97,23 @@ internal class Legacy2611Schedules(
         val amount = scheduleAmount(template, conditions)
         val nextDate =
             when (date) {
-                is JsonObject -> ActualRecurrence.nextDate(RecurConfig.parse(date), GoalMonths.day(budget.month))?.toString()
-                else -> (date as? JsonPrimitive)?.contentOrNull
+                is JsonObject -> {
+                    ActualRecurrence
+                        .nextDate(
+                            RecurConfig.parse(date, budget.db.rule),
+                            GoalMonths.day(budget.month),
+                        )?.toString()
+                }
+
+                else -> {
+                    (date as? JsonPrimitive)?.contentOrNull
+                }
             } ?: return null
         val months = GoalMonths.months(nextDate, budget.month)
         if (months < 0 || truthy(row["completed"])) return null
         val sign = if (category.isIncome) 1 else -1
         var target = sign * ruleAmount(rule.text("id").orEmpty(), amount, nextDate)
-        if (date is JsonObject) target = monthlyTarget(RecurConfig.parse(date), months, target)
+        if (date is JsonObject) target = monthlyTarget(RecurConfig.parse(date, budget.db.rule), months, target)
         val frequency = (date as? JsonObject)?.text("frequency")
         val interval = ((date as? JsonObject)?.get("interval") as? JsonPrimitive)?.intOrNull?.takeIf { it != 0 } ?: 1
         return Target(nextDate, interval, frequency, months, template.full, target)
