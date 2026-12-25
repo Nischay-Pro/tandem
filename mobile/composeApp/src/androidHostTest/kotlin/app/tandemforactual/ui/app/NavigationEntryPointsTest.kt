@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -439,7 +440,10 @@ class NavigationEntryPointsTest {
     fun findAFeatureTurnsUpTheBudgetTabsTools() {
         val requests = mutableListOf<BudgetSheetRequest>()
         val items = menuItems(mutableListOf(), openBudgetSheet = { requests += it }) {}
-        show { Column { MenuFeatures(state, items) } }
+        show {
+            var query by remember { mutableStateOf("") }
+            Column { MenuFeatures(state, items, query) { query = it } }
+        }
 
         listOf("template", "apply", "overwrite").forEach { query ->
             composeTestRule.onNode(hasSetTextAction()).performTextReplacement(query)

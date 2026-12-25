@@ -59,7 +59,7 @@ internal fun findSplit(
                 categoryName = transferName ?: categoryName(category).orEmpty(),
                 id = part.id(),
                 notes = part.text(NOTES_FIELD).orEmpty(),
-                payeeId = part.text(PAYEE_FIELD)?.takeIf { it != parent.payeeId },
+                payeeId = part.text(PAYEE_FIELD).ownPayee(parent.payeeId),
                 budgetTransfer = transferName != null,
             )
         }
@@ -94,6 +94,9 @@ private suspend fun LocalBudgetRepository.withPartsLeft(
     if (left.size == parts.size) return record
     return record.copy(remoteJson = JsonObject(body + (SUBTRANSACTIONS_FIELD to JsonArray(left))).toString())
 }
+
+/** A split line's own payee: Actual echoes the parent's onto every line, so one equal to it is no choice of the line's. */
+internal fun String?.ownPayee(parentPayeeId: String?): String? = takeIf { it != parentPayeeId }
 
 private fun JsonObject.id(): String? = text(ID_FIELD)
 

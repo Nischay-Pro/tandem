@@ -31,6 +31,8 @@ internal fun AppState.clearTransactionSession() {
     newTransactionCategoryId = ""
     transactionDate = platformTodayIsoDate()
     newTransactionInitialDate = ""
+    newTransactionSubmissionId = ""
+    newTransactionRestoredUnchecked = false
     transactionType = SPENDING
     transactionNotes = ""
     selectedTransactionAmountMinor = null

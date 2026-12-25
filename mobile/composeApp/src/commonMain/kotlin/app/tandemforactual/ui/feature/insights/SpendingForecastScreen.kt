@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,11 +32,13 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.produceLoadState
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LoadState
@@ -78,6 +81,7 @@ import app.tandemforactual.ui.generated.resources.insights_forecast_spent_after_
 import app.tandemforactual.ui.generated.resources.insights_forecast_spent_of
 import app.tandemforactual.ui.generated.resources.insights_forecast_spent_so_far
 import app.tandemforactual.ui.generated.resources.insights_nothing_budgeted
+import app.tandemforactual.ui.generated.resources.loading_content_failed
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -109,13 +113,19 @@ internal fun SpendingForecastScreen(
     }
     val counting = rememberAppCounting(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
-    val forecast = remember(counting, month, today) { counting?.spendingForecast(month, today) }
+    val (forecast, retry) =
+        produceLoadState(counting?.let { it to month }, today) { (counted, current) -> counted.spendingForecast(current, today) }
     val budgets = remember(month) { forecastBudgets(month) }
     val daysLeft = spendingDays(today, state.monthStart).left
     LoadingContent(
-        LoadState.of(forecast?.takeIf { month != null }),
+        forecast.value.takeIf { month != null } ?: LoadState.Loading,
         Modifier.fillMaxSize(),
         loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
+        error = {
+            PageColumn(
+                verticalSpacing = TandemSpacing.large,
+            ) { ErrorState(stringResource(Res.string.loading_content_failed), retry) }
+        },
     ) { ForecastPage(state, it, budgets, names, daysLeft) }
 }
 

@@ -111,19 +111,13 @@ internal fun AppHeader(
     compactHeight: Boolean = false,
     onAddTransaction: (() -> Unit)? = null,
     addTransactionEnabled: Boolean = true,
+    onAddBlocked: () -> Unit = {},
     syncCaption: String? = null,
     onRefreshBudgets: (() -> Unit)? = null,
     refreshingBudgets: Boolean = false,
     onOpenMenu: (() -> Unit)? = null,
 ) {
-    val headerFontScale = LocalDensity.current.fontScale
-    val budgetHeaderSlotHeight = maxOf(88.dp, 88.dp * headerFontScale)
-    val headerMinHeight =
-        if (route == AppRoute.BUDGET || route == AppRoute.BUDGET_CHOOSER) {
-            if (compactHeight && headerFontScale < 1.5f) 64.dp else budgetHeaderSlotHeight
-        } else {
-            64.dp
-        }
+    val headerMinHeight = appHeaderMinHeight(route, compactHeight)
     val headerTitle = appHeaderTitle(route, state, liveAccounts, liveBudgetMonth, activitySelectionTotalMinor)
     if (route == AppRoute.BUDGET) {
         val groupSectionKeys =
@@ -140,6 +134,7 @@ internal fun AppHeader(
             syncCaption,
             onAddTransaction,
             addTransactionEnabled,
+            onAddBlocked,
             onOpenMenu,
             groupSectionKeys,
         )
@@ -154,7 +149,7 @@ internal fun AppHeader(
             onOpenMenu,
             onBudget,
         ) {
-            if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
+            if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction, onAddBlocked)
             AppHeaderActions(
                 route,
                 state,

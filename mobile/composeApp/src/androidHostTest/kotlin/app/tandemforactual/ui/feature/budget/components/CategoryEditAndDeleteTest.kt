@@ -66,7 +66,7 @@ class CategoryEditAndDeleteTest {
 
     @Test
     fun theDestinationIsStillAskedForOnceTheWaitingBudgetSyncsWithTheDialogOpen() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 0L }))
         val amount =
             QueuedBudgetReorder(
                 budgetId = "budget-1",
@@ -133,7 +133,7 @@ class CategoryEditAndDeleteTest {
 
     @Test
     fun hidingAsksFirstThenQueuesTheHideOfflineAndClosesTheSheet() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 0L }))
         var hidden = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {

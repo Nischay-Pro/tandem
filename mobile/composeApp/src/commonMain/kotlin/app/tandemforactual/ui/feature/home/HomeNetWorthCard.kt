@@ -17,7 +17,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,6 +45,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MonthNetWorth
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.netWorthByMonth
+import app.tandemforactual.ui.core.state.produceLanding
 import app.tandemforactual.ui.core.state.recentMonthIds
 import app.tandemforactual.ui.core.state.rememberBuiltCounting
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -69,8 +69,6 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingDown
 import com.composables.icons.lucide.TrendingUp
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 private const val NET_WORTH_SPARKLINE_MONTHS = 6
@@ -236,11 +234,8 @@ private val SparklineHeight = 48.dp
 @Composable
 internal fun rememberNetWorthHistory(counting: AppCounting): List<MonthNetWorth> {
     val today = rememberTodayIsoDate()
-    val history by produceState(emptyList<MonthNetWorth>(), counting, today) {
-        value =
-            withContext(Dispatchers.Default) {
-                counting.netWorthByMonth(recentMonthIds(counting.monthStart.monthOf(today), NET_WORTH_SPARKLINE_MONTHS), today)
-            }
+    val history by produceLanding(emptyList<MonthNetWorth>(), counting, { emptyList() }, today) { shared ->
+        shared.netWorthByMonth(recentMonthIds(shared.monthStart.monthOf(today), NET_WORTH_SPARKLINE_MONTHS), today)
     }
     return history
 }

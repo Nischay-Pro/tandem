@@ -13,6 +13,7 @@ import app.tandemforactual.ui.app.shell.ShellEnvironment
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.platform.DeviceConnectivityMonitor
 import app.tandemforactual.ui.core.platform.LocalAppOnScreen
+import app.tandemforactual.ui.core.platform.WithoutExtractedKeyboard
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
@@ -66,8 +67,7 @@ fun TandemApp(
     deviceErasure: DeviceErasure? = null,
     onBudgetClosed: (() -> Unit)? = null,
 ) {
-    DeviceConnectivityMonitor()
-    CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) {
+    AppEnvironment(presence) {
         AppShell(
             ShellEnvironment(
                 deviceName,
@@ -107,6 +107,16 @@ fun TandemApp(
             ),
         )
     }
+}
+
+/** The services every screen of the app relies on: connectivity, whether the app is on screen, and a plain keyboard. */
+@Composable
+private fun AppEnvironment(
+    presence: AppPresence,
+    content: @Composable () -> Unit,
+) {
+    DeviceConnectivityMonitor()
+    CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) { WithoutExtractedKeyboard(content) }
 }
 
 internal fun AppRoute.isTransactionForm(): Boolean = this == AppRoute.NEW_TRANSACTION || this == AppRoute.EDIT_TRANSACTION

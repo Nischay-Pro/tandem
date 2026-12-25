@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -20,7 +19,6 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -41,9 +39,11 @@ import app.tandemforactual.data.store.countingSources
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
+import app.tandemforactual.ui.core.state.produceLanding
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberWaitingDeletes
 import app.tandemforactual.ui.core.ui.CountingNotes
@@ -81,10 +81,6 @@ import app.tandemforactual.ui.generated.resources.reports_no_data
 import app.tandemforactual.ui.generated.resources.reports_no_data_detail
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.flow
-import kotlinx.coroutines.flow.flowOn
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -189,12 +185,15 @@ private fun rememberCashFlow(
             countingSources(mobileSession.categoryRecords, mobileSession.categoryGroupRecords, mobileSession.payeeRecords, emptyList())
                 .withoutWaitingDeletes(waiting)
         }
-    return produceState<LoadState<CountedCashFlow>>(LoadState.Loading, counting, sources, query, attempt) {
-        val shared = counting ?: return@produceState
-        flow { emit(LoadState.of(countedCashFlow(shared, sources, query)) { it.flow.links.isEmpty() }) }
-            .flowOn(Dispatchers.Default)
-            .catch { emit(LoadState.Error(it)) }
-            .collect { value = it }
+    return produceLanding<AppCounting, LoadState<CountedCashFlow>>(
+        LoadState.Loading,
+        counting,
+        { LoadState.Error(it) },
+        sources,
+        query,
+        attempt,
+    ) { shared ->
+        LoadState.of(countedCashFlow(shared, sources, query)) { it.flow.links.isEmpty() }
     }
 }
 

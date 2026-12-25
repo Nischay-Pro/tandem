@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.data.planning.CashFlowProjection
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
@@ -37,16 +38,19 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.produceLoadState
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberBuiltCounting
@@ -64,9 +68,9 @@ import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.amountColor
@@ -113,6 +117,7 @@ import app.tandemforactual.ui.generated.resources.insights_scheduled_next
 import app.tandemforactual.ui.generated.resources.insights_spent_more_than_earned
 import app.tandemforactual.ui.generated.resources.insights_where_it_went
 import app.tandemforactual.ui.generated.resources.insights_where_it_went_detail
+import app.tandemforactual.ui.generated.resources.loading_content_failed
 import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
@@ -277,6 +282,18 @@ private const val MIN_SPENDING_BAR_FRACTION = 0.02f
 
 private val SPENDING_BAR_HEIGHT = 6.dp
 
+private data class ReviewInputs(
+    val counting: AppCounting,
+    val records: List<SearchableBudgetTransaction>,
+    val names: RecordNames,
+    val month: LiveBudgetMonthSummary,
+)
+
+private class MonthReview(
+    val figures: MonthReviewFigures,
+    val biggest: List<TransactionItem>,
+)
+
 /** A look back at the selected month: what came in, what went out, where it went, and the biggest purchases. */
 @Composable
 internal fun MonthlyReviewScreen(
@@ -290,28 +307,27 @@ internal fun MonthlyReviewScreen(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val counting = rememberAppCounting(state, mobileSession)
-    val biggest =
-        remember(counting, records, names, state.selectedMonthId, todayIso, dateLabels) {
-            counting?.let {
-                it.biggestPurchaseItems(
-                    it.window(state.selectedSpendingPeriod(todayIso), todayIso),
-                    records.orEmpty(),
-                    names,
-                    todayIso,
-                    dateLabels,
-                )
-            }
-        }
-    val figures =
-        remember(counting, month, state.selectedMonthId, todayIso) {
-            counting?.let { it.monthReviewFigures(it.window(state.selectedSpendingPeriod(todayIso), todayIso), month) }
+    val period = state.selectedSpendingPeriod(todayIso)
+    val inputs = if (counting != null && records != null && month != null) ReviewInputs(counting, records, names, month) else null
+    val (review, retry) =
+        produceLoadState(inputs, period, todayIso, dateLabels) { given ->
+            val window = given.counting.window(period, todayIso)
+            MonthReview(
+                given.counting.monthReviewFigures(window, given.month),
+                given.counting.biggestPurchaseItems(window, given.records, given.names, todayIso, dateLabels),
+            )
         }
     LoadingContent(
-        LoadState.of(figures?.takeIf { records != null && month != null && biggest != null }),
+        review.value,
         Modifier.fillMaxSize(),
         loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
+        error = {
+            PageColumn(
+                verticalSpacing = TandemSpacing.large,
+            ) { ErrorState(stringResource(Res.string.loading_content_failed), retry) }
+        },
     ) { loaded ->
-        MonthlyReviewContent(state, month, loaded, biggest.orEmpty(), onOpenCategoryActivity)
+        MonthlyReviewContent(state, month, loaded.figures, loaded.biggest, onOpenCategoryActivity)
     }
 }
 

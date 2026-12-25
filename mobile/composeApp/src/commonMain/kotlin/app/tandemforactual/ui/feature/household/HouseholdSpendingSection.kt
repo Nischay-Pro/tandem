@@ -4,7 +4,7 @@ package app.tandemforactual.ui.feature.household
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
 import app.tandemforactual.api.client.BudgetPerson
 import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.HouseholdMonth
@@ -13,9 +13,10 @@ import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.produceLoadState
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.ui.CountingNotes
-import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.household_settle_even_detail
 import app.tandemforactual.ui.generated.resources.household_settle_owes
 import app.tandemforactual.ui.generated.resources.household_settle_owes_detail
 import app.tandemforactual.ui.generated.resources.household_unnamed_person
+import app.tandemforactual.ui.generated.resources.loading_content_failed
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
@@ -88,13 +90,14 @@ internal fun HouseholdSpendingSection(
         }
         val counting = rememberAppCounting(state, mobileSession)
         val today = rememberTodayIsoDate()
-        val month =
-            remember(household, counting, today) {
-                counting?.let { HouseholdSpending.month(household, it.rows(it.window(it.monthStart.monthOf(today), today))) }
+        val (month, retry) =
+            produceLoadState(counting, household, today) {
+                HouseholdSpending.month(household, it.rows(it.window(it.monthStart.monthOf(today), today)))
             }
         LoadingContent(
-            LoadState.of(month),
+            month.value,
             loading = { SkeletonRows(count = (household.people.size + 2).coerceIn(2, MAX_SKELETON_ROWS)) },
+            error = { ErrorState(stringResource(Res.string.loading_content_failed), retry) },
         ) { loaded ->
             Column {
                 HouseholdMonthRows(state, household, loaded)

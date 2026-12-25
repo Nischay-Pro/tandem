@@ -73,6 +73,7 @@ internal fun BudgetAppHeader(
     syncCaption: String?,
     onAddTransaction: (() -> Unit)?,
     addTransactionEnabled: Boolean,
+    onAddBlocked: () -> Unit,
     onOpenMenu: (() -> Unit)?,
     groupSectionKeys: List<String> = emptyList(),
 ) {
@@ -86,7 +87,7 @@ internal fun BudgetAppHeader(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             val stacked = isTightWidth()
             val actions: @Composable RowScope.() -> Unit = {
-                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
+                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction, onAddBlocked)
                 MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
                 BudgetHeaderOptions(route, state, groupSectionKeys, onBudget)
             }
