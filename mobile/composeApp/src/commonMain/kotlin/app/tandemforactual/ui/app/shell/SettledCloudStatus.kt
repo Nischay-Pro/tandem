@@ -35,21 +35,12 @@ internal fun rememberSettledCloudStatus(
     var shown by remember { mutableStateOf(if (status == MainCloudStatus.ERROR) MainCloudStatus.SYNCING else status) }
     val trouble = remember { TroubleStart() }
     LaunchedEffect(status) {
-        when (status) {
-            MainCloudStatus.ERROR -> {
-                val since = trouble.mark ?: clock.markNow().also { trouble.mark = it }
-                val left = settleMillis.toDuration(DurationUnit.MILLISECONDS) - since.elapsedNow()
-                if (shown != MainCloudStatus.ERROR && left.isPositive()) delay(left)
-            }
-
-            MainCloudStatus.SYNCED, MainCloudStatus.OFF -> {
-                trouble.mark = null
-            }
-
-            else -> {
-                Unit
-            }
+        if (status == MainCloudStatus.ERROR) {
+            val since = trouble.mark ?: clock.markNow().also { trouble.mark = it }
+            val left = settleMillis.toDuration(DurationUnit.MILLISECONDS) - since.elapsedNow()
+            if (shown != MainCloudStatus.ERROR && left.isPositive()) delay(left)
         }
+        if (status == MainCloudStatus.SYNCED || status == MainCloudStatus.OFF) trouble.mark = null
         shown = status
     }
     return shown
