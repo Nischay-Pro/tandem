@@ -6,7 +6,7 @@ import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteAction
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -65,11 +65,8 @@ internal suspend fun deletesSettled(
     timeoutMillis: Long = UNDO_SEND_WAIT_MILLIS,
 ): Boolean {
     suspend fun sending() =
-        repository.readPendingWrites(budgetId).any {
-            it.recordType == TRANSACTION_RECORD &&
-                it.recordId in transactionIds &&
-                it.action == LocalWriteAction.DELETE.name &&
-                it.status in IN_FLIGHT_STATUSES
+        repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, transactionIds).any {
+            it.action == LocalWriteAction.DELETE.name && it.status in IN_FLIGHT_STATUSES
         }
     var waited = 0L
     while (sending()) {

@@ -40,6 +40,9 @@ fun SearchableBudgetTransaction.splitPartIds(): List<String>? {
 fun BudgetRecordEntity.hasWaitingPart(waitingIds: Set<String>): Boolean =
     waitingIds.isNotEmpty() && syncedPartIds(remoteJson).any(waitingIds::contains)
 
+/** The ids of the parts this split had when it last synced. */
+fun BudgetRecordEntity.syncedPartIds(): List<String> = syncedPartIds(remoteJson)
+
 private fun syncedPartIds(json: String?): List<String> = json?.let(::parseSubtransactions).orEmpty().mapNotNull { it.displayString("id") }
 
 /**

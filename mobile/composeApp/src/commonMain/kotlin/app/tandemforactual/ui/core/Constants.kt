@@ -634,3 +634,9 @@ internal const val THIN_NODE_SHARE = 0.02
 
 /** How many of the month's top spending categories the Home budget card lists. */
 internal const val HOME_TOP_SPENDING_CATEGORIES = 4
+
+/** How many transactions a bulk action reads, plans and queues at a time, so its memory doesn't grow with the selection. */
+internal const val BULK_BATCH_SIZE = 500
+
+/** A bulk action over more transactions than this shows its progress, with a Cancel. */
+internal const val BULK_PROGRESS_FROM_ROWS = 1_000

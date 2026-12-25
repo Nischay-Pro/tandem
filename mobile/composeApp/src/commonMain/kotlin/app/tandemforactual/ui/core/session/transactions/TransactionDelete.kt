@@ -6,17 +6,14 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
-import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.WaitingPostedBillException
 import app.tandemforactual.data.store.WaitingTransferSideException
-import app.tandemforactual.data.store.bulkIdempotencyKey
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.restoreDiscardedCreate
 import app.tandemforactual.data.store.waitingPostedBillIds
-import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.formatInteger
@@ -35,6 +32,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_bulk_deleting
 import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_delete_failed
@@ -72,11 +70,18 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
     }
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
-    val deleted = deletes.keys.takeWhile { deleteTransaction(budgetId, it, group) }.toSet()
+    val progress = BulkProgress(this, budgetId, uiText(Res.string.session_bulk_deleting), deletes.size)
+    val deleted = deleteInBatches(budgetId, deletes.keys.toList(), group, progress)
+    progress.finish()
+    if (group != null) host.loadLocalRecords(budgetId)
     val covered = deleted.flatMapTo(HashSet()) { deletes.getValue(it) }
     if (deleted.isNotEmpty()) {
         val count = covered.size
-        val deletedMessage = pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count))
+        val deletedMessage =
+            progress.stopped(
+                pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)),
+                deleted.size,
+            )
         val message =
             if (waitingBills.isEmpty()) {
                 deletedMessage
@@ -135,7 +140,8 @@ private suspend fun restorableDelete(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     transactionId: String,
-): OutboxOperationEntity? = restorableDelete(localRepository.readPendingWrites(budgetId), budgetId, transactionId)
+): OutboxOperationEntity? =
+    restorableDelete(localRepository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId)), budgetId, transactionId)
 
 internal suspend fun TransactionController.deleteTransaction(
     budgetId: String,
@@ -150,10 +156,9 @@ internal suspend fun TransactionController.deleteTransaction(
     }
     val pendingForRecord =
         localRepository
-            .readPendingWrites(budgetId)
-            .filter {
-                it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
-            }.maxByOrNull { it.updatedAtEpochMs }
+            .readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId))
+            .filter { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+            .maxByOrNull { it.updatedAtEpochMs }
     if (pendingForRecord?.action == LocalWriteAction.CREATE.name && pendingForRecord.status == QUEUED_STATUS) {
         return discardQueuedTransactionCreate(localRepository, budgetId, pendingForRecord)
     }
@@ -202,25 +207,9 @@ private suspend fun TransactionController.enqueueTransactionDelete(
 ): Boolean =
     savingTransaction(
         {
-            val operationId = Uuid.random().toString()
-            localRepository.enqueueWrite(
-                LocalWriteRequest(
-                    operationId = operationId,
-                    idempotencyKey = group?.let { bulkIdempotencyKey(it, operationId) } ?: operationId,
-                    budgetId = budgetId,
-                    recordType = TRANSACTION_RECORD,
-                    recordId = transactionId,
-                    action = LocalWriteAction.DELETE,
-                    baseRevision = revision,
-                    baseSnapshotJson = baseJson,
-                    patchJson = EMPTY_JSON_OBJECT,
-                    optimisticJson = null,
-                    createdAtEpochMs = host.nowEpochMillis(),
-                    optimisticProjection = null,
-                ),
-            )
+            localRepository.enqueueWrite(deleteRequest(budgetId, transactionId, revision, baseJson, group))
             host.reportTransactionWriteMessage(null)
-            host.loadLocalRecords(budgetId)
+            if (group == null) host.loadLocalRecords(budgetId)
             true
         },
         { error ->
@@ -233,7 +222,7 @@ private suspend fun TransactionController.enqueueTransactionDelete(
                     localStorageFailureMessage(error, uiText(refused))
                 },
             )
-            host.loadLocalRecords(budgetId)
+            if (group == null) host.loadLocalRecords(budgetId)
             false
         },
     )

@@ -100,6 +100,9 @@ internal class TransactionController(
         liveNotices.update { (it + notice).takeLast(UNDO_NOTICE_STACK_LIMIT) }
     }
 
+    /** Runs after each batch of a bulk action, so a test can change the world between two batches. */
+    internal var betweenBulkBatches: suspend () -> Unit = {}
+
     /** The notices whose Undo is working, so a second tap does nothing and the countdown waits. */
     internal val undoing = UndoingNotices()
 

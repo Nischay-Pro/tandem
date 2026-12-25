@@ -4986,9 +4986,11 @@
     <string name="session_budgets_load_failed">Tandem couldn’t load your budgets. Check the connection.</string>
     <string name="session_budgets_load_failed_address">Tandem couldn’t load your budgets. Check the server address.</string>
     <string name="session_bulk_approved">Approved</string>
+    <string name="session_bulk_cancel">Cancel</string>
     <string name="session_bulk_category_cleared">Category cleared</string>
     <string name="session_bulk_category_set">Category set</string>
     <string name="session_bulk_change_failed">Tandem couldn’t change these transactions. Try again.</string>
+    <string name="session_bulk_deleting">Deleting</string>
     <string name="session_bulk_duplicated">Duplicated</string>
     <string name="session_bulk_marked_cleared">Marked cleared</string>
     <string name="session_bulk_marked_uncleared">Marked uncleared</string>
@@ -5004,8 +5006,10 @@
     <string name="session_bulk_orders_matched">Orders matched</string>
     <string name="session_bulk_payee_cleared">Payee cleared</string>
     <string name="session_bulk_payee_set">Payee set</string>
+    <string name="session_bulk_progress">%1$s · %2$s of %3$s</string>
     <string name="session_bulk_schedule_linked">Linked to schedule</string>
     <string name="session_bulk_schedule_unlinked">Schedule unlinked</string>
+    <string name="session_bulk_stopped">%1$s · stopped at %2$s of %3$s</string>
     <string name="session_bulk_tag_added">Tag added</string>
     <string name="session_bulk_tag_removed">Tag removed</string>
     <plurals name="session_bulk_transaction_count">
