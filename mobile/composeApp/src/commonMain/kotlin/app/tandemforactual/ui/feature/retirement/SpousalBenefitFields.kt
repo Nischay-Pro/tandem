@@ -13,6 +13,8 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.regions.us.pension.SocialSecurity
 import app.tandemforactual.data.regions.us.pension.SpousalBenefit
 import app.tandemforactual.data.regions.us.pension.SpousalReason
+import app.tandemforactual.ui.core.EARLIEST_TYPED_YEAR
+import app.tandemforactual.ui.core.LATEST_TYPED_YEAR
 import app.tandemforactual.ui.core.MAX_MONTHLY_WHOLE_UNITS
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.YEAR_LENGTH
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_optional
+import app.tandemforactual.ui.generated.resources.retirement_setup_birth_year_range
 import app.tandemforactual.ui.generated.resources.retirement_spousal_age_months
 import app.tandemforactual.ui.generated.resources.retirement_spousal_expected
 import app.tandemforactual.ui.generated.resources.retirement_spousal_file_note
@@ -91,6 +94,12 @@ internal fun SpousalBenefitFields(
         draft.birthYear,
         { draft.birthYear = it },
         placeholder = stringResource(Res.string.retirement_optional),
+        error =
+            if (draft.birthYearOutOfRange) {
+                stringResource(Res.string.retirement_setup_birth_year_range, EARLIEST_TYPED_YEAR, LATEST_TYPED_YEAR)
+            } else {
+                null
+            },
     )
     draft.birthYearOrNull?.let { year ->
         Text(

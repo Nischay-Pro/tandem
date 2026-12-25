@@ -114,7 +114,7 @@ internal fun PublicPensionsScreen(
                 stringResource(Res.string.retirement_pensions_save),
                 TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth(),
-                enabled = !state.readOnlyMode && !drafts.anyBlocksSave(pensions, birthYear),
+                enabled = !state.readOnlyMode && !drafts.anyBlocksSave(pensions, birthYear) && !(spousal && spouse.birthYearInvalid),
                 loading = submit.running,
             ) {
                 if (!keypad.commit()) return@TandemActionButton
