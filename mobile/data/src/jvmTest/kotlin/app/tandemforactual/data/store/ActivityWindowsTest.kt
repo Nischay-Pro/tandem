@@ -229,8 +229,22 @@ class ActivityWindowsTest : LocalBudgetRepositoryFixtures() {
                     bodyJson = body(id, -100L * counter, (counter % 4).toDouble()),
                 )
             }
-        } + splitParent
+        } + splitParent + sameDayRows()
     }
+
+    /** One day of two payees with equal names: a higher sort order comes first, then the id decides. */
+    private fun sameDayRows(): List<RemoteBudgetRecord> =
+        listOf("t-same-c" to "p-muller", "t-same-a" to "p-muller-caps", "t-same-b" to "p-muller").mapIndexed { index, (id, payee) ->
+            val sortOrder = if (index == 0) 5.0 else 2.0
+            transaction(
+                recordId = id,
+                date = "2026-10-20",
+                accountId = "checking",
+                payeeId = payee,
+                amountMinor = -700L,
+                bodyJson = body(id, -700L, sortOrder),
+            )
+        }
 
     @Test
     fun invalidReadsAreRefused() =

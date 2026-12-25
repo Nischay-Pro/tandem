@@ -251,6 +251,8 @@ class ActivitySearchTest : ActivitySearchFixtures() {
                 val order = repository.amountScanOrder(BUDGET, largestFirst)
                 assertEquals(expected, walkGroups(repository, order, 4), "largestFirst=$largestFirst")
                 assertEquals(expected, walkGroups(repository, order, 100), "one page")
+                val first = repository.searchActivityRows(BUDGET, ActivitySearchSpec(), order, 100)
+                assertEquals(expected, first.rows.map { it.recordId }, "first page in the usual steps")
             }
         }
 
