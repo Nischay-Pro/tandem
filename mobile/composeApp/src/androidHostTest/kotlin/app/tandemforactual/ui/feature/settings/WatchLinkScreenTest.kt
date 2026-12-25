@@ -1,15 +1,22 @@
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_MILLIS
 import app.tandemforactual.ui.core.platform.BluetoothState
 import app.tandemforactual.ui.core.platform.CameraAccess
 import app.tandemforactual.ui.core.platform.CameraAccessStatus
+import app.tandemforactual.ui.core.platform.LocalAppOnScreen
 import app.tandemforactual.ui.core.platform.NearbyDevicesAccess
 import app.tandemforactual.ui.core.platform.NearbyDevicesStatus
 import app.tandemforactual.ui.core.platform.WatchListing
@@ -19,6 +26,10 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -147,6 +158,32 @@ class WatchLinkScreenTest {
     }
 
     @Test
+    fun theSheetIsToldWhileAWatchIsBeingChecked() {
+        val checking = mutableListOf<Boolean>()
+        show { WatchLinkBody(linking, NearbyDevicesAccess(NearbyDevicesStatus.ALLOWED) {}, {}, {}) { checking += it } }
+        composeTestRule.waitForIdle()
+        CoroutineScope(Dispatchers.Unconfined).launch { linking.ask(WatchProofKind.CODE) }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("abcdefgh")
+        composeTestRule.onNodeWithText("Link").performClick()
+        composeTestRule.waitForIdle()
+
+        assertEquals(listOf(false, true), checking)
+    }
+
+    @Test
+    fun closingWhileAWatchIsCheckedAsksInItsOwnWords() {
+        show { StopLinkingDialog({ actions += "keep" }) { actions += "stop" } }
+
+        composeTestRule.onNodeWithText("Stop linking?").assertExists()
+        composeTestRule.onNodeWithText("Your watch isn’t linked yet.").assertExists()
+        composeTestRule.onNodeWithText("Keep linking").performClick()
+        composeTestRule.onNodeWithText("Stop").performClick()
+
+        assertEquals(listOf("keep", "stop"), actions)
+    }
+
+    @Test
     fun aDeviceWithoutBluetoothSaysSo() {
         linking.bluetooth.value = BluetoothState.MISSING
         show { WatchLinkBody(linking, NearbyDevicesAccess(NearbyDevicesStatus.ALLOWED) {}, {}, {}) }
@@ -168,6 +205,32 @@ class WatchLinkScreenTest {
         show { LinkedWatchesSection(linking, NOW) }
 
         composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Last connected", substring = true).assertExists()
+    }
+
+    @Test
+    fun theListIsReadAgainOnlyWhileTheAppIsOnScreen() {
+        linking.listed = listOf(WatchListing("link-1", "Watch", NOW, null))
+        var onScreen by mutableStateOf(false)
+        composeTestRule.mainClock.autoAdvance = false
+        show { CompositionLocalProvider(LocalAppOnScreen provides onScreen) { LinkedWatchesSection(linking, NOW) } }
+        composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+        val loaded = linking.reads
+
+        linking.listed = listOf(WatchListing("link-1", "Watch", NOW, NOW))
+        composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        assertEquals(loaded, linking.reads)
+        composeTestRule.onNodeWithText("Not connected yet", substring = true).assertExists()
+
+        composeTestRule.runOnUiThread {
+            onScreen = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.mainClock.advanceTimeBy(WATCH_LIST_REFRESH_MILLIS * 2)
+        composeTestRule.mainClock.advanceTimeByFrame()
+        assertTrue(linking.reads > loaded, "reads after on screen: ${linking.reads - loaded}")
         composeTestRule.onNodeWithText("Last connected", substring = true).assertExists()
     }
 

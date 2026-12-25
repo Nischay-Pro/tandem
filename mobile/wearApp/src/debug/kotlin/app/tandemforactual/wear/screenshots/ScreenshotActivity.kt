@@ -32,7 +32,14 @@ class ScreenshotActivity : ComponentActivity() {
             TandemWearApp(
                 summaryFlow = MutableStateFlow(DEMO),
                 queueFlow = MutableStateFlow(QuickAddQueue()),
-                linkFlows = LinkFlows(MutableStateFlow(LinkStatus.LINKED), MutableStateFlow(null), MutableStateFlow(true)),
+                linkFlows =
+                    LinkFlows(
+                        MutableStateFlow(LinkStatus.LINKED),
+                        MutableStateFlow(null),
+                        MutableStateFlow(true),
+                        MutableStateFlow(null),
+                        {},
+                    ),
                 quickAddRequest = if (startOnQuickAdd) 1 else 0,
                 onAdd = { _, _, _ -> QuickAddDelivery.SAVED },
                 onRefresh = {},

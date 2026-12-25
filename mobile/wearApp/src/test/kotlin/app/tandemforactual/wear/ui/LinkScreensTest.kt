@@ -15,6 +15,7 @@ import app.tandemforactual.watch.link.LinkFailure
 import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.LinkText
+import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.link.NoPhoneException
 import app.tandemforactual.wear.link.PairingProblem
 import kotlinx.coroutines.awaitCancellation
@@ -169,6 +170,52 @@ class LinkScreensTest {
         }
 
         composeTestRule.onNodeWithText(line).assertExists()
+    }
+
+    @Test
+    fun theGlanceSaysWhatAnUnlinkClearedUntilItIsTappedAway() {
+        var dismissed = 0
+        composeTestRule.setContent {
+            TandemWearTheme {
+                AppScaffold {
+                    GlancePager(
+                        null,
+                        0,
+                        0,
+                        null,
+                        GlanceLink(LinkStatus.UNLINKED, null, "2 expenses weren’t added.", { dismissed++ }),
+                        {},
+                        {},
+                        {},
+                        {},
+                        {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("2 expenses weren’t added.").performClick()
+
+        assertEquals(1, dismissed)
+    }
+
+    @Test
+    fun noNoticeShowsWhenAnUnlinkClearedNothing() {
+        composeTestRule.setContent {
+            TandemWearTheme { AppScaffold { GlancePager(null, 0, 0, null, GlanceLink(LinkStatus.UNLINKED), {}, {}, {}, {}, {}) } }
+        }
+
+        composeTestRule.onNodeWithText("expenses", substring = true).assertDoesNotExist()
+    }
+
+    @Test
+    fun anEntryTurnedDownBecauseTheWatchIsNotLinkedSaysSo() {
+        composeTestRule.setContent {
+            TandemWearTheme { AppScaffold { SentScreen(QuickAddDelivery.UNLINKED) {} } }
+        }
+
+        composeTestRule.onNodeWithText("Not linked").assertExists()
+        composeTestRule.onNodeWithText("Nothing was added. Link your phone, then add this again.").assertExists()
     }
 
     @Test

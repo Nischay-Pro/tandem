@@ -72,6 +72,7 @@ import app.tandemforactual.ui.generated.resources.watch_link_enter_instead
 import app.tandemforactual.ui.generated.resources.watch_link_link
 import app.tandemforactual.ui.generated.resources.watch_link_no_camera
 import app.tandemforactual.ui.generated.resources.watch_link_notice_code_kept
+import app.tandemforactual.ui.generated.resources.watch_link_notice_expired
 import app.tandemforactual.ui.generated.resources.watch_link_notice_incomplete
 import app.tandemforactual.ui.generated.resources.watch_link_notice_lost
 import app.tandemforactual.ui.generated.resources.watch_link_notice_not_genuine
@@ -97,21 +98,27 @@ import com.composables.icons.lucide.Settings
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Runs one [WatchLinkFlow] while shown, closing its window when it goes. */
+/** Runs one [WatchLinkFlow] while shown, closing its window when it goes; [onChecking] says whether a watch is being checked. */
 @Composable
 internal fun WatchLinkSteps(
     linking: WatchLinking,
     onLinked: () -> Unit,
     onDone: () -> Unit,
+    onChecking: (Boolean) -> Unit = {},
 ) {
     val scope = rememberCoroutineScope()
     val flow = remember(linking) { WatchLinkFlow(linking, scope) }
     val linked by rememberUpdatedState(onLinked)
+    val checking by rememberUpdatedState(onChecking)
     DisposableEffect(flow) {
         flow.start()
-        onDispose { flow.close() }
+        onDispose {
+            flow.close()
+            checking(false)
+        }
     }
     val state by flow.state.collectAsState()
+    LaunchedEffect(state.stage) { checking(state.stage == LinkStage.CHECKING) }
     LaunchedEffect(state.stage) { if (state.stage == LinkStage.LINKED) linked() }
     WatchLinkStepsContent(state, rememberCameraAccess(), WatchLinkActions(flow::scanned, flow::typed, flow::useMode, flow::start, onDone))
 }
@@ -316,6 +323,7 @@ internal fun linkNoticeText(notice: LinkNotice): StringResource =
         LinkNotice.NOT_A_LINK_QR -> Res.string.watch_link_notice_not_link_qr
         LinkNotice.INCOMPLETE_CODE -> Res.string.watch_link_notice_incomplete
         LinkNotice.CODE_KEPT -> Res.string.watch_link_notice_code_kept
+        LinkNotice.EXPIRED -> Res.string.watch_link_notice_expired
     }
 
 internal fun linkNoticeKind(notice: LinkNotice): InlineMessageKind =

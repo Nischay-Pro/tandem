@@ -11,6 +11,7 @@ import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUp
 import app.tandemforactual.watch.WatchChoice
 import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchStore
+import app.tandemforactual.wear.data.setComplicationCategory
 import app.tandemforactual.wear.ui.CategoryChoiceScreen
 import app.tandemforactual.wear.ui.TandemWearTheme
 

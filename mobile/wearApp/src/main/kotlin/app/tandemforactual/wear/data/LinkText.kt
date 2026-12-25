@@ -10,6 +10,12 @@ import java.util.Locale
 
 /** The words the watch shows about its link to the phone. */
 object LinkText {
+    /** What an unlink cleared from the queue, never claiming an entry that may have reached the phone wasn't added. */
+    fun lost(
+        res: Resources,
+        lost: LostEntries,
+    ): String = res.getQuantityString(if (lost.maybeSent) R.plurals.watch_lost_maybe else R.plurals.watch_lost, lost.count, lost.count)
+
     /** "Phone out of reach · updated 10:42" once the phone last answered over [OUT_OF_REACH_MS] ago, or null. */
     fun outOfReach(
         res: Resources,

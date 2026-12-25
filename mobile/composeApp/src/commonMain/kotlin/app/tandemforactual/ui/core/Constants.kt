@@ -186,6 +186,8 @@ internal const val WATCH_SHOWN_BUDGET = "internal:watch-shown-budget"
 
 /** How long linking waits for a watch before suggesting what to check on it. */
 internal const val WATCH_LINK_SLOW_MILLIS = 20 * MILLIS_PER_SECOND
+internal const val WATCH_LIST_REFRESH_MILLIS = 3 * MILLIS_PER_SECOND
+internal const val WATCH_LIST_REFRESH_WINDOW_MILLIS = 2 * MILLIS_PER_MINUTE
 
 /** A watch's linking code: 8 characters, shown and typed in groups of 4. */
 internal const val WATCH_LINK_CODE_LENGTH = 8

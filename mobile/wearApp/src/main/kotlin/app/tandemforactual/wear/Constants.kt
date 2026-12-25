@@ -7,6 +7,8 @@ internal const val STORE_QUEUE = "queue"
 internal const val STORE_COMPLICATION = "complication-"
 internal const val STORE_LINK_STATUS = "link-status"
 internal const val STORE_LAST_CONTACT = "last-contact"
+internal const val STORE_LOST_COUNT = "lost-count"
+internal const val STORE_LOST_MAYBE = "lost-maybe"
 
 internal const val LINK_FILE = "tandem_watch_link"
 internal const val LINK_ID = "link-id"
@@ -48,6 +50,7 @@ internal const val STEP_FADE_MS = 260
 internal const val STEP_SCALE = 0.94f
 internal const val PROGRESS_SIZE = 28
 internal const val OUTCOME_ICON = 36
+internal const val LINK_BOTTOM_GAP = 24
 
 internal const val DEBUG_LINK_FILE = "tandem_watch_debug_link"
 internal const val DEBUG_LINK_HOST = "host"

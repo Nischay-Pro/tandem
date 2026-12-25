@@ -53,4 +53,7 @@ interface LinkKeyStore {
     suspend fun unlinking(linkId: String): Boolean
 
     suspend fun store(credentials: LinkCredentials)
+
+    /** Forgets [linkId] again because the watch never received its confirmation, so the link is kept on both sides or on neither. */
+    suspend fun discard(linkId: String)
 }

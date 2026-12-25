@@ -10,10 +10,13 @@ import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -23,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -46,6 +50,7 @@ import androidx.wear.compose.material3.lazy.transformedHeight
 import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.wear.CODE_LETTER_SPACING
 import app.tandemforactual.wear.LINKED_SHOWN_MS
+import app.tandemforactual.wear.LINK_BOTTOM_GAP
 import app.tandemforactual.wear.OUTCOME_ICON
 import app.tandemforactual.wear.PROGRESS_SIZE
 import app.tandemforactual.wear.QR_SCREEN_FRACTION
@@ -78,6 +83,7 @@ fun PairingScreen(
             onDone()
         }
     }
+    KeepScreenOn(step is PairingStep.Showing)
     val listState = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState) { padding ->
@@ -106,7 +112,18 @@ fun PairingScreen(
                 step = PairingStep.Looking
                 attempt++
             }
+            item { Spacer(Modifier.height(LINK_BOTTOM_GAP.dp)) }
         }
+    }
+}
+
+/** Keeps the screen on and this app in front while [on], so a code on show isn't lost to the watch face. */
+@Composable
+private fun KeepScreenOn(on: Boolean) {
+    val view = LocalView.current
+    DisposableEffect(view, on) {
+        view.keepScreenOn = on
+        onDispose { view.keepScreenOn = false }
     }
 }
 

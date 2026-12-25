@@ -9,7 +9,10 @@ import app.tandemforactual.watch.link.PairingMethod
 import app.tandemforactual.wear.FIRST_RETRY_MS
 import app.tandemforactual.wear.FIRST_SUMMARY_RETRIES
 import app.tandemforactual.wear.FIRST_SUMMARY_RETRY_MS
+import app.tandemforactual.wear.STORE_FILE
 import app.tandemforactual.wear.data.LinkStatus
+import app.tandemforactual.wear.data.LostEntries
+import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -37,7 +40,8 @@ class WatchLinkTest {
     @Before
     fun clean() {
         WorkManagerTestInitHelper.initializeTestWorkManager(context, Configuration.Builder().setExecutor {}.build())
-        WatchStore.load(context).unlinked()
+        WatchStore.load(context).restoreFrom(context.getSharedPreferences(STORE_FILE, Context.MODE_PRIVATE))
+        WatchStore.unlinked()
         WatchStore.isConnected = false
     }
 
@@ -173,6 +177,46 @@ class WatchLinkTest {
             assertTrue(phone.added.isEmpty())
             assertEquals(listOf(credentials.linkId), phone.unlinked)
             assertNull(WatchLink.environment.keys(context).credentials())
+        }
+
+    @Test
+    fun anEntryConfirmedAfterTheUnlinkNeverReachesAnotherBudgetLinkedLater() =
+        runTest {
+            val first = TestPhone(this).apply { linkHere() }
+            first.pairWatch(context)
+            WatchStore.unlinked()
+
+            assertEquals(QuickAddDelivery.UNLINKED, QuickAdds.add(context, -1_250, "category-of-a", null))
+            val second = TestPhone(this).apply { linkHere() }
+            second.pairWatch(context)
+            WatchLink.pull(context, force = true)
+
+            assertTrue(second.added.isEmpty())
+            assertTrue(first.added.isEmpty())
+            assertTrue(
+                WatchStore.queue.value.items
+                    .isEmpty(),
+            )
+        }
+
+    @Test
+    fun anEntryWaitingWhenTheWatchIsUnlinkedIsNeverSentToAnotherBudgetAndTheNoticeShows() =
+        runTest {
+            val first = TestPhone(this).apply { linkHere() }
+            first.pairWatch(context)
+            WatchStore.updateQueue { it.enqueue(WatchQuickAdd("entry-a", -1_250, "category-of-a", null, now)) }
+            WatchStore.unlinked()
+
+            val second = TestPhone(this).apply { linkHere() }
+            second.pairWatch(context)
+            WatchLink.pull(context, force = true)
+
+            assertTrue(second.added.isEmpty())
+            assertTrue(
+                WatchStore.queue.value.items
+                    .isEmpty(),
+            )
+            assertEquals(LostEntries(1, maybeSent = false), WatchStore.unlinkLosses.lost.value)
         }
 
     @Test

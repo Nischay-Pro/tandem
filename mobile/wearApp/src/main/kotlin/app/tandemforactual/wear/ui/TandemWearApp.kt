@@ -25,6 +25,7 @@ import app.tandemforactual.wear.CLOCK_TICK_MS
 import app.tandemforactual.wear.data.AmountEntry
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.LinkText
+import app.tandemforactual.wear.data.LostEntries
 import app.tandemforactual.wear.data.QuickAddDelivery
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
@@ -65,12 +66,16 @@ class LinkFlows(
     val status: StateFlow<LinkStatus>,
     val lastContactAt: StateFlow<Long?>,
     val connected: StateFlow<Boolean>,
+    val lost: StateFlow<LostEntries?>,
+    val dismissLost: () -> Unit,
 )
 
-/** What the glance says about the link: its [status], and [outOfReach] once the phone hasn't answered for a while. */
+/** What the glance says about the link: its [status], [outOfReach] once the phone hasn't answered for a while, and [lost] entries an unlink cleared. */
 class GlanceLink(
     val status: LinkStatus,
     val outOfReach: String? = null,
+    val lost: String? = null,
+    val dismissLost: () -> Unit = {},
 )
 
 /** What linking does: pair by a method while showing its QR code or code, and unlink, true when the phone heard. */
@@ -103,6 +108,8 @@ fun TandemWearApp(
         navController.navigate(if (queue.isFull) Routes.SENT else Routes.AMOUNT) { popUpTo(Routes.GLANCE) }
     }
 
+    LeaveQuickAddWhenUnlinked(summary == null, navController, draft, digits)
+
     LaunchedEffect(quickAddRequest) { if (quickAddRequest > 0 && summary?.quickAdd == true) startQuickAdd() }
 
     TandemWearTheme {
@@ -129,13 +136,7 @@ fun TandemWearApp(
                 composable(Routes.AMOUNT) {
                     AmountScreen(draft, summary) { navController.navigate(Routes.CATEGORY_CHOICE) }
                 }
-                composable(Routes.CATEGORY_CHOICE) {
-                    CategoryChoiceScreen(summary?.categoryChoices.orEmpty()) { choice ->
-                        draft.categoryId = choice?.id
-                        draft.categoryName = choice?.name
-                        navController.navigate(if (summary?.recentPayees.isNullOrEmpty()) Routes.CONFIRM else Routes.PAYEE)
-                    }
-                }
+                composable(Routes.CATEGORY_CHOICE) { CategoryChoiceRoute(summary, draft, navController) }
                 composable(Routes.PAYEE) {
                     PayeeChoiceScreen(summary?.recentPayees.orEmpty()) { payee ->
                         draft.payee = payee
@@ -188,6 +189,7 @@ private fun rememberGlanceLink(linkFlows: LinkFlows): GlanceLink {
     val status by linkFlows.status.collectAsState()
     val lastContactAt by linkFlows.lastContactAt.collectAsState()
     val connected by linkFlows.connected.collectAsState()
+    val lost by linkFlows.lost.collectAsState()
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             delay(CLOCK_TICK_MS)
@@ -195,5 +197,38 @@ private fun rememberGlanceLink(linkFlows: LinkFlows): GlanceLink {
         }
     }
     val res = LocalResources.current
-    return GlanceLink(status, if (connected || status == LinkStatus.UNLINKED) null else LinkText.outOfReach(res, lastContactAt, now))
+    val outOfReach = if (connected || status == LinkStatus.UNLINKED) null else LinkText.outOfReach(res, lastContactAt, now)
+    return GlanceLink(status, outOfReach, lost?.let { LinkText.lost(res, it) }, linkFlows.dismissLost)
+}
+
+/** Goes back to the glance and forgets the draft when the watch is unlinked while an entry is being added. */
+@Composable
+internal fun LeaveQuickAddWhenUnlinked(
+    unlinked: Boolean,
+    navController: NavHostController,
+    draft: QuickAddDraft,
+    fractionDigits: Int,
+) {
+    LaunchedEffect(unlinked) {
+        val route = navController.currentBackStackEntry?.destination?.route
+        if (unlinked && route in QUICK_ADD_ROUTES) {
+            draft.reset(fractionDigits)
+            navController.popBackStack(Routes.GLANCE, false)
+        }
+    }
+}
+
+private val QUICK_ADD_ROUTES = setOf(Routes.AMOUNT, Routes.CATEGORY_CHOICE, Routes.PAYEE, Routes.CONFIRM)
+
+@Composable
+private fun CategoryChoiceRoute(
+    summary: WatchSummary?,
+    draft: QuickAddDraft,
+    navController: NavHostController,
+) {
+    CategoryChoiceScreen(summary?.categoryChoices.orEmpty()) { choice ->
+        draft.categoryId = choice?.id
+        draft.categoryName = choice?.name
+        navController.navigate(if (summary?.recentPayees.isNullOrEmpty()) Routes.CONFIRM else Routes.PAYEE)
+    }
 }

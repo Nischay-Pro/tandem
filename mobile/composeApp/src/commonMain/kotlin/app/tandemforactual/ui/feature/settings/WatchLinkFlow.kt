@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.WATCH_LINK_SLOW_MILLIS
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_MILLIS
+import app.tandemforactual.ui.core.WATCH_LIST_REFRESH_WINDOW_MILLIS
 import app.tandemforactual.ui.core.platform.BluetoothState
 import app.tandemforactual.ui.core.platform.NearbyDevicesStatus
 import app.tandemforactual.ui.core.platform.WatchAttemptFailure
@@ -16,6 +18,7 @@ import kotlin.concurrent.Volatile
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,6 +26,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 
 internal enum class LinkStage {
     WAITING,
@@ -43,6 +47,7 @@ internal enum class LinkNotice {
     NOT_A_LINK_QR,
     INCOMPLETE_CODE,
     CODE_KEPT,
+    EXPIRED,
 }
 
 /** Where linking stands; [slow] once no watch has asked for a while, so the screen suggests what to check. */
@@ -115,7 +120,8 @@ internal class WatchLinkFlow(
 
     /**
      * Takes a typed code, returning false when it isn't a whole code. One typed before the watch asks is kept for the
-     * attempt under way and handed over only if that attempt asks; a later one never gets it. While the watch asks for
+     * attempt under way and handed over only if that attempt asks; a later one never gets it, and one typed after the
+     * code expired is turned down as expired. While the watch asks for
      * its QR code, the person is told to scan it instead.
      */
     fun typed(text: String): Boolean {
@@ -126,6 +132,10 @@ internal class WatchLinkFlow(
         }
         val ask = asking.value
         when {
+            ask == null && state.value.notice == LinkNotice.EXPIRED -> {
+                notice(LinkNotice.EXPIRED)
+            }
+
             ask == null -> {
                 earlyCode.keep(session, finished, proof)
                 notice(LinkNotice.CODE_KEPT)
@@ -169,11 +179,20 @@ internal class WatchLinkFlow(
         asked = true
         mutableState.update {
             val shows = if (kind == WatchProofKind.CODE) LinkNotice.WATCH_SHOWS_CODE else LinkNotice.WATCH_SHOWS_QR
-            it.copy(mode = kind, slow = false, notice = if (it.mode != kind) shows else it.notice)
+            val notice =
+                when {
+                    it.notice == LinkNotice.NOT_GENUINE -> it.notice
+                    it.mode != kind -> shows
+                    else -> it.notice.takeIf { standing -> standing in STANDING_NOTICES }
+                }
+            it.copy(mode = kind, slow = false, notice = notice)
         }
         if (kind == WatchProofKind.CODE) earlyCode.takeFor(opened, attempt)?.let { hand(ask, it) }
         return try {
             ask.proof.await()
+        } catch (expired: TimeoutCancellationException) {
+            if (asking.value === ask && ask.session == session) notice(LinkNotice.EXPIRED)
+            throw expired
         } finally {
             asking.compareAndSet(ask, null)
         }
@@ -230,7 +249,19 @@ internal class WatchLinkFlow(
                 WatchAttemptFailure.NOT_SAVED -> LinkNotice.NOT_SAVED
                 WatchAttemptFailure.CANCELLED -> null
             }
-        mutableState.update { if (it.stage in FINAL_STAGES) it else it.copy(stage = LinkStage.WAITING, notice = notice) }
+        mutableState.update {
+            if (it.stage in
+                FINAL_STAGES
+            ) {
+                it
+            } else {
+                it.copy(
+                    stage = LinkStage.WAITING,
+                    notice =
+                        notice ?: it.notice.takeIf { kept -> kept == LinkNotice.EXPIRED },
+                )
+            }
+        }
     }
 }
 
@@ -283,6 +314,9 @@ private class KeptProof(
     ) = this.window == window && this.attempt == attempt
 }
 
+/** Notices that stay when the watch asks again: what a mode shows, and the warning about a watch that isn't the person's. Every other failure notice goes, as it tells the person what they have just done. */
+private val STANDING_NOTICES = setOf(LinkNotice.WATCH_SHOWS_CODE, LinkNotice.WATCH_SHOWS_QR, LinkNotice.NOT_GENUINE)
+
 private val FINAL_STAGES = setOf(LinkStage.LINKED, LinkStage.TOO_MANY_ATTEMPTS)
 
 internal sealed interface LinkedWatchesState {
@@ -307,6 +341,21 @@ internal class LinkedWatches(
 
     suspend fun load() {
         state = linking.watches()?.let { LinkedWatchesState.Loaded(it) } ?: LinkedWatchesState.Failed
+    }
+
+    /**
+     * Reads the list again while a watch has yet to connect or to hear it was unlinked, so the rows catch up on their
+     * own, for [WATCH_LIST_REFRESH_WINDOW_MILLIS] at most. A read that fails keeps the list shown and is tried again.
+     */
+    suspend fun refreshWhileWaiting() {
+        withTimeoutOrNull(WATCH_LIST_REFRESH_WINDOW_MILLIS) {
+            while (true) {
+                delay(WATCH_LIST_REFRESH_MILLIS)
+                val shown = state
+                if (shown is LinkedWatchesState.Loaded && shown.watches.none { it.unlinking || it.lastConnectedAtEpochMs == null }) continue
+                linking.watches()?.let { state = LinkedWatchesState.Loaded(it) }
+            }
+        }
     }
 
     suspend fun unlink(id: String) {

@@ -13,6 +13,7 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.wear.MainActivity
 import app.tandemforactual.wear.data.WatchStore
+import app.tandemforactual.wear.data.complicationCategory
 
 class LeftToSpendComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {

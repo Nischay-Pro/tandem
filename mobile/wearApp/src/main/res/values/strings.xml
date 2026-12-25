@@ -30,6 +30,8 @@
   <string name="watch_delivery_saved">Saved on the watch</string>
   <string name="watch_delivery_saved_detail">It goes to Tandem when your phone is near.</string>
   <string name="watch_delivery_sent">Sent to your phone</string>
+  <string name="watch_delivery_unlinked">Not linked</string>
+  <string name="watch_delivery_unlinked_detail">Nothing was added. Link your phone, then add this again.</string>
   <string name="watch_done">Done</string>
   <string name="watch_hidden">hidden</string>
   <string name="watch_labelled">%1$s: %2$s</string>
@@ -44,7 +46,7 @@
   <string name="watch_link_failed">Couldn’t link</string>
   <string name="watch_link_linked">Linked</string>
   <string name="watch_link_linked_detail">Your budget appears here in a moment.</string>
-  <string name="watch_link_lost">Your phone stopped answering. Keep it near and try again.</string>
+  <string name="watch_link_lost">The code didn’t match, or your phone stopped answering. Keep it near and try again.</string>
   <string name="watch_link_needed">Link this watch to Tandem on your phone to see your budget here.</string>
   <string name="watch_link_no_phone">Pair this watch with your phone in the watch’s Bluetooth settings, then try again.</string>
   <string name="watch_link_open_phone">Install Tandem on your phone and open it. Go to Settings, then Watch, and choose Link a watch.</string>
@@ -64,6 +66,14 @@
   <string name="watch_linked_status">Linked to Tandem on your phone.</string>
   <string name="watch_locked">Locked</string>
   <string name="watch_locked_detail">Locked · open Tandem on your phone</string>
+  <plurals name="watch_lost">
+    <item quantity="one">%1$d expense wasn’t added. Add it again. Tap to hide this.</item>
+    <item quantity="other">%1$d expenses weren’t added. Add them again. Tap to hide this.</item>
+  </plurals>
+  <plurals name="watch_lost_maybe">
+    <item quantity="one">%1$d expense may not have been added. Check Tandem. Tap to hide this.</item>
+    <item quantity="other">%1$d expenses may not have been added. Check Tandem. Tap to hide this.</item>
+  </plurals>
   <string name="watch_next">Next: %1$s</string>
   <string name="watch_next_bill_amount">Next bill: %1$s</string>
   <string name="watch_next_bill_named">Next bill: %1$s, %2$s</string>

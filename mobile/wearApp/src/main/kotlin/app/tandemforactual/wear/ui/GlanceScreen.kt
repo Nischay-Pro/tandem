@@ -131,6 +131,7 @@ private fun GlanceScreen(
             }
             item { LeftToSpend(summary, unlinked, Modifier.transformedHeight(this, spec)) }
             link.outOfReach?.let { line -> item { OutOfReach(line, Modifier.transformedHeight(this, spec)) } }
+            lostItem(link, spec)
             linkPrompt(summary, link.status, spec, onRefresh, onLink)
             nextBillItem(summary, spec, roundInset)
             summary?.categories?.takeIf { summary.categoriesOnGlance }?.forEach { category ->

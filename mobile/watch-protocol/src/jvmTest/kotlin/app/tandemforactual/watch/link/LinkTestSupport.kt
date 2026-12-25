@@ -93,6 +93,7 @@ class MemoryKeys : LinkKeyStore {
     val unlinking = mutableSetOf<String>()
     var failure: Exception? = null
     var storing: CompletableDeferred<Unit>? = null
+    val discarded = mutableListOf<String>()
 
     override suspend fun key(linkId: String): ByteArray? {
         failure?.let { throw it }
@@ -105,6 +106,11 @@ class MemoryKeys : LinkKeyStore {
         storing?.await()
         failure?.let { throw it }
         stored[credentials.linkId] = credentials.key
+    }
+
+    override suspend fun discard(linkId: String) {
+        stored.remove(linkId)
+        discarded += linkId
     }
 }
 

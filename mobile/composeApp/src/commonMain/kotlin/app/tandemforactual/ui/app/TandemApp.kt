@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.app
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
@@ -11,6 +12,7 @@ import app.tandemforactual.ui.app.shell.AppShell
 import app.tandemforactual.ui.app.shell.ShellEnvironment
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.platform.DeviceConnectivityMonitor
+import app.tandemforactual.ui.core.platform.LocalAppOnScreen
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
@@ -64,43 +66,45 @@ fun TandemApp(
     deviceErasure: DeviceErasure? = null,
 ) {
     DeviceConnectivityMonitor()
-    AppShell(
-        ShellEnvironment(
-            deviceName,
-            database,
-            deviceCredentialStore,
-            nowEpochMillis,
-            allowInsecurePrivateNetwork,
-            onBackgroundSyncSettingsChanged,
-            onSystemAppearanceChanged,
-            onRequestNotificationPermission,
-            onOpenNotificationSettings,
-            notificationPermissionEnabled,
-            onToggleNotificationPermission,
-            onStartupComplete,
-            appResumeEvents,
-            presence,
-            networkRestoredEvents,
-            deviceAuthenticator,
-            encryptedBudgetVault,
-            currentNetwork,
-            crashReports,
-            onShareText,
-            windowHinge,
-            screenshotScript,
-            actualBudgetFiles,
-            planningKeyStore,
-            postLocalAlert,
-            backgroundBudgetKeyStore,
-            openSignInPage,
-            onAppSwitcherPrivacyChanged,
-            tabletopFold = tabletopFold,
-            onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
-            savedServerStore = savedServerStore,
-            onBudgetOwnerChanged = onBudgetOwnerChanged,
-            deviceErasure = deviceErasure,
-        ),
-    )
+    CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) {
+        AppShell(
+            ShellEnvironment(
+                deviceName,
+                database,
+                deviceCredentialStore,
+                nowEpochMillis,
+                allowInsecurePrivateNetwork,
+                onBackgroundSyncSettingsChanged,
+                onSystemAppearanceChanged,
+                onRequestNotificationPermission,
+                onOpenNotificationSettings,
+                notificationPermissionEnabled,
+                onToggleNotificationPermission,
+                onStartupComplete,
+                appResumeEvents,
+                presence,
+                networkRestoredEvents,
+                deviceAuthenticator,
+                encryptedBudgetVault,
+                currentNetwork,
+                crashReports,
+                onShareText,
+                windowHinge,
+                screenshotScript,
+                actualBudgetFiles,
+                planningKeyStore,
+                postLocalAlert,
+                backgroundBudgetKeyStore,
+                openSignInPage,
+                onAppSwitcherPrivacyChanged,
+                tabletopFold = tabletopFold,
+                onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
+                savedServerStore = savedServerStore,
+                onBudgetOwnerChanged = onBudgetOwnerChanged,
+                deviceErasure = deviceErasure,
+            ),
+        )
+    }
 }
 
 internal fun AppRoute.isTransactionForm(): Boolean = this == AppRoute.NEW_TRANSACTION || this == AppRoute.EDIT_TRANSACTION

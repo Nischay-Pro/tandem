@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.formatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
+import app.tandemforactual.ui.core.platform.LocalAppOnScreen
 import app.tandemforactual.ui.core.platform.WatchLinking
 import app.tandemforactual.ui.core.platform.WatchListing
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -74,7 +75,9 @@ internal fun LinkedWatchesSection(
     val scope = rememberCoroutineScope()
     var linkingOpen by rememberSaveable { mutableStateOf(false) }
     var unlinking by remember { mutableStateOf<WatchListing?>(null) }
+    val onScreen = LocalAppOnScreen.current
     LaunchedEffect(watches) { watches.load() }
+    LaunchedEffect(watches, onScreen, linkingOpen) { if (onScreen && !linkingOpen) watches.refreshWhileWaiting() }
     SectionCard(stringResource(Res.string.watch_linked_watches)) {
         LinkedWatchRows(watches.state, nowEpochMs, onUnlink = { unlinking = it }) { scope.launch { watches.load() } }
         SectionCardBody {

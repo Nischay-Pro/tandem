@@ -14,6 +14,8 @@ import app.tandemforactual.wear.QUICK_ADD_WORK
 import app.tandemforactual.wear.data.LinkStatus
 import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
+import app.tandemforactual.wear.data.enqueueIfLinked
+import app.tandemforactual.wear.data.markSent
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -29,7 +31,7 @@ object QuickAdds {
     ): QuickAddDelivery {
         val entry = WatchQuickAdd(UUID.randomUUID().toString(), amountMinor, categoryId, payee, System.currentTimeMillis())
         val store = WatchStore.load(context)
-        val queue = store.updateQueue { it.enqueue(entry) }
+        val queue = store.enqueueIfLinked(entry) ?: return QuickAddDelivery.UNLINKED
         if (queue.items.none { it.entry.entryId == entry.entryId }) return QuickAddDelivery.FULL
         send(context)
         return if (store.queue.value.items
@@ -67,7 +69,7 @@ object QuickAdds {
         val store = WatchStore.load(context)
         var delivered = 0
         for (entry in store.queue.value.due(System.currentTimeMillis())) {
-            store.updateQueue { it.sent(entry.entryId, System.currentTimeMillis()) }
+            if (!store.markSent(entry.entryId, System.currentTimeMillis())) continue
             val result = session.quickAdd(entry)
             store.updateQueue { it.resolved(result) }
             delivered++

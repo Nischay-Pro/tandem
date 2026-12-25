@@ -7061,6 +7061,7 @@
     <string name="watch_link_none">No watch is linked yet. Install Tandem on your watch, then choose Link a watch.</string>
     <string name="watch_link_note">Pair the watch with this device in its own setup first. Tandem never scans for devices or uses your location.</string>
     <string name="watch_link_notice_code_kept">Waiting for your watch to ask for the code. Tandem sends it as soon as it does.</string>
+    <string name="watch_link_notice_expired">The code expired. Tap Try again on your watch to show a new one.</string>
     <string name="watch_link_notice_incomplete">Enter all %1$d characters your watch shows.</string>
     <string name="watch_link_notice_lost">Tandem lost touch with your watch. Keep it close, tap Try again on the watch, then scan or type what it shows.</string>
     <string name="watch_link_notice_not_genuine">Tandem couldn’t confirm this is your watch. Keep only your own watch close, then tap Try again on it.</string>
@@ -7077,6 +7078,10 @@
     <string name="watch_link_scan_instead">Scan QR code instead</string>
     <string name="watch_link_slow">No watch yet. Check it’s paired, Bluetooth is on for both, and the watch shows Link phone.</string>
     <string name="watch_link_start_again">Start again</string>
+    <string name="watch_link_stop_confirm">Stop</string>
+    <string name="watch_link_stop_keep">Keep linking</string>
+    <string name="watch_link_stop_message">Your watch isn’t linked yet.</string>
+    <string name="watch_link_stop_title">Stop linking?</string>
     <string name="watch_link_too_many">Too many tries. Tap Try again on your watch, then start again here.</string>
     <string name="watch_link_try_again">Try again</string>
     <string name="watch_link_turn_on_bluetooth">Turn on Bluetooth</string>

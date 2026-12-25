@@ -73,6 +73,10 @@ internal class WatchLinkStore(
             write(others + StoredLink(watch, credentials.key.copyOf()))
         }
 
+    override suspend fun discard(linkId: String) {
+        remove(linkId)
+    }
+
     /** The linked watches and those yet to hear they were unlinked, oldest first. */
     suspend fun watches(): List<LinkedWatch> = withLinks { links -> links.map { it.watch } }
 

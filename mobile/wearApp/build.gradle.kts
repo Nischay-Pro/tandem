@@ -1,3 +1,5 @@
+import org.gradle.api.tasks.testing.logging.TestExceptionFormat
+
 plugins {
   alias(libs.plugins.androidApplication)
   alias(libs.plugins.composeCompiler)
@@ -112,6 +114,7 @@ dependencies {
   implementation(libs.qrcodeKotlin)
   implementation(libs.coroutinesCore)
   testImplementation(libs.junit)
+  testImplementation(libs.zxingCore)
   testImplementation(libs.robolectric)
   testImplementation(libs.workTesting)
   testImplementation(libs.coroutinesTest)
@@ -136,6 +139,7 @@ val prepareRobolectricSdk =
   }
 
 tasks.withType<Test>().configureEach {
+  testLogging { exceptionFormat = TestExceptionFormat.FULL }
   dependsOn(prepareRobolectricSdk)
   val sdkDirectory = prepareRobolectricSdk.map { it.destinationDir.absolutePath }
   jvmArgumentProviders.add(
