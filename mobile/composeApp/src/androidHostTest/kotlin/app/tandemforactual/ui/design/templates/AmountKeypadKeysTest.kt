@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material.Text
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEvent
@@ -49,7 +50,10 @@ class AmountKeypadKeysTest {
         val entry = AmountEntryState(keypadVisible = true)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                AmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
+                Column {
+                    Text("Amount")
+                    AmountKeypad(entry.keypadActions(state, editing = false) { entry.keypadVisible = false })
+                }
             }
         }
         val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG)

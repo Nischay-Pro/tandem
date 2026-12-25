@@ -73,6 +73,7 @@ class KeepFieldInViewTest {
         repeat(150) { composeTestRule.mainClock.advanceTimeByFrame() }
         val before = scroll.state.value
         composeTestRule.onNodeWithTag("page").performTouchInput { swipeUp(durationMillis = 120) }
+        repeat(150) { composeTestRule.mainClock.advanceTimeByFrame() }
         val released = scroll.state.value
         repeat(90) { composeTestRule.mainClock.advanceTimeByFrame() }
         assertTrue(released > before)
@@ -105,7 +106,7 @@ class KeepFieldInViewTest {
         composeTestRule.mainClock.autoAdvance = false
         repeat(150) { composeTestRule.mainClock.advanceTimeByFrame() }
         composeTestRule.onNodeWithTag(SHEET_CARD_BODY_TAG).performTouchInput { swipeUp(durationMillis = 120) }
-        composeTestRule.mainClock.advanceTimeByFrame()
+        repeat(150) { composeTestRule.mainClock.advanceTimeByFrame() }
         val released = sheetScroll()
         repeat(90) { composeTestRule.mainClock.advanceTimeByFrame() }
         assertEquals(released, sheetScroll())

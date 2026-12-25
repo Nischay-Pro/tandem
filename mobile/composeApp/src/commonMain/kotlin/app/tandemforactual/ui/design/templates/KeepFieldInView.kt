@@ -62,14 +62,18 @@ internal fun KeepActiveFieldInView(
 ) {
     val scroll = LocalRowJumpScroll.current?.scroll
     val follow = remember(requester, scroll) { FieldFollow(requester) { scroll?.isScrollInProgress == true } }
-    LaunchedEffect(active, keypadTop, shown) {
+    LaunchedEffect(active, shown) {
         if (!active) {
+            follow.hardEnd = 0L
             follow.settlesUntil = 0L
         } else {
             follow.hardEnd = withFrameMillis { it } + TandemMotion.REVEAL_MILLIS * 2
             follow.settlesUntil = follow.hardEnd
             follow.bringIn()
         }
+    }
+    LaunchedEffect(active, keypadTop) {
+        if (active && withFrameMillis { it } <= follow.hardEnd) follow.bringIn()
     }
     LaunchedEffect(active) {
         if (active) snapshotFlow { fieldTop() }.collect { follow.follow() }
