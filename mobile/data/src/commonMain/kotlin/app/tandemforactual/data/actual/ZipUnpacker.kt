@@ -178,6 +178,7 @@ internal object ZipUnpacker {
         }
         zipCheck(written == entry.size, "size mismatch")
         zipCheck((crc xor CRC_ALL_ONES) == entry.crc, "crc mismatch")
+        sink.flush()
     }
 
     private fun copyStored(
