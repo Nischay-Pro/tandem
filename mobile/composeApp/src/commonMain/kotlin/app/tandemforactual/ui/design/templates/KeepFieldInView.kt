@@ -30,7 +30,13 @@ private data class FieldLook(
     val message: String?,
     val window: IntSize,
     val height: Int,
-)
+) {
+    /** Whether this shows something [before] didn't; a message going away or a block getting shorter is nothing new. */
+    fun isNewsAfter(before: FieldLook): Boolean {
+        val newMessage = message != null && message != before.message
+        return newMessage || value != before.value || window != before.window || height > before.height
+    }
+}
 
 /** Whether the page still follows the field, how many reveals of ours are scrolling it right now, and where they left it. */
 private class RevealState(
@@ -50,16 +56,13 @@ private class RevealState(
 
     /**
      * Whether the page should go to the active field that looks like [now]: when it has something new to show, or while the
-     * page still follows it. A message going away or a block getting shorter is nothing new.
+     * page still follows it.
      */
     fun shouldFollow(now: FieldLook?): Boolean {
         val before = seen
         seen = now
         if (now == null) return false
-        val sameFigure = before?.value == now.value && before?.window == now.window
-        val newMessage = now.message != null && now.message != before?.message
-        val news = !sameFigure || newMessage || now.height > (before?.height ?: 0)
-        return news || following
+        return following || before == null || now.isNewsAfter(before)
     }
 
     /** A wheel or a key scrolls in one step that never shows as in progress, so the page's place tells it too. */
