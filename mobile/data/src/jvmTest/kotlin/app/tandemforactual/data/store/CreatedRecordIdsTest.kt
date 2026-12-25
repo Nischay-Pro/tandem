@@ -123,7 +123,9 @@ class CreatedRecordIdsTest : LocalBudgetRepositoryFixtures() {
                 repository.enqueueWrite(
                     updateRequest(operationId = "plain", idempotencyKey = "plain", recordId = "txn-3", patch = """{"amount":1}"""),
                 )
+                assertEquals(emptyMap(), repository.createdIdsAmong(listOf("txn-3", null)))
                 assertEquals(before, repository.createdIdReads)
+                assertEquals("payee-real", repository.createdIdsAmong(listOf(null, "local-payee-1"))["local-payee-1"])
 
                 repository.enqueueWrites(
                     listOf("txn-1", "txn-2").map { id ->
@@ -136,7 +138,7 @@ class CreatedRecordIdsTest : LocalBudgetRepositoryFixtures() {
                     },
                 )
 
-                assertEquals(before + 1, repository.createdIdReads)
+                assertEquals(before + 2, repository.createdIdReads)
                 assertEquals("""{"payee":"payee-real"}""", database.outboxDao().find("op-txn-1")?.patchJson)
                 assertEquals("""{"payee":"payee-real"}""", database.outboxDao().find("op-txn-2")?.patchJson)
             } finally {

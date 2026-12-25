@@ -5,7 +5,7 @@ import app.tandemforactual.ui.core.state.NewSplitPart
 /** [id] as Actual knows it: the real id of a record made a moment ago, else [id] itself. */
 internal fun Map<String, String>.real(id: String?): String? = id?.let { this[it] ?: it }
 
-internal fun Map<String, String>.real(id: String): String = this[id] ?: id
+internal fun Map<String, String>.realAccount(id: String): String = this[id] ?: id
 
 internal fun newTransactionIds(
     accountId: String,
