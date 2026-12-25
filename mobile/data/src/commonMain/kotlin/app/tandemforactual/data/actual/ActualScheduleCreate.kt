@@ -15,9 +15,10 @@ import kotlinx.serialization.json.JsonPrimitive
  */
 fun ActualScheduleEdits.create(
     id: String,
-    fields: JsonObject,
+    submitted: JsonObject,
 ) = writer.batch {
     if (db.first("SELECT id FROM schedules WHERE id = ?", id) != null) return@batch
+    val fields = submitted.withoutDateMark()
     validateScheduleFields(fields)
     val date = fields["date"] ?: fail("Choose a date for this schedule")
     val amount = fields["amountMinor"] ?: fields["amountRangeMinor"] ?: fail("Enter an amount for this schedule")
@@ -72,7 +73,7 @@ internal fun ActualScheduleEdits.insertSchedule(
     if (name != null && name.length > MAX_SCHEDULE_NAME_LENGTH) fail("Schedule names must be between 1 and 100 characters")
     if (name != null && schedules().nameTaken(id, name)) fail(SCHEDULE_NAME_TAKEN)
     val dateValue = conditions.first { it.value("field") == "date" }["value"]
-    val next = ActualRecurrence.nextDateFrom(dateValue, Day.parse(today()))?.let { ActualMonths.dateInt(it.toString()) }
+    val next = firstDate(dateValue, Day.parse(today()))?.let { ActualMonths.dateInt(it.toString()) }
     val actions = listOf(linkAction(id)) + extraActions
     val ruleId =
         writer.insert(

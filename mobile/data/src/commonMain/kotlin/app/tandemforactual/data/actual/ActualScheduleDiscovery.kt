@@ -120,7 +120,7 @@ internal class ActualScheduleDiscovery(
             val config = configFor(baseStart.plus(offset.toLong())) ?: return@flatMap emptyList()
             val dates =
                 ActualRecurrence.upcoming(
-                    RecurConfig.parse(config),
+                    RecurConfig.parse(config, db.rule),
                     Day.parse(config.value("start") as String),
                     OCCURRENCES_MATCHED,
                 )
@@ -185,7 +185,7 @@ internal class ActualScheduleDiscovery(
             val start = Day.parse(config.value("start") as String)
             val earlier = if (config.value("frequency") == "weekly") start.plus(-DAYS_PER_WEEK * interval) else addMonths(start, -interval)
             val moved = JsonObject(config + ("start" to JsonPrimitive(earlier.toString())))
-            val first = ActualRecurrence.upcoming(RecurConfig.parse(moved), earlier, 1).firstOrNull() ?: return config
+            val first = ActualRecurrence.upcoming(RecurConfig.parse(moved, db.rule), earlier, 1).firstOrNull() ?: return config
             if (first >= start || !matches(candidate, first)) return config
             config = moved
         }

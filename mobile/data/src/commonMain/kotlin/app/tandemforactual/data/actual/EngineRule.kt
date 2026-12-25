@@ -40,12 +40,15 @@ internal class EngineRule(
                 "lte" to 1,
             )
 
-        fun parse(json: JsonObject): EngineRule =
+        fun parse(
+            json: JsonObject,
+            shortMonths: ShortMonths?,
+        ): EngineRule =
             EngineRule(
                 id = json.value("id") as String,
                 stage = json.value("stage") as String?,
                 conditionsOp = json.value("conditionsOp") as String?,
-                conditions = json.getValue("conditions").jsonArray.map { EngineCondition.parse(it.jsonObject) },
+                conditions = json.getValue("conditions").jsonArray.map { EngineCondition.parse(it.jsonObject, shortMonths) },
                 actions =
                     json.getValue("actions").jsonArray.map {
                         val a = it.jsonObject

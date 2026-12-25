@@ -12,6 +12,7 @@ class EngineConditionTest {
         val condition =
             EngineCondition.parse(
                 Json.parseToJsonElement("""{"type":"string","op":"hasAnyTag","field":"notes","value":"#drink #food"}""").jsonObject,
+                null,
             )
 
         assertTrue(condition.matches(mapOf("notes" to "Lunch #Food")))
@@ -20,7 +21,7 @@ class EngineConditionTest {
         assertFalse(condition.matches(mapOf("notes" to "#food\u0085")))
     }
 
-    private fun condition(json: String) = EngineCondition.parse(Json.parseToJsonElement(json).jsonObject)
+    private fun condition(json: String) = EngineCondition.parse(Json.parseToJsonElement(json).jsonObject, null)
 
     @Test
     fun allTagsNeedsEveryTagWholeInTheNotes() {

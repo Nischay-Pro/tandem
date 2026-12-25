@@ -30,7 +30,7 @@ internal fun readableRecurConfig(json: JsonObject): RecurConfig? {
     val dated = text("start")?.let(::isIsoDate) == true && (text("endMode") != "on_date" || text("endDate")?.let(::isIsoDate) != false)
     val patterns = (json["patterns"] as? JsonArray).orEmpty()
     val readable = frequency in FREQUENCIES && dated && patterns.all { readablePattern(it, frequency == MONTHLY) }
-    return if (readable) RecurConfig.parse(json) else null
+    return if (readable) RecurConfig.parseRecord(json) else null
 }
 
 private fun readablePattern(
@@ -51,6 +51,7 @@ internal class RecurrenceRule private constructor(
     val config: RecurConfig,
     private val days: List<Int> = emptyList(),
     private val weekdays: List<Pair<Int, Int>> = emptyList(),
+    private val lastDayMonths: Set<Int> = emptySet(),
 ) {
     fun occurrences(from: Day): Sequence<Day> =
         sequence {
@@ -97,9 +98,16 @@ internal class RecurrenceRule private constructor(
         return when (config.frequency) {
             DAILY -> listOf(start.plus(step))
             WEEKLY -> listOf(start.plus(step * DAYS_PER_WEEK))
-            YEARLY -> listOfNotNull(dayIfInMonth(start.year + step, start.month, start.dayOfMonth))
+            YEARLY -> yearlyCandidates(start.year + step)
             else -> monthlyCandidates(monthIndex(start.year, start.month) + step)
         }
+    }
+
+    private fun yearlyCandidates(year: Long): List<Day> {
+        val start = config.start
+        val exact = dayIfInMonth(year, start.month, start.dayOfMonth)
+        val clamped = config.shortMonths == ShortMonths.LAST_DAY && start.month == FEBRUARY && start.dayOfMonth == LEAP_DAY
+        return listOfNotNull(exact, if (clamped) Day.of(year, FEBRUARY, daysInMonth(year, FEBRUARY)) else null).distinct()
     }
 
     private fun monthlyCandidates(index: Long): List<Day> {
@@ -108,7 +116,8 @@ internal class RecurrenceRule private constructor(
         val last = daysInMonth(year, month)
         return when {
             days.isNotEmpty() -> {
-                days.mapNotNull { value -> dayIfInMonth(year, month, if (value > 0) value.toLong() else last + value + 1) }
+                val exact = days.mapNotNull { value -> dayIfInMonth(year, month, if (value > 0) value.toLong() else last + value + 1) }
+                if (month.toInt() in lastDayMonths) exact + Day.of(year, month, last) else exact
             }
 
             weekdays.isNotEmpty() -> {
@@ -121,22 +130,84 @@ internal class RecurrenceRule private constructor(
         }.distinct().sorted()
     }
 
+    private fun unbounded() = RecurrenceRule(config.copy(count = null), days, weekdays, lastDayMonths)
+
+    private fun bounded(end: Day) = RecurrenceRule(config.copy(count = null, end = end), days, weekdays, lastDayMonths)
+
     companion object {
         const val WEEKEND_PAD = 3L
         private const val MAX_EMPTY_PERIODS = 5_000
         private const val DAYS_PER_WEEK = 7L
         private const val MONTHS_PER_YEAR = 12L
+        private const val FEBRUARY = 2L
+        private const val LEAP_DAY = 29L
+        private const val FIRST_SHORT_DAY = 29
+        private const val LONGEST_MONTH = 31
+        private const val LAST_DAY_OF_MONTH = -1
+        private val THIRTY_DAY_MONTHS = setOf(2, 4, 6, 9, 11)
+        private val FEBRUARY_ONLY = setOf(2)
 
         fun of(config: RecurConfig): List<RecurrenceRule> {
             if (config.frequency !in FREQUENCIES) error("Invalid recurring date config")
-            if (config.frequency != MONTHLY || config.patterns.isEmpty()) return listOf(RecurrenceRule(config))
+            val rules = patternRules(config)
+            val count = config.count
+            val end = if (config.shortMonths == ShortMonths.LAST_DAY && count != null && rules.size > 1) combinedEnd(rules, count) else null
+            return if (end == null) rules else rules.map { it.bounded(end) }
+        }
+
+        /** The date of the [count]th occurrence of [rules] taken together, which is where each of them has to stop. */
+        private fun combinedEnd(
+            rules: List<RecurrenceRule>,
+            count: Int,
+        ): Day? =
+            rules
+                .flatMap {
+                    it
+                        .unbounded()
+                        .occurrences(it.config.start)
+                        .take(count)
+                        .toList()
+                }.distinct()
+                .sorted()
+                .take(count)
+                .lastOrNull()
+
+        private fun patternRules(config: RecurConfig): List<RecurrenceRule> =
+            when {
+                config.frequency != MONTHLY -> listOf(RecurrenceRule(config))
+                config.patterns.isEmpty() -> listOf(bareMonthlyRule(config))
+                else -> patternedMonthlyRules(config)
+            }
+
+        /** A monthly rule with no patterns repeats the start's day, which a short month takes the last day for from 27.1. */
+        private fun bareMonthlyRule(config: RecurConfig): RecurrenceRule {
+            val start = config.start.dayOfMonth.toInt()
+            return if (config.shortMonths == ShortMonths.LAST_DAY && start >= FIRST_SHORT_DAY) {
+                RecurrenceRule(config, days = listOf(start), lastDayMonths = lastDayMonths(listOf(start)))
+            } else {
+                RecurrenceRule(config)
+            }
+        }
+
+        private fun patternedMonthlyRules(config: RecurConfig): List<RecurrenceRule> {
+            val clamps = config.shortMonths == ShortMonths.LAST_DAY
             val days = config.patterns.filter { it.first == DAY_PATTERN }.map { it.second }
             val names = config.patterns.filter { it.first != DAY_PATTERN }.map { (type, nth) -> weekdayNumber(type) to nth }
             return listOfNotNull(
-                days.takeIf { it.isNotEmpty() }?.let { RecurrenceRule(config, days = it) },
+                days.takeIf { it.isNotEmpty() }?.let {
+                    RecurrenceRule(config, days = it, lastDayMonths = if (clamps) lastDayMonths(it) else emptySet())
+                },
                 names.takeIf { it.isNotEmpty() }?.let { RecurrenceRule(config, weekdays = it) },
             )
         }
+
+        /** The months whose last day also counts: those too short for a day of [days], unless the last day is asked for already. */
+        private fun lastDayMonths(days: List<Int>): Set<Int> =
+            if (LAST_DAY_OF_MONTH in days) {
+                emptySet()
+            } else {
+                days.filter { it >= FIRST_SHORT_DAY }.flatMap { if (it == LONGEST_MONTH) THIRTY_DAY_MONTHS else FEBRUARY_ONLY }.toSet()
+            }
 
         /** 1 = Monday … 7 = Sunday, matched on the first two letters like `@rschedule/core`. */
         private fun weekdayNumber(type: String): Int {

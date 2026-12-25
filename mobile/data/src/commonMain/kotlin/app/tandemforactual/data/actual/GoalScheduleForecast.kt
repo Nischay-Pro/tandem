@@ -96,7 +96,7 @@ internal class GoalScheduleForecast(
                 ?: throw GoalTemplateException("Schedule ${template.name} has no rule")
         val conditions = rule.getValue("conditions").jsonArray.map { it.jsonObject }
         val dateValue = conditions.firstOrNull { it.text("field") == "date" && it.text("op") in setOf("is", "isapprox") }?.get("value")
-        val config = (dateValue as? JsonObject)?.takeIf { it["frequency"] != null }?.let { RecurConfig.parse(it) }
+        val config = (dateValue as? JsonObject)?.takeIf { it["frequency"] != null }?.let { RecurConfig.parse(it, budget.db.rule) }
         val date = (dateValue as? JsonPrimitive)?.contentOrNull
         val nextDate =
             when (config) {

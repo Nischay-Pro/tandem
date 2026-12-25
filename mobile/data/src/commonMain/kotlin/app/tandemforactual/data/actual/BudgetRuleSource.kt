@@ -19,7 +19,7 @@ internal class BudgetRuleSource(
         )
     }
 
-    fun rules(): List<EngineRule> = engineRules(loadedRules())
+    fun rules(): List<EngineRule> = engineRules(loadedRules(), db.rule)
 
     fun schedules(): List<Row> = db.query("SELECT id, rule, completed, tombstone FROM schedules")
 
@@ -78,8 +78,10 @@ internal class BudgetRuleSource(
 }
 
 /** The rules the engine can read among [loaded] rules, as Actual loads them; one it can't read is left out. */
-internal fun engineRules(loaded: List<JsonObject>): List<EngineRule> =
-    loaded.mapNotNull { json -> runCatching { EngineRule.parse(json) }.getOrNull() }
+internal fun engineRules(
+    loaded: List<JsonObject>,
+    shortMonths: ShortMonths?,
+): List<EngineRule> = loaded.mapNotNull { json -> runCatching { EngineRule.parse(json, shortMonths) }.getOrNull() }
 
 /**
  * Which rules a run considers: posting a scheduled transaction runs its schedule's rule and skips other schedules' rules,

@@ -20,7 +20,7 @@ internal class ForecastRules(
     schedules: List<JsonObject>,
     budget: FormulaBudget,
 ) {
-    private val ranked = EngineRule.rank(engineRules(rules))
+    private val ranked = EngineRule.rank(engineRules(rules, null))
     private val scheduleRows: List<Row> =
         schedules.map { schedule ->
             mapOf(

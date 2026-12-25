@@ -58,9 +58,16 @@ internal data class RecurConfig(
     val weekendSolveMode: String,
     val count: Int?,
     val end: Day?,
+    val shortMonths: ShortMonths,
 ) {
     companion object {
-        fun parse(json: JsonObject): RecurConfig {
+        /** A date from a schedule record, which carries the rule of the budget it came from. */
+        fun parseRecord(json: JsonObject): RecurConfig = parse(json, ShortMonths.markedIn(json))
+
+        fun parse(
+            json: JsonObject,
+            shortMonths: ShortMonths,
+        ): RecurConfig {
             fun text(key: String) = (json[key] as? JsonPrimitive)?.contentOrNull
             val endMode = text("endMode")
             return RecurConfig(
@@ -76,6 +83,7 @@ internal data class RecurConfig(
                 weekendSolveMode = text("weekendSolveMode") ?: "after",
                 count = if (endMode == "after_n_occurrences") (json["endOccurrences"] as? JsonPrimitive)?.intOrNull else null,
                 end = if (endMode == "on_date") text("endDate")?.let(Day::parse) else null,
+                shortMonths = shortMonths,
             )
         }
     }
@@ -194,20 +202,22 @@ internal object ActualRecurrence {
     fun nextDateFrom(
         value: JsonElement?,
         today: Day,
+        shortMonths: ShortMonths,
     ): Day? =
         when {
             value is JsonPrimitive && value.isString && value.content.length == ISO_DATE_LENGTH -> Day.parse(value.content)
-            value is JsonObject && value["frequency"] != null -> nextDateFrom(RecurConfig.parse(value), today)
+            value is JsonObject && value["frequency"] != null -> nextDateFrom(RecurConfig.parse(value, shortMonths), today)
             else -> null
         }
 
     fun nextDateAfter(
         value: JsonElement?,
         after: Day,
+        shortMonths: ShortMonths,
     ): Day? =
         when {
             value is JsonPrimitive && value.isString && value.content.length == ISO_DATE_LENGTH -> Day.parse(value.content)
-            value is JsonObject && value["frequency"] != null -> nextDateAfter(RecurConfig.parse(value), after)
+            value is JsonObject && value["frequency"] != null -> nextDateAfter(RecurConfig.parse(value, shortMonths), after)
             else -> null
         }
 }
@@ -223,7 +233,7 @@ fun upcomingScheduleDates(
 ): List<String> =
     runCatching {
         when (val value = Json.parseToJsonElement(dateJson)) {
-            is JsonObject -> ActualRecurrence.upcoming(RecurConfig.parse(value), Day.parse(today), count).map(Day::toString)
+            is JsonObject -> ActualRecurrence.upcoming(RecurConfig.parseRecord(value), Day.parse(today), count).map(Day::toString)
             is JsonPrimitive -> listOf(value.content).filter { value.isString && isIsoDate(it) && it >= today }
             else -> emptyList()
         }

@@ -23,7 +23,7 @@ data class ActualSnapshot(
 /** Reads a synced Actual database into Tandem's budget records, with budget months computed on the device. */
 class ActualBudgetReader(
     internal val db: ActualDatabase,
-    internal val release: () -> ActualRelease = { ActualRelease.entries.last() },
+    internal val release: () -> ActualRelease = { ActualRelease.newest },
 ) {
     /** [today] is the device's local date as `YYYY-MM-DD`; it sets the current month. */
     fun read(today: String): ActualSnapshot {

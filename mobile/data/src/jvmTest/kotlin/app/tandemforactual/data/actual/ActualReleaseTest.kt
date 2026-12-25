@@ -23,9 +23,25 @@ class ActualReleaseTest {
         val oldest = ActualRelease.entries.first()
         assertEquals(oldest, ActualRelease.of("${oldest.major}.${oldest.minor - 1}.0"))
         assertEquals(oldest, ActualRelease.of("${oldest.major - 1}.12.0"))
-        assertEquals(ActualRelease.entries.last(), ActualRelease.of(null))
-        assertEquals(ActualRelease.entries.last(), ActualRelease.of("26"))
-        assertEquals(ActualRelease.entries.last(), ActualRelease.of("dev"))
+        assertEquals(ActualRelease.newest, ActualRelease.of(null))
+        assertEquals(ActualRelease.newest, ActualRelease.of("26"))
+        assertEquals(ActualRelease.newest, ActualRelease.of("dev"))
+    }
+
+    @Test
+    fun aReleaseNotAnnouncedYetIsLeftOutOfTheWindowButStillFollowedByVersion() {
+        assertEquals(ActualRelease.entries.filter { it.announced }, ActualRelease.announcedReleases)
+        assertEquals(ActualRelease.announcedReleases.last(), ActualRelease.newest)
+        assertEquals(ActualRelease.ACTUAL_27_1, ActualRelease.of("27.1.0"))
+        assertEquals(ActualRelease.ACTUAL_26_12, ActualRelease.of("26.12.0"))
+        assertEquals(ActualRelease.ACTUAL_27_1, ActualRelease.of("27.1.4"))
+    }
+
+    @Test
+    fun onlyActual27_1UsesTheLastDayOfAShortMonth() {
+        assertEquals(ShortMonths.SKIP, ActualRelease.ACTUAL_26_11.shortMonths)
+        assertEquals(ShortMonths.SKIP, ActualRelease.ACTUAL_26_12.shortMonths)
+        assertEquals(ShortMonths.LAST_DAY, ActualRelease.ACTUAL_27_1.shortMonths)
     }
 
     @Test

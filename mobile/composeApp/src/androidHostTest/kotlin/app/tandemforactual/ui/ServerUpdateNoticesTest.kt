@@ -1,6 +1,7 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.api.client.ServerVersions
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.session.MINIMUM_ACTUAL_VERSION
 import app.tandemforactual.ui.core.session.NewerActual
 import app.tandemforactual.ui.core.session.ReleaseVersion
@@ -17,6 +18,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+
+private val TWO_RELEASES = listOf("26.11.0", "26.12.0")
 
 class ServerUpdateNoticesTest {
     private fun gatewayNotice(
@@ -76,7 +79,7 @@ class ServerUpdateNoticesTest {
     fun releasesCompareByNumber() {
         assertEquals(
             listOf(ServerUpdateNotice.Gateway("2026.12.3")),
-            serverUpdateNotices(ServerVersions(MINIMUM_ACTUAL_VERSION, "2026.12.3"), "2026.12.4"),
+            serverUpdateNotices(ServerVersions(MINIMUM_ACTUAL_VERSION, "2026.12.3"), "2026.12.4", TWO_RELEASES),
         )
         assertTrue(gatewayNotice("2026.11.9", "2026.12.0"))
         for (gateway in listOf("2026.12.4", "2026.12.5", "2027.1.0")) assertTrue(!gatewayNotice(gateway, "2026.12.4"), gateway)
@@ -118,8 +121,14 @@ class ServerUpdateNoticesTest {
             serverUpdateNotices(ServerVersions("26.10.0", "2026.11.0"), "2026.12.0", supportedActual = listOf("26.10.1")),
         )
         for (actual in listOf(MINIMUM_ACTUAL_VERSION, "26.11.1", "26.12.0-nightly", "27.1.0")) {
-            assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), null), actual)
+            assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), null, TWO_RELEASES), actual)
         }
+    }
+
+    @Test
+    fun aReleaseIsListedAsSupportedOnlyOnceItIsAnnounced() {
+        assertEquals(ActualRelease.announcedReleases.map { it.firstVersion }, SUPPORTED_ACTUAL_RELEASES)
+        assertEquals(ActualRelease.ACTUAL_27_1.announced, "27.1.0" in SUPPORTED_ACTUAL_RELEASES)
     }
 
     @Test

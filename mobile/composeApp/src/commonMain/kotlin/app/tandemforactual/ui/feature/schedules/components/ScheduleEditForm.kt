@@ -124,7 +124,7 @@ internal fun ScheduleFormBody(
     ScheduleAmountFields(state, draft, keypad)
     SchedulePartyFields(state, mobileSession, draft, options, keypad)
     ScheduleRepeatFields(state, draft, keypad)
-    ScheduleUpcomingDates(draft)
+    ScheduleUpcomingDates(draft, mobileSession)
     ToggleRow(
         stringResource(Res.string.schedules_add_automatically),
         stringResource(Res.string.schedules_add_automatically_detail),

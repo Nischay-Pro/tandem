@@ -76,14 +76,18 @@ internal class EngineCondition(
     }
 
     companion object {
-        fun parse(json: JsonObject): EngineCondition {
+        /** A condition read with [shortMonths] for its recurring dates, or with their own mark when null. */
+        fun parse(
+            json: JsonObject,
+            shortMonths: ShortMonths?,
+        ): EngineCondition {
             val type = json.value("type") as String
             val op = json.value("op") as String
             return EngineCondition(
                 op,
                 json.value("field") as String,
                 type,
-                parseValue(type, op, json["value"]),
+                parseValue(type, op, json["value"], shortMonths),
                 json["options"] as? JsonObject,
             )
         }
@@ -92,11 +96,12 @@ internal class EngineCondition(
             type: String,
             op: String,
             raw: JsonElement?,
+            shortMonths: ShortMonths?,
         ): RuleValue =
             when (type) {
                 "string" -> stringValue(op, raw)
                 "number" -> numberValue(op, raw)
-                "date" -> dateValue(op, raw)
+                "date" -> dateValue(op, raw, shortMonths)
                 else -> RuleValue.Literal(scalar(raw).let { if (it is JsonArray) it.map(::scalar) else it })
             }
 
@@ -132,6 +137,7 @@ internal class EngineCondition(
         private fun dateValue(
             op: String,
             raw: JsonElement?,
+            shortMonths: ShortMonths?,
         ): RuleValue =
             when {
                 op == "isbetween" -> {
@@ -140,7 +146,7 @@ internal class EngineCondition(
                 }
 
                 raw is JsonObject -> {
-                    RuleValue.Recur(RecurConfig.parse(raw))
+                    RuleValue.Recur(RecurConfig.parse(raw, shortMonths ?: ShortMonths.markedIn(raw)))
                 }
 
                 else -> {

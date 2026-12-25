@@ -18,7 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /** The newest supported Actual release's fixtures. */
-class GoalTemplateParityTest : GoalTemplateParity(ActualRelease.entries.last())
+class GoalTemplateParityTest : GoalTemplateParity(ActualRelease.newest)
 
 /**
  * Replays each budget built by `generate-goal-templates.mjs` with [release]'s `@actual-app/api` and checks Tandem, set

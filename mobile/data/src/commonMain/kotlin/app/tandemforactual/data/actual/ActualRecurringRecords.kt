@@ -27,10 +27,11 @@ internal class ActualRecurringRecords(
                     db.query("SELECT id, targetId AS target FROM payee_mapping")
             ).mapNotNull { row -> (row["target"] as String?)?.let { row["id"] as String to it } }
                 .toMap()
-        return ActualRules.load(
-            db.query("SELECT * FROM rules WHERE conditions IS NOT NULL AND actions IS NOT NULL AND tombstone = 0"),
-            mappings,
-        )
+        return ActualRules
+            .load(
+                db.query("SELECT * FROM rules WHERE conditions IS NOT NULL AND actions IS NOT NULL AND tombstone = 0"),
+                mappings,
+            ).map { db.rule.markingRule(it) }
     }
 
     /** Every schedule, read through the loaded [rules] and marked with [RULE_UNREADABLE_FIELD] when its own isn't one of them. */
@@ -60,7 +61,7 @@ internal class ActualRecurringRecords(
                 "account" to jsonString(it["_account"]),
                 "amount" to jsonFallback(it["_amount"]),
                 "amountOp" to jsonString(it["_amountOp"]),
-                "date" to jsonFallback(it["_date"]),
+                "date" to db.rule.marking(jsonFallback(it["_date"])),
             ).withCustomUpcomingLength(it[CUSTOM_UPCOMING_LENGTH_FIELD] as? String)
         }
 
