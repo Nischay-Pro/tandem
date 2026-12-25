@@ -72,6 +72,7 @@ internal suspend fun TransactionController.createTransaction(
     splitLines: List<NewSplitPart>? = null,
     rulesSetCategory: Boolean = false,
     transactionId: String = Uuid.random().toString(),
+    operationId: String = Uuid.random().toString(),
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_add_transaction_wrong_account))) return false
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false
@@ -94,7 +95,7 @@ internal suspend fun TransactionController.createTransaction(
             splitLines?.withRealIds(created),
         ) ?: return false
     val writeRequest =
-        prepareNewTransactionWriteRequest(budgetId, transactionId, target, amount, date, realPayeeId, notes, rulesSetCategory)
+        prepareNewTransactionWriteRequest(budgetId, transactionId, operationId, target, amount, date, realPayeeId, notes, rulesSetCategory)
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 

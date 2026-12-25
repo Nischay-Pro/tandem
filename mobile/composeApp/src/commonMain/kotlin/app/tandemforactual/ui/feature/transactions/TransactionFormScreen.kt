@@ -8,6 +8,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
+import app.tandemforactual.ui.core.ui.SavedDraftCheck
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.Heading
@@ -47,6 +49,12 @@ internal fun TransactionFormScreen(
         return
     }
     val isNew = route == AppRoute.NEW_TRANSACTION
+    if (isNew) {
+        SavedDraftCheck(state, mobileSession) {
+            restoreTransactionFormBaseline(state, route)
+            navigation.back()
+        }
+    }
     val pickers = rememberTransactionFormPickerState()
     if (state.selectedBudgetId.isNotBlank()) {
         if (isNew) {

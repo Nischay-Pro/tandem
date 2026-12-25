@@ -26,7 +26,6 @@ import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.state.NewSplitPart
-import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -37,6 +36,7 @@ import kotlinx.serialization.json.put
 internal fun TransactionController.prepareNewTransactionWriteRequest(
     budgetId: String,
     transactionId: String,
+    operationId: String,
     target: ValidatedNewTransactionTarget,
     amount: Long,
     date: String,
@@ -44,7 +44,6 @@ internal fun TransactionController.prepareNewTransactionWriteRequest(
     notes: String,
     rulesSetCategory: Boolean,
 ): LocalWriteRequest {
-    val operationId = Uuid.random().toString()
     val split = target.splitLines?.let(::splitLinesJson)
     val requestedCategoryId = target.categoryId.takeIf { split == null }
     val patch =
