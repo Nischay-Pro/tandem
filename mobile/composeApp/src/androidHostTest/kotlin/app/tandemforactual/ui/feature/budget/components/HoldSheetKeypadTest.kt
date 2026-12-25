@@ -14,6 +14,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.core.state.presentBudgetAssignment
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.scrollSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -143,7 +145,12 @@ class HoldSheetKeypadTest {
 
         assertEquals(999_999_999L, hold.amountMinor)
         assertTrue(hold.amountMinor <= MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
-        composeTestRule.onNodeWithText("That number is too large.").assertIsDisplayed()
+        try {
+            composeTestRule.onNodeWithText("That number is too large.").assertIsDisplayed()
+        } catch (failure: AssertionError) {
+            val bounds = composeTestRule.onAllNodesWithText("That number is too large.").fetchSemanticsNodes().map { it.boundsInRoot }
+            throw AssertionError("${failure.message}; message bounds $bounds; ${composeTestRule.scrollSummary()}", failure)
+        }
     }
 
     @Test

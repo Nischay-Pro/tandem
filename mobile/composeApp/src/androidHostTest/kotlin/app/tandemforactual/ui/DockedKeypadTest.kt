@@ -52,12 +52,18 @@ internal fun ComposeContentTestRule.assertFieldAndKeypadTogether(
     val keypad = onNodeWithTag(AMOUNT_KEYPAD_TAG).also { it.assertIsDisplayed() }.getUnclippedBoundsInRoot()
     val node = onAllNodes(hasContentDescription(field, substring = true) and hasClickAction())[0]
     val amount = node.getUnclippedBoundsInRoot()
-    assertTrue(amount.top >= 0.dp && amount.bottom <= height.dp, "the field $amount isn't in the $width x $height window, keypad $keypad")
+    assertTrue(
+        amount.top >= 0.dp && amount.bottom <= height.dp,
+        "the field $amount isn't in the $width x $height window, keypad $keypad, ${scrollSummary()}",
+    )
     val window = DpRect(0.dp, 0.dp, width.dp, height.dp)
     assertTrue(keypad.height >= 48.dp, "the keypad keeps a key row, but is ${keypad.height}")
-    assertTrue(inside(keypad, window) && inside(amount, window), "field $amount and keypad $keypad lie in the window $window")
+    assertTrue(
+        inside(keypad, window) && inside(amount, window),
+        "field $amount and keypad $keypad lie in the window $window, ${scrollSummary()}",
+    )
     val apart = amount.bottom <= keypad.top || amount.right <= keypad.left || amount.left >= keypad.right
-    assertTrue(apart, "the field $amount isn't covered by the keypad $keypad")
+    assertTrue(apart, "the field $amount isn't covered by the keypad $keypad, ${scrollSummary()}")
     button?.let {
         val buttons = onAllNodes(hasText(it) and hasClickAction())
         val last = buttons[buttons.fetchSemanticsNodes().size - 1].also { node -> node.assertIsDisplayed() }.getUnclippedBoundsInRoot()

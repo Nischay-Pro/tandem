@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
@@ -32,6 +33,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
@@ -41,6 +43,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.scrollSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -68,6 +71,7 @@ class KeepFieldInViewTest {
                     Spacer(Modifier.height(900.dp))
                     Box(
                         Modifier
+                            .fillMaxWidth()
                             .height(48.dp)
                             .bringIntoViewRequester(requester)
                             .onGloballyPositioned { top = it.positionInRoot().y },
@@ -100,6 +104,7 @@ class KeepFieldInViewTest {
                             Spacer(Modifier.height(500.dp))
                             Box(
                                 Modifier
+                                    .fillMaxWidth()
                                     .height(48.dp)
                                     .bringIntoViewRequester(requester)
                                     .onGloballyPositioned { top = it.positionInRoot().y },
@@ -137,6 +142,7 @@ class KeepFieldInViewTest {
                         Spacer(Modifier.height(400.dp))
                         Box(
                             Modifier
+                                .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("field")
                                 .bringIntoViewRequester(requester)
@@ -150,7 +156,7 @@ class KeepFieldInViewTest {
         composeTestRule.waitForIdle()
         windowHeight = 300
         composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot().bottom <= 300.dp)
+        assertFieldAbove(300.dp)
     }
 
     @Test
@@ -165,6 +171,7 @@ class KeepFieldInViewTest {
                     Spacer(Modifier.height(240.dp))
                     Box(
                         Modifier
+                            .fillMaxWidth()
                             .height(blockPx.dp)
                             .testTag("field")
                             .bringIntoViewRequester(requester)
@@ -177,7 +184,7 @@ class KeepFieldInViewTest {
         composeTestRule.waitForIdle()
         blockPx = 120
         composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot().bottom <= 300.dp)
+        assertFieldAbove(300.dp)
     }
 
     @Test
@@ -194,6 +201,7 @@ class KeepFieldInViewTest {
                         Spacer(Modifier.height(400.dp))
                         Box(
                             Modifier
+                                .fillMaxWidth()
                                 .height(48.dp)
                                 .testTag("field")
                                 .bringIntoViewRequester(requester)
@@ -208,7 +216,12 @@ class KeepFieldInViewTest {
         composeTestRule.waitForIdle()
         keypadHeight = 400
         composeTestRule.waitForIdle()
-        assertTrue(composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot().bottom <= 240.dp)
+        assertFieldAbove(240.dp)
+    }
+
+    private fun assertFieldAbove(limit: Dp) {
+        val field = composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot()
+        assertTrue(field.bottom <= limit, "the field $field should end above $limit, ${composeTestRule.scrollSummary()}")
     }
 
     private fun sheetScroll() =
