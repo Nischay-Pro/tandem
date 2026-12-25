@@ -117,7 +117,7 @@ class HideAmountsSweepTest {
                 privacyModeEnabled = hideAmounts
                 selectedTransactionIsLive = true
             }
-        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
         val shown = mutableStateOf(SWEPT_ROUTES.first())
         composeTestRule.setContent {
             val route = shown.value
@@ -128,7 +128,7 @@ class HideAmountsSweepTest {
         return SWEPT_ROUTES.flatMap { route ->
             composeTestRule.runOnIdle { shown.value = route }
             composeTestRule.waitForIdle()
-            visibleText().filter { FORMATTED_AMOUNT.containsMatchIn(it) }.map { "${route.name}: $it" }
+            composeTestRule.settledTexts { visibleText() }.filter { FORMATTED_AMOUNT.containsMatchIn(it) }.map { "${route.name}: $it" }
         }
     }
 

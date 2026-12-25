@@ -236,3 +236,23 @@ internal fun sampleScreenContext(
         scope = rememberCoroutineScope(),
         uriHandler = LocalUriHandler.current,
     )
+
+private const val SETTLE_ROUNDS = 2
+private const val SETTLE_STEP_MILLIS = 150L
+private const val SETTLE_LIMIT_NANOS = 15_000_000_000L
+
+/** [read] again and again until it gives the same texts [SETTLE_ROUNDS] times in a row, so figures worked out off the main thread have landed; fails after a limit. */
+internal fun ComposeContentTestRule.settledTexts(read: () -> List<String>): List<String> {
+    val deadline = System.nanoTime() + SETTLE_LIMIT_NANOS
+    var previous = read()
+    var same = 0
+    while (same < SETTLE_ROUNDS) {
+        check(System.nanoTime() < deadline) { "The screen never stopped changing" }
+        Thread.sleep(SETTLE_STEP_MILLIS)
+        waitForIdle()
+        val current = read()
+        if (current == previous) same++ else same = 0
+        previous = current
+    }
+    return previous
+}

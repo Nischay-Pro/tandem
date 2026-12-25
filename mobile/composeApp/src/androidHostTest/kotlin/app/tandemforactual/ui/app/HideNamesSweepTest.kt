@@ -121,7 +121,7 @@ class HideNamesSweepTest {
             if (route == AppRoute.TAGS) {
                 composeTestRule.waitUntil(10_000) { composeTestRule.onAllNodesWithText("1 tag").fetchSemanticsNodes().isNotEmpty() }
             }
-            visibleText().filter { text -> NAMES.any { it in text } }.map { "${route.name}: $it" }
+            composeTestRule.settledTexts { visibleText() }.filter { text -> NAMES.any { it in text } }.map { "${route.name}: $it" }
         }
     }
 
