@@ -8,10 +8,8 @@ import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionException
 import androidx.appfunctions.AppFunctionInvalidArgumentException
 import app.tandemforactual.android.R
-import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
-import app.tandemforactual.ui.core.automation.hidesNames
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,13 +24,13 @@ internal suspend fun <T> assistantCall(
     } catch (error: CancellationException) {
         throw error
     } catch (error: AutomationException) {
-        throw error.toAppFunctionException(AutomationCalls.preferences(context).hidesNames())
+        throw error.toAppFunctionException()
     } catch (_: Exception) {
         throw AppFunctionAppUnknownException(context.getString(R.string.assistant_failed))
     }
 
-internal suspend fun AutomationException.toAppFunctionException(maskNames: Boolean): AppFunctionException {
-    val text = loadMessage(maskNames)
+internal suspend fun AutomationException.toAppFunctionException(): AppFunctionException {
+    val text = loadMessage(maskNames = false)
     return when (code) {
         AutomationErrorCode.WRITES_OFF, AutomationErrorCode.READS_OFF -> AppFunctionDisabledException(text)
 

@@ -1,20 +1,17 @@
 package app.tandemforactual.android.assistant
 
-import android.content.Context
 import android.os.Build
 import androidx.annotation.RequiresApi
 import androidx.appfunctions.AppFunctionDeclaration
 import androidx.appfunctions.AppFunctionService
 import androidx.appfunctions.AppFunctionServiceEntryPoint
 import app.tandemforactual.android.tasker.AutomationCalls
-import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationReadInput
 import app.tandemforactual.ui.core.automation.accountBalance
 import app.tandemforactual.ui.core.automation.automationAverage
 import app.tandemforactual.ui.core.automation.automationOverBudget
 import app.tandemforactual.ui.core.automation.automationPeriodSpending
 import app.tandemforactual.ui.core.automation.automationTopCategories
-import app.tandemforactual.ui.core.automation.hidesNames
 
 /** What assistants such as Gemini can do in Tandem on Android 16 and later, under the same Settings › Automation rules as Tasker. */
 @RequiresApi(Build.VERSION_CODES.BAKLAVA)
@@ -31,7 +28,7 @@ abstract class AssistantFunctions : AppFunctionService() {
     suspend fun logTransaction(transaction: AssistantTransaction): AssistantLoggedTransaction =
         assistantCall(this) {
             val added = AutomationCalls.add(this, transaction.toAutomation(this), ASSISTANT_SOURCE)
-            val summary = if (added.repeated) "" else added.summaryFor(this)
+            val summary = if (added.repeated) "" else added.notificationSummary(AutomationCalls.hidesAmounts(this), hideNames = false)
             AssistantLoggedTransaction(added.transactionId, summary, added.repeated)
         }
 
@@ -46,7 +43,7 @@ abstract class AssistantFunctions : AppFunctionService() {
     suspend fun transferMoney(transfer: AssistantTransfer): AssistantLoggedTransaction =
         assistantCall(this) {
             val added = AutomationCalls.add(this, transfer.toAutomation(), ASSISTANT_SOURCE)
-            val summary = if (added.repeated) "" else added.summaryFor(this)
+            val summary = if (added.repeated) "" else added.notificationSummary(AutomationCalls.hidesAmounts(this), hideNames = false)
             AssistantLoggedTransaction(added.transactionId, summary, added.repeated)
         }
 
@@ -202,6 +199,3 @@ abstract class AssistantFunctions : AppFunctionService() {
 }
 
 internal const val ASSISTANT_SOURCE = "Assistant"
-
-private suspend fun AutomatedTransaction.summaryFor(context: Context): String =
-    notificationSummary(AutomationCalls.hidesAmounts(context), AutomationCalls.preferences(context).hidesNames())

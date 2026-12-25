@@ -396,9 +396,7 @@ private fun <T : Any> answer(
         if ((outcome.exceptionOrNull() as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal()
         val failure =
             outcome.exceptionOrNull()?.let { error ->
-                (error as? AutomationException)?.let {
-                    IosAutomationFailure(it.code, it.loadMessage(AppPreferencesStore(iosTandemDatabase).read().hidesNames()))
-                }
+                (error as? AutomationException)?.let { IosAutomationFailure(it.code, it.loadMessage(maskNames = false)) }
                     ?: IosAutomationFailure(AutomationErrorCode.SAVE_FAILED, getString(Res.string.automation_ios_unexpected))
             }
         completion(outcome.getOrNull(), failure)

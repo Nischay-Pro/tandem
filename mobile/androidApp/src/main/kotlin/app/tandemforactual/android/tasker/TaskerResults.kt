@@ -3,7 +3,6 @@ package app.tandemforactual.android.tasker
 import android.content.Context
 import app.tandemforactual.android.R
 import app.tandemforactual.ui.core.automation.AutomationException
-import app.tandemforactual.ui.core.automation.hidesNames
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResult
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultErrorWithOutput
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultSucess
@@ -20,7 +19,7 @@ internal fun <T> taskerResult(
     try {
         TaskerPluginResultSucess(block())
     } catch (error: AutomationException) {
-        TaskerPluginResultErrorWithOutput(error.code, runBlocking { error.loadMessage(AutomationCalls.preferences(context).hidesNames()) })
+        TaskerPluginResultErrorWithOutput(error.code, runBlocking { error.loadMessage(maskNames = false) })
     } catch (_: Exception) {
         TaskerPluginResultErrorWithOutput(UNEXPECTED_ERROR, context.getString(R.string.tasker_failed))
     }
