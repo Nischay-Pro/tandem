@@ -144,4 +144,24 @@ class DraftPhotoUpkeepTest {
 
         composeTestRule.waitUntil(5_000) { draftIn(vault, "draft-1") == null }
     }
+
+    @Test
+    fun theSweepOnOpenUsesTheIdThatIsCurrentThenAndNeverTakesItsPhoto() {
+        state.selectedBudgetId = "encrypted"
+        state.newTransactionSubmissionId = "draft-1"
+        state.transactionReceiptPhoto = photo
+        runBlocking { vault.draftPhotoDao().put(DraftPhotoEntity("encrypted", "stale", now, photo)) }
+        composeTestRule.setContent { DraftPhotoUpkeep(state, session) }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.runOnIdle { state.newTransactionSubmissionId = "draft-2" }
+        composeTestRule.waitForIdle()
+        bind()
+
+        waitForDraft(vault, "draft-2")
+        composeTestRule.waitUntil(5_000) { draftIn(vault, "stale") == null }
+        composeTestRule.waitForIdle()
+        assertContentEquals(photo, draftIn(vault, "draft-2"))
+        assertNull(draftIn(vault, "draft-1"))
+    }
 }
