@@ -77,6 +77,7 @@ class BudgetActionsDraftIdTest {
         listOf(
             cachedRecord("account", "checking", "r1", """{"id":"checking","name":"Everyday Checking","offbudget":false}"""),
             cachedRecord("category", "groceries", "r2", """{"id":"groceries","name":"Groceries"}"""),
+            cachedRecord("payee", "acme", "r4", """{"id":"acme","name":"Acme Market"}"""),
             cachedRecord("category", "dining", "r3", """{"id":"dining","name":"Dining"}"""),
         )
 
@@ -134,11 +135,12 @@ class BudgetActionsDraftIdTest {
             ),
         )
 
-    private suspend fun Rig.commitDraft() {
-        repository.claimNextWrite("budget-1")
-        val body =
+    private suspend fun Rig.commitDraft(
+        body: String =
             """{"id":"draft-1","account":"checking","amount":-4250,"date":"2026-11-12",""" +
-                """"payee":null,"category":"groceries","notes":""}"""
+                """"payee":null,"category":"groceries","notes":""}""",
+    ) {
+        repository.claimNextWrite("budget-1")
         repository.markWriteCommitted("draft-1", cachedRecord("transaction", "draft-1", "r9", body))
         session.loadLocalRecords("budget-1")
     }
@@ -204,6 +206,42 @@ class BudgetActionsDraftIdTest {
             assertEquals(0, backs)
             assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.budgetActionMessage)
             assertEquals(1, transactionWrites().size)
+        }
+
+    private val serverSplit =
+        """{"id":"draft-1","account":"checking","amount":-4250,"date":"2026-11-12","payee":"acme","category":null,"notes":"",""" +
+            """"is_parent":true,"subtransactions":[""" +
+            """{"id":"draft-1/a","amount":-3000,"category":"groceries","payee":"acme","notes":""},""" +
+            """{"id":"draft-1/b","amount":-1250,"category":"dining","payee":"acme","notes":""}]}"""
+
+    private suspend fun Rig.commitSplitWithPayee() {
+        writeDraftOnce(listOf(NewSplitPart(-3_000L, "groceries"), NewSplitPart(-1_250L, "dining")))
+        commitDraft(serverSplit)
+        state.newTransactionPayeeId = "acme"
+    }
+
+    @Test
+    fun aCommittedSplitWithTheParentsPayeeSavedAgainUnchangedSaysAlreadySaved() =
+        withRig {
+            commitSplitWithPayee()
+            state.transactionSplit = splitOf("30.00" to "groceries", "12.50" to "dining")
+
+            saveFromTheForm()
+
+            assertEquals(1, backs)
+            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+        }
+
+    @Test
+    fun aCommittedSplitWithTheParentsPayeeStaysOpenWhenOneLineChanged() =
+        withRig {
+            commitSplitWithPayee()
+            state.transactionSplit = splitOf("20.00" to "groceries", "22.50" to "dining")
+
+            saveFromTheForm()
+
+            assertEquals(0, backs)
+            assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.budgetActionMessage)
         }
 
     @Test

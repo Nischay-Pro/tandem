@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.normalizeTransactionDate
 import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.ownPayee
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionTakesCategory
@@ -71,15 +72,18 @@ internal class DraftForm(
     val split: List<NewSplitPart>?,
 )
 
-internal fun JsonObject.storedSplit(): List<NewSplitPart>? =
-    (get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }?.map { line ->
+internal fun JsonObject.storedSplit(): List<NewSplitPart>? {
+    val parentPayee = stringValue(PAYEE_FIELD)
+    val lines = (get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }
+    return lines?.map { line ->
         NewSplitPart(
             line.longValue(AMOUNT_FIELD) ?: 0L,
             line.stringValue(CATEGORY_FIELD).orEmpty(),
-            line.stringValue(NOTES_FIELD).orEmpty(),
-            line.stringValue(PAYEE_FIELD),
+            line.stringValue(NOTES_FIELD).orEmpty().trim(),
+            line.stringValue(PAYEE_FIELD).ownPayee(parentPayee),
         )
     }
+}
 
 /** Whether the entry's row already holds what [form] would save, split lines included. */
 internal fun TransactionController.draftMatches(
@@ -88,7 +92,7 @@ internal fun TransactionController.draftMatches(
 ): Boolean {
     val takesCategory = transactionTakesCategory(form.accountId, form.payeeId, host.accountRecords, host.payeeRecords)
     val category = form.categoryId.takeIf { form.split == null && takesCategory }
-    val lines = form.split?.map { it.copy(notes = it.notes.trim()) }
+    val lines = form.split?.map { it.copy(notes = it.notes.trim(), payeeId = it.payeeId.ownPayee(form.payeeId)) }
     return body.longValue(AMOUNT_FIELD) == form.amount &&
         body.stringValue(ACCOUNT_FIELD) == form.accountId &&
         body.stringValue(DATE_FIELD) == normalizeTransactionDate(form.date) &&
