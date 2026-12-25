@@ -50,8 +50,8 @@ private const val NARROW_LANDSCAPE_WIDTH = 640
 private const val PANE_WIDTH = 480
 private const val SETTLE_FRAMES = 40
 
-private fun counted(onMeasure: () -> Unit) =
-    Modifier.layout { measurable, constraints ->
+private fun Modifier.counted(onMeasure: () -> Unit): Modifier =
+    layout { measurable, constraints ->
         onMeasure()
         val placeable = measurable.measure(constraints)
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
@@ -90,7 +90,7 @@ class KeypadSettlesTest {
                             ProvideNumberKeypad(DecimalSeparators('.', ',')) { keypad ->
                                 SideEffect { keypad.open("amount") }
                                 SheetCard(
-                                    modifier = Modifier.then(counted { measured++ }),
+                                    modifier = Modifier.counted { measured++ },
                                     actions = {
                                         SideEffect { composed++ }
                                         NumberKeypadSlot()
