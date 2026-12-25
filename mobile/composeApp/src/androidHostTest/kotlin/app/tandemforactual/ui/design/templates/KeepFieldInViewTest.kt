@@ -49,7 +49,7 @@ class KeepFieldInViewTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun aPageWithoutAJumpScrollStaysWhereThePersonDraggedIt() {
+    fun aPageWithoutAJumpScrollStaysWhereThePersonDraggedItOnceTheFollowEnded() {
         val scroll = TestScroll()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
@@ -70,7 +70,7 @@ class KeepFieldInViewTest {
             }
         }
         composeTestRule.mainClock.autoAdvance = false
-        repeat(5) { composeTestRule.mainClock.advanceTimeByFrame() }
+        repeat(150) { composeTestRule.mainClock.advanceTimeByFrame() }
         val before = scroll.state.value
         composeTestRule.onNodeWithTag("page").performTouchInput { swipeUp(durationMillis = 120) }
         val released = scroll.state.value
@@ -80,7 +80,7 @@ class KeepFieldInViewTest {
     }
 
     @Test
-    fun aSheetStaysWhereThePersonDraggedIt() {
+    fun aSheetStaysWhereThePersonDraggedItOnceTheFollowEnded() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
                 ProvideNumberKeypad(null.numberSeparators()) {
@@ -103,7 +103,7 @@ class KeepFieldInViewTest {
             }
         }
         composeTestRule.mainClock.autoAdvance = false
-        repeat(5) { composeTestRule.mainClock.advanceTimeByFrame() }
+        repeat(150) { composeTestRule.mainClock.advanceTimeByFrame() }
         composeTestRule.onNodeWithTag(SHEET_CARD_BODY_TAG).performTouchInput { swipeUp(durationMillis = 120) }
         composeTestRule.mainClock.advanceTimeByFrame()
         val released = sheetScroll()

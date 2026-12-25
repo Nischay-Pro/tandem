@@ -11,7 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import app.tandemforactual.ui.design.rows.LocalRowJumpScroll
-import app.tandemforactual.ui.design.theme.LocalPersonScroll
 import app.tandemforactual.ui.design.theme.TandemMotion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -62,8 +61,7 @@ internal fun KeepActiveFieldInView(
     requester: BringIntoViewRequester,
 ) {
     val scroll = LocalRowJumpScroll.current?.scroll
-    val person = LocalPersonScroll.current
-    val follow = remember(requester, scroll, person) { FieldFollow(requester) { person.scrolling || scroll?.isScrollInProgress == true } }
+    val follow = remember(requester, scroll) { FieldFollow(requester) { scroll?.isScrollInProgress == true } }
     LaunchedEffect(active, keypadTop, shown) {
         if (!active) {
             follow.settlesUntil = 0L

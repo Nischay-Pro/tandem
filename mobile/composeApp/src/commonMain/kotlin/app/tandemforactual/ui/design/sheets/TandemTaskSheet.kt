@@ -42,7 +42,6 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.tandemforactual.ui.core.SHEET_SCRIM_ALPHA
 import app.tandemforactual.ui.core.platform.ignoringFloatingKeyboard
-import app.tandemforactual.ui.design.theme.ProvidePersonScroll
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -107,13 +106,13 @@ internal fun TandemTaskSheet(
         WindowSheetLayer(
             onBack = onDismissRequest.takeIf { dismissOnBackPress },
             scrimAlpha = scrimAlpha,
-            sheet = { ProvidePersonScroll(sheet) },
+            sheet = { sheet() },
         )
     } else {
         Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) {
             NoPlatformDialogDim()
             val scrimColor = tandemPalette.scrim
-            Box(Modifier.fillMaxSize().drawBehind { drawRect(scrimColor, alpha = scrimAlpha()) }) { ProvidePersonScroll(sheet) }
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(scrimColor, alpha = scrimAlpha()) }) { sheet() }
         }
     }
 }
