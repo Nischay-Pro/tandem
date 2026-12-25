@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.SEARCH_TAG_MARK
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -64,3 +65,19 @@ internal fun deletedIn(
     column: () -> String,
     held: Set<String>,
 ): String = "(${column()} IS NOT NULL AND ${column()} NOT IN ${ofIds(parts, held)})"
+
+internal fun hasTag(
+    parts: SqlParts,
+    tag: String,
+): String = "instr(searchTags, ${parts.text("$SEARCH_TAG_MARK$tag$SEARCH_TAG_MARK")}) > 0"
+
+internal fun ofIds(
+    parts: SqlParts,
+    ids: Set<String>,
+): String = "(SELECT value FROM json_each(${parts.idList(ids)}))"
+
+internal fun inList(
+    parts: SqlParts,
+    column: String,
+    ids: Set<String>,
+): String = "$column IN ${ofIds(parts, ids)}"

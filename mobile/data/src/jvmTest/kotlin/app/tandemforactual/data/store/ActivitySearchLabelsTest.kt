@@ -6,12 +6,9 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
-import kotlinx.coroutines.runBlocking
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 
 /** Splits, shown labels, queued category moves and the order-free read, each asked of a database. */
-class ActivitySearchLabelsTest : LocalBudgetRepositoryFixtures() {
+class ActivitySearchLabelsTest : ActivitySearchFixtures() {
     private val labels =
         ActivitySearchLabels(
             payees = setOf("p-cafe", "p-market"),
@@ -145,45 +142,29 @@ class ActivitySearchLabelsTest : LocalBudgetRepositoryFixtures() {
     private suspend fun LocalBudgetRepository.ids(spec: ActivitySearchSpec): List<String> =
         searchActivityPage(BUDGET, spec, older = true, wanted = 50).rows.map { it.recordId }
 
-    private fun json(text: String) = Json.parseToJsonElement(text).jsonObject
-
-    private fun onRows(
-        rows: List<RemoteBudgetRecord>,
-        block: suspend (LocalBudgetRepository) -> Unit,
-    ) = runBlocking {
-        val database = newDatabase()
-        try {
-            val repository = LocalBudgetRepository(database) { 100L }
-            repository.applySnapshot(BUDGET, GENERATION, "c1", rows)
-            block(repository)
-        } finally {
-            database.close()
-        }
-    }
-
     private fun splitRows() =
         listOf(
-            row("t1", "2026-10-06", "p-market", -2_300L),
-            row("p1", "2026-10-04", "p-market", -9_000L, ""","isParent":true"""),
-            row("p1/a", "2026-10-04", "p-market", -6_000L, ""","parentId":"p1""""),
-            row("p1/b", "2026-10-04", "p-other", -3_000L, ""","parentId":"p1""""),
-            row("p2", "2026-10-03", "p-market", -7_000L, ""","isParent":true"""),
-            row("p2/a", "2026-10-03", "p-other", -4_000L, ""","parentId":"p2""""),
-            row("p2/b", "2026-10-03", "p-other", -3_000L, ""","parentId":"p2""""),
-            row("p3", "2026-10-02", "p-market", -5_000L, ""","isParent":true"""),
+            rowOf("t1", "2026-10-06", "p-market", -2_300L),
+            rowOf("p1", "2026-10-04", "p-market", -9_000L, ""","isParent":true"""),
+            rowOf("p1/a", "2026-10-04", "p-market", -6_000L, ""","parentId":"p1""""),
+            rowOf("p1/b", "2026-10-04", "p-other", -3_000L, ""","parentId":"p1""""),
+            rowOf("p2", "2026-10-03", "p-market", -7_000L, ""","isParent":true"""),
+            rowOf("p2/a", "2026-10-03", "p-other", -4_000L, ""","parentId":"p2""""),
+            rowOf("p2/b", "2026-10-03", "p-other", -3_000L, ""","parentId":"p2""""),
+            rowOf("p3", "2026-10-02", "p-market", -5_000L, ""","isParent":true"""),
         )
 
     private fun labelRows() =
         listOf(
-            row("a1", "2026-10-05", "p-cafe", -450L, category = "food"),
-            row("a2", "2026-10-04", "p-market", -1_200L, category = "fun"),
-            row("a3", "2026-10-03", "p-market", -10_000L, account = "savings", category = null),
-            row("a4", "2026-10-02", "former-landlord", -500L, category = "retired-category"),
-            row("a5", "2026-10-01", null, -300L, account = "old-credit-card", category = "food"),
-            row("a6", "2026-09-30", "p-cafe", -250L, category = null),
+            rowOf("a1", "2026-10-05", "p-cafe", -450L, category = "food"),
+            rowOf("a2", "2026-10-04", "p-market", -1_200L, category = "fun"),
+            rowOf("a3", "2026-10-03", "p-market", -10_000L, account = "savings", category = null),
+            rowOf("a4", "2026-10-02", "former-landlord", -500L, category = "retired-category"),
+            rowOf("a5", "2026-10-01", null, -300L, account = "old-credit-card", category = "food"),
+            rowOf("a6", "2026-09-30", "p-cafe", -250L, category = null),
         )
 
-    private fun row(
+    private fun rowOf(
         id: String,
         date: String,
         payee: String?,

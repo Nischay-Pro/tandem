@@ -1,6 +1,5 @@
 package app.tandemforactual.data.store
 
-import app.tandemforactual.data.database.SEARCH_TAG_MARK
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -81,22 +80,6 @@ private fun ActivitySearchSpec.matches(parts: SqlParts): String {
 }
 
 private fun ActivitySearchSpec.textSql(parts: SqlParts): String = text?.let { anyText(parts, it) } ?: "1"
-
-internal fun hasTag(
-    parts: SqlParts,
-    tag: String,
-): String = "instr(searchTags, ${parts.text("$SEARCH_TAG_MARK$tag$SEARCH_TAG_MARK")}) > 0"
-
-internal fun ofIds(
-    parts: SqlParts,
-    ids: Set<String>,
-): String = "(SELECT value FROM json_each(${parts.idList(ids)}))"
-
-internal fun inList(
-    parts: SqlParts,
-    column: String,
-    ids: Set<String>,
-): String = "$column IN ${ofIds(parts, ids)}"
 
 internal fun anyText(
     parts: SqlParts,
