@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.clearBudgetMutationCorrectionMessage
 import app.tandemforactual.ui.core.session.budget.correctRejectedCategoryRename
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
+import app.tandemforactual.ui.core.session.budget.sendBudgetMutationAgain
 import app.tandemforactual.ui.core.session.budget.waitingDiscardBlock
 import app.tandemforactual.ui.core.session.budgetMutationCanRetry
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
@@ -49,11 +51,37 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_held
 import app.tandemforactual.ui.generated.resources.sync_mutation_refresh_budget
 import app.tandemforactual.ui.generated.resources.sync_mutation_save_correction
 import app.tandemforactual.ui.generated.resources.sync_mutation_saving_correction
+import app.tandemforactual.ui.generated.resources.sync_mutation_send_again
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+/** Offered once a check found no answer, until the page is left: the person has looked in the budget and chooses. */
+@Composable
+private fun SendAgainWhenNothingWasFound(
+    operation: OutboxOperationEntity,
+    enabled: Boolean,
+    mobileSession: TandemMobileSession,
+) {
+    val queue = mobileSession.budgetQueue
+    DisposableEffect(operation.operationId) {
+        queue.reviewedOperationIds += operation.operationId
+        onDispose {
+            queue.reviewedOperationIds -= operation.operationId
+            queue.cannotTellOperationIds -= operation.operationId
+        }
+    }
+    if (operation.status == UNCERTAIN_STATUS && operation.operationId in queue.cannotTellOperationIds) {
+        TandemActionButton(
+            stringResource(Res.string.sync_mutation_send_again),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            enabled = enabled,
+        ) { queue.sendBudgetMutationAgain(operation.operationId) }
+    }
+}
 
 /** Retry or check in Actual, and discard when retrying can't help, for a change whose outcome isn't settled. */
 @Composable
@@ -76,6 +104,7 @@ private fun UnsettledMutationActions(
         Modifier.fillMaxWidth(),
         enabled = retryEnabled,
     ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
+    SendAgainWhenNothingWasFound(operation, retryEnabled, mobileSession)
     if (!budgetMutationNeedsRefresh(operation.lastErrorCode) && !budgetMutationCanRetry(operation.lastErrorCode)) {
         TandemActionButton(
             stringResource(Res.string.sync_mutation_discard_confirm),

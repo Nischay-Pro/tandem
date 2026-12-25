@@ -42,4 +42,13 @@ class NewTransactionAccountTest {
         assertEquals("savings", defaultNewTransactionAccount(accounts, "savings", "checking", "investments")?.id)
         assertEquals("checking", defaultNewTransactionAccount(accounts, null, "checking", "old")?.id)
     }
+
+    @Test
+    fun theOpenAccountPageStartsItsOwnNewTransactions() {
+        assertEquals("savings", requestedNewTransactionAccount(null, AppRoute.ACCOUNT_DETAIL, "savings"))
+        assertEquals("checking", requestedNewTransactionAccount("checking", AppRoute.ACCOUNT_DETAIL, "savings"))
+        assertNull(requestedNewTransactionAccount(null, AppRoute.ACTIVITY, "savings"))
+        assertNull(requestedNewTransactionAccount(null, AppRoute.ACCOUNT_DETAIL, ""))
+        assertNull(requestedNewTransactionAccount(null, null, "savings"))
+    }
 }

@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
+import app.tandemforactual.ui.core.session.budget.recheckUncertainEdits
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
@@ -183,7 +184,10 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     presentSync(budgetId, background, syncPresentation.succeeded())
     if (run.budgetQueueRestored) {
         budgetQueue.updateBudgetReorderQueue { it.clearCompletedVisibilityOverrides(budgetId) }
-        if (run.retryQueuedBudgetMutations) budgetQueue.retryQueuedBudgetReorders(budgetId, run.encryptionPassword)
+        if (run.retryQueuedBudgetMutations) {
+            budgetQueue.recheckUncertainEdits(budgetId)
+            budgetQueue.retryQueuedBudgetReorders(budgetId, run.encryptionPassword)
+        }
     }
     receiptPhotoRemovalMessage(tidyReceiptPhotos(budgetId, readOnlyMode))?.let(::reportBudgetActionMessage)
     planning.sync(budgetId)

@@ -129,6 +129,8 @@ A transaction edit marked **Status unknown** was sent, but Tandem didn't get a f
    - **Status unknown**: Actual still couldn't confirm it. Check your budget in Actual, then **Try again** or **Remove edit**.
    - **Couldn't check this change**: the check failed. Tap **Check again**.
 
+A budget change that was being sent when Tandem closed is looked at again after each sync. If this device had already saved it, it goes back to **Waiting to sync** and finishes with the saved result instead of being applied again. Any other stays here for you, since Actual may already have it: **Check Actual** looks the same way. When it can't tell, it says so. Check your budget, then choose **Check Actual** again, **Discard change**, or, if the change is missing, **Send again**. **Send again** only appears after such a check and goes away when you leave the page.
+
 **Remove edit** asks first. It removes the edit from this device only. If Actual already saved it, removing it here doesn't undo it there.
 
 Opening a waiting change from [Pending changes](#pending-changes) shows the same screen with **Waiting to sync** or **Syncing**.

@@ -5198,7 +5198,7 @@
     <string name="session_mutation_operation_rejected">Actual rejected this earlier. Refresh, then try again.</string>
     <string name="session_mutation_operation_uncertain">Can’t confirm Actual saved this. Refresh and check Actual before deciding.</string>
     <string name="session_mutation_reorder_rejected">The reorder for %1$s was rejected. The saved order is unchanged.</string>
-    <string name="session_mutation_send_interrupted">The app closed before Actual confirmed this. Try again. It won’t apply twice.</string>
+    <string name="session_mutation_send_interrupted">The app closed before Actual confirmed this. Check Actual.</string>
     <string name="session_mutation_this_category">this category</string>
     <string name="session_mutation_this_item">this item</string>
     <string name="session_mutation_unexpected">Unexpected response. Refresh and check Actual before deciding.</string>
@@ -6390,6 +6390,7 @@
     <string name="sync_mutation_budget_type_item_tracking">Tracking budget</string>
     <string name="sync_mutation_budget_type_tracking">tracking</string>
     <string name="sync_mutation_cancel_correction">Cancel correction</string>
+    <string name="sync_mutation_cannot_tell">Tandem can’t tell if Actual has this change. Send it again only if it’s missing.</string>
     <string name="sync_mutation_category_fallback">category</string>
     <string name="sync_mutation_category_name">Category name</string>
     <string name="sync_mutation_change_add_account">Add account %1$s</string>
@@ -6492,6 +6493,7 @@
     <string name="sync_mutation_rollover_on">Overspending rollover on</string>
     <string name="sync_mutation_save_correction">Save correction</string>
     <string name="sync_mutation_saving_correction">Saving correction</string>
+    <string name="sync_mutation_send_again">Send again</string>
     <string name="sync_mutation_summary_add_account">Add account</string>
     <string name="sync_mutation_summary_add_category">Add category</string>
     <string name="sync_mutation_summary_add_group">Add group</string>
@@ -6732,6 +6734,7 @@
     <string name="sync_uncertain_message_sending">Couldn’t confirm the save. Check Actual before retrying.</string>
     <string name="sync_uncertain_message_sending_now">Sending this edit to Actual.</string>
     <string name="sync_uncertain_message_unknown">Couldn’t confirm Actual saved this. Check before retrying.</string>
+    <string name="sync_uncertain_nothing_message">This change is no longer waiting.</string>
     <string name="sync_uncertain_nothing_title">Nothing to check</string>
     <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_value_cleared">Cleared</string>

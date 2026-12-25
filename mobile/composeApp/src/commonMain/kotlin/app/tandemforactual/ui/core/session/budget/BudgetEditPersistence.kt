@@ -2,8 +2,6 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.api.client.TandemApiException
-import app.tandemforactual.api.client.budgetEditApplied
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
@@ -51,16 +49,7 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
     }
 
 /** Whether the device's copy saved [operation]'s edit before Tandem closed, so resending it changes nothing. */
-internal suspend fun BudgetEditQueue.appliedOnDevice(operation: OutboxOperationEntity): Boolean =
-    try {
-        host.apiClient.budgetEditApplied(
-            operation.budgetId,
-            operation.operationId,
-            host.scheduleActionEncryptionPasswords[operation.budgetId],
-        )
-    } catch (_: TandemApiException) {
-        false
-    }
+internal suspend fun BudgetEditQueue.appliedOnDevice(operation: OutboxOperationEntity): Boolean = editSavedOnDevice(operation) == true
 
 private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQueuePersistence) {
     val pendingBeforeRestore = budgetReorderQueueState.moves

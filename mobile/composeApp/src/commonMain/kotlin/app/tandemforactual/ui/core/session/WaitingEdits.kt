@@ -29,12 +29,15 @@ internal fun TandemMobileSession.waitingEditCount(
     return saved + moves + extensionRecords
 }
 
-/** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */
-internal fun TandemMobileSession.pendingEditCount(budgetId: String): Int {
+/** The edits of [budgetId] that Actual has set aside for a decision: unknown, conflicting or rejected ones. */
+internal fun TandemMobileSession.reviewEditCount(budgetId: String): Int {
     val undecided = setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
     val needingReview = pendingWrites.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in undecided }
-    return waitingEditCount(budgetId) + needingReview + budgetQueue.budgetMutationReviewsFor(budgetId).size
+    return needingReview + budgetQueue.budgetMutationReviewsFor(budgetId).size
 }
+
+/** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */
+internal fun TandemMobileSession.pendingEditCount(budgetId: String): Int = waitingEditCount(budgetId) + reviewEditCount(budgetId)
 
 private val SENT_RECORDS = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
 

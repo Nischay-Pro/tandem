@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
@@ -27,6 +28,8 @@ import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.budgetMonthCategoryCarryover
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_mutation_cannot_tell
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -77,7 +80,7 @@ private suspend fun BudgetEditQueue.requeueAndRetry(
     }
 }
 
-private fun BudgetEditQueue.retryRequestFor(operation: OutboxOperationEntity): QueuedBudgetReorder? =
+internal fun BudgetEditQueue.retryRequestFor(operation: OutboxOperationEntity): QueuedBudgetReorder? =
     decodeBudgetReorderQueue(operation.patchJson)
         .moves
         .singleOrNull()
@@ -154,6 +157,10 @@ private suspend fun BudgetEditQueue.confirmWithActual(
             }
         }
         host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+        if (operation.operationId in reviewedOperationIds) {
+            cannotTellOperationIds += operation.operationId
+            host.reportTransactionWriteMessage(uiText(Res.string.sync_mutation_cannot_tell))
+        }
     }
 }
 
@@ -207,7 +214,7 @@ private suspend fun BudgetEditQueue.resumeAfterReview(
 }
 
 /** Puts a reviewed [request] back in the queue under the same operation id, so one already applied isn't applied again. */
-private suspend fun BudgetEditQueue.requeue(
+internal suspend fun BudgetEditQueue.requeue(
     localRepository: LocalBudgetRepository,
     request: QueuedBudgetReorder,
 ): Boolean {

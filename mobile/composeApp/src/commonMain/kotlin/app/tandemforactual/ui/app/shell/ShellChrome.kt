@@ -35,8 +35,10 @@ import app.tandemforactual.ui.core.platform.ShakeListener
 import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
+import app.tandemforactual.ui.core.session.reviewEditCount
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.session.shownStatus
+import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
@@ -95,7 +97,8 @@ internal class ShellChromeState(
             else -> {
                 headerSyncCaption(
                     mainCloudStatus,
-                    ctx.mobileSession.pendingWrites.map { it.shownStatus },
+                    ctx.mobileSession.waitingEditCount(ctx.state.selectedBudgetId),
+                    ctx.mobileSession.reviewEditCount(ctx.state.selectedBudgetId),
                     ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
                     headerClockMs.value,
                     formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },

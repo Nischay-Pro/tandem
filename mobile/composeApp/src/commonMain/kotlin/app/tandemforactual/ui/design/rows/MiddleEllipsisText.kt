@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.buttons.ZERO_WIDTH_SPACE
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -193,6 +194,5 @@ private fun middleCut(
 internal fun breakableAddress(address: String): String = address.replace(ADDRESS_BREAK) { it.value + ZERO_WIDTH_SPACE }
 
 private val ADDRESS_BREAK = Regex("[./-]")
-private const val ZERO_WIDTH_SPACE = "\u200B"
 private const val ELLIPSIS = "…"
 private const val MIN_KEPT = 8

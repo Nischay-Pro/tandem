@@ -23,16 +23,20 @@ import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
+import app.tandemforactual.ui.core.OPERATION_IN_PROGRESS_ERROR_CODE
 import app.tandemforactual.ui.core.OPERATION_UNCERTAIN_ERROR_CODE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.budget.recheckUncertainEdits
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
+import app.tandemforactual.ui.core.session.budget.sendBudgetMutationAgain
 import app.tandemforactual.ui.core.session.budget.settleAfterSend
 import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import io.ktor.client.HttpClient
@@ -263,6 +267,193 @@ class AppliedEditReplacedBudgetTest {
             }
         }
 
+    /** [assign] was left unsure with [code], then the copy [copy] was asked again: what the edit's row says after. */
+    private fun statusAfterRecheck(
+        copy: ActualBudgetFiles,
+        code: String,
+    ): String? {
+        var status: String? = null
+        withSentEdit(copy) { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            repository.markBudgetMutationUncertain("assign", code)
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            session.budgetQueue.recheckUncertainEdits("budget-1")
+            status = repository.findWrite("assign")?.status
+        }
+        return status
+    }
+
+    @Test
+    fun anUnsureEditTheCopySavedGoesBackInTheQueueWhateverMadeItUnsure() {
+        listOf(SEND_INTERRUPTED_ERROR_CODE, OPERATION_UNCERTAIN_ERROR_CODE).forEach { code ->
+            assertEquals(QUEUED_STATUS, statusAfterRecheck(CopyWithAppliedEdit("assign"), code), code)
+        }
+    }
+
+    @Test
+    fun anUnsureEditTheCopyHasNoMarkForStaysForReviewSoAReplacedCopyNeverSendsItTwice() {
+        listOf(SEND_INTERRUPTED_ERROR_CODE, OPERATION_UNCERTAIN_ERROR_CODE).forEach { code ->
+            assertEquals(UNCERTAIN_STATUS, statusAfterRecheck(CopyWithAppliedEdit(null), code), code)
+        }
+    }
+
+    @Test
+    fun anUnsureEditStaysForReviewWhenTheCopyCanNotSay() =
+        assertEquals(UNCERTAIN_STATUS, statusAfterRecheck(DamagedCopy, SEND_INTERRUPTED_ERROR_CODE))
+
+    @Test
+    fun aSuccessfulSyncSettlesAnEditLeftUnsureByAClosing() =
+        withSentEdit(CopyWithAppliedEdit("assign"), server = SyncServer(reset = false)) { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            repository.markBudgetMutationUncertain("assign", SEND_INTERRUPTED_ERROR_CODE)
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
+
+            session.synchronize("budget-1", null)
+
+            withTimeout(10_000) { while (repository.findWrite("assign")?.status == UNCERTAIN_STATUS) delay(10) }
+        }
+
+    private val tryAgainCodes = listOf(SEND_INTERRUPTED_ERROR_CODE, OPERATION_IN_PROGRESS_ERROR_CODE)
+
+    /** Taps Try again [taps] times on [assign] left unsure with [code], and waits for the retry to finish. */
+    private fun tryAgain(
+        copy: ActualBudgetFiles,
+        code: String,
+        taps: Int = 1,
+        server: SyncServer = SyncServer(reset = false),
+        reviewing: Boolean = true,
+        check: suspend (TandemMobileSession, LocalBudgetRepository) -> Unit,
+    ) = withSentEdit(copy, server = server) { session, database ->
+        val repository = LocalBudgetRepository(database) { 1_000L }
+        repository.markBudgetMutationUncertain("assign", code)
+        assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+        session.loadLocalRecords("budget-1")
+        if (reviewing) session.budgetQueue.reviewedOperationIds = setOf("assign")
+        repeat(taps) { session.budgetQueue.retryBudgetMutation("assign") }
+        withTimeout(10_000) { while (session.budgetQueue.retryingOperationIds.isNotEmpty()) delay(10) }
+        check(session, repository)
+    }
+
+    @Test
+    fun tryAgainOnAnUnsureEditTheCopySavedFinishesItWithoutSendingItAnew() =
+        tryAgainCodes.forEach { code ->
+            tryAgain(CopyWithAppliedEdit("assign"), code) { session, repository ->
+                assertEquals(QUEUED_STATUS, repository.findWrite("assign")?.status, code)
+                assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-1").count { it.operationId == "assign" })
+                assertTrue(session.budgetQueue.cannotTellOperationIds.isEmpty(), "a saved edit never offers Send again")
+            }
+        }
+
+    @Test
+    fun tryAgainOnAnUnsureEditTheCopyHasNoMarkForSendsNothingAndSaysSo() =
+        tryAgainCodes.forEach { code ->
+            tryAgain(CopyWithAppliedEdit(null), code) { session, repository ->
+                assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status, code)
+                assertNotNull(session.transactionWriteMessage, code)
+                assertEquals(setOf("assign"), session.budgetQueue.cannotTellOperationIds, code)
+            }
+        }
+
+    @Test
+    fun tryAgainOnAnUnsureEditWhenTheCopyCanNotBeReadSendsNothingAndSaysSo() =
+        tryAgainCodes.forEach { code ->
+            tryAgain(DamagedCopy, code) { session, repository ->
+                assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status, code)
+                assertNotNull(session.transactionWriteMessage, code)
+            }
+        }
+
+    @Test
+    fun tappingTryAgainTwiceQueuesTheSavedEditOnce() =
+        tryAgainCodes.forEach { code ->
+            tryAgain(CopyWithAppliedEdit("assign"), code, taps = 2) { session, repository ->
+                assertEquals(QUEUED_STATUS, repository.findWrite("assign")?.status, code)
+                assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-1").count { it.operationId == "assign" })
+            }
+        }
+
+    @Test
+    fun sendAgainSendsTheEditOnceAfterACheckThatCouldNotTellEvenOnADoubleTap() =
+        tryAgainCodes.forEach { code ->
+            tryAgain(CopyWithAppliedEdit(null), code) { session, repository ->
+                session.budgetQueue.sendBudgetMutationAgain("assign")
+                session.budgetQueue.sendBudgetMutationAgain("assign")
+                withTimeout(10_000) { while (session.budgetQueue.retryingOperationIds.isNotEmpty()) delay(10) }
+
+                assertEquals(QUEUED_STATUS, repository.findWrite("assign")?.status, code)
+                assertEquals(1, session.budgetQueue.pendingBudgetMutationsFor("budget-1").count { it.operationId == "assign" })
+                assertTrue(session.budgetQueue.cannotTellOperationIds.isEmpty())
+            }
+        }
+
+    @Test
+    fun aCheckThatCouldNotSyncOffersNothingToSendAgain() =
+        tryAgain(CopyWithAppliedEdit(null), SEND_INTERRUPTED_ERROR_CODE, server = SyncServer(reset = true)) { session, repository ->
+            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
+            assertTrue(session.budgetQueue.cannotTellOperationIds.isEmpty())
+        }
+
+    @Test
+    fun aCheckThatEndsAfterThePageWasLeftOffersNothingToSendAgain() =
+        tryAgain(CopyWithAppliedEdit(null), SEND_INTERRUPTED_ERROR_CODE, reviewing = false) { session, _ ->
+            assertTrue(session.budgetQueue.cannotTellOperationIds.isEmpty())
+        }
+
+    @Test
+    fun sendAgainWhileReadOnlyKeepsTheButton() =
+        tryAgain(CopyWithAppliedEdit(null), SEND_INTERRUPTED_ERROR_CODE) { session, repository ->
+            session.setReadOnlyMode(true, false, false)
+            session.budgetQueue.sendBudgetMutationAgain("assign")
+            withTimeout(10_000) { while (session.budgetQueue.retryingOperationIds.isNotEmpty()) delay(10) }
+
+            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
+            assertEquals(setOf("assign"), session.budgetQueue.cannotTellOperationIds)
+        }
+
+    @Test
+    fun sendAgainDoesNothingBeforeACheckHasFoundNoAnswer() =
+        withSentEdit(CopyWithAppliedEdit(null), server = SyncServer(reset = false)) { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            repository.markBudgetMutationUncertain("assign", SEND_INTERRUPTED_ERROR_CODE)
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            session.loadLocalRecords("budget-1")
+
+            session.budgetQueue.sendBudgetMutationAgain("assign")
+            delay(300)
+
+            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
+        }
+
+    @Test
+    fun sendAgainWaitsForASenderStillRunning() =
+        tryAgain(CopyWithAppliedEdit(null), OPERATION_IN_PROGRESS_ERROR_CODE) { session, repository ->
+            session.budgetQueue.sendMutex.lock()
+            session.budgetQueue.sendBudgetMutationAgain("assign")
+            delay(300)
+            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
+            session.budgetQueue.sendMutex.unlock()
+
+            withTimeout(10_000) { while (repository.findWrite("assign")?.status != QUEUED_STATUS) delay(10) }
+        }
+
+    @Test
+    fun tryAgainWaitsForASenderStillRunning() =
+        withSentEdit(CopyWithAppliedEdit("assign"), server = SyncServer(reset = false)) { session, database ->
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            repository.markBudgetMutationUncertain("assign", OPERATION_IN_PROGRESS_ERROR_CODE)
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            session.loadLocalRecords("budget-1")
+
+            session.budgetQueue.sendMutex.lock()
+            session.budgetQueue.retryBudgetMutation("assign")
+            delay(300)
+            assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
+            session.budgetQueue.sendMutex.unlock()
+
+            withTimeout(10_000) { while (repository.findWrite("assign")?.status != QUEUED_STATUS) delay(10) }
+        }
+
     private fun assertHeldForReview(write: OutboxOperationEntity?) {
         assertEquals(UNCERTAIN_STATUS, write?.status)
         assertEquals(OPERATION_UNCERTAIN_ERROR_CODE, write?.lastErrorCode)
@@ -342,7 +533,7 @@ class AppliedEditReplacedBudgetTest {
 
     /** A device copy that applied [operationId] just before Tandem closed. */
     private class CopyWithAppliedEdit(
-        private val operationId: String,
+        private val operationId: String?,
     ) : KeptCopy() {
         override fun open(budgetId: String): ActualDatabase =
             ActualDatabase(AndroidSQLiteDriver().open(":memory:")).also { db ->
@@ -357,7 +548,7 @@ class AppliedEditReplacedBudgetTest {
                 )
                 db.execute("INSERT INTO tandem_direct_sync (id, file_id, group_id) VALUES (1, 'file-1', ?)", budgetId)
                 db.execute("CREATE TABLE tandem_budget_edits (operation_id TEXT PRIMARY KEY, outcome TEXT NOT NULL)")
-                db.execute("INSERT INTO tandem_budget_edits (operation_id, outcome) VALUES (?, '')", operationId)
+                operationId?.let { db.execute("INSERT INTO tandem_budget_edits (operation_id, outcome) VALUES (?, '')", it) }
             }
     }
 
