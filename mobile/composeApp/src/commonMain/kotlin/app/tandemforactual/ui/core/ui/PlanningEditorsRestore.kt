@@ -27,7 +27,8 @@ private fun decodeAccount(saved: Any?): LiveAccountSummary? =
     readSaved(saved) {
         val id = string()
         val name = string()
-        val kind = AccountKind.entries.firstOrNull { it.name == string() }
+        val kindName = string()
+        val kind = AccountKind.entries.firstOrNull { it.name == kindName }
         val offBudget = bool()
         kind?.let { LiveAccountSummary(id, name, null, it, offBudget) }
     }

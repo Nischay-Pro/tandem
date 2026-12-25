@@ -188,7 +188,8 @@ internal val GoalTemplateDraftSaver: Saver<MutableState<GoalTemplateDraft>, Any>
         },
         restore = { saved ->
             readSaved(saved) {
-                val kind = GoalTemplateKind.entries.firstOrNull { it.name == string() }
+                val kindName = string()
+                val kind = GoalTemplateKind.entries.firstOrNull { it.name == kindName }
                 val draft =
                     GoalTemplateDraft(
                         kind = kind ?: GoalTemplateKind.FIXED,

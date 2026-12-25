@@ -48,11 +48,11 @@ class FormRestorationTest {
     private val everything = SaverScope { true }
 
     private fun savedAppState(state: AppState): MutableMap<String, Any?> {
-        val saved = with(appStateSaver) { everything.save(state) } as Map<*, *>
-        return saved.entries.associate { it.key as String to it.value }.toMutableMap()
+        val saved = with(appStateSaver) { everything.save(state) } as List<*>
+        return saved.chunked(2).associate { (key, value) -> key as String to value }.toMutableMap()
     }
 
-    private fun restoredAppState(saved: Map<String, Any?>): AppState = appStateSaver.restore(saved)!!
+    private fun restoredAppState(saved: Map<String, Any?>): AppState = appStateSaver.restore(saved.flatMap { listOf(it.key, it.value) })!!
 
     private fun openState(): AppState =
         AppState().apply {

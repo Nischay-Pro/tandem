@@ -105,7 +105,8 @@ internal val DepositDraftSaver =
         restore = { saved ->
             readSaved(saved) {
                 val rate = string()
-                val compounding = Compounding.entries.firstOrNull { it.name == string() }
+                val compoundingName = string()
+                val compounding = Compounding.entries.firstOrNull { it.name == compoundingName }
                 val contribution = string()
                 val maturesOn = string()
                 compounding?.let { DepositDraft(rate, it, contribution, maturesOn) }

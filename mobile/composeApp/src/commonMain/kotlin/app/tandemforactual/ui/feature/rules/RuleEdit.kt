@@ -23,7 +23,8 @@ private fun RuleActionDraft.encode(): List<Any> = listOf(kind.name, id, text, cl
 
 private fun decodeDraft(saved: Any?): RuleDraft? =
     readSaved(saved) {
-        val stage = RuleStage.entries.firstOrNull { it.name == string() }
+        val stageName = string()
+        val stage = RuleStage.entries.firstOrNull { it.name == stageName }
         val matchAll = bool()
         val conditions = list().map { decodeCondition(it) }
         val actions = list().map { decodeAction(it) }
@@ -36,7 +37,8 @@ private fun decodeDraft(saved: Any?): RuleDraft? =
 
 private fun decodeCondition(saved: Any?): RuleConditionDraft? =
     readSaved(saved) {
-        val field = RuleConditionField.entries.firstOrNull { it.name == string() }
+        val fieldName = string()
+        val field = RuleConditionField.entries.firstOrNull { it.name == fieldName }
         val op = string()
         val text = string()
         val ids = list().filterIsInstance<String>()
@@ -49,7 +51,8 @@ private fun decodeCondition(saved: Any?): RuleConditionDraft? =
 
 private fun decodeAction(saved: Any?): RuleActionDraft? =
     readSaved(saved) {
-        val kind = RuleActionKind.entries.firstOrNull { it.name == string() }
+        val kindName = string()
+        val kind = RuleActionKind.entries.firstOrNull { it.name == kindName }
         val id = string()
         val text = string()
         val cleared = bool()

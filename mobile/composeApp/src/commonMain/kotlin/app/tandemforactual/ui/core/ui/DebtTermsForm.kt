@@ -133,7 +133,8 @@ internal val DebtTermsFormSaver: Saver<MutableState<DebtTermsForm>, Any> =
                 val dueDay = nullableString()
                 val closeDay = nullableString()
                 val limit = nullableString()
-                val kind = DebtKind.entries.firstOrNull { it.name == string() }
+                val kindName = string()
+                val kind = DebtKind.entries.firstOrNull { it.name == kindName }
                 val paysInFull = bool()
                 val keepPrivate = bool()
                 val debtCategoryId = nullableString()
