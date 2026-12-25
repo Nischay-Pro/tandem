@@ -33,7 +33,7 @@ class TestDatabases : ExternalResource() {
             .also { databases += it }
 
     /** [session]'s work, a counting build or a read of a database, is cancelled and awaited before the databases close. */
-    fun <T : TandemMobileSession> track(session: T): T = session.also { sessions += it }
+    internal fun <T : TandemMobileSession> track(session: T): T = session.also { sessions += it }
 
     fun scope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
 
