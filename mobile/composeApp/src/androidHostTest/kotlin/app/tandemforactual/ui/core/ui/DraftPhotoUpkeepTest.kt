@@ -1,24 +1,23 @@
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.DraftPhotoEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.seedOwnedBudget
-import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -26,7 +25,10 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class DraftPhotoUpkeepTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     private val photo = ByteArray(2_000) { it.toByte() }
@@ -38,20 +40,21 @@ class DraftPhotoUpkeepTest {
 
     @Before
     fun open() {
-        main = newPlanningTestDatabase()
-        vault = newPlanningTestDatabase()
-        session = TandemMobileSession(TandemApiClient(), main, { now })
+        main = databases.open()
+        vault = databases.open()
+        session = databases.track(TandemMobileSession(TandemApiClient(), main, { now }))
         session.encryptedStorageRequired = setOf("encrypted")
     }
 
-    @After
-    fun close() {
-        runBlocking { session.stopWork() }
-        main.close()
-        vault.close()
+    private fun bind() {
+        runBlocking { session.bindEncryptedBudgetDatabase("encrypted", vault) }
+        Snapshot.sendApplyNotifications()
     }
 
-    private fun bind() = runBlocking { session.bindEncryptedBudgetDatabase("encrypted", vault) }
+    private fun giveNewDraftId(id: String) {
+        composeTestRule.runOnIdle { state.newTransactionSubmissionId = id }
+        Snapshot.sendApplyNotifications()
+    }
 
     private fun draftIn(
         database: TandemDatabase,
@@ -141,7 +144,7 @@ class DraftPhotoUpkeepTest {
         composeTestRule.setContent { DraftPhotoUpkeep(state, session) }
         waitForDraft(vault, "draft-1")
 
-        composeTestRule.runOnIdle { state.newTransactionSubmissionId = "draft-2" }
+        giveNewDraftId("draft-2")
         waitForDraft(vault, "draft-2")
 
         composeTestRule.waitUntil(5_000) { draftIn(vault, "draft-1") == null }
@@ -156,14 +159,12 @@ class DraftPhotoUpkeepTest {
         composeTestRule.setContent { DraftPhotoUpkeep(state, session) }
         composeTestRule.waitForIdle()
 
-        composeTestRule.runOnIdle { state.newTransactionSubmissionId = "draft-2" }
+        giveNewDraftId("draft-2")
         composeTestRule.waitForIdle()
         bind()
 
         waitForDraft(vault, "draft-2")
-        composeTestRule.waitUntil(5_000) { draftIn(vault, "stale") == null }
-        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(5_000) { draftIn(vault, "stale") == null && draftIn(vault, "draft-1") == null }
         assertContentEquals(photo, draftIn(vault, "draft-2"))
-        assertNull(draftIn(vault, "draft-1"))
     }
 }
