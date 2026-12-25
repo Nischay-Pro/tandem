@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.ActivitySearchSpec
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.data.store.observeSearchableTransactions
 import app.tandemforactual.data.store.readSearchFacts
 import app.tandemforactual.data.store.searchActivityRows
 import app.tandemforactual.ui.core.format.MissingNames
@@ -118,11 +119,7 @@ class ActivitySearchSpecYardstickTest {
         )
 
     private suspend fun inMemoryRecords(repository: LocalBudgetRepository): List<ActivitySearchRecord> {
-        val stored =
-            repository.database
-                .budgetRecordDao()
-                .observeSearchableTransactions(BUDGET)
-                .first()
+        val stored = repository.observeSearchableTransactions(BUDGET).first()
         return buildSearchActivityRecords(
             stored,
             accounts,

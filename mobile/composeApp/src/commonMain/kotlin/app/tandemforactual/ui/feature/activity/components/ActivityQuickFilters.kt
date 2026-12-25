@@ -78,3 +78,5 @@ internal fun activityQuickFilters(facts: SearchSuggestionFacts): List<ActivitySe
             .take(MAX_QUICK_TAG_FILTERS)
             .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, named(tag)))) }
     }
+
+private const val MAX_QUICK_TAG_FILTERS = 4

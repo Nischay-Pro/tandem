@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.pendingCategoryTransfersFor
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CountingRecordSet
+import app.tandemforactual.ui.core.state.forSearch
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.transactionCategoryName
 import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys

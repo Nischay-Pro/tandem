@@ -61,8 +61,9 @@ internal fun ActivityBulkSection(
     ReconciledDeleteDialog(mobileSession, budgetId, selection)
     ActivityBulkActions(state, mobileSession, selection, items.orEmpty())
     LaunchedEffect(items) {
-        if (loaded != null && items != null && items.size < selectedIds.size) {
-            selection.keepOnly(items.mapTo(mutableSetOf(), ActivityBulkItem::id), loaded.generation)
+        val read = loaded
+        if (read != null && items != null && items.size < selectedIds.size) {
+            selection.keepOnly(items.mapTo(mutableSetOf(), ActivityBulkItem::id), read.generation)
         }
     }
     LaunchedEffect(items, isLiveBudget, selection.selectionMode) {

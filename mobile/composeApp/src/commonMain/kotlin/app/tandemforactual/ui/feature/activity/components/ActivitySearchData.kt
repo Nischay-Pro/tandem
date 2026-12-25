@@ -307,6 +307,4 @@ private fun ActivitySearchResultCache.isFor(
     return sameSearch && sourceRecords === searchableRecords && (search.isNotBlank() || suggestions == quickFilters)
 }
 
-private const val MAX_QUICK_TAG_FILTERS = 4
-
 private const val SEARCH_TYPING_DEBOUNCE_MILLIS = 150L
