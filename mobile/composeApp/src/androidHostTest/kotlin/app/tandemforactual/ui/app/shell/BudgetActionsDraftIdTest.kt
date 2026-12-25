@@ -74,10 +74,8 @@ class BudgetActionsDraftIdTest {
                 ?.recordBody()
                 ?.longValue("amount")
 
-        fun closingNotice(): UiText? {
-            val notices = session.transactions.undoNotices
-            return notices.singleOrNull()?.message
-        }
+        /** The notice in front; the first save's own may still be behind it. */
+        fun closingNotice(): UiText? = session.transactions.undoNotice?.message
 
         suspend fun saveFromTheForm() {
             actions.createTransaction(confirmedFutureDate = null, addAnother = false)
