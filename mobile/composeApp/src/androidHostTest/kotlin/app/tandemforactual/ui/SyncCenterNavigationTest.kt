@@ -2,10 +2,13 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.navigation.openNeedsReview
+import app.tandemforactual.ui.core.navigation.scheduleChangeOpensList
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Test
 
@@ -50,6 +53,50 @@ class SyncCenterNavigationTest {
         assertEquals("schedule-conflict", state.selectedConflictOperationId)
         assertEquals(AppRoute.UNCERTAIN_WRITE, openedRoute)
     }
+
+    @Test
+    fun everyRejectedOrUncertainChangeOfEveryRecordTypeAndKindOpensAReview() {
+        val reviews = setOf(AppRoute.CONFLICT_REVIEW, AppRoute.UNCERTAIN_WRITE)
+        val kinds = BudgetReorderKind.entries.map { "budget-mutation" to it.name } + listOf("transaction" to "UPDATE")
+        val schedules = listOf("EDIT", "POST", "SKIP", "DELETE", "COMPLETE", "RESTART").map { "schedule-action" to it }
+        (kinds + schedules).forEach { (recordType, action) ->
+            listOf("rejected", "uncertain").forEach { status ->
+                val state = AppState()
+                var openedRoute: AppRoute? = null
+                val change = operation("change", recordType, status).copy(action = action)
+
+                val opened = openChange(state, navigation { openedRoute = it }, change)
+
+                assertTrue(opened, "$recordType $action $status")
+                assertEquals("change", state.selectedConflictOperationId, "$recordType $action $status")
+                assertTrue(openedRoute in reviews, "$recordType $action $status opened $openedRoute")
+            }
+        }
+    }
+
+    @Test
+    fun aWaitingOrStaleScheduleChangeOpensTheListAndAnyOtherGetsItsOwnReview() {
+        val change = operation("change", "schedule-action", "conflict")
+
+        listOf("conflict", "queued", "sending").forEach {
+            assertTrue(scheduleChangeOpensList(change.copy(status = it), budgetReplaced = false), it)
+        }
+        listOf("rejected", "uncertain").forEach {
+            assertFalse(scheduleChangeOpensList(change.copy(status = it), budgetReplaced = false), it)
+        }
+        assertFalse(scheduleChangeOpensList(change, budgetReplaced = true))
+    }
+
+    private fun openChange(
+        state: AppState,
+        navigation: AppNavigation,
+        change: OutboxOperationEntity,
+    ): Boolean =
+        when (change.recordType) {
+            "transaction" -> openNeedsReview(state, navigation, change, null, null)
+            "schedule-action" -> openNeedsReview(state, navigation, null, change, null)
+            else -> openNeedsReview(state, navigation, null, null, change)
+        }
 
     private fun navigation(onOpen: (AppRoute) -> Unit) =
         AppNavigation(

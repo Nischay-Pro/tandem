@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.isRejectedBudgetOrderRequest
 import app.tandemforactual.ui.core.ui.SyncStatusRing
@@ -93,6 +94,7 @@ internal fun BudgetMutationChangeDetails(
     detail: String?,
     amountChanges: List<BudgetAmountChange> = emptyList(),
     footnote: String? = null,
+    month: String? = null,
 ) {
     SurfaceCard {
         Column(
@@ -100,6 +102,7 @@ internal fun BudgetMutationChangeDetails(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             if (amountChanges.isNotEmpty()) {
+                month?.let { Text(it, color = tandemPalette.muted, fontSize = TandemTypography.body) }
                 amountChanges.forEach { change ->
                     AmountTransitionLine(change)
                 }
@@ -135,8 +138,9 @@ internal fun budgetMutationReason(
     mutation: QueuedBudgetReorder?,
     itemName: String,
     budgetReplaced: Boolean,
+    mobileSession: TandemMobileSession,
 ): String =
-    when {
+    unsettledReason(operation, mutation, mobileSession) ?: when {
         operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
             budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
@@ -171,3 +175,26 @@ internal fun budgetMutationReason(
             stringResource(Res.string.sync_mutation_reason_other)
         }
     }
+
+/** The reason for a rejected edit of an item Actual no longer has, or an import with an unknown status; null for any other change. */
+@Composable
+private fun unsettledReason(
+    operation: OutboxOperationEntity,
+    mutation: QueuedBudgetReorder?,
+    mobileSession: TandemMobileSession,
+): String? {
+    val gone = goneRejection(operation, mutation, mobileSession)
+    return when {
+        gone != null -> {
+            stringResource(gone)
+        }
+
+        operation.status == UNCERTAIN_STATUS && mutation != null && mutation.kind == BudgetReorderKind.IMPORT_STATEMENT -> {
+            importCheckReason(mutation, mobileSession)
+        }
+
+        else -> {
+            null
+        }
+    }
+}

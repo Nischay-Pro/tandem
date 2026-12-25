@@ -27,7 +27,7 @@ try now. See [Sync status](sync-status.md) for the labels shown in the app.
 - The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left or the server can't be reached, or **All caught up.** when every change is in Actual.
 - Changes are grouped under **Activity** (transactions), **Scheduled** (schedule actions such as skip or post) and **Budget** (assigned amounts, categories, accounts, payees and other budget edits). Each row shows what changed, such as the new amount, category, payee or date. Budget amount changes show the old and new amount.
 - A category delete with a transfer category says what moves there. A category marked as an expense reads like **Delete · moves its transactions and budget to Rent**. A category marked as income moves its transactions only, whatever group it's in, as in Actual, so it reads **Delete · moves its transactions to Salary**. A group delete names where its categories' transactions and budget go. A delete without a transfer category says only **Delete**. Transactions and split parts that wait to sync in a deleted category go to its transfer category too, in the figures and when they're sent, as Actual does. A category deleted without one, or into a category that was deleted too, still asks you to choose another.
-- Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules.
+- Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules, or its review when it was rejected or its status is unknown.
 - To drop a budget change that hasn't synced yet, open it and tap **Discard change**. See [Discard a waiting budget change](#discard-a-waiting-budget-change).
 - **Sync N changes** sends them now. While the device is offline, the page says the changes sync when you reconnect, and the button reads **Try connecting again**. If a sync fails, the reason shows above the button. For a budget that [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), it says they can't sync, and there is no sync button.
 
@@ -155,7 +155,9 @@ A new transaction that an earlier version of Tandem rejected because you edited 
 
 Budget changes, such as assigned amounts, moving money, categories, groups, accounts, payees and notes, have their own review screen. It shows the outcome, the change with the old and new amounts, and **WHAT HAPPENED** or **WHY IT WAS REJECTED**.
 
-Tandem checks each budget change on this device before it reaches Actual. When one of those checks stops it, the screen says so and names the check, for example that the category the money was moving from didn't have that much available. Your budget is unchanged.
+Tandem checks each budget change on this device before it reaches Actual. When one of those checks stops it, the screen says so and names the check, for example that the category the money was moving from didn't have that much available. Your budget is unchanged. When a payee, account, category, category group or schedule was merged or deleted in Actual, the screen says so.
+
+An import with **Status unknown** says which account and dates to look at in Actual.
 
 The buttons depend on what happened:
 

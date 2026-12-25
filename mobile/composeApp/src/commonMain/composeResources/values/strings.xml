@@ -6065,6 +6065,10 @@
     <string name="sync_conflict_until_choose">until you choose a version.</string>
     <string name="sync_conflict_values_hidden">Hidden values differ. Turn off Hide budget amounts to compare them.</string>
     <string name="sync_conflict_your_edit">Your edit</string>
+    <string name="sync_deleted_item_account">a deleted account</string>
+    <string name="sync_deleted_item_category">a deleted category</string>
+    <string name="sync_deleted_item_group">a deleted category group</string>
+    <string name="sync_deleted_item_payee">a deleted payee</string>
     <string name="sync_deleted_transaction">Deleted transaction</string>
     <string name="sync_done">Done</string>
     <string name="sync_download_again_confirm">Download again</string>
@@ -6427,13 +6431,17 @@
     <string name="sync_mutation_change_copy_into">Copy last month’s assignments into %1$s</string>
     <string name="sync_mutation_change_delete_category">Delete category %1$s</string>
     <string name="sync_mutation_change_delete_category_group">Delete category group %1$s</string>
+    <string name="sync_mutation_change_delete_category_group_unnamed">Delete category group</string>
+    <string name="sync_mutation_change_delete_category_unnamed">Delete category</string>
     <string name="sync_mutation_change_delete_payee">Delete payee %1$s</string>
+    <string name="sync_mutation_change_delete_payee_unnamed">Delete payee</string>
     <string name="sync_mutation_change_finish_adding">Finish adding %1$s</string>
     <string name="sync_mutation_change_hide">Hide %1$s from the budget</string>
     <string name="sync_mutation_change_hold">Hold %1$s for next month</string>
     <string name="sync_mutation_change_hold_from">Hold %1$s for next month · from %2$s</string>
     <string name="sync_mutation_change_import">Import %1$s</string>
     <string name="sync_mutation_change_merge_payee">Merge %1$s into %2$s</string>
+    <string name="sync_mutation_change_merge_payee_unnamed">Merge payee into %1$s</string>
     <string name="sync_mutation_change_move_money">Move %1$s from %2$s to %3$s</string>
     <string name="sync_mutation_change_move_to_group">Move %1$s to %2$s</string>
     <string name="sync_mutation_change_note">Update the note for %1$s</string>
@@ -6446,7 +6454,10 @@
     <string name="sync_mutation_change_release_hold">Release money held for next month</string>
     <string name="sync_mutation_change_rename">Rename %1$s to %2$s</string>
     <string name="sync_mutation_change_rename_account">Rename account to %1$s</string>
+    <string name="sync_mutation_change_rename_account_unnamed">Rename account</string>
     <string name="sync_mutation_change_rename_payee">Rename payee to %1$s</string>
+    <string name="sync_mutation_change_rename_payee_unnamed">Rename payee</string>
+    <string name="sync_mutation_change_rename_to">Rename to %1$s</string>
     <string name="sync_mutation_change_reopen_account">Reopen account %1$s</string>
     <string name="sync_mutation_change_restore_category">Bring back category %1$s</string>
     <string name="sync_mutation_change_show">Show %1$s in the budget</string>
@@ -6458,7 +6469,7 @@
     <string name="sync_mutation_discard_confirm">Discard change</string>
     <string name="sync_mutation_discard_dismiss">Keep change</string>
     <string name="sync_mutation_discard_item">• %1$s</string>
-    <string name="sync_mutation_discard_message">Remove this budget change from this device?</string>
+    <string name="sync_mutation_discard_message">Remove this change from this device?</string>
     <string name="sync_mutation_discard_title">Discard this change?</string>
     <string name="sync_mutation_discard_uncertain">Remove the pending change for %1$s from this device? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_mutation_discard_waiting">This change hasn’t synced yet. Discarding it removes it from this device, so Actual never gets it. This can’t be undone.</string>
@@ -6482,7 +6493,6 @@
     <string name="sync_mutation_new_name_short">new name</string>
     <string name="sync_mutation_next_assign_again">Refresh the budget. After the server is updated, assign again.</string>
     <string name="sync_mutation_next_reorder_again">Check Actual’s order. Confirm the Tandem server is updated, then reorder again.</string>
-    <string name="sync_mutation_no_longer_needs_review">Change no longer needs review</string>
     <string name="sync_mutation_off">Off</string>
     <string name="sync_mutation_on">On</string>
     <string name="sync_mutation_outcome_conflict">The budget changed since this edit. Review the latest value.</string>
@@ -6497,6 +6507,7 @@
     <string name="sync_mutation_pending">Pending</string>
     <string name="sync_mutation_reason_conflict">The budget changed meanwhile. Refresh and review.</string>
     <string name="sync_mutation_reason_hidden_only">%1$s wasn’t found, so nothing was sent. Your amount is unchanged.</string>
+    <string name="sync_mutation_reason_import_uncertain">Look in %1$s from %2$s to %3$s.</string>
     <string name="sync_mutation_reason_other">Couldn’t confirm the result. Check Actual first.</string>
     <string name="sync_mutation_reason_queued">Saved here and waiting to be sent.</string>
     <string name="sync_mutation_reason_sending">Tandem is sending this change to Actual.</string>
@@ -6507,6 +6518,7 @@
     <string name="sync_mutation_save_correction">Save correction</string>
     <string name="sync_mutation_saving_correction">Saving correction</string>
     <string name="sync_mutation_send_again">Send again</string>
+    <string name="sync_mutation_settled">Sent to Actual. Nothing left to review.</string>
     <string name="sync_mutation_summary_add_account">Add account</string>
     <string name="sync_mutation_summary_add_category">Add category</string>
     <string name="sync_mutation_summary_add_group">Add group</string>
@@ -6601,6 +6613,11 @@
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
     <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
+    <string name="sync_rejected_gone_account">This account was deleted in Actual.</string>
+    <string name="sync_rejected_gone_category">This category was deleted in Actual.</string>
+    <string name="sync_rejected_gone_group">This category group was deleted in Actual.</string>
+    <string name="sync_rejected_gone_payee">This payee was merged or deleted in Actual.</string>
+    <string name="sync_rejected_gone_schedule">This schedule was deleted in Actual.</string>
     <string name="sync_rejected_keep_new">Keep transaction</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
     <string name="sync_rejected_new_transaction">New transaction</string>

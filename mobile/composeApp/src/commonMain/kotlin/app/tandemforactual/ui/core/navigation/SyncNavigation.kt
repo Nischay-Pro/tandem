@@ -2,7 +2,8 @@ package app.tandemforactual.ui.core.navigation
 
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.CONFLICT_STATUS
-import app.tandemforactual.ui.core.session.waitsForNewerChoice
+import app.tandemforactual.ui.core.REJECTED_STATUS
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -38,21 +39,24 @@ internal fun openNeedsReview(
         }
     }
 
-/**
- * Opens the schedule [operation] changes, or the change itself when its [budgetReplaced] and it can only be removed, or
- * when it waits for a choice between it and a newer one.
- */
+/** A rejected or unconfirmed schedule change gets its own review; one still waiting or stale is settled in the Schedules list. */
+internal fun scheduleChangeOpensList(
+    operation: OutboxOperationEntity,
+    budgetReplaced: Boolean,
+): Boolean = !budgetReplaced && operation.status !in setOf(REJECTED_STATUS, UNCERTAIN_STATUS)
+
+/** Opens the Schedules list for [operation] when that is where it is settled, else the change's own review. */
 internal fun openScheduleChange(
     state: AppState,
     navigation: AppNavigation,
     operation: OutboxOperationEntity,
     budgetReplaced: Boolean,
 ) {
-    if (budgetReplaced || operation.waitsForNewerChoice()) {
-        state.selectedConflictOperationId = operation.operationId
-        navigation.open(AppRoute.UNCERTAIN_WRITE)
-    } else {
+    if (scheduleChangeOpensList(operation, budgetReplaced)) {
         state.pendingScheduleToOpenId = operation.recordId
         navigation.open(AppRoute.SCHEDULES)
+    } else {
+        state.selectedConflictOperationId = operation.operationId
+        navigation.open(AppRoute.UNCERTAIN_WRITE)
     }
 }
