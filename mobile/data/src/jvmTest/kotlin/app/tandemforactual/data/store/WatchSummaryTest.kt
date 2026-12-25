@@ -133,7 +133,6 @@ class WatchSummaryTest {
                             "groceries",
                             "Groceries",
                             transactions = listOf(WatchTransaction("Green Market", "", "2026-11-20")),
-                            payees = listOf("Green Market"),
                         ),
                     ),
                 bills = listOf(WatchBill("Internet", "2026-11-30")),

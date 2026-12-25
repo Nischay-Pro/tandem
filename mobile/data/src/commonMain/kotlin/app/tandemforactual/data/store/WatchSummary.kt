@@ -73,15 +73,7 @@ data class WatchSummary(
 fun WatchSummary.withoutNames(): WatchSummary =
     copy(
         namesHidden = true,
-        categories =
-            categories.map {
-                it.copy(
-                    name = MASKED_NAME,
-                    payees = emptyList(),
-                    transactions = emptyList(),
-                    recentCategories = it.recentCategories.map { choice -> choice.copy(name = MASKED_NAME) },
-                )
-            },
+        categories = categories.map { it.copy(name = MASKED_NAME, transactions = emptyList()) },
         bills = bills.map { it.copy(name = MASKED_NAME) },
         quickAdd =
             quickAdd.copy(
