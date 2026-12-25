@@ -1,11 +1,14 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
     @Test
@@ -174,6 +177,134 @@ class LocalBudgetQueriesTest : LocalBudgetRepositoryFixtures() {
                 database.close()
             }
         }
+
+    @Test
+    fun tagUsageFromNotesWithAHashEqualsTagUsageOfEveryTransaction() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val notes =
+                    listOf("Weekly shop #groceries", "#groceries #family", "Bus pass", null, "Ticket #4821 for #travel", "100% done", "")
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    notes.mapIndexed { index, note ->
+                        val body =
+                            note?.let { """{"id":"txn-$index","amount":1000,"notes":"$it"}""" } ?: """{"id":"txn-$index","amount":1000}"""
+                        transaction(recordId = "txn-$index", bodyJson = body)
+                    },
+                )
+                repository.enqueueWrite(
+                    updateRequest(recordId = "txn-2", optimistic = """{"id":"txn-2","amount":1000,"notes":"Bus pass #travel"}"""),
+                )
+
+                val everyRow = tagUsage(repository.observeSearchableTransactions(BUDGET).first().map { it.notes })
+                assertEquals(mapOf("groceries" to 2, "family" to 1, "travel" to 2, "4821" to 1), everyRow)
+                assertEquals(everyRow, tagUsage(repository.observeNotesWithHash(BUDGET).first()))
+                assertEquals(4, repository.observeNotesWithHash(BUDGET).first().size)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun importedTextCountsAreWhatReadingEveryTransactionBodyGives() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val gym = "5b0f6f3e-9d1a-4c2e-8f47-2a1c7e90b3d4"
+                val shop = "c84e12aa-0b7d-45f1-9a63-d5e8f1b72c09"
+                val texts =
+                    listOf(
+                        "\"FF CLUBS 041\"",
+                        "\"FF CLUBS 041\"",
+                        "\"FF CLUBS 042\"",
+                        "\"  \"",
+                        "\"\"",
+                        "null",
+                        "5",
+                        "true",
+                        "[\"FF\"]",
+                        "{}",
+                        "\"Fitness First\"",
+                    )
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c1",
+                    texts.mapIndexed { index, text ->
+                        transaction(
+                            recordId = "txn-$index",
+                            payeeId = gym,
+                            bodyJson = """{"id":"txn-$index","amount":-4500,"importedPayee":$text}""",
+                        )
+                    } +
+                        listOf(
+                            transaction(recordId = "no-text", payeeId = gym),
+                            transaction(
+                                recordId = "no-payee",
+                                payeeId = null,
+                                bodyJson = """{"id":"no-payee","importedPayee":"FF CLUBS 041"}""",
+                            ),
+                        ),
+                )
+                database.budgetRecordDao().put(damagedTransaction(shop))
+                repository.enqueueWrite(editedText("txn-2", shop, "FF CLUBS 043"))
+
+                val read = repository.observeImportedTexts(BUDGET).first()
+                val everyBody =
+                    repository
+                        .findRecords(BUDGET, "transaction")
+                        .mapNotNull { record ->
+                            val payee = record.payeeId ?: return@mapNotNull null
+                            val text = ((record.body()?.get("importedPayee")) as? JsonPrimitive)?.contentOrNull
+                            text?.takeIf { it.isNotBlank() }?.let { payee to it }
+                        }.groupingBy { it }
+                        .eachCount()
+                assertTrue(everyBody.size >= 4)
+                assertEquals(everyBody, read.associate { (it.payeeId to it.importedPayee) to it.total })
+
+                repository.enqueueWrite(editedText("txn-0", gym, "FF CLUBS 044", "op-2"))
+                assertEquals(1, repository.observeImportedTexts(BUDGET).first().count { it.importedPayee == "FF CLUBS 044" })
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun damagedTransaction(payeeId: String) =
+        BudgetRecordEntity(
+            budgetId = BUDGET,
+            recordType = "transaction",
+            recordId = "broken",
+            remoteJson = "not json",
+            remoteRevision = "r",
+            localJson = null,
+            localDeleted = false,
+            remoteDeleted = false,
+            syncGeneration = GENERATION,
+            recordDate = null,
+            accountId = null,
+            categoryId = null,
+            payeeId = payeeId,
+            amountMinor = null,
+            budgetMonth = null,
+        )
+
+    private fun editedText(
+        recordId: String,
+        payee: String,
+        text: String,
+        operation: String = "op-1",
+    ) = updateRequest(
+        operationId = operation,
+        idempotencyKey = operation,
+        recordId = recordId,
+        optimistic = """{"id":"$recordId","amount":-4500,"importedPayee":"$text"}""",
+        projection = LocalRecordProjection("2026-10-01", "checking", "food", payee, -4500L, null),
+    )
 
     private suspend fun LocalBudgetRepository.onlySearchable(): SearchableBudgetTransaction =
         observeSearchableTransactions(BUDGET).first().single()

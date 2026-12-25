@@ -322,32 +322,69 @@ object CustomReports {
         val days = transactions.mapNotNull { tx -> tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) }
         val (from, to) = report.dates(today, days.minOrNull(), days.maxOrNull(), extras.weekStart)
         val counted = report.countedDates(from to to)
-        val candidates = transactions.mapNotNull { tx -> reportDate(report, tx, counted)?.let { tx.recordId to (tx to it) } }.toMap()
-        val reported = if (report.balanceType == ReportBalance.BUDGETED) null else book.reportRows(candidates.keys, currency)
-        val ordered = reported?.rows?.sortedWith(queryOrder(candidates.keys.withIndex().associate { it.value to it.index }))
-
-        fun tally(shape: CustomReport): ReportTally {
-            val rules = ReportRowRules(shape, book, release, extras)
-            val entries =
-                ordered?.mapNotNull { row ->
-                    val (tx, date) = candidates.getValue(row.transaction.id)
-                    rules.entry(row, tx, date)
-                } ?: rules.budgetEntries(from, to)
-            return ReportTally(shape, from to to, rules.items(entries), entries, extras.weekStart)
-        }
-        val groups =
-            if (report.grouping == ReportGrouping.CATEGORY || report.grouping == ReportGrouping.CATEGORY_GROUP) {
-                reportGroups(tally(report.copy(grouping = ReportGrouping.GROUP)), tally(report.copy(grouping = ReportGrouping.CATEGORY))) {
-                    book.categories[it]?.groupId
-                }
-            } else {
-                null
+        val candidates = HashMap<String, ReportCandidate>()
+        transactions.forEach { tx ->
+            reportDate(report, tx, counted)?.let { date ->
+                candidates[tx.recordId] =
+                    ReportCandidate(tx, date, candidates[tx.recordId]?.position ?: candidates.size)
             }
-        return tally(report).result(reported?.unconverted.orEmpty()).copy(
+        }
+        val reported = if (report.balanceType == ReportBalance.BUDGETED) null else book.reportRows(candidates.keys, currency)
+        val ordered = reported?.rows?.sortedWith(queryOrder(candidates))
+        val shapes =
+            when (report.grouping) {
+                ReportGrouping.CATEGORY -> {
+                    listOf(report.copy(grouping = ReportGrouping.GROUP), report)
+                }
+
+                ReportGrouping.CATEGORY_GROUP -> {
+                    listOf(
+                        report.copy(grouping = ReportGrouping.GROUP),
+                        report.copy(grouping = ReportGrouping.CATEGORY),
+                        report,
+                    )
+                }
+
+                else -> {
+                    listOf(report)
+                }
+            }
+        val tallies = tallied(shapes, ordered, candidates, ReportContext(book, release, extras, from, to))
+        val tally = tallies.last()
+        val groups = if (tallies.size > 1) reportGroups(tallies[0], tallies[1]) { book.categories[it]?.groupId } else null
+        return tally.result(reported?.unconverted.orEmpty()).copy(
             groups = groups,
             hidden = reportHidden(report.options, book),
             tagScope = if (report.grouping == ReportGrouping.TAG) ReportTagBuckets(extras.tags, report.tagIds).names else emptyList(),
         )
+    }
+
+    /** One tally for each of [shapes], all added up in a single pass over the [ordered] rows, or over the budget's amounts. */
+    private fun tallied(
+        shapes: List<CustomReport>,
+        ordered: List<ReportedRow>?,
+        candidates: Map<String, ReportCandidate>,
+        context: ReportContext,
+    ): List<ReportTally> {
+        val rules = shapes.map { ReportRowRules(it, context.book, context.release, context.extras) }
+        val figures = shapes.map { ReportFigures(it.interval, context.extras.weekStart) }
+        if (ordered == null) {
+            rules.forEachIndexed { index, shape -> shape.budgetEntries(context.from, context.to).forEach(figures[index]::add) }
+        } else {
+            ordered.forEach { row ->
+                val candidate = candidates.getValue(row.transaction.id)
+                rules.forEachIndexed { index, shape -> shape.entry(row, candidate.tx, candidate.date)?.let(figures[index]::add) }
+            }
+        }
+        return shapes.mapIndexed { index, shape ->
+            ReportTally(
+                shape,
+                context.from to context.to,
+                rules[index].items(figures[index].slots),
+                figures[index],
+                context.extras.weekStart,
+            )
+        }
     }
 
     /**
@@ -355,11 +392,11 @@ object CustomReports {
      * first, then the transactions table's own order, newest first, starting balances last on a day, then by each
      * row's [position] in the transactions, which keeps Actual's sort order within a day.
      */
-    private fun queryOrder(position: Map<String, Int>): Comparator<ReportedRow> =
+    private fun queryOrder(candidates: Map<String, ReportCandidate>): Comparator<ReportedRow> =
         compareBy<ReportedRow> { it.transaction.amountMinor < 0 }
             .thenByDescending { it.transaction.date }
             .thenBy { it.transaction.startingBalance }
-            .thenBy { position[it.transaction.id] }
+            .thenBy { candidates.getValue(it.transaction.id).position }
 
     /** [tx]'s date when the report's dates and filters take it in. */
     private fun reportDate(
@@ -376,6 +413,22 @@ object CustomReports {
         return date.takeIf { date in dates && matched }
     }
 }
+
+/** What a report's rows are read against: the budget, the server's release, the extras and the report's first and last day. */
+private class ReportContext(
+    val book: CountingBook,
+    val release: ActualRelease,
+    val extras: ReportExtras,
+    val from: String,
+    val to: String,
+)
+
+/** A transaction the report takes in, with its date and its place among those taken in. */
+private class ReportCandidate(
+    val tx: SearchableBudgetTransaction,
+    val date: String,
+    val position: Int,
+)
 
 /**
  * Orders names as JavaScript's `localeCompare` does in English for plain text: letters before case, then lower case

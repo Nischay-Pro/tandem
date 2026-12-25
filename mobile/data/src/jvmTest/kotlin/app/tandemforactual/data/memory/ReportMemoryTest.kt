@@ -8,16 +8,13 @@ import kotlin.test.assertTrue
 
 class ReportMemoryTest {
     @Test
-    fun everyReportCountsFiftyOneThousandTransactionsInASmallHeap() = runsInSmallHeap("rows")
+    fun everyReportAndTheDashboardCardsCountFiftyOneThousandTransactionsInASmallHeap() = runsInSmallHeap("rows", "formula")
 
-    @Test
-    fun theDashboardCardsReadFiftyOneThousandTransactionsInASmallHeap() = runsInSmallHeap("formula")
-
-    private fun runsInSmallHeap(mode: String) {
+    private fun runsInSmallHeap(vararg modes: String) {
         val java = File(System.getProperty("java.home"), "bin/java").path
         val classpath = System.getProperty("java.class.path")
         val process =
-            ProcessBuilder(java, "-Xmx${HEAP_MB}m", "-cp", classpath, "app.tandemforactual.data.memory.ReportMemoryProbeKt", mode)
+            ProcessBuilder(java, "-Xmx${HEAP_MB}m", "-cp", classpath, "app.tandemforactual.data.memory.ReportMemoryProbeKt", *modes)
                 .redirectErrorStream(true)
                 .start()
         val output = process.inputStream.bufferedReader().readText()

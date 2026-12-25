@@ -76,7 +76,7 @@ class UsageQueryTest {
 
             assertEquals(4L, repository.countTransactions(BUDGET))
             assertEquals(4L, repository.observeTransactionCount(BUDGET).first())
-            val visible = database.budgetRecordDao().findSearchableTransactions(BUDGET)
+            val visible = database.budgetRecordDao().observeSearchableTransactions(BUDGET).first()
             assertEquals(4, visible.count { it.countsAsTransaction })
             assertFailsWith<InvalidLocalWriteException> { repository.countTransactions("") }
         }

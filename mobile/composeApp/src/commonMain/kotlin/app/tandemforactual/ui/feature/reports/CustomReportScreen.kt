@@ -73,6 +73,7 @@ import app.tandemforactual.ui.generated.resources.reports_row_transfers
 import app.tandemforactual.ui.generated.resources.reports_row_uncategorized_off_budget
 import app.tandemforactual.ui.generated.resources.reports_row_untagged
 import app.tandemforactual.ui.generated.resources.reports_sort_by
+import app.tandemforactual.ui.generated.resources.reports_tags_unsaved
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
@@ -204,6 +205,10 @@ private fun DeleteReportDialog(
     )
 }
 
+/** Whether a by-tag [result] has no tag to list, so every row is untagged until tags are saved. */
+internal fun CustomReport.needsSavedTagsHint(result: CustomReportResult): Boolean =
+    grouping == ReportGrouping.TAG && result.tagScope.isEmpty()
+
 @Composable
 private fun CustomReportOutcome(
     state: AppState,
@@ -224,6 +229,9 @@ private fun CustomReportOutcome(
             },
         ) {
             ReportResult(state, navigation, draft, it, names)
+            if (draft.needsSavedTagsHint(it)) {
+                InlineMessage(stringResource(Res.string.reports_tags_unsaved), InlineMessageKind.INFO)
+            }
             CountingNotes(state, null, it.unconverted)
         }
     } else {

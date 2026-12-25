@@ -90,7 +90,7 @@ internal const val SNAPSHOT_LOCAL_BATCH_SIZE = 500
 internal const val QUERY_ID_CHUNK = 400
 internal const val MAX_RECENT_RECORDS = 500
 private const val LAST_WEEKDAY = 6
-private const val STABLE_AFTER_MS = 75L
+internal const val STABLE_AFTER_MS = 75L
 
 internal fun snapshotKey(
     generation: String,

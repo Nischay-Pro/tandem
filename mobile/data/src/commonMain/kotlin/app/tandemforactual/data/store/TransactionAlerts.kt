@@ -2,10 +2,10 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.actual.isTandemId
+import app.tandemforactual.data.counting.CountedTransaction
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.data.counting.countingBook
 import app.tandemforactual.data.database.BudgetRecordEntity
-import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -69,11 +69,11 @@ suspend fun checkUncategorized(
     val key = "internal:announced-uncategorized:$budgetId"
     val announced = preferences.announcedTransactions(key)
     val held = announced != null && policy.holds(AlertKind.UNCATEGORIZED, minuteOfDay)
-    val seen = waiting.filter { !held || it.recordId in announced }.joinToString(",") { it.recordId }
+    val seen = waiting.filter { !held || it.id in announced }.joinToString(",") { it.id }
     val fresh =
         announced
             ?.takeIf { policy.allows(AlertKind.UNCATEGORIZED, minuteOfDay) }
-            ?.let { known -> waiting.filterNot { it.recordId in known } }
+            ?.let { known -> waiting.filterNot { it.id in known } }
             .orEmpty()
     val alert =
         when {
@@ -96,36 +96,30 @@ suspend fun checkUncategorized(
     return CheckedAlert(alert, key, seen)
 }
 
-/** The rows from the last couple of weeks that still need a category, as counting decides it, newest first. */
+/** The transactions from the last couple of weeks that still need a category, as counting decides it, newest first. */
 private suspend fun waitingForCategory(
     repository: LocalBudgetRepository,
     budgetId: String,
     today: String,
-): List<SearchableBudgetTransaction> {
-    val from = ActualDates.addDays(today, -UNCATEGORIZED_WINDOW_DAYS)
-    val rows =
-        repository.database
-            .budgetRecordDao()
-            .findSearchableTransactions(budgetId)
-            .filter { it.recordDate.orEmpty() >= from }
+): List<CountedTransaction> {
     val sources =
         countingSources(emptyList(), emptyList(), repository.findRecords(budgetId, "payee"), repository.findRecords(budgetId, "account"))
-    val book = countingBook(rows, sources, emptyMap(), emptyMap())
-    val waiting = book.transactions.filter { Counting.needsCategory(book, it) }.mapTo(HashSet()) { it.id }
-    return rows.filter { it.recordId in waiting }
+    val rows = repository.readCountedTransactions(budgetId, sources.payees, ActualDates.addDays(today, -UNCATEGORIZED_WINDOW_DAYS))
+    val book = countingBook(sources, emptyMap(), emptyMap(), rows)
+    return book.transactions.filter { Counting.needsCategory(book, it) }
 }
 
 private suspend fun uncategorizedTransactionAlert(
     repository: LocalBudgetRepository,
     budgetId: String,
-    only: SearchableBudgetTransaction,
+    only: CountedTransaction,
     policy: NotificationPolicy,
     formatAmount: (Long) -> String,
 ): LocalAlert {
     val payee = only.payeeId?.let { repository.findRecord(budgetId, "payee", it)?.displayName }
     val at = payee?.let { " at $it" }.orEmpty()
     val message =
-        if (policy.hideAmounts) "A transaction$at needs a category." else "${formatAmount(-(only.amountMinor ?: 0))}$at needs a category."
+        if (policy.hideAmounts) "A transaction$at needs a category." else "${formatAmount(-only.amountMinor)}$at needs a category."
     return LocalAlert(AlertKind.UNCATEGORIZED, "New transaction to categorize", message)
 }
 

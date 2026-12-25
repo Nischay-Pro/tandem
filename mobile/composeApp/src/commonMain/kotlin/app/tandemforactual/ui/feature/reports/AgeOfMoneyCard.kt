@@ -31,10 +31,9 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.flow.AgeOfMoney
-import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.data.store.observeRecordChanges
 import app.tandemforactual.data.store.readAgeOfMoney
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
-import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -73,6 +72,7 @@ import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.conflate
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
@@ -98,7 +98,8 @@ private fun rememberAgeOfMoney(
     produceState<LoadState<AgeOfMoney>>(LoadState.Loading, budgetId, mobileSession.repository, attempt) {
         val repository = mobileSession.repository ?: return@produceState
         repository
-            .observeRecords(budgetId, TRANSACTION_RECORD)
+            .observeRecordChanges(budgetId)
+            .conflate()
             .map {
                 val age = withContext(Dispatchers.Default) { repository.readAgeOfMoney(budgetId, platformTodayIsoDate(), TREND_MONTHS) }
                 LoadState.of(age) { it.days == null }

@@ -123,11 +123,11 @@ internal class ReportRowRules(
     }
 
     /**
-     * Every row the report can show, in Actual's order: the budget's, then by tag the buckets [entries] use as Actual
-     * meets them. From Actual 26.12 a category or group report lists only the categories and own rows its options and
-     * category filter allow; before, it listed them all, empty or not.
+     * Every row the report can show, in Actual's order: the budget's, then by tag the buckets of [slots], the rows that
+     * had entries, in the order Actual meets them. From Actual 26.12 a category or group report lists only the
+     * categories and own rows its options and category filter allow; before, it listed them all, empty or not.
      */
-    fun items(entries: List<ReportEntry>): List<ReportSlot> =
+    fun items(slots: Collection<ReportSlot>): List<ReportSlot> =
         when (report.grouping) {
             ReportGrouping.CATEGORY, ReportGrouping.INTERVAL -> {
                 eligible().map { ReportSlot(it.id) } +
@@ -147,7 +147,7 @@ internal class ReportRowRules(
             }
 
             ReportGrouping.TAG -> {
-                (tags.everyTag().takeIf { options.showEmpty }.orEmpty() + entries.map { it.slot }).distinct()
+                (tags.everyTag().takeIf { options.showEmpty }.orEmpty() + slots).distinct()
             }
         }
 

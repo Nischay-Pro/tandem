@@ -42,6 +42,13 @@ data class PriceRise(
     val percent: Long get() = (toMinor - fromMinor) * 100 / fromMinor
 }
 
+/** One spending row of a payee, kept as little as finding charges needs. */
+data class ChargeRow(
+    val payeeId: String,
+    val date: String,
+    val amountMinor: Long,
+)
+
 /** Finds subscriptions and other recurring charges in a budget's spending. */
 object RecurringCharges {
     private const val MIN_CHARGES = 3
@@ -61,24 +68,35 @@ object RecurringCharges {
         records: List<SearchableBudgetTransaction>,
         today: String,
     ): List<RecurringCharge> =
-        records
-            .filter { (it.amountMinor ?: 0) < 0 && it.transfer != true && !it.isParent && it.payeeId != null && it.recordDate != null }
-            .groupBy { it.payeeId!! }
-            .mapNotNull { (payee, charges) -> charge(payee, charges.sortedBy { it.recordDate }, today) }
+        findInRows(
+            records
+                .filter { (it.amountMinor ?: 0) < 0 && it.transfer != true && !it.isParent && it.payeeId != null && it.recordDate != null }
+                .map { ChargeRow(it.payeeId!!, it.recordDate!!, it.amountMinor!!) },
+            today,
+        )
+
+    /** The recurring charges among [rows], which are only the spending rows of payees, newest first. */
+    fun findInRows(
+        rows: List<ChargeRow>,
+        today: String,
+    ): List<RecurringCharge> =
+        rows
+            .groupBy { it.payeeId }
+            .mapNotNull { (payee, charges) -> charge(payee, charges.sortedBy { it.date }, today) }
             .sortedWith(compareBy<RecurringCharge> { it.stopped }.thenByDescending { it.monthlyMinor })
 
     private fun charge(
         payeeId: String,
-        charges: List<SearchableBudgetTransaction>,
+        charges: List<ChargeRow>,
         today: String,
     ): RecurringCharge? {
         if (charges.size < MIN_CHARGES) return null
-        val days = charges.map { Day.parse(it.recordDate!!.take(10)) }
+        val days = charges.map { Day.parse(it.date.take(10)) }
         val gaps = days.zipWithNext { a, b -> (b.epoch - a.epoch).toInt() }
         val typical = gaps.sorted()[gaps.size / 2]
         val cadence = Cadence.entries.firstOrNull { typical in it.days } ?: return null
         if (gaps.count { it in cadence.days } * THIRDS < gaps.size * MIN_STEADY_THIRDS) return null
-        val amounts = charges.map { -(it.amountMinor ?: 0) }
+        val amounts = charges.map { -it.amountMinor }
         if (amounts.zipWithNext().any { (a, b) ->
                 b * WHOLE_PERCENT < a * MIN_STEP_PERCENT || b * WHOLE_PERCENT > a * MAX_STEP_PERCENT
             }
