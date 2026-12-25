@@ -17,7 +17,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionConflicts
@@ -227,9 +227,10 @@ private fun conflictReviewComparisons(
             edited = deviceVersion,
             actual = actualVersion,
             names = names,
-            formatAmount = { amount -> state.maskedSignedCurrency(amount) },
+            formatAmount = { amount -> state.formatSignedCurrency(amount) },
             formatDate = ::formatLiveDate,
             userEditedFields = userEditedFields,
+            privacy = state.conflictPrivacy,
         )
     } else {
         emptyList()

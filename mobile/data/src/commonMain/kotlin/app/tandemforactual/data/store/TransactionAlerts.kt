@@ -35,8 +35,8 @@ suspend fun largeTransactionAlert(
     val message =
         when {
             fresh.size > 1 -> "${fresh.size} large transactions came in. Open Tandem to check them."
-            policy.hideAmounts -> "A large transaction${payee?.let { " at $it" }.orEmpty()} came in."
-            else -> "${formatAmount(-(first.amountMinor ?: 0))}${payee?.let { " at $it" }.orEmpty()} came in."
+            policy.hideAmounts -> "A large transaction${payee?.let { " at ${policy.shownName(it)}" }.orEmpty()} came in."
+            else -> "${formatAmount(-(first.amountMinor ?: 0))}${payee?.let { " at ${policy.shownName(it)}" }.orEmpty()} came in."
         }
     return LocalAlert(AlertKind.LARGE_TRANSACTION, "Large transaction", message)
 }
@@ -117,7 +117,7 @@ private suspend fun uncategorizedTransactionAlert(
     formatAmount: (Long) -> String,
 ): LocalAlert {
     val payee = only.payeeId?.let { repository.findRecord(budgetId, "payee", it)?.displayName }
-    val at = payee?.let { " at $it" }.orEmpty()
+    val at = payee?.let { " at ${policy.shownName(it)}" }.orEmpty()
     val message =
         if (policy.hideAmounts) "A transaction$at needs a category." else "${formatAmount(-only.amountMinor)}$at needs a category."
     return LocalAlert(AlertKind.UNCATEGORIZED, "New transaction to categorize", message)

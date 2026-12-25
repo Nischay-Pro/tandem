@@ -220,7 +220,7 @@ private fun StatementReviewRow(
             title = row.row.payeeName,
             trailing = money(row.row.amountMinor),
             leading = RowLeading.Payee(row.row.payeeName),
-            options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true),
+            options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true, readable = true),
             onClick = onToggle,
             subtitleContent = {
                 TextWithBadge(statementActionLabel(row, action).resolve(), badgeColor = statusColor(action)) {

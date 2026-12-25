@@ -3369,6 +3369,7 @@
     <string name="reports_chart_point_budgeted_spent">%1$s: budgeted %2$s, spent %3$s</string>
     <string name="reports_chart_point_income_spending">%1$s: income %2$s, spending %3$s</string>
     <string name="reports_chart_point_net_worth">%1$s: net worth %2$s, assets %3$s, debts %4$s</string>
+    <string name="reports_chart_point_value">%1$s: %2$s</string>
     <string name="reports_choose_budget">Choose budget</string>
     <string name="reports_choose_budget_detail">Open an Actual budget to view this report.</string>
     <string name="reports_choose_budget_reports_detail">Open an Actual budget to view reports.</string>
@@ -4520,6 +4521,7 @@
     <string name="schedule_delete">Delete</string>
     <string name="schedule_delete_hint">Confirm deleting this schedule in the alert.</string>
     <string name="schedule_delete_message">Remove %1$s from your schedules?</string>
+    <string name="schedule_delete_message_hidden">Remove the schedule due %1$s from your schedules?</string>
     <string name="schedule_delete_title">Delete schedule?</string>
     <string name="schedule_deleted_notice">Schedule %1$s deleted</string>
     <string name="schedule_deleting">Deleting…</string>
@@ -6048,6 +6050,7 @@
     <string name="sync_conflict_showing_cached">Showing the last synced version. It’s checked again before applying.</string>
     <string name="sync_conflict_this_device">This device</string>
     <string name="sync_conflict_until_choose">until you choose a version.</string>
+    <string name="sync_conflict_values_hidden">Hidden values differ. Turn off Hide budget amounts to compare them.</string>
     <string name="sync_conflict_your_edit">Your edit</string>
     <string name="sync_deleted_transaction">Deleted transaction</string>
     <string name="sync_done">Done</string>

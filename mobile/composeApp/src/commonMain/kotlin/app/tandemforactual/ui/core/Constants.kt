@@ -147,8 +147,7 @@ internal const val TAG_SET_EXCLUDED = '#'
 /** Joins the tags of an exact tag set filter, as tag names never hold a space. */
 internal const val TAG_SET_SEPARATOR = " "
 
-/** The same length for every name, so a masked list doesn't hint at which name is which. */
-internal const val MASKED_NAME = "•••••"
+internal const val MASKED_NAME = app.tandemforactual.data.store.MASKED_NAME
 
 /** How links that open a Tandem feature start, as in `app.tandemforactual://open/scan-receipt`. */
 internal const val APP_LINK_PREFIX = "app.tandemforactual://open/"
@@ -331,6 +330,7 @@ internal const val HAS_COMPLETED_SYNC_ONBOARDING_KEY = "hasCompletedSyncOnboardi
 internal const val LAST_TRANSACTION_ACCOUNT_ID_KEY = "lastTransactionAccountId"
 internal const val PINNED_CATEGORY_IDS_KEY = "pinnedCategoryIds"
 internal const val PRIVACY_MODE_ENABLED_KEY = "privacyModeEnabled"
+internal const val PRIVACY_MASK_NAMES_KEY = "privacyMaskNames"
 internal const val READ_ONLY_MODE_KEY = "readOnlyMode"
 internal const val REJECTED_EDIT_ALERTS_KEY = "rejectedEditAlerts"
 internal const val RULE_FIELD_KEY = "field"

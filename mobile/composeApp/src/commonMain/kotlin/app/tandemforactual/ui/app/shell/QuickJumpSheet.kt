@@ -66,6 +66,7 @@ import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.icons.ConceptIcons
@@ -230,7 +231,7 @@ internal fun QuickJumpPanel(
             } else {
                 LazyColumn(state = listState, modifier = Modifier.fillMaxWidth()) {
                     itemsIndexed(results, key = { index, item -> "${item.kind}-${item.title}-$index" }) { index, item ->
-                        QuickJumpRow(item, index == selected) { onRun(item) }
+                        QuickJumpRow(item, index == selected, showNames = query.isNotBlank()) { onRun(item) }
                     }
                 }
             }
@@ -325,9 +326,10 @@ private val QUICK_JUMP_SETTINGS =
 private val QUICK_JUMP_KEYS = setOf(Key.DirectionDown, Key.DirectionUp, Key.Enter, Key.NumPadEnter, Key.Escape)
 
 @Composable
-private fun QuickJumpRow(
+internal fun QuickJumpRow(
     item: QuickJumpItem,
     highlighted: Boolean,
+    showNames: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -351,7 +353,8 @@ private fun QuickJumpRow(
             tint = if (highlighted) palette.accent else palette.muted,
         )
         Column(Modifier.weight(1f)) {
-            Text(item.title, color = palette.text, fontSize = TandemTypography.body)
+            val named = !showNames && (item.kind == QuickJumpKind.ACCOUNT || item.kind == QuickJumpKind.CATEGORY)
+            Text(if (named) maskedName(item.title) else item.title, color = palette.text, fontSize = TandemTypography.body)
             Text(kind, color = palette.muted, fontSize = TandemTypography.caption)
         }
         item.keys.forEach { KeyCap(it) }

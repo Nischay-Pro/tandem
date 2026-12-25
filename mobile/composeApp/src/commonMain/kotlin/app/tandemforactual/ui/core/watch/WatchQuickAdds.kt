@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.ui.core.automation.AutomationTransactionInput
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
 import app.tandemforactual.ui.core.automation.automationDecimal
+import app.tandemforactual.ui.core.automation.hidesNames
 import app.tandemforactual.ui.core.automation.sealAutomatedTransaction
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_error_no_budget
@@ -104,13 +105,14 @@ private suspend fun addToSharedBudget(
                 added.notificationSummary(
                     hideAmounts =
                         preferences[PRIVACY_MODE_ENABLED_KEY]?.toBooleanStrictOrNull() == true,
+                    hideNames = preferences.hidesNames(),
                 )
             }
         if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
         entry.refused(
-            error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) },
+            error.loadMessage(preferences.hidesNames()).ifEmpty { getString(Res.string.watch_quick_add_failed) },
             error.code == AutomationErrorCode.READ_ONLY,
         )
     } finally {

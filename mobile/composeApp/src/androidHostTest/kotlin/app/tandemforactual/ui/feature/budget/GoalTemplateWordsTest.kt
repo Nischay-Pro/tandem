@@ -22,37 +22,49 @@ class GoalTemplateWordsTest {
                 describeGoalTemplate(
                     GoalTemplate("simple", monthly = 50.0, limit = GoalTemplateLimit(200.0, true, "weekly", "2027-01-04")),
                     money,
-                ).load(),
+                ).load(maskNames = false),
             )
             assertEquals(
                 "Top up to $5 a day · priority 2",
-                describeGoalTemplate(GoalTemplate("simple", priority = 2, limit = GoalTemplateLimit(5.0, period = "daily")), money).load(),
+                describeGoalTemplate(
+                    GoalTemplate("simple", priority = 2, limit = GoalTemplateLimit(5.0, period = "daily")),
+                    money,
+                ).load(maskNames = false),
             )
             assertEquals(
                 "Save $300 by December 2026, spending from September 2026 · repeats every year",
                 describeGoalTemplate(
                     GoalTemplate("spend", amount = 300.0, month = "2026-12", from = "2026-09", annual = true),
                     money,
-                ).load(),
+                ).load(maskNames = false),
             )
             assertEquals(
                 "Average of the last 3 months plus 10%",
-                describeGoalTemplate(GoalTemplate("average", numMonths = 3, adjustment = 10.0, adjustmentType = "percent"), money).load(),
+                describeGoalTemplate(
+                    GoalTemplate("average", numMonths = 3, adjustment = 10.0, adjustmentType = "percent"),
+                    money,
+                ).load(maskNames = false),
             )
             assertEquals(
                 "Cover “Phone” minus $5",
-                describeGoalTemplate(GoalTemplate("schedule", name = "Phone", adjustment = -5.0, adjustmentType = "fixed"), money).load(),
+                describeGoalTemplate(
+                    GoalTemplate("schedule", name = "Phone", adjustment = -5.0, adjustmentType = "fixed"),
+                    money,
+                ).load(maskNames = false),
             )
             assertEquals(
                 "$10 every 2 weeks from Jan 1, 2027",
                 describeGoalTemplate(
                     GoalTemplate("periodic", amount = 10.0, period = "week", periodCount = 2, starting = "2027-01-01"),
                     money,
-                ).load(),
+                ).load(maskNames = false),
             )
             assertEquals(
                 "Can’t read “#template ?”",
-                describeGoalTemplate(GoalTemplate("error", directive = "error", priority = null, line = "#template ?"), money).load(),
+                describeGoalTemplate(
+                    GoalTemplate("error", directive = "error", priority = null, line = "#template ?"),
+                    money,
+                ).load(maskNames = false),
             )
         }
 
@@ -61,7 +73,7 @@ class GoalTemplateWordsTest {
         runBlocking {
             val money: (Double) -> String = { "$" + it.toString().removeSuffix(".0") }
 
-            suspend fun words(template: GoalTemplate) = describeGoalTemplate(template, money).load()
+            suspend fun words(template: GoalTemplate) = describeGoalTemplate(template, money).load(maskNames = false)
 
             assertEquals(
                 "Save $40 by March 2027 · repeats every 2 months",

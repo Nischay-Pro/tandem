@@ -9,6 +9,7 @@ import app.tandemforactual.data.planning.deleteTargetSnooze
 import app.tandemforactual.data.planning.save
 import app.tandemforactual.data.planning.targetSnoozes
 import app.tandemforactual.ui.core.format.currentMonthId
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.generated.resources.Res
@@ -24,7 +25,7 @@ internal suspend fun TandemMobileSession.snoozeTarget(
     categoryName: String,
     month: String,
 ): Boolean =
-    savePlanningWithUndo(budgetId, uiText(Res.string.budget_target_snoozed_notice, categoryName)) {
+    savePlanningWithUndo(budgetId, uiText(Res.string.budget_target_snoozed_notice, named(categoryName))) {
         planning.snoozeTarget(budgetId, categoryId, month)
     }
 
@@ -34,7 +35,7 @@ internal suspend fun TandemMobileSession.unsnoozeTarget(
     categoryId: String,
     categoryName: String,
 ): Boolean =
-    savePlanningWithUndo(budgetId, uiText(Res.string.budget_target_unsnoozed_notice, categoryName)) {
+    savePlanningWithUndo(budgetId, uiText(Res.string.budget_target_unsnoozed_notice, named(categoryName))) {
         planning.unsnoozeTarget(budgetId, categoryId)
     }
 

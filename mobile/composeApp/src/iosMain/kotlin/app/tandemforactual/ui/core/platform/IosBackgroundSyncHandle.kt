@@ -312,7 +312,8 @@ private suspend fun postSyncAlerts(
     val policy = NotificationPolicy.read(preferences)
     val overspending =
         if (choices.overspending) {
-            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, monthIdOf(platformTodayIsoDate()))
+            val month = monthIdOf(platformTodayIsoDate())
+            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, month, policy::shownName)
             policy.overspendingForBudget(message, choices.encrypted)
         } else {
             null

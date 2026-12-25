@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.RESTORE_ACTION
 import app.tandemforactual.ui.core.SKIP_ACTION
 import app.tandemforactual.ui.core.UNPOST_ACTION
 import app.tandemforactual.ui.core.UNSKIP_ACTION
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.restoreBudgetCategory
@@ -94,7 +95,7 @@ class DeleteUndoTest {
 
                 assertTrue(session.deleteScheduleWithUndo("budget-1", rent, null))
                 val notice = checkNotNull(session.transactions.undoNotice)
-                assertEquals(uiText(Res.string.schedule_deleted_notice, "Rent"), notice.message)
+                assertEquals(uiText(Res.string.schedule_deleted_notice, named("Rent")), notice.message)
                 assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(notice))
                 session.transactions.runUndo(notice)
                 assertNull(session.transactions.undoNotice)
@@ -120,13 +121,13 @@ class DeleteUndoTest {
                 assertTrue(session.toggleScheduleCompletedWithUndo("budget-1", rent, null))
                 assertEquals(COMPLETE_ACTION, repository.readScheduleActionQueue().single().action)
                 val notice = checkNotNull(session.transactions.undoNotice)
-                assertEquals(uiText(Res.string.schedule_completed_notice, "Rent"), notice.message)
+                assertEquals(uiText(Res.string.schedule_completed_notice, named("Rent")), notice.message)
                 session.transactions.runUndo(notice)
                 assertEquals(emptyList(), repository.readScheduleActionQueue())
 
                 assertTrue(session.toggleScheduleCompletedWithUndo("budget-1", rent.copy(completed = true), null))
                 val restarted = checkNotNull(session.transactions.undoNotice)
-                assertEquals(uiText(Res.string.schedule_restarted_notice, "Rent"), restarted.message)
+                assertEquals(uiText(Res.string.schedule_restarted_notice, named("Rent")), restarted.message)
                 session.transactions.runUndo(restarted)
                 assertEquals(emptyList(), repository.readScheduleActionQueue())
 
@@ -172,7 +173,7 @@ class DeleteUndoTest {
                 val skip = repository.readScheduleActionQueue().single()
                 assertEquals(SKIP_ACTION to QUEUED_STATUS, skip.action to skip.status)
                 val notice = checkNotNull(session.transactions.undoNotice)
-                assertEquals(uiText(Res.string.schedule_skipped_notice, "Rent", formatLiveDate("2026-12-01")), notice.message)
+                assertEquals(uiText(Res.string.schedule_skipped_notice, named("Rent"), formatLiveDate("2026-12-01")), notice.message)
                 session.transactions.runUndo(notice)
                 assertEquals(emptyList(), repository.readScheduleActionQueue())
 
@@ -223,7 +224,7 @@ class DeleteUndoTest {
                 val postedId = Regex(""""transactionId":"([^"]+)"""").find(post.patchJson)?.groupValues?.get(1)
                 assertTrue(!postedId.isNullOrBlank())
                 val notice = checkNotNull(session.transactions.undoNotice)
-                assertEquals(uiText(Res.string.schedule_posted_notice, "Rent"), notice.message)
+                assertEquals(uiText(Res.string.schedule_posted_notice, named("Rent")), notice.message)
                 session.transactions.runUndo(notice)
                 assertEquals(emptyList(), repository.readScheduleActionQueue())
 
@@ -279,7 +280,7 @@ class DeleteUndoTest {
                         .single()
                 assertEquals(BudgetReorderKind.DELETE_CATEGORY to "groceries", delete.kind to delete.targetId)
                 val notice = checkNotNull(session.transactions.undoNotice)
-                assertEquals(uiText(Res.string.budget_category_deleted_notice, "Food"), notice.message)
+                assertEquals(uiText(Res.string.budget_category_deleted_notice, named("Food")), notice.message)
                 session.transactions.runUndo(notice)
 
                 assertEquals(emptyList(), session.budgetQueue.budgetReorderQueue.moves)

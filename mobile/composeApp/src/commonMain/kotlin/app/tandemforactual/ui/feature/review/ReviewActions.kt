@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.isTransferPayee
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
@@ -104,7 +105,12 @@ internal fun ReviewCategoryPicker(
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 shown.forEachIndexed { index, (id, name) ->
                     if (index > 0) DividerLine()
-                    ListRow(name, leading = RowLeading.Category(id, name), onClick = { onPick(id) })
+                    ListRow(
+                        name,
+                        leading = RowLeading.Category(id, name),
+                        options = ListRowOptions(readable = true),
+                        onClick = { onPick(id) },
+                    )
                 }
                 if (shown.isEmpty()) {
                     ListRow(

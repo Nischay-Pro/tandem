@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.navigation
 
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -33,7 +34,7 @@ internal fun openAccountActivity(
         ActivitySearchFilter(
             ActivitySearchField.ACCOUNT,
             accountId.ifBlank { accountName },
-            uiText(Res.string.activity_search_account, accountName),
+            uiText(Res.string.activity_search_account, named(accountName)),
         )
     val range =
         dates?.let { (from, to) ->

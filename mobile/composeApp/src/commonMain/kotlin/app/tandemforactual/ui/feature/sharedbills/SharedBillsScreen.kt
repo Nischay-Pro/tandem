@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -85,7 +86,7 @@ private fun SharedBillSummary(
     val month = payments?.let { SharedBills.month(bill, it, today.take(7), today) }
     val paid = month?.count { it.state == ShareState.PAID }
     SectionCard(
-        bill.name,
+        maskedName(bill.name),
         paid?.let { stringResource(Res.string.shared_bills_paid_this_month, it, bill.members.size) }
             ?: stringResource(Res.string.shared_bills_checking_payments),
         action = stringResource(Res.string.setup_open),

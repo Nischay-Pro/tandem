@@ -307,7 +307,7 @@ internal class BackupFlow(
         budgetPassword: String,
     ): RestoredBudget? =
         try {
-            restoreBudget(backup, restoredName(backup).load(), budgetPassword.ifEmpty { null }) { uploading = true }
+            restoreBudget(backup, restoredName(backup).load(maskNames = false), budgetPassword.ifEmpty { null }) { uploading = true }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: TandemApiException) {

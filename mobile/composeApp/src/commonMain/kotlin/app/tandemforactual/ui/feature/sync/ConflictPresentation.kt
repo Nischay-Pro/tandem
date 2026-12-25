@@ -1,20 +1,27 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.namesHidden
+import app.tandemforactual.ui.core.ui.noteForDisplay
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_checking
 import app.tandemforactual.ui.generated.resources.sync_conflict_not_checked
@@ -36,11 +43,30 @@ import app.tandemforactual.ui.generated.resources.sync_value_uncleared
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
 
+/** A field of a conflict as shown. [differs] comes from the real values, so a hidden difference still counts. */
 internal data class ConflictFieldComparison(
     val label: String,
     val editedValue: String,
     val actualValue: String,
-)
+    val differs: Boolean = editedValue != actualValue,
+) {
+    val hiddenDifference: Boolean get() = differs && editedValue == actualValue
+}
+
+/** What Hide budget amounts, and Hide names too, hide in a conflict's values. */
+internal data class ConflictPrivacy(
+    private val hideAmounts: Boolean,
+    private val hideNames: Boolean,
+) {
+    fun amount(text: String): String = if (hideAmounts) HIDDEN_AMOUNT else text
+
+    fun name(text: String): String = if (hideNames) MASKED_NAME else text
+
+    fun note(text: String): String = if (hideNames) MASKED_NAME else noteForDisplay(text, hideAmounts)
+}
+
+internal val AppState.conflictPrivacy: ConflictPrivacy
+    get() = ConflictPrivacy(privacyModeEnabled, namesHidden)
 
 internal data class ConflictFieldNameLookup(
     val payees: Map<String, String> = emptyMap(),
@@ -89,9 +115,12 @@ internal fun conflictFieldComparisons(
     formatAmount: (Long) -> String,
     formatDate: (String) -> String,
     userEditedFields: Set<String>? = null,
+    privacy: ConflictPrivacy = ConflictPrivacy(hideAmounts = false, hideNames = false),
 ): List<ConflictFieldComparison> {
     val editedValues = conflictFieldValues(edited, names, formatAmount, formatDate)
     val actualFields = conflictFieldValues(actual, names, formatAmount, formatDate)
+    val editedShown = conflictFieldValues(edited, names, formatAmount, formatDate, privacy)
+    val actualShown = conflictFieldValues(actual, names, formatAmount, formatDate, privacy)
     val visibleLabels = userEditedFields?.let { conflictDisplayLabels(it) }
     return editedValues.mapNotNull { (label, editedValue) ->
         if (visibleLabels != null && label !in visibleLabels) return@mapNotNull null
@@ -99,7 +128,7 @@ internal fun conflictFieldComparisons(
         if (editedValue == actualValue) {
             null
         } else {
-            ConflictFieldComparison(label, editedValue, actualValue)
+            ConflictFieldComparison(label, editedShown.getValue(label), actualShown.getValue(label), differs = true)
         }
     }
 }
@@ -132,19 +161,21 @@ private fun conflictFieldValues(
     names: ConflictFieldNameLookup,
     formatAmount: (Long) -> String,
     formatDate: (String) -> String,
+    privacy: ConflictPrivacy = ConflictPrivacy(hideAmounts = false, hideNames = false),
 ): LinkedHashMap<String, String> {
     val unavailable = stringResource(Res.string.sync_value_unavailable)
+    val uncategorized = stringResource(Res.string.sync_value_uncategorized)
+    val amount = snapshot.longValue(AMOUNT_FIELD)?.let { privacy.amount(formatAmount(it)) } ?: unavailable
+    val category = conflictNamedValue(snapshot.stringValue(CATEGORY_FIELD), names.categories, uncategorized)
     return linkedMapOf(
-        stringResource(Res.string.sync_field_amount) to (snapshot.longValue(AMOUNT_FIELD)?.let(formatAmount) ?: unavailable),
-        stringResource(Res.string.sync_field_payee) to conflictPayeeValue(snapshot, names),
-        stringResource(Res.string.sync_field_category) to
-            conflictNamedValue(snapshot.stringValue(CATEGORY_FIELD), names.categories, stringResource(Res.string.sync_value_uncategorized)),
+        stringResource(Res.string.sync_field_amount) to amount,
+        stringResource(Res.string.sync_field_payee) to privacy.name(conflictPayeeValue(snapshot, names)),
+        stringResource(Res.string.sync_field_category) to privacy.name(category),
         stringResource(Res.string.sync_field_date) to (snapshot.stringValue(DATE_FIELD)?.let(formatDate) ?: unavailable),
         stringResource(Res.string.sync_field_account) to
-            conflictNamedValue(snapshot.stringValue(ACCOUNT_FIELD), names.accounts, unavailable),
-        stringResource(
-            Res.string.sync_field_notes,
-        ) to (snapshot.stringValue(NOTES_FIELD) ?: stringResource(Res.string.sync_value_no_notes)),
+            privacy.name(conflictNamedValue(snapshot.stringValue(ACCOUNT_FIELD), names.accounts, unavailable)),
+        stringResource(Res.string.sync_field_notes) to
+            (snapshot.stringValue(NOTES_FIELD)?.let(privacy::note) ?: stringResource(Res.string.sync_value_no_notes)),
         stringResource(Res.string.sync_field_cleared) to conflictClearedValue(snapshot),
     )
 }
@@ -179,3 +210,12 @@ private fun conflictClearedValue(snapshot: JsonObject): String =
         snapshot.booleanValue(CLEARED_FIELD) == false -> stringResource(Res.string.sync_value_uncleared)
         else -> stringResource(Res.string.sync_value_unavailable)
     }
+
+/** The name of record [id] as a conflict screen may show it, or null when there is none. */
+internal fun List<BudgetRecordEntity>.shownName(
+    id: String,
+    privacy: ConflictPrivacy,
+): String? =
+    firstOrNull { it.recordId == id }
+        ?.recordName()
+        ?.let(privacy::name)

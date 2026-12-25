@@ -29,7 +29,9 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.transactionRowSubtitle
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -353,9 +355,9 @@ private fun ReconcileTransactionRow(
     val haptics = rememberTandemHaptics()
     val focusManager = LocalFocusManager.current
     ListRow(
-        transaction.payee,
-        transactionRowSubtitle(transaction, showDate = true),
-        leading = activityTransactionLeading(transaction),
+        maskedName(transaction.payee),
+        maskedName(transactionRowSubtitle(transaction, showDate = true)),
+        leading = activityTransactionLeading(transaction, LocalMaskNames.current),
         options = ListRowOptions(dense = true, showChevron = false),
         modifier =
             Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox) {

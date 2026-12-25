@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.state.ReportInsight
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -336,7 +337,7 @@ private fun ReportTopCategoryRows(
         val slice = categoryRowColor(point.categoryId, slices, palette)
         val leading = resolvedLeading(RowLeading.Category(point.categoryId, point.category), logos)
         ListRow(
-            point.category,
+            maskedName(point.category),
             trailing = data.money(point.spendingMinor),
             leading = (leading as? RowLeading.Icon)?.copy(tint = slice) ?: leading,
             onClick = {

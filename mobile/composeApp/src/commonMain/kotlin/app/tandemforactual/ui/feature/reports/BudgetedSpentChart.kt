@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.LabelAndValue
@@ -71,7 +72,7 @@ internal fun BudgetedSpentChart(
                     .clip(RoundedCornerShape(TandemShapes.control))
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = stringResource(Res.string.reports_view_category_activity, point.category),
+                        onClickLabel = stringResource(Res.string.reports_view_category_activity, maskedName(point.category)),
                         onClick = { onOpenCategoryActivity(point.categoryId, point.category) },
                     ).semantics { if (point.isOverBudget) stateDescription = overBudget }
                     .padding(vertical = TandemSpacing.extraSmall),
@@ -83,7 +84,7 @@ internal fun BudgetedSpentChart(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                 ) {
                     Text(
-                        point.category,
+                        maskedName(point.category),
                         modifier = Modifier.weight(1f),
                         color = tandemPalette.text,
                         fontSize = TandemTypography.body,

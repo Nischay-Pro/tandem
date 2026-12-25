@@ -53,6 +53,10 @@ class CardDueRemindersTest {
             pluralUiText(Res.plurals.session_card_due_many, 1, "Visa", 1),
             cardDueMessage(listOf(visa, visa.copy(name = "Amex")), false, format),
         )
+        assertEquals(
+            uiText(Res.string.session_card_due_one, "•••••", date),
+            cardDueMessage(listOf(visa), true, format) { "•••••" },
+        )
         assertNull(cardDueMessage(emptyList(), false, format))
         assertFalse(AppState().cardDueAlerts)
     }

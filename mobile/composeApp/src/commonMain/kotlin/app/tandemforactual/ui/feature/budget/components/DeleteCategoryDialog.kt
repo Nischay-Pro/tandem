@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -95,7 +96,7 @@ internal suspend fun TandemMobileSession.deleteCategoryWithUndo(
     val delete =
         queue.moves.lastOrNull { it.kind == BudgetReorderKind.DELETE_CATEGORY && it.budgetId == budgetId && it.itemId == itemId }
             ?: return true
-    transactions.showUndoNotice(uiText(Res.string.budget_category_deleted_notice, category.name), budgetId) {
+    transactions.showUndoNotice(uiText(Res.string.budget_category_deleted_notice, named(category.name)), budgetId) {
         if (budgetQueue.undoBudgetCategoryDelete(budgetId, category.id, delete.operationId, password) && icon != null) {
             state.setCategoryIconChoice(category.id, icon)
         }

@@ -5,6 +5,7 @@ import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.GoalTemplateValues
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.noteOverridesFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
@@ -65,7 +66,7 @@ class CategoryTemplateUndoTest {
             assertTrue(session.applyCategoryTemplatesWithUndo(target, household, emptySet(), outcome(25_00), money))
             assertEquals(25_00L, session.assigned())
             val notice = checkNotNull(session.transactions.undoNotice)
-            assertEquals(uiText(Res.string.budget_templates_applied_notice, "Household", "$140.00", "$25.00"), notice.message)
+            assertEquals(uiText(Res.string.budget_templates_applied_notice, named("Household"), "$140.00", "$25.00"), notice.message)
             assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(notice))
 
             session.transactions.runUndo(notice)
@@ -78,7 +79,7 @@ class CategoryTemplateUndoTest {
     fun hiddenAmountsStayHiddenInTheNotice() =
         withSession { session ->
             assertTrue(session.applyCategoryTemplatesWithUndo(target, household, emptySet(), outcome(25_00), null))
-            assertEquals(uiText(Res.string.budget_undo_set_hidden, "Household"), session.transactions.undoNotice?.message)
+            assertEquals(uiText(Res.string.budget_undo_set_hidden, named("Household")), session.transactions.undoNotice?.message)
         }
 
     @Test
@@ -86,7 +87,7 @@ class CategoryTemplateUndoTest {
         withSession { session ->
             assertTrue(session.applyCategoryTemplatesWithUndo(target, household, emptySet(), outcome(140_00), money))
             val notice = checkNotNull(session.transactions.undoNotice)
-            assertEquals(uiText(Res.string.budget_templates_applied_unchanged, "Household"), notice.message)
+            assertEquals(uiText(Res.string.budget_templates_applied_unchanged, named("Household")), notice.message)
             assertNull(notice.undo)
         }
 

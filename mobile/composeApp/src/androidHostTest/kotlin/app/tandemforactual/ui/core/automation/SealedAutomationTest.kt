@@ -160,14 +160,17 @@ class SealedAutomationTest {
             seal(main, coffee(externalId = "sms-9"))
             val result = unlock(vault, main)
             assertEquals(1, result.added)
-            assertEquals(listOf("No account named “Closed card” in this budget."), result.failures.map { it.loadMessage() })
+            assertEquals(
+                listOf("No account named “Closed card” in this budget."),
+                result.failures.map { it.loadMessage(maskNames = false) },
+            )
             assertEquals(
                 "Tandem couldn’t add 1 transaction saved while this budget was locked. No account named “Closed card” in this budget.",
-                result.message?.load(),
+                result.message?.load(maskNames = false),
             )
             inbox.lines += "e " + "A".repeat(200)
-            assertEquals(UNREADABLE_ONE, unlock(vault, main).message?.load())
-            assertEquals(UNREADABLE_TWO, SealedInboxResult(0, emptyList(), 2).message?.load())
+            assertEquals(UNREADABLE_ONE, unlock(vault, main).message?.load(maskNames = false))
+            assertEquals(UNREADABLE_TWO, SealedInboxResult(0, emptyList(), 2).message?.load(maskNames = false))
         }
 
     @Test

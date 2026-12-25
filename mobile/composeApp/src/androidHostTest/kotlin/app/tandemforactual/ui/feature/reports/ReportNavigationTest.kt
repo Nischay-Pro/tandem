@@ -11,6 +11,7 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportHidden
 import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -120,8 +121,8 @@ class ReportNavigationTest {
             ),
             state.activitySearchFilters.map { it.field to it.value },
         )
-        assertEquals(uiText(Res.string.activity_search_category_group, "Bills"), state.activitySearchFilters[0].label)
-        assertEquals(uiText(Res.string.activity_search_any_of, "Gas, Water"), state.activitySearchFilters[3].label)
+        assertEquals(uiText(Res.string.activity_search_category_group, named("Bills")), state.activitySearchFilters[0].label)
+        assertEquals(uiText(Res.string.activity_search_any_of, named("Gas, Water")), state.activitySearchFilters[3].label)
         assertEquals(uiText(Res.string.activity_search_income), state.activitySearchFilters[8].label)
     }
 
@@ -159,14 +160,14 @@ class ReportNavigationTest {
         )
         assertEquals(
             listOf(
-                uiText(Res.string.activity_search_account_is, "Card"),
-                uiText(Res.string.activity_search_any_of, "Food, Rent"),
-                uiText(Res.string.activity_search_payee_is, "Cafe"),
-                uiText(Res.string.activity_search_category, "Food"),
+                uiText(Res.string.activity_search_account_is, named("Card")),
+                uiText(Res.string.activity_search_any_of, named("Food, Rent")),
+                uiText(Res.string.activity_search_payee_is, named("Cafe")),
+                uiText(Res.string.activity_search_category, named("Food")),
                 uiText(Res.string.activity_search_date_between, formatLiveDate("2026-06-01"), formatLiveDate("2026-11-30")),
                 uiText(Res.string.activity_search_spending_at_least, formatCurrency(0L)),
-                uiText(Res.string.activity_search_category_is_not, "Gifts"),
-                uiText(Res.string.activity_search_account_is_not, "Brokerage"),
+                uiText(Res.string.activity_search_category_is_not, named("Gifts")),
+                uiText(Res.string.activity_search_account_is_not, named("Brokerage")),
             ),
             state.activitySearchFilters.map { it.label },
         )

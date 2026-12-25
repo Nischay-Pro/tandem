@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -263,7 +264,7 @@ internal fun CheckupActions(
                 }
                 if (!deleted) {
                     onFailure(
-                        (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load()
+                        (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load(state.namesHidden)
                             ?: deleteFailed,
                     )
                 }

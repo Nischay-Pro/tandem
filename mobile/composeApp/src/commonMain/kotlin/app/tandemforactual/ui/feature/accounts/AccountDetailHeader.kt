@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.AccountIconTile
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -103,7 +104,7 @@ internal fun AccountDetailHeader(
         }
         if (account != null) {
             HeaderEditButton(
-                stringResource(Res.string.sync_schedule_title_edit, accountName),
+                stringResource(Res.string.sync_schedule_title_edit, maskedName(accountName)),
                 enabled = editEnabled,
                 onClick = onEdit,
             )

@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.queued.toBudgetCap
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
@@ -345,9 +346,9 @@ private fun submitMove(
     val amount = move.amountMinor
     val message =
         if (state.privacyModeEnabled) {
-            uiText(Res.string.budget_undo_moved_hidden, from, to)
+            uiText(Res.string.budget_undo_moved_hidden, named(from), named(to))
         } else {
-            uiText(Res.string.budget_undo_moved, state.formatCurrency(amount), from, to)
+            uiText(Res.string.budget_undo_moved, state.formatCurrency(amount), named(from), named(to))
         }
     val edit = EditIdentity()
     scope.launch {

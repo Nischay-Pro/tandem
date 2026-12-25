@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatReportCurrency
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.ReportKind
@@ -20,6 +21,7 @@ import app.tandemforactual.ui.generated.resources.reports_chart_description
 import app.tandemforactual.ui.generated.resources.reports_chart_point_budgeted_spent
 import app.tandemforactual.ui.generated.resources.reports_chart_point_income_spending
 import app.tandemforactual.ui.generated.resources.reports_chart_point_net_worth
+import app.tandemforactual.ui.generated.resources.reports_chart_point_value
 import app.tandemforactual.ui.generated.resources.reports_summary_net_worth_unavailable
 import org.jetbrains.compose.resources.stringResource
 
@@ -141,7 +143,7 @@ internal fun reportChartPoints(
 ): List<UiText> =
     when (kind) {
         ReportKind.SPENDING_BY_CATEGORY -> {
-            data.categories.map { "${it.category}: ${data.money(it.spendingMinor)}".asUiText() }
+            data.categories.map { uiText(Res.string.reports_chart_point_value, named(it.category), data.money(it.spendingMinor)) }
         }
 
         ReportKind.SPENDING_OVER_TIME -> {
@@ -156,7 +158,12 @@ internal fun reportChartPoints(
 
         ReportKind.BUDGETED_AND_SPENT -> {
             data.budgetedSpent.map {
-                uiText(Res.string.reports_chart_point_budgeted_spent, it.category, data.money(it.budgetedMinor), data.money(it.spentMinor))
+                uiText(
+                    Res.string.reports_chart_point_budgeted_spent,
+                    named(it.category),
+                    data.money(it.budgetedMinor),
+                    data.money(it.spentMinor),
+                )
             }
         }
 

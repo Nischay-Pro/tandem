@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.core.MUTED_LOGO_ALPHA
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.ReorderDragHandle
@@ -190,12 +191,15 @@ private fun AccountSummaryIcon(
     bankBadge: RowBadge?,
 ) {
     val palette = tandemPalette
-    val chosen = LocalRowLogos.current?.chosenIcon?.invoke(account.name)
-    val chosenArtworkResource = LocalRowLogos.current?.chosenArtwork?.invoke(account.name)
+    val maskNames = LocalMaskNames.current
+    val logos = LocalRowLogos.current.takeUnless { maskNames }
+    val chosen = logos?.chosenIcon?.invoke(account.name)
+    val chosenArtworkResource = logos?.chosenArtwork?.invoke(account.name)
     val chosenArtwork = rememberMerchantArtwork(chosenArtworkResource)
-    val photo = LocalRowLogos.current?.photo?.invoke(account.name)
+    val photo = logos?.photo?.invoke(account.name)
     val artwork =
         when {
+            maskNames -> null
             chosen != null || chosenArtworkResource != null -> chosenArtwork
             else -> logo
         }
@@ -229,7 +233,7 @@ private fun AccountSummaryIcon(
                 )
             }
         }
-        bankBadge?.let { RowBadgeMark(it) }
+        bankBadge?.takeUnless { maskNames }?.let { RowBadgeMark(it) }
     }
 }
 

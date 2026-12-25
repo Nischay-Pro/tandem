@@ -345,6 +345,7 @@ internal fun AccountsStep(
                             listOfNotNull(account.institution, account.balance).joinToString(" · ").ifBlank { null },
                             stringResource(Res.string.bank_link),
                             leading = RowLeading.Account(account.institution ?: account.name),
+                            options = ListRowOptions(readable = true),
                             onClick = { onPick(account) },
                         )
                     }

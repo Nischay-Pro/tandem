@@ -3,6 +3,10 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -14,8 +18,11 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -97,6 +104,98 @@ class ConflictPresentationTest {
         assertEquals(ConflictFieldComparison("Payee", "Target", "Costco"), differences[1])
         assertEquals(ConflictFieldComparison("Category", "Medical", "Groceries"), differences[2])
         assertEquals(ConflictFieldComparison("Cleared", "Cleared", "Uncleared"), differences.last())
+    }
+
+    private fun hiddenDifferences(
+        edited: String,
+        actual: String,
+        privacy: ConflictPrivacy,
+    ): List<ConflictFieldComparison> =
+        composed {
+            conflictFieldComparisons(
+                edited = Json.parseToJsonElement(edited).jsonObject,
+                actual = Json.parseToJsonElement(actual).jsonObject,
+                names =
+                    ConflictFieldNameLookup(
+                        payees = mapOf("a" to "Target", "b" to "Costco"),
+                        categories = mapOf("food" to "Groceries"),
+                        accounts = mapOf("checking" to "Checking"),
+                    ),
+                formatAmount = { "minor:$it" },
+                formatDate = { it },
+                privacy = privacy,
+            )
+        }
+
+    private val amountOnly = """{"amount":%d,"payee":"a","category":"food","account":"checking"}"""
+    private val nameOnly = """{"amount":1000,"payee":"%s","category":"food","account":"checking"}"""
+
+    @Test
+    fun anAmountOnlyConflictKeepsItsRowWhenAmountsAreHidden() {
+        val edited = amountOnly.format(1250)
+        val actual = amountOnly.format(1000)
+        val shown = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = false, hideNames = false)).single()
+        assertEquals(ConflictFieldComparison("Amount", "minor:1250", "minor:1000"), shown)
+        assertFalse(shown.hiddenDifference)
+        val hidden = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = true, hideNames = false)).single()
+        assertEquals(ConflictFieldComparison("Amount", HIDDEN_AMOUNT, HIDDEN_AMOUNT, differs = true), hidden)
+        assertTrue(hidden.hiddenDifference)
+        val namesOnly = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = false, hideNames = true)).single()
+        assertEquals("minor:1250", namesOnly.editedValue)
+        assertFalse(namesOnly.hiddenDifference)
+    }
+
+    @Test
+    fun aNameOnlyConflictKeepsItsRowWhenNamesAreHidden() {
+        val edited = nameOnly.format("a")
+        val actual = nameOnly.format("b")
+        val hiddenAmountsOnly = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = true, hideNames = false)).single()
+        assertEquals(ConflictFieldComparison("Payee", "Target", "Costco"), hiddenAmountsOnly)
+        val hidden = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = true, hideNames = true)).single()
+        assertEquals(ConflictFieldComparison("Payee", MASKED_NAME, MASKED_NAME, differs = true), hidden)
+        assertTrue(hidden.hiddenDifference)
+    }
+
+    @Test
+    fun aMixedConflictKeepsEveryRowAndHidesEachKind() {
+        val edited = """{"amount":1250,"payee":"a","category":"food","account":"checking"}"""
+        val actual = """{"amount":1000,"payee":"b","category":"food","account":"checking"}"""
+        val rows = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = true, hideNames = false))
+        assertEquals(listOf("Amount", "Payee"), rows.map { it.label })
+        assertEquals(listOf(true, false), rows.map { it.hiddenDifference })
+        val both = hiddenDifferences(edited, actual, ConflictPrivacy(hideAmounts = true, hideNames = true))
+        assertEquals(listOf(true, true), both.map { it.hiddenDifference })
+        assertEquals(listOf("Amount", "Payee"), hiddenDifferences(edited, actual, ConflictPrivacy(false, false)).map { it.label })
+        assertTrue(hiddenDifferences(edited, edited, ConflictPrivacy(hideAmounts = true, hideNames = true)).isEmpty())
+    }
+
+    @Test
+    fun theTableSaysWhenHiddenValuesDiffer() {
+        val hidden = ConflictFieldComparison("Amount", HIDDEN_AMOUNT, HIDDEN_AMOUNT, differs = true)
+        val plain = ConflictFieldComparison("Payee", "Target", "Costco")
+        var rows = listOf(plain)
+        var version by mutableIntStateOf(0)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                version.let { ConflictCompareTable(rows, "Actual") }
+            }
+        }
+        composeTestRule.onAllNodesWithText("Hidden values differ", substring = true).assertCountEquals(0)
+        rows = listOf(hidden, plain)
+        version++
+        composeTestRule.waitForIdle()
+        composeTestRule.onAllNodesWithText("Hidden values differ", substring = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun theConflictPrivacyFollowsTheSettings() {
+        val state = AppState()
+        state.privacyMaskNames = true
+        assertEquals("Costco", state.conflictPrivacy.name("Costco"))
+        assertEquals("minor:5", state.conflictPrivacy.amount("minor:5"))
+        state.privacyModeEnabled = true
+        assertEquals(MASKED_NAME, state.conflictPrivacy.name("Costco"))
+        assertEquals(HIDDEN_AMOUNT, state.conflictPrivacy.amount("minor:5"))
     }
 
     @Test
@@ -378,10 +477,21 @@ class ConflictPresentationTest {
         assertTrue(editDiscarded)
     }
 
-    private fun <T : Any> composed(content: @Composable () -> T): T {
-        lateinit var result: T
-        composeTestRule.setContent { result = content() }
+    private val content = mutableStateOf<@Composable () -> Unit>({})
+    private var started = false
+
+    private fun show(body: @Composable () -> Unit) {
+        content.value = body
+        if (!started) {
+            started = true
+            composeTestRule.setContent { content.value() }
+        }
         composeTestRule.waitForIdle()
+    }
+
+    private fun <T : Any> composed(body: @Composable () -> T): T {
+        lateinit var result: T
+        show { result = body() }
         return result
     }
 
@@ -413,4 +523,37 @@ class ConflictPresentationTest {
         createdAtEpochMs = 0,
         updatedAtEpochMs = 0,
     )
+
+    @Test
+    fun notesFollowHideNamesAndHideAmountsLikeTheNewerVersionPath() {
+        val note = "- Reassigned \$5.00 from Food → Fun on 2026-12-01"
+        val shown = ConflictPrivacy(hideAmounts = false, hideNames = false)
+        val amountsHidden = ConflictPrivacy(hideAmounts = true, hideNames = false)
+        val namesHidden = ConflictPrivacy(hideAmounts = true, hideNames = true)
+
+        assertEquals(note, shown.note(note))
+        assertEquals("- Reassigned $HIDDEN_AMOUNT from Food → Fun on 2026-12-01", amountsHidden.note(note))
+        assertEquals(MASKED_NAME, namesHidden.note(note))
+    }
+
+    @Test
+    fun theConflictTableMasksNotesButStillListsThemWhenTheyDiffer() {
+        val edited = Json.parseToJsonElement("""{"notes":"Paid Dana back"}""").jsonObject
+        val actual = Json.parseToJsonElement("""{"notes":"Paid Sam back"}""").jsonObject
+
+        val notes =
+            composed {
+                conflictFieldComparisons(
+                    edited = edited,
+                    actual = actual,
+                    names = ConflictFieldNameLookup(),
+                    formatAmount = { "minor:$it" },
+                    formatDate = { it },
+                    userEditedFields = setOf("notes"),
+                    privacy = ConflictPrivacy(hideAmounts = true, hideNames = true),
+                )
+            }
+
+        assertEquals(listOf(ConflictFieldComparison("Notes", MASKED_NAME, MASKED_NAME, differs = true)), notes)
+    }
 }

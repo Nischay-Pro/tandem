@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -140,7 +141,7 @@ private fun DeleteFromServerDialog(
                 deleting = false
                 onDismiss()
                 if (failure != null) {
-                    onError(failure.load())
+                    onError(failure.load(state.namesHidden))
                     return@launch
                 }
                 forgetBudgetHere(state, budgetId, authenticator, keyStore)

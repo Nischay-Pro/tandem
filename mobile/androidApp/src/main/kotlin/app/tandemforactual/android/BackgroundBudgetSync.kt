@@ -318,7 +318,8 @@ class BackgroundBudgetSyncWorker(
             BudgetSystemNotifications.rejected(applicationContext, summary.writesRejected)
         }
         if (policy.allows(AlertKind.OVERSPENDING, minute)) {
-            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, YearMonth.now().toString())
+            val month = YearMonth.now().toString()
+            val message = overspendingAlert(repository, AppPreferencesStore(database), budgetId, month, policy::shownName)
             BudgetSystemNotifications.overspending(applicationContext, policy.overspendingForBudget(message, encrypted))
         }
         val store = AppPreferencesStore(database)

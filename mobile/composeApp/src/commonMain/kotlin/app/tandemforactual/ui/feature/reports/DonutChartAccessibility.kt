@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.reports
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.report_view_transactions
 import app.tandemforactual.ui.generated.resources.reports_graph_donut
@@ -39,7 +40,7 @@ internal fun donutChartAccessibility(
                     ringIndex == 0 -> groupLabel
                     else -> categoryLabel
                 }
-            "$ringLabel, ${slice.name}, ${state.maskedCurrency(slice.plotted)}"
+            "$ringLabel, ${maskedName(slice.name)}, ${state.maskedCurrency(slice.plotted)}"
         }
     val chosenSlice = slices.getOrNull(position)?.let { (ringIndex, sliceIndex) -> rings[ringIndex].slices[sliceIndex] }
     val canDrill = chosenSlice?.drill != null

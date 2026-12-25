@@ -19,6 +19,9 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.maskedWhen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_to_budget
@@ -64,11 +67,12 @@ internal fun budgetMutationPendingSummary(
     val payload = mutationPayload(mutation)
     val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
     val toBudget = stringResource(Res.string.budget_to_budget)
+    val maskNames = LocalMaskNames.current
     val categoryName: (String?) -> String = { id ->
         if (id == TO_BUDGET_ID) {
             toBudget
         } else {
-            id?.let(mobileSession::categoryName) ?: categoryFallback
+            id?.let(mobileSession::categoryName)?.maskedWhen(maskNames) ?: categoryFallback
         }
     }
     return when (mutation.kind) {
@@ -106,7 +110,8 @@ internal fun budgetMutationPendingSummary(
         -> {
             stringResource(
                 Res.string.sync_mutation_summary_rename,
-                payload?.stringValue(NAME_FIELD) ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_short),
+                (payload?.stringValue(NAME_FIELD) ?: mutation.name)?.let { maskedName(it) }
+                    ?: stringResource(Res.string.sync_mutation_new_name_short),
             )
         }
 

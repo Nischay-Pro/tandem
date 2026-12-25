@@ -19,9 +19,10 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionConflicts
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -52,6 +53,7 @@ import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.TriangleAlert
+import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -82,21 +84,11 @@ internal fun ConflictInboxScreen(
         }
         items(conflicts, key = { "conflict:${it.id}" }) { conflict ->
             SurfaceCard(modifier = tandemListItemModifier(tandemReduceMotion)) {
-                val merchantIcon = conflict.merchantIcon ?: merchantIconMatcher?.iconFor(conflict.title)
-                ListRow(
-                    conflict.title,
-                    conflict.description,
-                    leading =
-                        RowLeading.Merchant(
-                            merchantIcon,
-                            fallback = conflict.categoryIcon ?: Lucide.Receipt,
-                        ),
-                    onClick = {
-                        mobileSession.clearTransactionWriteMessage()
-                        state.selectedConflictOperationId = conflict.id
-                        navigation.open(AppRoute.CONFLICT_REVIEW)
-                    },
-                )
+                ConflictInboxRow(conflict, conflict.merchantIcon ?: merchantIconMatcher?.iconFor(conflict.title)) {
+                    mobileSession.clearTransactionWriteMessage()
+                    state.selectedConflictOperationId = conflict.id
+                    navigation.open(AppRoute.CONFLICT_REVIEW)
+                }
             }
         }
         if (conflicts.isNotEmpty()) {
@@ -134,15 +126,15 @@ private fun conflictInboxItems(
             val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
             val snapshot = conflictSnapshot(operation)
             val categoryId = snapshot?.stringValue(CATEGORY_FIELD)
+            val privacy = state.conflictPrivacy
             val categoryName =
-                transaction?.category
-                    ?: categoryId?.let { id ->
-                        mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
-                    }
+                (transaction?.category ?: categoryId?.let { id -> mobileSession.categoryRecords.shownName(id, privacy) })
+                    ?.let(privacy::name)
                     ?: stringResource(Res.string.sync_value_uncategorized)
             ConflictInboxItemUi(
                 operation.operationId,
-                conflictPayeeTitle(operation, liveTransactions, mobileSession) ?: stringResource(Res.string.sync_transaction_fallback),
+                conflictPayeeTitle(operation, liveTransactions, mobileSession)?.let(privacy::name)
+                    ?: stringResource(Res.string.sync_transaction_fallback),
                 listOfNotNull(transactionIdentity(operation, transaction, state, mobileSession), categoryName).joinToString(" · "),
                 transaction?.merchantIcon,
                 transaction?.categoryIcon,
@@ -176,3 +168,29 @@ private fun ConflictInboxHeading(count: Int) {
         }
     }
 }
+
+/** One conflict in the inbox: its payee, what changed, and the payee's logo unless names are hidden. */
+@Composable
+internal fun ConflictInboxRow(
+    conflict: ConflictInboxItemUi,
+    merchantIcon: DrawableResource?,
+    onClick: () -> Unit,
+) {
+    ListRow(
+        maskedName(conflict.title),
+        conflict.description,
+        leading = conflictInboxLeading(conflict, merchantIcon, LocalMaskNames.current),
+        onClick = onClick,
+    )
+}
+
+internal fun conflictInboxLeading(
+    conflict: ConflictInboxItemUi,
+    merchantIcon: DrawableResource?,
+    maskNames: Boolean,
+): RowLeading =
+    if (maskNames) {
+        RowLeading.Icon(conflict.categoryIcon ?: Lucide.Receipt)
+    } else {
+        RowLeading.Merchant(merchantIcon, fallback = conflict.categoryIcon ?: Lucide.Receipt)
+    }

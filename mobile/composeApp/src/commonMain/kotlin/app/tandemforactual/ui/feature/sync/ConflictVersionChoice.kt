@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_already_removed
 import app.tandemforactual.ui.generated.resources.sync_conflict_cant_keep_deleted
@@ -84,7 +85,7 @@ internal fun ConflictVersionChoice(
             when {
                 actualDeleted -> stringResource(Res.string.sync_conflict_already_removed)
                 actualVersion == null -> stringResource(Res.string.sync_conflict_not_loaded)
-                else -> stringResource(Res.string.sync_conflict_category_value, actualCategoryName)
+                else -> stringResource(Res.string.sync_conflict_category_value, maskedName(actualCategoryName))
             },
         selected = review.keepThisDevice == false,
         enabled = keepActualEnabled,
@@ -131,7 +132,7 @@ private fun thisDeviceDetail(
         }
 
         else -> {
-            stringResource(Res.string.sync_conflict_category_value, keptCategoryName)
+            stringResource(Res.string.sync_conflict_category_value, maskedName(keptCategoryName))
         }
     }
 }

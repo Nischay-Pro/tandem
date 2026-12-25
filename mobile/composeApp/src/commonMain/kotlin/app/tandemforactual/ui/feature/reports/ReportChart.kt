@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.core.format.formatCompactReportCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -195,7 +196,7 @@ private fun CategoryRingLegend(
                             .clickable(
                                 enabled = !isOther,
                                 role = Role.Button,
-                                onClickLabel = stringResource(Res.string.reports_view_category_activity, point.category),
+                                onClickLabel = stringResource(Res.string.reports_view_category_activity, maskedName(point.category)),
                             ) { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -210,7 +211,7 @@ private fun CategoryRingLegend(
                                     .background(categorySliceColor(index, isOther, palette), CircleShape),
                             )
                             Text(
-                                point.category,
+                                maskedName(point.category),
                                 Modifier.weight(1f),
                                 color = palette.text,
                                 fontSize = TandemTypography.caption,

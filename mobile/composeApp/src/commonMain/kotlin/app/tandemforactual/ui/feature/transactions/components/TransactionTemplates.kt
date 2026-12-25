@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.TRANSFER
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
@@ -144,7 +145,7 @@ internal fun TransactionTemplatesRow(
             pendingDelete = null
             val budgetId = state.selectedBudgetId
             scope.launch {
-                val message = uiText(Res.string.transactions_template_removed, template.payeeName)
+                val message = uiText(Res.string.transactions_template_removed, named(template.payeeName))
                 val delete = suspend { mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
                 onResult(mobileSession.savePlanningWithUndo(budgetId, message, delete))
             }

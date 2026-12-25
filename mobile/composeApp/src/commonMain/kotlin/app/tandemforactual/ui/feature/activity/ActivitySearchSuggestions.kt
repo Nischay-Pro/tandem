@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.monthIdOf
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchDateQuery
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -145,24 +146,30 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
     ActualPickerSearch.NAMES
         .matches(records.map { it.account to it.accountId }.distinct(), dateLabel, { it.first })
         .take(MAX_ACCOUNT_MATCHES)
-        .forEach { (name, id) -> add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, name)) }
+        .forEach { (name, id) -> add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, named(name))) }
     ActualPickerSearch.CATEGORIES
         .matches(records.distinctBy { it.category to it.categoryId }, dateLabel, { it.category }) { it.categoryGroup.ifEmpty { null } }
         .take(MAX_CATEGORY_MATCHES)
         .forEach {
-            add(ActivitySearchField.CATEGORY, it.categoryId ?: it.category, uiText(Res.string.activity_search_category_is, it.category))
+            add(
+                ActivitySearchField.CATEGORY,
+                it.categoryId ?: it.category,
+                uiText(Res.string.activity_search_category_is, named(it.category)),
+            )
         }
     val groups = records.filter { it.categoryGroup.isNotEmpty() }.map { it.categoryGroup to it.categoryGroupId }.distinct()
     ActualPickerSearch.NAMES
         .matches(groups, dateLabel, { it.first })
         .take(MAX_CATEGORY_GROUP_MATCHES)
         .forEach { (name, id) ->
-            add(ActivitySearchField.CATEGORY_GROUP, id ?: name, uiText(Res.string.activity_search_category_group_is, name))
+            add(ActivitySearchField.CATEGORY_GROUP, id ?: name, uiText(Res.string.activity_search_category_group_is, named(name)))
         }
     ActualPickerSearch.PAYEES
         .matches(records.map { it.payee to it.payeeId }.distinct(), dateLabel, { it.first })
         .take(MAX_PAYEE_MATCHES)
-        .forEach { (name, id) -> add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, name)) }
+        .forEach { (name, id) ->
+            add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, named(name)))
+        }
     ActualPickerSearch.TAGS
         .matches(records.flatMap { it.tagNames }.distinct(), dateLabel, { it })
         .take(MAX_TAG_MATCHES)

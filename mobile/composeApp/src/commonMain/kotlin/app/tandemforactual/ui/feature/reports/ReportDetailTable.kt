@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -252,8 +253,8 @@ private fun BudgetedSpentTableRow(
     onClick: () -> Unit,
 ) {
     val digits = data.displaySettings?.currencyFractionDigits ?: 2
-    Column(Modifier.reportRowClick(stringResource(Res.string.reports_view_category_activity, point.category), onClick)) {
-        TableRowTitle(point.category) {
+    Column(Modifier.reportRowClick(stringResource(Res.string.reports_view_category_activity, maskedName(point.category)), onClick)) {
+        TableRowTitle(maskedName(point.category)) {
             if (point.isOverBudget) {
                 Icon(
                     Lucide.CircleAlert,

@@ -53,6 +53,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.charts.areaChartValueLabelStyle
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -226,7 +227,7 @@ private fun DonutCentre(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(
-            slice.name,
+            maskedName(slice.name),
             color = palette.muted,
             fontSize = TandemTypography.caption,
             textAlign = TextAlign.Center,

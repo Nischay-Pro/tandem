@@ -172,7 +172,7 @@ internal class ExtensionChangeDescriber(
             key?.let { field ->
                 row.current[field] ?: row.fields.firstOrNull { it.column == field }?.let { text(it.after) ?: text(it.before) }
             }
-        return named?.takeIf { it.isNotBlank() }
+        return named?.takeIf { it.isNotBlank() }?.let(state.conflictPrivacy::name)
     }
 
     @Composable

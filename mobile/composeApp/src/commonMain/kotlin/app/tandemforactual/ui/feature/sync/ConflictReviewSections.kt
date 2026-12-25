@@ -36,7 +36,6 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
-import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -119,7 +118,8 @@ internal fun ConflictChoiceSaved(
     BodyText(copy.body)
     if (nextConflict != null) {
         val nextTitle =
-            conflictPayeeTitle(nextConflict, liveTransactions, mobileSession) ?: stringResource(Res.string.sync_transaction_fallback)
+            conflictPayeeTitle(nextConflict, liveTransactions, mobileSession)?.let(state.conflictPrivacy::name)
+                ?: stringResource(Res.string.sync_transaction_fallback)
         SurfaceCard {
             ListRow(stringResource(Res.string.sync_conflict_next_up), nextTitle, leading = RowLeading.Icon(Lucide.StepForward), onClick = {
                 state.selectedConflictOperationId =
@@ -200,6 +200,7 @@ internal fun ConflictReviewSummary(
                 if (actualDeleted) Res.string.sync_conflict_deleted_in_actual_detail else Res.string.sync_conflict_changed_both_detail,
             ),
     )
+    val privacy = state.conflictPrivacy
     TransactionDetailsCard(
         rows =
             transactionDetailRows(
@@ -209,10 +210,11 @@ internal fun ConflictReviewSummary(
                         runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull()
                     },
                 editedFields = userEditedFields.orEmpty(),
-                payeeName = { id -> mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName() },
-                accountName = { id -> mobileSession.accountRecords.firstOrNull { it.recordId == id }?.recordName() },
-                categoryName = { id -> mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName() },
+                payeeName = { id -> mobileSession.storedPayeeRecords.shownName(id, privacy) },
+                accountName = { id -> mobileSession.accountRecords.shownName(id, privacy) },
+                categoryName = { id -> mobileSession.categoryRecords.shownName(id, privacy) },
                 formatAmount = state::maskedSignedCurrency,
+                note = privacy::note,
             ),
     )
 }

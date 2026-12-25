@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.ui.SignCheckFlagsEffect
 import app.tandemforactual.ui.core.ui.SignCheckResultMessage
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -200,7 +201,7 @@ private fun BankConnectionsDialogs(
     ManageBankLinkDialog(ui.managing, onDismiss = { ui.managing = null }, onRelink = actions::relink, onUnlink = actions::confirmUnlink)
     ui.unlinking?.let { account ->
         DestructiveConfirmationDialog(
-            title = stringResource(Res.string.bank_unlink_title, account.name),
+            title = stringResource(Res.string.bank_unlink_title, maskedName(account.name)),
             message = stringResource(Res.string.bank_unlink_message),
             confirmLabel = stringResource(Res.string.bank_unlink),
             dismissLabel = stringResource(Res.string.bank_cancel),

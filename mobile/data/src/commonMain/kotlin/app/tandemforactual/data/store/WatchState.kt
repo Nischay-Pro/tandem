@@ -54,3 +54,6 @@ fun watchQuickAddRefusal(preferences: Map<String, String>): WatchQuickAddRefusal
         readOnlyReason(preferences) != null -> WatchQuickAddRefusal.READ_ONLY
         else -> null
     }
+
+/** The same length for every name, so a masked list doesn't hint at which name is which. */
+const val MASKED_NAME = "•••••"

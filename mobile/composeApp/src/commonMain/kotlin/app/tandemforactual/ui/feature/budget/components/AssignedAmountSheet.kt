@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
@@ -164,9 +165,9 @@ private fun saveAssignedAmount(
     val move = MoneyMove.SetAssigned(category.id, amountMinor, category.assignedMinor)
     val message =
         if (state.privacyModeEnabled) {
-            uiText(Res.string.budget_undo_set_hidden, category.name)
+            uiText(Res.string.budget_undo_set_hidden, named(category.name))
         } else {
-            uiText(Res.string.budget_undo_set, category.name, state.formatCurrency(amountMinor))
+            uiText(Res.string.budget_undo_set, named(category.name), state.formatCurrency(amountMinor))
         }
     val edit = EditIdentity()
     scope.launch {

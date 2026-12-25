@@ -342,7 +342,7 @@ private fun MonthlyReviewContent(
                         if (overspent.size > MAX_NAMED_OVERSPENT) Res.plurals.insights_overspent_more else Res.plurals.insights_overspent,
                         overspent.size,
                         overspent.size,
-                        overspent.take(MAX_NAMED_OVERSPENT).joinToString { it.name },
+                        overspent.take(MAX_NAMED_OVERSPENT).map { maskedName(it.name) }.joinToString(),
                     ),
                     InlineMessageKind.WARNING,
                 )

@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.ExtraMoneyComparison
 import app.tandemforactual.ui.core.TENTHS_PER_UNIT
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -82,7 +83,7 @@ internal fun ExtraMoneyOptions(
             title = stringResource(Res.string.planning_extra_savings_goal),
             subtitle =
                 goal?.let {
-                    stringResource(Res.string.planning_extra_goal_funded, it.goal.name, months(it.months))
+                    stringResource(Res.string.planning_extra_goal_funded, maskedName(it.goal.name), months(it.months))
                 } ?: stringResource(Res.string.planning_extra_goal_add),
             leading = RowLeading.Icon(Lucide.Flag),
             onClick = if (goal == null) ({ open(AppRoute.GOAL_TIMELINE) }) else null,

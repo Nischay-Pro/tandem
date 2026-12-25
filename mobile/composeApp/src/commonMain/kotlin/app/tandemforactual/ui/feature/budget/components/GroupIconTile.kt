@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.ui.groupIconChoice
 import app.tandemforactual.ui.core.ui.groupIconFor
 import app.tandemforactual.ui.core.ui.groupIconKey
 import app.tandemforactual.ui.core.ui.iconChoiceText
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.setGroupIconChoice
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -71,7 +72,7 @@ internal fun GroupIconTile(
                 if (editable) {
                     Modifier.clickable(
                         role = Role.Button,
-                        onClickLabel = stringResource(Res.string.icon_picker_change_group, group.name),
+                        onClickLabel = stringResource(Res.string.icon_picker_change_group, maskedName(group.name)),
                     ) { choosing = true }
                 } else {
                     Modifier
@@ -124,7 +125,7 @@ internal fun CategoryIconTile(
                 if (editable) {
                     Modifier.clickable(
                         role = Role.Button,
-                        onClickLabel = stringResource(Res.string.icon_picker_change_group, category.name),
+                        onClickLabel = stringResource(Res.string.icon_picker_change_group, maskedName(category.name)),
                     ) { choosing = true }
                 } else {
                     Modifier

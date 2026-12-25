@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -201,7 +202,7 @@ internal suspend fun SavedActivitySearch.toSavedSearch(id: String): SavedSearch 
         id,
         name.take(MAX_SAVED_SEARCH_NAME_LENGTH),
         query.take(MAX_SAVED_SEARCH_QUERY_LENGTH),
-        filters.take(MAX_SAVED_SEARCH_FILTERS).map { SavedSearchFilter(it.field.name, it.value, it.label.load()) },
+        filters.take(MAX_SAVED_SEARCH_FILTERS).map { SavedSearchFilter(it.field.name, it.value, it.label.load(maskNames = false)) },
     )
 
 /** The search's filters, skipping any whose field this version of Tandem doesn't know. */
@@ -211,7 +212,7 @@ internal fun SavedSearch.activityFilters(): List<ActivitySearchFilter> =
             ActivitySearchFilter(
                 it,
                 filter.value,
-                filter.label.asUiText(),
+                if (it in NAME_FIELDS) named(filter.label) else filter.label.asUiText(),
             )
         }
     }
@@ -228,6 +229,19 @@ internal fun SavedSearch.summary(): List<UiText> {
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun newSavedSearchId(): String = Uuid.random().toString()
+
+private val NAME_FIELDS =
+    setOf(
+        ActivitySearchField.ACCOUNT,
+        ActivitySearchField.CATEGORY,
+        ActivitySearchField.CATEGORY_GROUP,
+        ActivitySearchField.CATEGORY_IN,
+        ActivitySearchField.CATEGORY_GROUP_IN,
+        ActivitySearchField.PAYEE_IN,
+        ActivitySearchField.ACCOUNT_IN,
+        ActivitySearchField.CATEGORY_NOT_IN,
+        ActivitySearchField.ACCOUNT_NOT_IN,
+    )
 
 private const val MAX_SAVED_SEARCH_QUERY_LENGTH = 300
 

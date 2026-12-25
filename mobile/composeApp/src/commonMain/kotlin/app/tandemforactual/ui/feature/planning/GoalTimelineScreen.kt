@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.state.planningInputs
 import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -301,7 +302,7 @@ private fun GoalTimelineCard(
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            goal.name,
+                            maskedName(goal.name),
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
@@ -370,7 +371,7 @@ private fun GoalPriorityList(
                     }
                 }
             ListRow(
-                if (split == GoalSplit.PRIORITY) "${index + 1}. ${goal.name}" else goal.name,
+                if (split == GoalSplit.PRIORITY) "${index + 1}. ${maskedName(goal.name)}" else maskedName(goal.name),
                 listOfNotNull(
                     if (remaining == 0L) {
                         stringResource(Res.string.planning_goals_fully_saved)
@@ -389,7 +390,7 @@ private fun GoalPriorityList(
                             if (split == GoalSplit.PRIORITY && index > 0) {
                                 ListRowAction(
                                     Lucide.ArrowUp,
-                                    stringResource(Res.string.planning_goals_move_up, goal.name),
+                                    stringResource(Res.string.planning_goals_move_up, maskedName(goal.name)),
                                 ) { onMoveUp(index) }
                             } else {
                                 null

@@ -43,10 +43,10 @@ class HonestLabelsTest {
     @Test
     fun applyButtonCountsOnlyRowsThatChangeActual() {
         runBlocking {
-            assertEquals("Apply 1 change", statementApplyLabel(StatementApplySummary(1, 0, 3, 2), busy = false).load())
-            assertEquals("Apply 3 changes", statementApplyLabel(StatementApplySummary(1, 2, 0, 0), busy = false).load())
-            assertEquals("Nothing to apply", statementApplyLabel(StatementApplySummary(0, 0, 4, 1), busy = false).load())
-            assertEquals("Applying…", statementApplyLabel(StatementApplySummary(1, 0, 0, 0), busy = true).load())
+            assertEquals("Apply 1 change", statementApplyLabel(StatementApplySummary(1, 0, 3, 2), busy = false).load(maskNames = false))
+            assertEquals("Apply 3 changes", statementApplyLabel(StatementApplySummary(1, 2, 0, 0), busy = false).load(maskNames = false))
+            assertEquals("Nothing to apply", statementApplyLabel(StatementApplySummary(0, 0, 4, 1), busy = false).load(maskNames = false))
+            assertEquals("Applying…", statementApplyLabel(StatementApplySummary(1, 0, 0, 0), busy = true).load(maskNames = false))
         }
     }
 

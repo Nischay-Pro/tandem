@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.transactions.CategoryEntry
@@ -83,13 +84,13 @@ class TransactionSaveFeedbackTest {
         val thisMonth = uiText(Res.string.session_save_this_month)
         val left = categorySaveFeedback("Groceries", 0, 124_000, false, false, thisMonth, ::format)
         assertEquals(uiText(Res.string.session_save_saved), left.title)
-        assertEquals(uiText(Res.string.session_save_left, "Groceries", "₹1240", thisMonth), left.text)
+        assertEquals(uiText(Res.string.session_save_left, named("Groceries"), "₹1240", thisMonth), left.text)
         assertEquals(false, left.over)
         assertNull(left.detail)
         val october = uiText(Res.string.session_save_in_month, "October 2026")
         val over = categorySaveFeedback("Groceries", 2, -30_000, true, false, october, ::format)
         assertEquals(pluralUiText(Res.plurals.session_save_across_categories, 3, 3), over.title)
-        assertEquals(uiText(Res.string.session_save_over_by, "Groceries", "₹300", october), over.text)
+        assertEquals(uiText(Res.string.session_save_over_by, named("Groceries"), "₹300", october), over.text)
         assertTrue(over.over)
         assertEquals(uiText(Res.string.session_save_includes_waiting), over.detail)
     }
@@ -114,11 +115,11 @@ class TransactionSaveFeedbackTest {
     fun hideAmountsLeavesTheAmountOut() {
         val thisMonth = uiText(Res.string.session_save_this_month)
         assertEquals(
-            uiText(Res.string.session_save_within_budget, "Groceries", thisMonth),
+            uiText(Res.string.session_save_within_budget, named("Groceries"), thisMonth),
             categorySaveFeedback("Groceries", 0, 124_000, false, true, thisMonth, ::format).text,
         )
         assertEquals(
-            uiText(Res.string.session_save_over_budget, "Groceries", thisMonth),
+            uiText(Res.string.session_save_over_budget, named("Groceries"), thisMonth),
             categorySaveFeedback("Groceries", 0, -1, false, true, thisMonth, ::format).text,
         )
     }

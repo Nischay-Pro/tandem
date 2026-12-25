@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.planning.ReportBalance
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.format.uiText
@@ -45,7 +46,7 @@ internal fun openReportCategoryActivity(
             ActivitySearchFilter(
                 ActivitySearchField.CATEGORY,
                 if (state.selectedBudgetId.isBlank()) categoryName else categoryId.ifBlank { categoryName },
-                uiText(Res.string.activity_search_category, categoryName),
+                uiText(Res.string.activity_search_category, named(categoryName)),
             )
         }
     state.activitySearchFilters = listOfNotNull(categoryFilter, dateFilter)
@@ -142,12 +143,12 @@ private fun recordFilter(
 ): ActivitySearchFilter {
     val id = filter.ids.singleOrNull()
     return if (id != null) {
-        ActivitySearchFilter(field, id, uiText(label, filter.name))
+        ActivitySearchFilter(field, id, uiText(label, named(filter.name)))
     } else {
         ActivitySearchFilter(
             anyOfField,
             filter.ids.joinToString(ACTIVITY_SEARCH_VALUE_SEPARATOR),
-            uiText(Res.string.activity_search_any_of, filter.name),
+            uiText(Res.string.activity_search_any_of, named(filter.name)),
         )
     }
 }

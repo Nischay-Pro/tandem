@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.state.allScheduleSummaries
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.core.state.settledOnly
 import app.tandemforactual.ui.core.state.toggleBudgetSection
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -73,8 +74,8 @@ internal fun LazyListScope.completedScheduleItems(
             completed.forEachIndexed { index, schedule ->
                 if (index > 0) DividerLine()
                 ListRow(
-                    schedule.name,
-                    schedule.accountName,
+                    maskedName(schedule.name),
+                    schedule.accountName?.let { maskedName(it) },
                     schedule.amountLabel(state),
                     leading = RowLeading.Icon(Lucide.CircleCheck),
                     onClick = { onOpen(schedule) },

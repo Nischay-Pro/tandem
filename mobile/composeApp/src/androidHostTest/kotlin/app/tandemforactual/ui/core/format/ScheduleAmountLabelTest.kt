@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -43,5 +44,25 @@ class ScheduleAmountLabelTest {
         composeTestRule.waitForIdle()
 
         assertEquals(listOf("${money(-3_000)} to ${money(-1_500)}", "${money(1_500)} to ${money(3_000)}"), labels)
+    }
+
+    @Test
+    fun theRealAmountStaysReadableWhileThePrivateOneIsMasked() {
+        val hiding = AppState().apply { privacyModeEnabled = true }
+        val single = LiveScheduleSummary("rent", "Rent", "2026-12-01", "{}", null, null, null, -150_000L, null, "is", false)
+        val range = schedule(-3_000L to -1_500L)
+        val labels = mutableListOf<String>()
+        composeTestRule.setContent {
+            labels += single.amountLabel(hiding)
+            labels += single.amountLabel(hiding, hidden = false)
+            labels += range.amountLabel(hiding)
+            labels += range.amountLabel(hiding, hidden = false)
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(HIDDEN_AMOUNT, labels[0])
+        assertEquals(hiding.formatCurrency(-150_000), labels[1])
+        assertEquals(HIDDEN_AMOUNT, labels[2])
+        assertEquals("${money(-3_000)} to ${money(-1_500)}", labels[3])
     }
 }

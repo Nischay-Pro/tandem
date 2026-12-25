@@ -54,9 +54,13 @@ data class NotificationPolicy(
     val largeTransactionMinor: Long = DEFAULT_LARGE_TRANSACTION_MINOR,
     val billLeadDays: Int = DEFAULT_BILL_LEAD_DAYS,
     val hideAmounts: Boolean = false,
+    val hideNames: Boolean = false,
     val encryptedDetails: Boolean = false,
     val timeSensitiveBills: Boolean = false,
 ) {
+    /** [name] as an alert may say it: masked while Hide budget amounts also hides names. */
+    fun shownName(name: String): String = if (hideNames) MASKED_NAME else name
+
     fun allows(
         kind: AlertKind,
         minuteOfDay: Int,
@@ -87,6 +91,7 @@ data class NotificationPolicy(
                     preferences[LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: DEFAULT_LARGE_TRANSACTION_MINOR,
                 billLeadDays = preferences[BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, MAX_BILL_LEAD_DAYS) ?: DEFAULT_BILL_LEAD_DAYS,
                 hideAmounts = preferences["privacyModeEnabled"] == "true",
+                hideNames = preferences["privacyModeEnabled"] == "true" && preferences["privacyMaskNames"] == "true",
                 encryptedDetails = preferences[ENCRYPTED_DETAILS] == "true",
                 timeSensitiveBills = preferences[TIME_SENSITIVE_BILLS] == "true",
             )
@@ -160,7 +165,7 @@ suspend fun bankSyncFailureAlert(
     if (fresh.isEmpty()) return null
     val message =
         if (fresh.size == 1) {
-            "${fresh.single()} couldn’t sync with its bank. Open Bank connections to fix it."
+            "${policy.shownName(fresh.single())} couldn’t sync with its bank. Open Bank connections to fix it."
         } else {
             "${fresh.size} accounts couldn’t sync with their banks. Open Bank connections to fix them."
         }

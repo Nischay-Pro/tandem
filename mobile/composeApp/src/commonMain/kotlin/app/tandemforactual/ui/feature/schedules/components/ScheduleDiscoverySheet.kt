@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -146,7 +147,9 @@ private fun DiscoveredScheduleList(
     results.withIndex().filter { it.index !in discovery.added }.forEachIndexed { row, (index, found) ->
         if (row > 0) DividerLine()
         val selected = index in discovery.selected
-        val (payee, account) = names(found)
+        val (shownPayee, shownAccount) = names(found)
+        val payee = maskedName(shownPayee)
+        val account = maskedName(shownAccount)
         val next = upcomingScheduleDates(found.dateJson, today, 1).firstOrNull()
         val amount = state.maskedCurrency(found.amountMinor)
         val amountLabel = if (found.exactAmount) amount else stringResource(Res.string.schedule_discovery_approx_amount, amount)

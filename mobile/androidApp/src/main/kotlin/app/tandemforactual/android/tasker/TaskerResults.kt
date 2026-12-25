@@ -19,7 +19,7 @@ internal fun <T> taskerResult(
     try {
         TaskerPluginResultSucess(block())
     } catch (error: AutomationException) {
-        TaskerPluginResultErrorWithOutput(error.code, runBlocking { error.loadMessage() })
+        TaskerPluginResultErrorWithOutput(error.code, runBlocking { error.loadMessage(maskNames = false) })
     } catch (_: Exception) {
         TaskerPluginResultErrorWithOutput(UNEXPECTED_ERROR, context.getString(R.string.tasker_failed))
     }

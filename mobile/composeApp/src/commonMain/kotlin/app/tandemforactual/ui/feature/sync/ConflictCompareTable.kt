@@ -14,6 +14,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -22,7 +24,34 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_field_header
 import app.tandemforactual.ui.generated.resources.sync_conflict_this_device
+import app.tandemforactual.ui.generated.resources.sync_conflict_values_hidden
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun ConflictTableHeader(
+    deviceHeader: String,
+    actualLabel: String,
+) {
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        listOf(
+            stringResource(Res.string.sync_conflict_field_header),
+            deviceHeader,
+            actualLabel,
+        ).forEach { header ->
+            Text(
+                header.uppercase(),
+                Modifier.weight(1f),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.micro,
+                fontWeight = FontWeight.SemiBold,
+                letterSpacing = TandemTypography.captionLetterSpacing,
+            )
+        }
+    }
+}
 
 @Composable
 internal fun ConflictCompareTable(
@@ -34,30 +63,13 @@ internal fun ConflictCompareTable(
     val stacked = isLargeText()
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(vertical = TandemSpacing.small)) {
-            if (!stacked) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    listOf(
-                        stringResource(Res.string.sync_conflict_field_header),
-                        deviceHeader,
-                        actualLabel,
-                    ).forEach { header ->
-                        Text(
-                            header.uppercase(),
-                            Modifier.weight(1f),
-                            color = palette.muted,
-                            fontSize = TandemTypography.micro,
-                            fontWeight = FontWeight.SemiBold,
-                            letterSpacing = TandemTypography.captionLetterSpacing,
-                        )
-                    }
-                }
+            if (!stacked) ConflictTableHeader(deviceHeader, actualLabel)
+            if (comparisons.any { it.hiddenDifference }) {
+                HiddenValuesNote(Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small))
             }
             comparisons.forEach { comparison ->
                 DividerLine()
-                val differs = comparison.editedValue != comparison.actualValue
+                val differs = comparison.differs
                 if (stacked) {
                     StackedComparison(comparison, deviceHeader, actualLabel, differs)
                     return@forEach
@@ -114,4 +126,10 @@ private fun StackedComparison(
             )
         }
     }
+}
+
+/** Says why two values look alike while they differ, and how to see them. */
+@Composable
+internal fun HiddenValuesNote(modifier: Modifier = Modifier) {
+    InlineMessage(stringResource(Res.string.sync_conflict_values_hidden), InlineMessageKind.INFO, modifier)
 }

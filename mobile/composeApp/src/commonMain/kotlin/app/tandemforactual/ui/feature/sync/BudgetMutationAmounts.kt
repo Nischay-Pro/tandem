@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_mutation_assigned
 import app.tandemforactual.ui.generated.resources.sync_mutation_from_category
@@ -84,11 +85,13 @@ internal fun budgetMutationAmountChanges(
     val payload = mutationPayload(mutation) ?: return emptyList()
     val monthId = payload.stringValue(MONTH_FIELD) ?: return emptyList()
     val formatAmount: (Long) -> String = state::maskedCurrency
-    return when (mutation.kind) {
-        BudgetReorderKind.SET_CATEGORY_AMOUNT -> categoryAmountChange(mutation, payload, monthId, mobileSession, formatAmount)
-        BudgetReorderKind.MOVE_BUDGET_MONEY -> budgetMoneyMoveChanges(payload, monthId, mobileSession, formatAmount)
-        else -> emptyList()
-    }
+    val changes =
+        when (mutation.kind) {
+            BudgetReorderKind.SET_CATEGORY_AMOUNT -> categoryAmountChange(mutation, payload, monthId, mobileSession, formatAmount)
+            BudgetReorderKind.MOVE_BUDGET_MONEY -> budgetMoneyMoveChanges(payload, monthId, mobileSession, formatAmount)
+            else -> emptyList()
+        }
+    return changes.map { it.copy(hidden = state.privacyModeEnabled) }
 }
 
 @Composable
@@ -103,7 +106,7 @@ private fun categoryAmountChange(
     val after = payload.longValue(AMOUNT_MINOR_FIELD) ?: return emptyList()
     return listOf(
         BudgetAmountChange(
-            mobileSession.categoryRecords.firstOrNull { it.recordId == mutation.itemId }?.recordName()
+            mobileSession.shownCategoryName(mutation.itemId)
                 ?: stringResource(Res.string.sync_mutation_assigned),
             formatAmount(before),
             formatAmount(after),
@@ -133,7 +136,7 @@ private fun budgetMoneyMoveChanges(
         .mapNotNull { side ->
             val before = budgetCategoryAssignedMinorFromLastSync(mobileSession, side.id, monthId) ?: return@mapNotNull null
             BudgetAmountChange(
-                mobileSession.categoryRecords.firstOrNull { it.recordId == side.id }?.recordName() ?: side.fallbackName,
+                mobileSession.shownCategoryName(side.id) ?: side.fallbackName,
                 formatAmount(before),
                 formatAmount(side.restored ?: (before + side.change)),
             )
@@ -231,12 +234,16 @@ internal fun transactionIdentity(
             ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
     val date = transaction?.dateLabel ?: version?.stringValue(DATE_FIELD)?.let(::formatLiveDate)
     val amount = (transaction?.amountMinorUnits ?: version?.longValue(AMOUNT_FIELD))?.let(state::maskedSignedCurrency)
-    val account =
-        version?.stringValue(ACCOUNT_FIELD)?.let { id ->
-            mobileSession.accountRecords.firstOrNull { it.recordId == id }?.recordName()
-        }
+    val account = version?.stringValue(ACCOUNT_FIELD)?.let { id -> mobileSession.accountRecords.shownName(id, state.conflictPrivacy) }
     return listOfNotNull(date, amount, account).joinToString(" · ").ifBlank { null }
 }
 
 internal fun mutationPayload(mutation: QueuedBudgetReorder): JsonObject? =
     mutation.payloadJson?.let { raw -> runCatching { Json.parseToJsonElement(raw) as? JsonObject }.getOrNull() }
+
+@Composable
+private fun TandemMobileSession.shownCategoryName(id: String): String? =
+    categoryRecords
+        .firstOrNull { it.recordId == id }
+        ?.recordName()
+        ?.let { maskedName(it) }

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.budget.components
 
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.noteWithoutTemplateLine
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -47,15 +48,15 @@ internal suspend fun TandemMobileSession.applyCategoryTemplatesWithUndo(
     val previous = category.assignedMinor
     val applied = preview.values.firstOrNull { it.categoryId == category.id }?.budgeted ?: previous
     if (applied == previous) {
-        val message = uiText(Res.string.budget_templates_applied_unchanged, category.name)
+        val message = uiText(Res.string.budget_templates_applied_unchanged, named(category.name))
         transactions.showNotice(message, target.budgetId, InlineMessageKind.INFO)
         return true
     }
     val message =
         if (money == null) {
-            uiText(Res.string.budget_undo_set_hidden, category.name)
+            uiText(Res.string.budget_undo_set_hidden, named(category.name))
         } else {
-            uiText(Res.string.budget_templates_applied_notice, category.name, money(previous), money(applied))
+            uiText(Res.string.budget_templates_applied_notice, named(category.name), money(previous), money(applied))
         }
     transactions.showUndoNotice(message, target.budgetId) {
         budgetQueue.undoEdit(target.budgetId, edit.operationId) {

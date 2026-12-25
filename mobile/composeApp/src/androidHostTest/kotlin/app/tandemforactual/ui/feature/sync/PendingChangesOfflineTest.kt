@@ -1,9 +1,12 @@
 package app.tandemforactual.ui.feature.sync
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.SyncPresentationState
@@ -11,6 +14,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.pendingTransactionWrite
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -31,12 +35,14 @@ class PendingChangesOfflineTest {
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 
-    private fun show(onSyncNow: () -> Unit = {}) =
-        composeTestRule.setContent {
-            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                PendingChangesScreen(state, session, navigation, emptyList(), null, emptyList(), onSyncNow)
-            }
+    private fun show(
+        transactions: List<TransactionItem> = emptyList(),
+        onSyncNow: () -> Unit = {},
+    ) = composeTestRule.setContent {
+        TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+            PendingChangesScreen(state, session, navigation, transactions, null, emptyList(), onSyncNow)
         }
+    }
 
     @Test
     fun aSyncThatFailsSaysWhyBesideTheButton() {
@@ -72,6 +78,28 @@ class PendingChangesOfflineTest {
 
         composeTestRule.onNodeWithText("Nothing waiting to sync.").assertExists()
         composeTestRule.onNodeWithText("Every change on this device is in Actual.").assertDoesNotExist()
+    }
+
+    private fun showCostco() {
+        session.pendingWrites = listOf(pendingTransactionWrite())
+        show(transactions = listOf(TransactionItem("Costco Gas", "Fuel", "Today", -4_000L, "", recordId = "transaction-1")))
+    }
+
+    @Test
+    fun aPendingTransactionRowHidesThePayeeWhileNamesAreHidden() {
+        state.privacyModeEnabled = true
+        state.privacyMaskNames = true
+        showCostco()
+
+        composeTestRule.onAllNodesWithText("Costco Gas", useUnmergedTree = true).assertCountEquals(0)
+        composeTestRule.onAllNodesWithText(MASKED_NAME, useUnmergedTree = true).assertCountEquals(1)
+    }
+
+    @Test
+    fun aPendingTransactionRowNamesThePayeeWhileNamesAreShown() {
+        showCostco()
+
+        composeTestRule.onAllNodesWithText("Costco Gas", useUnmergedTree = true).assertCountEquals(1)
     }
 
     private companion object {

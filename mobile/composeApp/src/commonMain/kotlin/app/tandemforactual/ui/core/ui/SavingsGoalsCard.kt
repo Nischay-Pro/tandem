@@ -80,7 +80,7 @@ internal fun SavingsGoalsCard(
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall),
             ) {
                 ListRow(
-                    goal.name,
+                    maskedName(goal.name),
                     detail,
                     leading = RowLeading.Icon(Lucide.PiggyBank),
                     onClick = { onEdit(goal) },

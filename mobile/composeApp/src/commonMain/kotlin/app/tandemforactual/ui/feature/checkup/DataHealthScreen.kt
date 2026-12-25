@@ -46,6 +46,8 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -255,7 +257,7 @@ private fun RuleFindingActions(
                     mobileSession.insights.dropRuleFindings(setOf(shown.key))
                     onChanged()
                 } else {
-                    onFailure(mobileSession.budgetActionMessage?.load() ?: mergeFailed)
+                    onFailure(mobileSession.budgetActionMessage?.load(state.namesHidden) ?: mergeFailed)
                 }
             }
         },
@@ -355,9 +357,14 @@ private fun HealthRowItem(
     clickable: Boolean,
     onClick: () -> Unit,
 ) {
-    val detail = listOfNotNull(row.date?.let(::formatLiveDate), row.account).joinToString(" · ").ifBlank { null }
+    val detail =
+        listOfNotNull(row.date?.let(::formatLiveDate), row.account?.let { maskedName(it) })
+            .joinToString(" · ")
+            .ifBlank { null }
     ListRow(
-        row.name?.takeIf(String::isNotBlank)
+        row.name
+            ?.takeIf(String::isNotBlank)
+            ?.let { maskedName(it) }
             ?: stringResource(if (row.amount != null) Res.string.accounts_no_payee else Res.string.checkup_unnamed),
         detail,
         row.amount?.let(state::maskedCurrency),

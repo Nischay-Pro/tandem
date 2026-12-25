@@ -30,7 +30,7 @@ internal suspend fun <T> assistantCall(
     }
 
 internal suspend fun AutomationException.toAppFunctionException(): AppFunctionException {
-    val text = loadMessage()
+    val text = loadMessage(maskNames = false)
     return when (code) {
         AutomationErrorCode.WRITES_OFF, AutomationErrorCode.READS_OFF -> AppFunctionDisabledException(text)
 

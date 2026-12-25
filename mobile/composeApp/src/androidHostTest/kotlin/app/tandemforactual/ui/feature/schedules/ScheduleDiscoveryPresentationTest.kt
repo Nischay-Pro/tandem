@@ -61,11 +61,11 @@ class ScheduleDiscoveryPresentationTest {
             )
             assertEquals(
                 listOf("1st", "2nd", "3rd", "11th", "22nd", "31st", "40"),
-                listOf(1, 2, 3, 11, 22, 31, 40).map { ordinal(it).load() },
+                listOf(1, 2, 3, 11, 22, 31, 40).map { ordinal(it).load(maskNames = false) },
             )
         }
 
-    private suspend fun label(dateJson: String) = scheduleRepeatLabel(dateJson).load()
+    private suspend fun label(dateJson: String) = scheduleRepeatLabel(dateJson).load(maskNames = false)
 
     @Test
     fun aFoundPaymentBecomesTheScheduleActualWouldCreate() {

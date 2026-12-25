@@ -37,6 +37,8 @@ import app.tandemforactual.ui.core.PARENT_ID_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.PAYEE_NAME_COLUMN
 import app.tandemforactual.ui.core.PAYEE_RECORD
+import app.tandemforactual.ui.core.PRIVACY_MASK_NAMES_KEY
+import app.tandemforactual.ui.core.PRIVACY_MODE_ENABLED_KEY
 import app.tandemforactual.ui.core.RECONCILED_FIELD
 import app.tandemforactual.ui.core.SCHEDULE_FIELD
 import app.tandemforactual.ui.core.STARTING_BALANCE_FIELD
@@ -100,6 +102,9 @@ enum class AutomationAmountFormat {
     PLAIN,
 }
 
+/** Whether the saved preferences have Hide budget amounts on with account, category and payee names hidden too. */
+fun Map<String, String>.hidesNames(): Boolean = this[PRIVACY_MODE_ENABLED_KEY] == "true" && this[PRIVACY_MASK_NAMES_KEY] == "true"
+
 data class AutomatedTransaction(
     val transactionId: String,
     val operationId: String,
@@ -113,13 +118,20 @@ data class AutomatedTransaction(
 ) {
     /**
      * The notification line, such as "Added −€12.40 · Corner Café · Coffee", kept consistent with the app's Hide budget
-     * amounts setting; a sealed entry says only when it's added.
+     * amounts setting and its hidden names; a sealed entry says only when it's added.
      */
-    suspend fun notificationSummary(hideAmounts: Boolean = false): String =
+    suspend fun notificationSummary(
+        hideAmounts: Boolean = false,
+        hideNames: Boolean = false,
+    ): String =
         if (sealed) {
             getString(Res.string.automation_added_sealed)
         } else {
-            listOfNotNull(summaryLead(hideAmounts).load(), payeeName, categoryName).joinToString(" · ")
+            listOfNotNull(
+                summaryLead(hideAmounts).load(maskNames = false),
+                payeeName.takeUnless { hideNames },
+                categoryName.takeUnless { hideNames },
+            ).joinToString(" · ")
         }
 
     private fun summaryLead(hideAmounts: Boolean): UiText {

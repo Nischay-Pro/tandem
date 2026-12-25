@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.chooseBiometrics
 import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.state.unsentWrites
+import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -294,7 +295,7 @@ private fun RemoveBudgetFromDeviceDialog(
                 onRemovingChange(false)
                 onDismiss()
                 if (error != null) {
-                    onError(error.load())
+                    onError(error.load(state.namesHidden))
                     return@launch
                 }
                 forgetBudgetHere(state, budgetId, authenticator, keyStore)

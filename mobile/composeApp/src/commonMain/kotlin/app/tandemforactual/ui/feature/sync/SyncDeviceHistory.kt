@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.state.deviceWriteActionLabel
 import app.tandemforactual.ui.core.state.deviceWriteStatusLabel
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -71,7 +72,7 @@ internal fun DeviceWriteHistory(
                             write.optimisticJson ?: write.baseSnapshotJson ?: EMPTY_JSON_OBJECT,
                         ).jsonObject
                 }.getOrNull()
-            val payee = (body?.get(PAYEE_FIELD) as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }
+            val payee = (body?.get(PAYEE_FIELD) as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }?.let { maskedName(it) }
             val amount = (body?.get(AMOUNT_FIELD) as? JsonPrimitive)?.longOrNull
             ListRow(
                 deviceWriteActionLabel(write.action, payee ?: stringResource(Res.string.sync_history_a_transaction)).resolve(),

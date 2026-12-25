@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.automation.automationDatabase
 import app.tandemforactual.ui.core.automation.automationNamesTarget
 import app.tandemforactual.ui.core.automation.automationTarget
 import app.tandemforactual.ui.core.automation.categoriesOverBudget
+import app.tandemforactual.ui.core.automation.hidesNames
 import app.tandemforactual.ui.core.automation.overBudgetValues
 import app.tandemforactual.ui.core.automation.readAutomationBudget
 import app.tandemforactual.ui.core.automation.sealAutomatedTransaction
@@ -84,7 +85,14 @@ internal object AutomationCalls {
                 sealAutomatedTransaction(TandemProcess.database(context), inbox, target.budgetId, input, source, today, now)
             }
         if (!added.repeated) {
-            AutomationNotifications.added(context, target, added, source, hideAmounts = preferences["privacyModeEnabled"] == "true")
+            AutomationNotifications.added(
+                context,
+                target,
+                added,
+                source,
+                hideAmounts = preferences["privacyModeEnabled"] == "true",
+                hideNames = preferences.hidesNames(),
+            )
         }
         if (!added.repeated && !added.sealed) requestSync(context)
         return added

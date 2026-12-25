@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.icons.ConceptIcons
@@ -155,8 +156,8 @@ private fun TransactionRow(
     onClick: (() -> Unit)?,
 ) {
     ListRow(
-        transaction.payee.ifBlank { transaction.account },
-        subtitle = listOf(formatLiveDate(transaction.date), transaction.account).filter(String::isNotBlank).joinToString(" · "),
+        maskedName(transaction.payee.ifBlank { transaction.account }),
+        subtitle = listOf(formatLiveDate(transaction.date), maskedName(transaction.account)).filter(String::isNotBlank).joinToString(" · "),
         trailing = state.maskedCurrency(transaction.amountMinor),
         leading = RowLeading.Payee(transaction.payee, Lucide.ShoppingBag),
         options = ListRowOptions(showChevron = onClick != null),

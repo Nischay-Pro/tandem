@@ -26,7 +26,8 @@ suspend fun priceRiseAlert(
     val fresh = announced?.let { seen -> risen.filterNot { it.riseKey in seen } }.orEmpty()
     val first = fresh.firstOrNull() ?: return null
     val name = repository.findRecord(budgetId, "payee", first.payeeId)?.displayName ?: "A subscription"
-    return LocalAlert(AlertKind.PRICE_RISE, "Subscription price went up", priceRiseMessage(name, first, fresh.size, policy, formatAmount))
+    val message = priceRiseMessage(policy.shownName(name), first, fresh.size, policy, formatAmount)
+    return LocalAlert(AlertKind.PRICE_RISE, "Subscription price went up", message)
 }
 
 private val RecurringCharge.riseKey: String get() = "$payeeId@${priceRise?.date}"

@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.format
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.saveable.Saver
+import app.tandemforactual.ui.core.MASKED_NAME
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.allPluralStringResources
 import app.tandemforactual.ui.generated.resources.allStringResources
@@ -29,6 +31,11 @@ internal sealed interface UiText {
     data class Plain(
         val text: String,
     ) : UiText
+
+    /** A payee, category, account or schedule name inside a message: masked where shown while names are hidden. */
+    data class Named(
+        val text: String,
+    ) : UiText
 }
 
 internal fun uiText(
@@ -44,11 +51,17 @@ internal fun pluralUiText(
 
 internal fun String.asUiText(): UiText = UiText.Plain(this)
 
+internal fun named(name: String): UiText = UiText.Named(name)
+
 @Composable
 internal fun UiText.resolve(): String =
     when (this) {
         is UiText.Plain -> {
             text
+        }
+
+        is UiText.Named -> {
+            maskedName(text)
         }
 
         is UiText.Resource -> {
@@ -62,19 +75,26 @@ internal fun UiText.resolve(): String =
         }
     }
 
-internal suspend fun UiText.load(): String =
+/**
+ * The text in the device language. [maskNames] has no default, so every caller decides whether a [UiText.Named] shows.
+ */
+internal suspend fun UiText.load(maskNames: Boolean): String =
     when (this) {
         is UiText.Plain -> {
             text
         }
 
+        is UiText.Named -> {
+            if (maskNames) MASKED_NAME else text
+        }
+
         is UiText.Resource -> {
-            val resolved = args.map { if (it is UiText) it.load() else it }
+            val resolved = args.map { if (it is UiText) it.load(maskNames) else it }
             getString(resource, *resolved.toTypedArray())
         }
 
         is UiText.Plural -> {
-            val resolved = args.map { if (it is UiText) it.load() else it }
+            val resolved = args.map { if (it is UiText) it.load(maskNames) else it }
             getPluralString(resource, quantity, *resolved.toTypedArray())
         }
     }
@@ -89,6 +109,7 @@ internal val UiTextSaver: Saver<UiText?, Any> =
 private fun UiText.toSaveable(): List<Any> =
     when (this) {
         is UiText.Plain -> listOf(PLAIN, text)
+        is UiText.Named -> listOf(NAMED, text)
         is UiText.Resource -> listOf(RESOURCE, resource.key, args.map(::saveableArg))
         is UiText.Plural -> listOf(PLURAL, resource.key, args.map(::saveableArg), quantity)
     }
@@ -106,6 +127,7 @@ private fun restoreUiText(saved: Any?): UiText? {
     val args = (parts.getOrNull(2) as? List<*>)?.map { restoreArg(it) ?: return null }.orEmpty()
     return when (parts.first()) {
         PLAIN -> name.asUiText()
+        NAMED -> named(name)
         RESOURCE -> Res.allStringResources[name]?.let { UiText.Resource(it, args) }
         PLURAL -> Res.allPluralStringResources[name]?.let { UiText.Plural(it, parts.getOrNull(PLURAL_QUANTITY_INDEX) as? Int ?: 0, args) }
         else -> null
@@ -115,6 +137,7 @@ private fun restoreUiText(saved: Any?): UiText? {
 private fun restoreArg(arg: Any?): Any? = if (arg is List<*>) restoreUiText(arg) else arg
 
 private const val PLAIN = "plain"
+private const val NAMED = "named"
 private const val RESOURCE = "string"
 private const val PLURAL = "plural"
 private const val PLURAL_QUANTITY_INDEX = 3

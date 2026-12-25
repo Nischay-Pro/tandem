@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.OPEN_ID_PROOF_TTL_MILLIS
 import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_api_actual_only
@@ -388,7 +389,7 @@ class SessionMessagesTest {
         assertTrue(budgetMutationRetryNeedsNewKey("invalid_request"))
         assertFalse(budgetMutationRequiresActualCheck("invalid_request"))
         assertEquals(
-            uiText(Res.string.session_mutation_hidden_category_missing, "Beauty".asUiText()),
+            uiText(Res.string.session_mutation_hidden_category_missing, named("Beauty")),
             budgetMutationFailureMessage("invalid_request", BudgetReorderKind.SET_CATEGORY_AMOUNT, "Beauty"),
         )
     }
@@ -404,7 +405,7 @@ class SessionMessagesTest {
         orderKinds.forEach { kind ->
             assertTrue(isRejectedBudgetOrderRequest("invalid_request", kind), "$kind needs server update guidance")
             assertEquals(
-                uiText(Res.string.session_mutation_reorder_rejected, "Jewelry".asUiText()),
+                uiText(Res.string.session_mutation_reorder_rejected, named("Jewelry")),
                 budgetMutationFailureMessage("invalid_request", kind, "Jewelry"),
                 kind.name,
             )

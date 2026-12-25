@@ -24,6 +24,8 @@ class UiTextSaverTest {
         val plural = pluralUiText(Res.plurals.activity_saved_search_filters, 1, 1)
         assertEquals(plural, roundTrip(plural))
         assertEquals("Server said no".asUiText(), roundTrip("Server said no".asUiText()))
+        val named = uiText(Res.string.transactions_amount_use_comma, named("Groceries"))
+        assertEquals(named, roundTrip(named))
         val builder = uiText(Res.string.transactions_amount_use_comma, StringBuilder("x"))
         assertEquals(uiText(Res.string.transactions_amount_use_comma, "x"), roundTrip(builder))
     }

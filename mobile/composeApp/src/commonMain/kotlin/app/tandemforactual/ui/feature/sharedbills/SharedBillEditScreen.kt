@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -213,7 +214,7 @@ private fun DeleteSharedBillDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.shared_bills_delete_title, bill.name),
+        title = stringResource(Res.string.shared_bills_delete_title, maskedName(bill.name)),
         message = stringResource(Res.string.shared_bills_delete_message),
         confirmLabel = stringResource(Res.string.shared_bills_delete),
         dismissLabel = stringResource(Res.string.shared_bills_cancel),

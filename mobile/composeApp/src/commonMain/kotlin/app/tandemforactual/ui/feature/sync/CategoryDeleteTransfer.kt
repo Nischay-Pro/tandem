@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_mutation_another_category
@@ -50,7 +51,10 @@ internal fun String.withDeleteTransfer(
     val income = isIncomeCategory(move.itemId, mobileSession.categoryRecords)
     val resource = deleteTransferResource(move, income) ?: return this
     val target =
-        mobileSession.categoryRecords.firstOrNull { it.recordId == move.targetId }?.recordName()
+        mobileSession.categoryRecords
+            .firstOrNull { it.recordId == move.targetId }
+            ?.recordName()
+            ?.let { maskedName(it) }
             ?: stringResource(Res.string.sync_mutation_another_category)
     return stringResource(Res.string.session_dot_pair, this, stringResource(resource, target))
 }

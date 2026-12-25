@@ -103,6 +103,7 @@ internal fun BudgetMutationChangeDetails(
                 amountChanges.forEach { change ->
                     AmountTransitionLine(change)
                 }
+                if (amountChanges.any { it.hidden }) HiddenValuesNote()
                 footnote?.let { InlineMessage(it, InlineMessageKind.INFO) }
             } else {
                 Text(title, color = tandemPalette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)

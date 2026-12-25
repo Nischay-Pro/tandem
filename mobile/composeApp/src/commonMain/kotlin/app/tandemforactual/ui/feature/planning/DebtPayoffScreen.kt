@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.planningInputs
 import app.tandemforactual.ui.core.state.updatePlanningInputs
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.StatTile
@@ -395,7 +396,7 @@ private fun PayoffOrderCard(
                     state.maskedCurrency(term.minimumPaymentMinor!!),
                 )
             ListRow(
-                "${index + 1}. ${account.name}",
+                "${index + 1}. ${maskedName(account.name)}",
                 "$paidOff · $aprMinimum",
                 leading = RowLeading.Account(account.name),
                 onClick = { onEdit(account) },
