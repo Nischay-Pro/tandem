@@ -135,7 +135,7 @@ internal fun BudgetScreen(
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val createShown = budgetCreateShown(isLiveBudget, reorder)
         val dockScrolledAway = rememberActionDockScrolledAway(LocalRouteLazyListState.current)
-        PageAboveFloatingActions(createShown && !dockScrolledAway) {
+        PageAboveFloatingActions(createShown) {
             BudgetList(
                 context = context,
                 month = month,
@@ -213,6 +213,7 @@ private fun rememberBudgetGroupListContext(
         }
     val today = rememberTodayIsoDate()
     val billsDue = remember(liveSchedules, today) { billsStillDue(liveSchedules, today) }
+    val isTrackingBudget = state.isTrackingBudget
     val compact = state.homeLayout == "Compact"
     return remember(state, navigation, mobileSession, reorder, actions, isTrackingBudget, compact, billsDue) {
         BudgetGroupListContext(

@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -19,6 +21,9 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
@@ -114,6 +119,23 @@ class LargeTextLayoutTest {
         val page = composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot()
         val root = composeTestRule.onRoot().getBoundsInRoot()
         assertEquals(root.bottom, page.bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun theViewportKeepsItsHeightWhileScrollingToTheFootAndBack() {
+        show(2f) {
+            PageAboveFloatingActions(true) {
+                LazyColumn(Modifier.fillMaxSize().testTag(PAGE)) { items(60) { Box(Modifier.fillMaxWidth().height(64.dp)) } }
+            }
+        }
+        val before = composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot().bottom
+        repeat(20) { composeTestRule.onNodeWithTag(PAGE).performTouchInput { swipeUp() } }
+        composeTestRule.waitForIdle()
+        assertEquals(before, composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot().bottom)
+        repeat(20) { composeTestRule.onNodeWithTag(PAGE).performTouchInput { swipeDown() } }
+        composeTestRule.waitForIdle()
+        assertEquals(before, composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot().bottom)
     }
 
     @Test
