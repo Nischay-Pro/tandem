@@ -105,6 +105,15 @@ class StatementImportPresentationTest {
         assertTrue(flipped)
     }
 
+    @Test
+    fun aRowShowsThePayeeNameTheImportWillSave() {
+        val review = reviewStatement(listOf(row("2026-11-04", -17_794, "dm-drogerie markt")), emptyList())
+        show(content(review))
+
+        composeTestRule.onNodeWithText("Dm-Drogerie Markt").assertExists()
+        composeTestRule.onNodeWithText("dm-drogerie markt").assertDoesNotExist()
+    }
+
     private fun show(
         content: StatementImportContent,
         callbacks: StatementImportCallbacks = callbacks(),
