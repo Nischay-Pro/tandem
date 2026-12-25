@@ -84,7 +84,7 @@ internal fun ChoiceSheet(
                     stringResource(Res.string.choice_sheet_search),
                     query,
                     { query = it },
-                    TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter)),
+                    TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
                 )
             }
             Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {

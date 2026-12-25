@@ -40,11 +40,12 @@ internal fun FieldFrame(
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(TandemSpacing.medium),
     focused: Boolean = false,
     compactEnd: Boolean = false,
+    compactWhenCramped: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.medium)
-    val cramped = keyboardCrampsPage()
+    val cramped = compactWhenCramped && keyboardCrampsPage()
     val defaultHeight = if (large) 82.dp else 52.dp
     val resolvedMinHeight = minHeight ?: if (cramped) MIN_TOUCH_TARGET else defaultHeight
     val insets = fieldFrameInsets(large, compactEnd)

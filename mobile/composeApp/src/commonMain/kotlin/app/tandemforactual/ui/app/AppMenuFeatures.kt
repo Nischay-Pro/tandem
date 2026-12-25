@@ -76,7 +76,11 @@ internal fun MenuFeatures(
         stringResource(Res.string.menu_find_feature),
         query,
         onQueryChange,
-        TextFieldOptions(placeholder = stringResource(Res.string.menu_find_feature_placeholder), leadingIcon = Lucide.Search),
+        TextFieldOptions(
+            placeholder = stringResource(Res.string.menu_find_feature_placeholder),
+            leadingIcon = Lucide.Search,
+            searchField = true,
+        ),
     )
     if (query.isNotBlank()) {
         val texts =

@@ -145,6 +145,14 @@ private class TextFieldParts(
     val decorationBox: @Composable (@Composable () -> Unit) -> Unit,
 )
 
+/** A search field in a cramped page has no label line, so an empty one shows its label as the placeholder. */
+@Composable
+private fun searchOptionsInCrampedPage(
+    label: String,
+    options: TextFieldOptions,
+): TextFieldOptions =
+    if (options.searchField && keyboardCrampsPage() && options.placeholder.isBlank()) options.copy(placeholder = label) else options
+
 @Composable
 private fun TextFieldCardFrame(
     label: String,
@@ -152,7 +160,7 @@ private fun TextFieldCardFrame(
     frameOptions: TextFieldOptions,
     field: @Composable (TextFieldParts) -> Unit,
 ) {
-    val options = if (keyboardCrampsPage() && frameOptions.placeholder.isBlank()) frameOptions.copy(placeholder = label) else frameOptions
+    val options = searchOptionsInCrampedPage(label, frameOptions)
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
@@ -166,6 +174,7 @@ private fun TextFieldCardFrame(
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
         focused = isFocused,
         compactEnd = options.isSecret && !options.large,
+        compactWhenCramped = options.searchField,
     ) {
         field(
             TextFieldParts(
