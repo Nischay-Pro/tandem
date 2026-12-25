@@ -53,7 +53,7 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.isLargeText
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -133,7 +133,7 @@ internal fun LazyItemScope.BudgetGroupCard(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.extraSmall))
-        val stackBalance = isLargeText()
+        val stackBalance = isTightWidth()
         BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget, stackBalance)
         if (isReordering && isLiveBudget) {
             BudgetGroupReorderActions(group, groupIndex, displayGroups, visibleName, context)

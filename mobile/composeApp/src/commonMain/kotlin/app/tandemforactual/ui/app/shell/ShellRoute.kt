@@ -280,7 +280,7 @@ private fun ShellRoutePage(
         val barSpace = rememberBottomBarSpace(chrome, visibleRoute, includeChrome)
         Box(Modifier.weight(1f).fillMaxWidth().then(barSpace?.let { Modifier.bottomBarPage(it) } ?: Modifier)) {
             val actions = routeFloatingActions(ctx, visibleRoute, chrome.window.compactHeight)
-            val docked = actions.any && floatingActionsDocked()
+            val docked = floatingActionsDocked(actions.any)
             CompositionLocalProvider(
                 LocalFloatingActionClearance provides if (actions.any && !docked) FloatingActionClearance else 0.dp,
                 LocalBottomBarSpace provides barSpace,
@@ -402,7 +402,7 @@ private fun BoxScope.RouteFloatingActions(
             }
         val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
         AnimatedVisibility(
-            visible = !hidesAddOverPageFoot(route, addOverPageFoot) && !selecting,
+            visible = !hidesAddOverPageFoot(route, addOverPageFoot, floatingActionsDocked()) && !selecting,
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)

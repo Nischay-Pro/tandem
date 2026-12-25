@@ -18,8 +18,12 @@ import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.height
+import app.tandemforactual.ui.app.shell.hidesAddOverPageFoot
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -27,6 +31,8 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -56,11 +62,9 @@ class LargeTextLayoutTest {
     }
 
     @Composable
-    private fun PageOverButton() {
+    private fun PageOverButton(shown: Boolean = true) {
         Box(Modifier.fillMaxSize()) {
-            Box(Modifier.fillMaxSize().aboveDockedActions(floatingActionsDocked())) {
-                Box(Modifier.fillMaxSize().testTag(PAGE))
-            }
+            PageAboveFloatingActions(shown) { Box(Modifier.fillMaxSize().testTag(PAGE)) }
             FloatingTransactionAction(
                 compact = false,
                 enabled = true,
@@ -101,6 +105,29 @@ class LargeTextLayoutTest {
         val page = composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot()
         val button = composeTestRule.onNodeWithTag(BUTTON).getBoundsInRoot()
         assertTrue(page.bottom > button.top)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun thePageKeepsItsRoomWhileItsButtonsAreHidden() {
+        show(2f) { PageOverButton(shown = false) }
+        val page = composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot()
+        val root = composeTestRule.onRoot().getBoundsInRoot()
+        assertEquals(root.bottom, page.bottom)
+    }
+
+    @Test
+    fun aDockedButtonNeverHidesOverTheAccountsFoot() {
+        assertTrue(hidesAddOverPageFoot(AppRoute.ACCOUNTS, footUnderButton = true))
+        assertFalse(hidesAddOverPageFoot(AppRoute.ACCOUNTS, footUnderButton = true, docked = true))
+    }
+
+    @Test
+    fun theStripIsHeldOnlyWhileTheButtonsShowAndTheKeyboardIsClosed() {
+        assertTrue(reservesActionStrip(tightWidth = true, buttonsShown = true, keyboardOpen = false))
+        assertFalse(reservesActionStrip(tightWidth = true, buttonsShown = false, keyboardOpen = false))
+        assertFalse(reservesActionStrip(tightWidth = true, buttonsShown = true, keyboardOpen = true))
+        assertFalse(reservesActionStrip(tightWidth = false, buttonsShown = true, keyboardOpen = false))
     }
 
     @Test

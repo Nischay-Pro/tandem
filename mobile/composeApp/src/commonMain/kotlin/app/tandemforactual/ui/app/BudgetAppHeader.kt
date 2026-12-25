@@ -88,7 +88,7 @@ internal fun BudgetAppHeader(
             val actions: @Composable RowScope.() -> Unit = {
                 if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
                 MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
-                BudgetHeaderOptions(state, groupSectionKeys, onBudget)
+                BudgetHeaderOptions(route, state, groupSectionKeys, onBudget)
             }
             Row(
                 modifier = Modifier.padding(bottom = TandemSpacing.extraSmall).heightIn(min = 48.dp),
@@ -166,11 +166,12 @@ private fun BudgetHeaderTitle(
 /** The budget's options button with its menu. */
 @Composable
 private fun BudgetHeaderOptions(
+    route: AppRoute,
     state: AppState,
     groupSectionKeys: List<String>,
     onBudget: () -> Unit,
 ) {
-    var expanded by rememberSaveable { mutableStateOf(false) }
+    var expanded by rememberSaveable(route) { mutableStateOf(false) }
     Box {
         TandemIconButton(
             Lucide.EllipsisVertical,

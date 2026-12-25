@@ -64,7 +64,7 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.hidesDecorativeIcons
-import app.tandemforactual.ui.design.theme.isLargeText
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
@@ -107,7 +107,7 @@ private fun ListRowBody(
     val palette = tandemPalette
     val titleColor = options.shownTitleColor(palette)
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
-    val stackTrailing = isLargeText()
+    val stackTrailing = isTightWidth()
     val showLeading = leading != RowLeading.None && (!hidesDecorativeIcons() || options.keepsLeading(leading))
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)

@@ -136,8 +136,9 @@ internal fun CategoryGroupScreen(
         )
     val context = CategoryGroupListContext(state, navigation, mobileSession, screen, reorder, isLiveBudget, isTrackingBudget)
     Box(Modifier.fillMaxSize()) {
-        PageAboveFloatingActions { CategoryGroupList(group, orderedCategories, hidden, context, scope) }
-        if (group != null && shouldShowBudgetCreateAction(isLiveBudget, screen.selectedCategoryOrderId != null)) {
+        val addShown = group != null && shouldShowBudgetCreateAction(isLiveBudget, screen.selectedCategoryOrderId != null)
+        PageAboveFloatingActions(addShown) { CategoryGroupList(group, orderedCategories, hidden, context, scope) }
+        if (addShown) {
             AddCategoryAction(context, Modifier.align(Alignment.BottomEnd))
         }
     }

@@ -70,9 +70,11 @@ import app.tandemforactual.ui.feature.budget.components.BudgetScreenSheets
 import app.tandemforactual.ui.feature.budget.components.HoldSheetFigures
 import app.tandemforactual.ui.feature.budget.components.MonthNoteSection
 import app.tandemforactual.ui.feature.budget.components.TrackingMonthSummaryCard
+import app.tandemforactual.ui.feature.budget.components.budgetCreateShown
 import app.tandemforactual.ui.feature.budget.components.budgetGroupItems
 import app.tandemforactual.ui.feature.budget.components.budgetMonthsTableItems
 import app.tandemforactual.ui.feature.budget.components.budgetOverviewItems
+import app.tandemforactual.ui.feature.budget.components.rememberActionDockScrolledAway
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetGroupSections
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetScreenDialogs
@@ -107,21 +109,13 @@ internal fun BudgetScreen(
     val dialogs = rememberBudgetScreenDialogs(state.selectedBudgetId, state.selectedMonthId)
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.budget_choose_a_budget),
-                stringResource(Res.string.budget_choose_plan_detail),
-                actionLabel = stringResource(Res.string.budget_choose_budget),
-                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
-            )
-        }
+        ChooseBudgetPage(navigation)
         return
     }
     val reorder = rememberBudgetReorderState(state.selectedBudgetId, state.selectedMonthId)
     LaunchedEffect(reorder.selectedGroupOrderId) {
         onGroupReorderModeChange(reorder.selectedGroupOrderId != null)
     }
-    val isTrackingBudget = state.isTrackingBudget
     val groups = rememberVisibleBudgetGroups(mobileSession, state.selectedBudgetId, liveBudgetMonth)
     val displayGroups = rememberOrderedGroups(state, mobileSession, groups, reorder.groupDrag)
     val readyToAssignMinor = liveBudgetMonth?.toBudgetMinor ?: 0
@@ -139,7 +133,9 @@ internal fun BudgetScreen(
     BudgetScrollToSummaryEffect(state)
     BudgetSheetRequestEffect(state, dialogs, openHold)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        PageAboveFloatingActions {
+        val createShown = budgetCreateShown(isLiveBudget, reorder)
+        val dockScrolledAway = rememberActionDockScrolledAway(LocalRouteLazyListState.current)
+        PageAboveFloatingActions(createShown && !dockScrolledAway) {
             BudgetList(
                 context = context,
                 month = month,
@@ -154,13 +150,31 @@ internal fun BudgetScreen(
             )
         }
         val dockModifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBarOverlap())
-        BudgetScreenDock(state, navigation, reorder, isLiveBudget, dockModifier) {
+        BudgetScreenDock(
+            state,
+            navigation,
+            showCreateActions = createShown,
+            actionDockScrolledAway = dockScrolledAway,
+            modifier = dockModifier,
+        ) {
             mobileSession.feedback.clearBudgetActionMessage()
             dialogs.openCreateCategoryGroup()
         }
     }
-    BudgetScreenSheets(dialogs, hold, state, mobileSession, groups, displayGroups, holdFigures, isLiveBudget, isTrackingBudget, scope)
+    BudgetScreenSheets(dialogs, hold, state, mobileSession, groups, displayGroups, holdFigures, isLiveBudget, state.isTrackingBudget, scope)
     AutoAssignSheet(dialogs.showAutoAssign, state, mobileSession, liveBudgetMonth) { dialogs.showAutoAssign = false }
+}
+
+@Composable
+private fun ChooseBudgetPage(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.budget_choose_a_budget),
+            stringResource(Res.string.budget_choose_plan_detail),
+            actionLabel = stringResource(Res.string.budget_choose_budget),
+            onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+        )
+    }
 }
 
 private fun holdSheetFigures(
@@ -199,7 +213,6 @@ private fun rememberBudgetGroupListContext(
         }
     val today = rememberTodayIsoDate()
     val billsDue = remember(liveSchedules, today) { billsStillDue(liveSchedules, today) }
-    val isTrackingBudget = state.isTrackingBudget
     val compact = state.homeLayout == "Compact"
     return remember(state, navigation, mobileSession, reorder, actions, isTrackingBudget, compact, billsDue) {
         BudgetGroupListContext(

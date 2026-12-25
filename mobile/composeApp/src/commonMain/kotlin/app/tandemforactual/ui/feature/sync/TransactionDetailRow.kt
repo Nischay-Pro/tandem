@@ -27,7 +27,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.isLargeText
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_edited_was
@@ -160,7 +160,7 @@ private fun DetailRowLayout(row: TransactionDetailRow) {
         }
     }
     val padding = Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium)
-    if (isLargeText()) {
+    if (isTightWidth()) {
         Column(padding, verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             label(Modifier)
             value(Modifier.fillMaxWidth())
