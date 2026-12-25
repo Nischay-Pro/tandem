@@ -11,10 +11,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import app.tandemforactual.ui.design.rows.LocalRowJumpScroll
+import app.tandemforactual.ui.design.theme.LocalPersonScroll
 import app.tandemforactual.ui.design.theme.TandemMotion
 import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 
 private const val QUIET_MILLIS = 150L
 
@@ -24,6 +25,7 @@ private class FieldFollow(
     private val personScrolls: () -> Boolean,
 ) {
     var settlesUntil = 0L
+    var hardEnd = 0L
     private var ours = 0
 
     suspend fun bringIn() {
@@ -35,7 +37,7 @@ private class FieldFollow(
         try {
             requester.bringIntoView()
         } catch (interrupted: CancellationException) {
-            currentCoroutineContext().ensureActive()
+            if (!currentCoroutineContext().isActive) throw interrupted
         } finally {
             ours--
         }
@@ -44,7 +46,7 @@ private class FieldFollow(
     suspend fun follow() {
         val now = withFrameMillis { it }
         if (now <= settlesUntil) {
-            settlesUntil = now + QUIET_MILLIS
+            settlesUntil = minOf(now + QUIET_MILLIS, hardEnd)
             bringIn()
         }
     }
@@ -60,12 +62,14 @@ internal fun KeepActiveFieldInView(
     requester: BringIntoViewRequester,
 ) {
     val scroll = LocalRowJumpScroll.current?.scroll
-    val follow = remember(requester, scroll) { FieldFollow(requester) { scroll?.isScrollInProgress == true } }
+    val person = LocalPersonScroll.current
+    val follow = remember(requester, scroll, person) { FieldFollow(requester) { person.scrolling || scroll?.isScrollInProgress == true } }
     LaunchedEffect(active, keypadTop, shown) {
         if (!active) {
             follow.settlesUntil = 0L
         } else {
-            follow.settlesUntil = withFrameMillis { it } + TandemMotion.REVEAL_MILLIS * 2
+            follow.hardEnd = withFrameMillis { it } + TandemMotion.REVEAL_MILLIS * 2
+            follow.settlesUntil = follow.hardEnd
             follow.bringIn()
         }
     }

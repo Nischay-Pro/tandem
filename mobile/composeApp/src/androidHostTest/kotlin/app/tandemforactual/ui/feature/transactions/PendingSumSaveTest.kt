@@ -6,6 +6,8 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsEnabled
+import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -180,6 +182,10 @@ class PendingSumSaveTest {
         assertTrue(dismissed)
     }
 
+    private fun tapKey(name: String) {
+        composeTestRule.onNode(hasContentDescription(name) and hasClickAction()).performClick()
+    }
+
     private fun splitOfFive() =
         TransactionSplitDraft(
             listOf(
@@ -280,14 +286,14 @@ class PendingSumSaveTest {
         val saved = mutableListOf<String>()
         showNewTransaction(state) { _, _ -> saved += state.transactionAmount }
 
-        listOf("3", "Decimal separator", "Plus", "5").forEach { composeTestRule.onNodeWithContentDescription(it).performClick() }
+        listOf("3", "Decimal separator", "Plus", "5").forEach { key -> tapKey(key) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
         composeTestRule.waitForIdle()
         assertTrue(saved.isEmpty())
         assertEquals("8.00", state.transactionAmount)
 
-        listOf("Minus", "3", "Decimal separator").forEach { composeTestRule.onNodeWithContentDescription(it).performClick() }
+        listOf("Minus", "3", "Decimal separator").forEach { key -> tapKey(key) }
         composeTestRule.waitForIdle()
         assertEquals("3.00", state.transactionAmount)
         composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()

@@ -1,0 +1,80 @@
+@file:OptIn(ExperimentalFoundationApi::class)
+
+package app.tandemforactual.ui.design.templates
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "w360dp-h640dp")
+class KeepFieldInViewTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    fun aPageWithoutAJumpScrollStaysWhereThePersonDraggedIt() {
+        val scroll = TestScroll()
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                val state = rememberScrollState().also { scroll.state = it }
+                val requester = remember { BringIntoViewRequester() }
+                var top by remember { mutableStateOf(0f) }
+                KeepActiveFieldInView(true, 0f, null to null, { top }, requester)
+                Column(Modifier.fillMaxSize().testTag("page").verticalScroll(state)) {
+                    Spacer(Modifier.height(900.dp))
+                    Box(
+                        Modifier
+                            .height(48.dp)
+                            .bringIntoViewRequester(requester)
+                            .onGloballyPositioned { top = it.positionInRoot().y },
+                    )
+                    Spacer(Modifier.height(1500.dp))
+                }
+            }
+        }
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(5) { composeTestRule.mainClock.advanceTimeByFrame() }
+        val before = scroll.state.value
+        composeTestRule.onNodeWithTag("page").performTouchInput { swipeUp(durationMillis = 120) }
+        val released = scroll.state.value
+        repeat(90) { composeTestRule.mainClock.advanceTimeByFrame() }
+        assertTrue(released > before)
+        assertEquals(released, scroll.state.value)
+    }
+
+    private class TestScroll {
+        lateinit var state: ScrollState
+    }
+}
