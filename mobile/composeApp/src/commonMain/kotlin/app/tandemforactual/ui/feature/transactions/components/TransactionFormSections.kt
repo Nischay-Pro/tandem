@@ -262,26 +262,37 @@ internal fun TransactionToolsRow(content: @Composable RowScope.() -> Unit) {
     )
 }
 
-/** A transfer's account rows, labelled From and To once chosen, each with its own direction icon. */
+/**
+ * Whether the transfer being edited is the receiving side of its pair: the money came into this transaction's account, so
+ * the other account is the one it came from.
+ */
+internal val AppState.editsReceivingTransfer: Boolean
+    get() = transactionType == TRANSFER && selectedTransactionIsTransfer && (selectedTransactionAmountMinor ?: 0L) > 0L
+
+/**
+ * A transfer's account rows, labelled From and To once chosen, each with its own direction icon. A transaction is stored
+ * under its own account, so the receiving side shows the other account as From and its own as To.
+ */
 @Composable
 internal fun TransferAccountRows(
     state: AppState,
     onChooseSource: () -> Unit,
     onChooseDestination: () -> Unit,
 ) {
+    val receiving = state.editsReceivingTransfer
     TransactionPickerRow(
-        state.transactionAccount,
+        if (receiving) state.transactionPayee else state.transactionAccount,
         stringResource(Res.string.transactions_choose_source_account),
         Lucide.ArrowUpRight,
         label = stringResource(Res.string.transactions_transfer_from),
-        onClick = onChooseSource,
+        onClick = if (receiving) onChooseDestination else onChooseSource,
     )
     DividerLine()
     TransactionPickerRow(
-        state.transactionPayee,
+        if (receiving) state.transactionAccount else state.transactionPayee,
         stringResource(Res.string.transactions_choose_destination_account),
         Lucide.ArrowDownLeft,
         label = stringResource(Res.string.transactions_transfer_to),
-        onClick = onChooseDestination,
+        onClick = if (receiving) onChooseSource else onChooseDestination,
     )
 }
