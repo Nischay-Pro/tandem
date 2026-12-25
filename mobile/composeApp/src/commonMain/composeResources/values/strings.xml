@@ -7014,6 +7014,10 @@
     <string name="transactions_receipt_items_subtotal">Items</string>
     <string name="transactions_receipt_items_total">Total</string>
     <string name="transactions_receipt_no_total">No total found. Try a flatter, well-lit photo.</string>
+    <string name="transactions_receipt_part_date">date</string>
+    <string name="transactions_receipt_part_payee">payee</string>
+    <string name="transactions_receipt_part_total">total</string>
+    <string name="transactions_receipt_partly_read">Found: %1$s. Not recognised: %2$s.</string>
     <string name="transactions_receipt_photo">Receipt</string>
     <string name="transactions_receipt_photo_add">Add receipt photo</string>
     <string name="transactions_receipt_photo_add_detail">Kept on this device and in Tandem’s backups, never sent to Actual</string>

@@ -108,12 +108,12 @@ private fun NewTransactionFormContent(
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmountMinorUnits, dismissKeypad)
             NewTransactionTools(state, mobileSession, offBudget, receiptScan, dismissKeypad)
-            val splitting = state.transactionSplit != null && state.transactionType != TRANSFER && !offBudget
+            val splitting = state.transactionSplit != null && state.transactionType != TRANSFER
             val category = save.categoryField(state)
             TransactionFormDetailsCard(state, navigation, pickers, takesCategory && !splitting, dismissKeypad, category)
-            if (state.transactionType != TRANSFER && !offBudget) {
-                ReceiptItemsSplit(state, receiptScan.receiptLines, receiptCategories)
-                TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad)
+            if (state.transactionType != TRANSFER) {
+                if (!offBudget) ReceiptItemsSplit(state, receiptScan.receiptLines, receiptCategories)
+                TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad, offBudget)
             }
             TransactionNotesField(state, mobileSession) { focused ->
                 notesFocused = focused
@@ -156,7 +156,7 @@ internal fun NewTransactionTools(
     }
     if (state.transactionType != TRANSFER) {
         TransactionToolsRow {
-            if (state.transactionSplit == null && !offBudget) TransactionSplitButton(state, onDismissKeypad)
+            if (state.transactionSplit == null) TransactionSplitButton(state, onDismissKeypad)
             TransactionReceiptScanButton(receiptScan, onDismissKeypad)
             SaveTemplateButton(state, mobileSession, onTemplateResult)
         }
@@ -224,15 +224,16 @@ private fun newTransactionTargetIsValid(
             isValidTransferDestination(state.newTransactionAccountId, transferDestinationAccountId)
         }
 
-        offBudget -> {
-            true
-        }
-
         split != null -> {
             split.isReady(
                 transactionAmountInputMagnitude(state.parseAmountMinorUnits(state.transactionAmount)),
                 state::parseAmountMinorUnits,
+                needsCategories = !offBudget,
             )
+        }
+
+        offBudget -> {
+            true
         }
 
         else -> {

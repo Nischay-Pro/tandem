@@ -36,6 +36,8 @@ import app.tandemforactual.ui.feature.transactions.receipt.fillFromOrder
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
 import app.tandemforactual.ui.feature.transactions.receipt.parseReceiptText
 import app.tandemforactual.ui.feature.transactions.receipt.parseSharedOrder
+import app.tandemforactual.ui.feature.transactions.receipt.receiptPartsRead
+import app.tandemforactual.ui.feature.transactions.receipt.receiptReadSummary
 import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptPhotoImage
 import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptScanner
 import app.tandemforactual.ui.generated.resources.Res
@@ -96,11 +98,13 @@ internal fun rememberTransactionReceiptScan(
             scanScope.launch {
                 fillNewTransaction(state, mobileSession, receipt.amountMinor, receipt.merchant, receipt.date)
                 scan.scanningReceipt = false
+                val (found, missing) = receiptPartsRead(receipt, state.newTransactionPayeeId.isNotBlank())
+                val partly = receiptReadSummary(found, missing)
                 scan.receiptMessage =
-                    if (receipt.isEmpty) {
-                        noTotal to InlineMessageKind.WARNING
-                    } else {
-                        filledIn to InlineMessageKind.SUCCESS
+                    when {
+                        receipt.isEmpty -> noTotal to InlineMessageKind.WARNING
+                        partly != null -> partly to InlineMessageKind.WARNING
+                        else -> filledIn to InlineMessageKind.SUCCESS
                     }
             }
         }

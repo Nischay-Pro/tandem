@@ -35,11 +35,13 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -291,6 +293,11 @@ class OfflineSessionWritesTest {
             }
         }
 
+    private fun splitLinesOf(body: String): List<JsonObject> {
+        val parsed = Json.parseToJsonElement(body).jsonObject
+        return parsed.getValue("subtransactions").jsonArray.map { it.jsonObject }
+    }
+
     @Test
     fun offBudgetAccountsTakeTransactionsWithoutACategory() =
         runBlocking {
@@ -330,7 +337,27 @@ class OfflineSessionWritesTest {
                 assertTrue(""""category":null""" in queued.patchJson)
                 assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
                 assertNull(queued.optimisticCategoryId)
-                assertFalse("subtransactions" in queued.patchJson)
+                listOf(queued.patchJson, queued.optimisticJson.orEmpty()).forEach { body ->
+                    val lines = splitLinesOf(body)
+                    assertEquals(listOf(-75_000L, -75_000L), lines.map { it.getValue("amount").jsonPrimitive.long })
+                    assertEquals(listOf(JsonNull, JsonNull), lines.map { it["category"] })
+                }
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "car",
+                        payeeId = null,
+                        categoryId = "category-removed-after-selection",
+                        amountText = "-20.00",
+                        dateText = "2026-11-13",
+                        notes = "Fuel",
+                        encryptionPassword = null,
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+                val plain = repository.readPendingWrites("budget-1").single { it.optimisticAmountMinor == -2_000L }
+                assertFalse("subtransactions" in plain.patchJson)
             } finally {
                 database.close()
             }

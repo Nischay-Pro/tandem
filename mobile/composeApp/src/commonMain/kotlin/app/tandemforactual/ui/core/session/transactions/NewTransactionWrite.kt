@@ -163,7 +163,7 @@ private fun splitLinesJson(lines: List<NewSplitPart>): JsonArray =
         lines.map { line ->
             buildJsonObject {
                 put(AMOUNT_FIELD, line.amountMinor)
-                put(CATEGORY_FIELD, line.categoryId)
+                put(CATEGORY_FIELD, line.categoryId.takeIf(String::isNotBlank))
                 line.notes.takeIf(String::isNotBlank)?.let { put(NOTES_FIELD, it) }
                 line.payeeId?.let { put(PAYEE_FIELD, it) }
             }

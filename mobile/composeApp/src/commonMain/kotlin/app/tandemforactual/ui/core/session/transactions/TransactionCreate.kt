@@ -138,7 +138,8 @@ private fun TransactionController.validatedNewTransactionTarget(
     val offBudget = account.recordBody().isOffBudgetAccount()
     val requestedCategoryId =
         categoryId.takeIf { transactionTakesCategory(accountId, payeeId, host.accountRecords, host.payeeRecords) }
-    val requestedSplitLines = splitLines.takeUnless { isTransfer || offBudget }
+    val requestedSplitLines =
+        splitLines.takeUnless { isTransfer }?.map { if (offBudget) it.copy(categoryId = "") else it }
     if (
         !validNewTransactionTarget(
             budgetId,
@@ -165,7 +166,7 @@ private fun TransactionController.validNewTransactionTarget(
 ): Boolean {
     if (!validateNewTransactionPayee(account.recordId, payeeId, isTransfer)) return false
     if (!validateNewTransactionCategory(budgetId, categoryId)) return false
-    if (splitLines?.any { !validateNewTransactionCategory(budgetId, it.categoryId) } == true) return false
+    if (splitLines?.any { it.categoryId.isNotBlank() && !validateNewTransactionCategory(budgetId, it.categoryId) } == true) return false
     return true
 }
 

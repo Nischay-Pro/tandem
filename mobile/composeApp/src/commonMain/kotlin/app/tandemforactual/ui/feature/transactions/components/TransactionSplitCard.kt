@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.route_choose_category
 import app.tandemforactual.ui.generated.resources.transactions_remove_split
 import app.tandemforactual.ui.generated.resources.transactions_split
@@ -98,13 +99,14 @@ internal fun TransactionSplitCard(
     navigation: AppNavigation,
     totalMinor: Long,
     onDismissKeypad: () -> Unit,
+    offBudget: Boolean = false,
 ) {
     val split = state.transactionSplit ?: return
     val parse = state::parseAmountMinorUnits
     val remaining = split.remaining(totalMinor, parse)
     SectionCard(
         stringResource(Res.string.transactions_split),
-        splitStatus(state, remaining, split.isReady(totalMinor, parse)),
+        splitStatus(state, remaining, split.isReady(totalMinor, parse, needsCategories = !offBudget)),
         actionContent = {
             HeaderTextButton(stringResource(Res.string.transactions_remove_split)) {
                 state.stopSplitting(split.wholeLine(totalMinor, parse))
@@ -119,6 +121,7 @@ internal fun TransactionSplitCard(
                 number = index + 1,
                 leftMinor = remaining,
                 totalMinor = totalMinor,
+                offBudget = offBudget,
             ) {
                 onDismissKeypad()
                 state.transactionSplit = split.choosingCategoryFor(line.key)
@@ -185,6 +188,7 @@ private fun SplitLineRow(
     number: Int,
     leftMinor: Long,
     totalMinor: Long,
+    offBudget: Boolean,
     onChooseCategory: () -> Unit,
 ) {
     val keypad = currentNumberKeypad()
@@ -194,7 +198,7 @@ private fun SplitLineRow(
     val partNumber = stringResource(Res.string.transactions_split_part_number, number)
     val partLabel = partName.ifBlank { partNumber }
     Column(Modifier.padding(bottom = TandemSpacing.small), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        SplitLineHeader(state, line, SplitPartNames(partName, partLabel, partNumber, transferLabel), keypad, onChooseCategory)
+        SplitLineHeader(state, line, SplitPartNames(partName, partLabel, partNumber, transferLabel), keypad, offBudget, onChooseCategory)
         val inView = remember { BringIntoViewRequester() }
         val active = keypad.activeId == id
         val showRemaining = active && leftMinor != 0L
@@ -255,6 +259,7 @@ private fun SplitLineHeader(
     line: SplitLine,
     names: SplitPartNames,
     keypad: NumberKeypadState,
+    offBudget: Boolean,
     onChooseCategory: () -> Unit,
 ) {
     Row(
@@ -263,7 +268,13 @@ private fun SplitLineHeader(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Box(Modifier.weight(1f)) {
-            if (line.budgetTransfer) {
+            if (offBudget) {
+                ListRow(
+                    stringResource(Res.string.bank_off_budget),
+                    leading = RowLeading.Icon(ConceptIcons.category),
+                    options = ListRowOptions(dense = true, showChevron = false),
+                )
+            } else if (line.budgetTransfer) {
                 ListRow(
                     names.shown,
                     subtitle = names.transfer.takeIf { it != names.shown },

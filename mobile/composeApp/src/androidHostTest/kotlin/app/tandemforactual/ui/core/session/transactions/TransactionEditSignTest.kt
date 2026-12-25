@@ -22,4 +22,10 @@ class TransactionEditSignTest {
         assertEquals(500L, signedEditAmount("Income", 500, originalAmountMinor = -2_000, wasTransfer = false))
         assertEquals(-500L, signedEditAmount("Spending", 500, originalAmountMinor = 2_000, wasTransfer = false))
     }
+
+    @Test
+    fun theReceivingSideKeepsItsSignWhateverIsEditedFromThere() {
+        assertEquals(7_500L, signedEditAmount("Transfer", 7_500, originalAmountMinor = 12_000, wasTransfer = true))
+        assertEquals(-7_500L, signedEditAmount("Transfer", 7_500, originalAmountMinor = -12_000, wasTransfer = true))
+    }
 }
