@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.scheduleCategoryId
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.FormSnapshotEffect
 import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
@@ -89,7 +90,7 @@ internal fun UpcomingSchedulesScreen(
             ScheduleDialogState(selection.selectedScheduleId, selection.takeRestoredMode())
         }
     ScheduleSheetSnapshotEffect(state, mobileSession, selection, dialog)
-    val discovery = rememberScheduleDiscovery(state)
+    val discovery = rememberScheduleDiscovery(state, mobileSession)
     ScheduleOpenRequests(state, schedules, selection, dialog)
     val selectedSchedule = (schedules + settled).firstOrNull { it.id == selection.selectedScheduleId }
     val dateValue =
@@ -391,16 +392,20 @@ private fun ScheduleCountRow(
     }
 }
 
-private const val DISCOVERY_FORM = "schedule-discovery"
+internal const val DISCOVERY_FORM = "schedule-discovery"
 
 /** The recurring-payments sheet's state; a sheet open when the system ended the app opens again and searches afresh. */
 @Composable
-private fun rememberScheduleDiscovery(state: AppState): ScheduleDiscoveryState {
+private fun rememberScheduleDiscovery(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): ScheduleDiscoveryState {
     val budgetId = state.selectedBudgetId
     val discovery =
         remember(budgetId) {
             ScheduleDiscoveryState().also { it.visible = state.formSnapshots.take(DISCOVERY_FORM, budgetId) != null }
         }
     FormSnapshotEffect(state, DISCOVERY_FORM) { if (discovery.visible) listOf(true) else null }
+    ClosedWhenSubmitted(state, mobileSession, DISCOVERY_FORM) { discovery.visible = false }
     return discovery
 }

@@ -3,11 +3,12 @@
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.readSaved
 
-private fun loanAttemptForm(loanId: String) = "loan-attempt-$loanId"
+internal fun loanAttemptForm(loanId: String) = "loan-attempt-$loanId"
 
 /** Keeps a partly recorded loan payment for the system to restore, or forgets it once it is complete or nothing was written. */
 internal fun AppState.keepLoanAttempt(
@@ -40,14 +41,20 @@ private fun decodeLoanAttempt(saved: List<Any?>): LoanPaymentAttempt? =
 internal fun RestoreLoanAttempt(
     state: AppState,
     loanId: String,
+    onSubmitted: () -> Unit = {},
 ) {
     val budgetId = state.selectedBudgetId
-    remember(budgetId, loanId) {
-        if (PendingLoanPayments.attempt(budgetId, loanId) == null) {
-            state.formSnapshots.take(loanAttemptForm(loanId), budgetId)?.let(::decodeLoanAttempt)?.let { attempt ->
-                PendingLoanPayments.restore(budgetId, loanId, attempt)
-                state.keepLoanAttempt(loanId, attempt)
+    val submitted =
+        remember(budgetId, loanId) {
+            val wasWriting = state.submissions.consume(loanAttemptForm(loanId))
+            val saved = state.formSnapshots.take(loanAttemptForm(loanId), budgetId)
+            if (!wasWriting && PendingLoanPayments.attempt(budgetId, loanId) == null) {
+                saved?.let(::decodeLoanAttempt)?.let { attempt ->
+                    PendingLoanPayments.restore(budgetId, loanId, attempt)
+                    state.keepLoanAttempt(loanId, attempt)
+                }
             }
+            wasWriting
         }
-    }
+    LaunchedEffect(submitted) { if (submitted) onSubmitted() }
 }

@@ -84,7 +84,7 @@ internal fun LoanCard(
     val apr = terms.aprBasisPoints ?: return
     val payment = terms.minimumPaymentMinor ?: return
     val owed = -(account.balanceMinor ?: return)
-    RestoreLoanAttempt(state, account.id)
+    RestoreLoanAttempt(state, account.id, mobileSession::showCheckLastChange)
     val pending = PendingLoanPayments.attempt(state.selectedBudgetId, account.id)
     val openSaver = autoSaver<Boolean>().ofState().forBudget(state.selectedBudgetId)
     var paying by state.paneMemory.rememberAcrossPanes("loan-payment-open", account.id, saver = openSaver) { mutableStateOf(false) }

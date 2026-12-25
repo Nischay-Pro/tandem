@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -46,6 +47,7 @@ import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.feature.schedules.DISCOVERY_FORM
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amount
 import app.tandemforactual.ui.generated.resources.schedules_discovery_add
@@ -179,15 +181,18 @@ private fun DiscoveredScheduleList(
         loading = mobileSession.isPerformingBudgetAction,
     ) {
         scope.launch {
-            discovery.addChosen { found ->
-                mobileSession.schedules.manageBudgetSchedule(
-                    state.selectedBudgetId,
-                    Uuid.random().toString(),
-                    CREATE_ACTION,
-                    null,
-                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                    found.createFields(),
-                )
+            state.submitting(DISCOVERY_FORM) {
+                discovery.addChosen { found ->
+                    mobileSession.schedules.manageBudgetSchedule(
+                        state.selectedBudgetId,
+                        Uuid.random().toString(),
+                        CREATE_ACTION,
+                        null,
+                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                        found.createFields(),
+                    )
+                }
+                true
             }
         }
     }

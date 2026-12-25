@@ -41,7 +41,12 @@ internal fun ClosedWhenSubmitted(
     LaunchedEffect(id) {
         if (state.submissions.consume(id)) {
             close()
-            mobileSession.feedback.setBudgetActionMessage(uiText(Res.string.form_submitted_check), InlineMessageKind.INFO)
+            mobileSession.showCheckLastChange()
         }
     }
+}
+
+/** Asks the person to check whether the change that was on its way when the app ended was saved. */
+internal fun TandemMobileSession.showCheckLastChange() {
+    feedback.setBudgetActionMessage(uiText(Res.string.form_submitted_check), InlineMessageKind.INFO)
 }

@@ -83,4 +83,23 @@ class PaymentRestoreTest {
         state.keepLoanAttempt("car-loan", LoanPaymentAttempt("checking", payment, payment.steps().toSet()))
         assertTrue(state.formSnapshots.isEmpty())
     }
+
+    @Test
+    fun aLoanPaymentSavedInTheMiddleOfAStepIsNotOfferedAgain() {
+        val state = AppState().apply { selectedBudgetId = "household-budget" }
+        val payment = LoanPayment(90_000, 10_000, 5_000)
+        state.keepLoanAttempt("boat-loan", LoanPaymentAttempt("checking", payment, setOf(LoanPaymentStep.TRANSFER)))
+        state.submissions.mark(loanAttemptForm("boat-loan"))
+
+        val restored = AppState().apply { selectedBudgetId = "household-budget" }
+        restored.formSnapshots.restore(state.formSnapshots.encode(), "household-budget")
+        restored.submissions.restore(state.submissions.encode("household-budget"), "household-budget")
+        var told = 0
+        composeTestRule.setContent { RestoreLoanAttempt(restored, "boat-loan") { told++ } }
+        composeTestRule.waitForIdle()
+
+        assertNull(PendingLoanPayments.attempt("household-budget", "boat-loan"))
+        assertTrue(restored.formSnapshots.isEmpty())
+        assertEquals(1, told)
+    }
 }

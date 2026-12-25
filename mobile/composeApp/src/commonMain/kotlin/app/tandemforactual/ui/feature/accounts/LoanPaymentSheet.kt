@@ -344,6 +344,7 @@ private fun recordLoanPayment(
 ) {
     val budgetId = state.selectedBudgetId
     val current = PendingLoanPayments.start(budgetId, loanId, attempt) ?: return
+    state.submissions.mark(loanAttemptForm(loanId))
     mobileSession.sessionScope.launch {
         var next = current
         var progress = current.done
@@ -358,6 +359,7 @@ private fun recordLoanPayment(
                     written
                 }
         } finally {
+            state.submissions.clear(loanAttemptForm(loanId))
             PendingLoanPayments.finish(budgetId, loanId, next)
             state.keepLoanAttempt(loanId, PendingLoanPayments.attempt(budgetId, loanId))
         }
