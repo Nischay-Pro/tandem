@@ -69,10 +69,8 @@ internal fun KeepActiveFieldInView(
         if (active && scroll != null) {
             val contentTop = { (fieldTop() + ((scroll as? ScrollState)?.value ?: 0)).roundToInt() }
             snapshotFlow(contentTop).drop(1).collect {
-                if (state.following && state.ours == 0) {
-                    withFrameMillis { }
-                    state.reveal()
-                }
+                do withFrameMillis { } while (state.ours > 0)
+                if (state.following) state.reveal()
             }
         }
     }
