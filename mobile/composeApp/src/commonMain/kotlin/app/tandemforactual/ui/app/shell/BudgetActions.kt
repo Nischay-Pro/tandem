@@ -206,7 +206,7 @@ internal class BudgetActions(
     /** The id this draft saves under: kept for a retry or a restore, new once a try was turned down. */
     private suspend fun draftId(): String {
         val kept = state.ensureSubmissionId()
-        state.newTransactionSubmissionId = mobileSession.transactions.usableDraftId(kept)
+        state.newTransactionSubmissionId = mobileSession.transactions.usableDraftId(state.selectedBudgetId, kept)
         return state.newTransactionSubmissionId
     }
 

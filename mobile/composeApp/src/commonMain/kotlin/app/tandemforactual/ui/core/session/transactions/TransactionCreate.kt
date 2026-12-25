@@ -9,7 +9,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.createdIdsAmong
 import app.tandemforactual.data.store.enqueueWrite
-import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.findCurrentWrite
 import app.tandemforactual.data.store.teachingCategories
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.COMMITTED_STATUS
@@ -117,7 +117,7 @@ private suspend fun TransactionController.saveNewTransaction(
                 } else {
                     host.synchronize(budgetId, encryptionPassword)
                 }
-            val savedWrite = localRepository.findWrite(writeRequest.operationId)
+            val savedWrite = localRepository.findCurrentWrite(writeRequest.operationId)
             reportNewTransactionSave(budgetId, savedWrite?.status, summary)
             host.loadLocalRecords(budgetId)
             savedWrite?.status in setOf(COMMITTED_STATUS, QUEUED_STATUS)

@@ -52,6 +52,25 @@ class BulkUndoReplacedTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun theCurrentWriteOfAReplacedEditIsItsReplacement() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.edit("earlier", "own-payee")
+                repository.edit("bulk", "bulk-payee", key = bulkIdempotencyKey("g1", "op-bulk"))
+
+                assertEquals("queued", repository.findCurrentWrite("op-earlier")?.status)
+                assertEquals("op-bulk", repository.findCurrentWrite("op-earlier")?.operationId)
+                assertEquals("op-bulk", repository.findCurrentWrite("op-bulk")?.operationId)
+                assertEquals(null, repository.findCurrentWrite("op-missing"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aBulkDeleteThatReplacedAnEditGivesTheEditBack() =
         runBlocking {
             val database = newDatabase()
