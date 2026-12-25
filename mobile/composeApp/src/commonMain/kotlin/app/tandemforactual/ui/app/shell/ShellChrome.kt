@@ -265,6 +265,7 @@ internal fun ShellHeader(
             onAddTransaction =
                 if (chrome.window.compactHeight && ctx.headerOffersAdd(headerRoute)) ({ navigation.newTransaction(null) }) else null,
             addTransactionEnabled = !state.readOnlyMode,
+            onAddBlocked = { mobileSession.refuseWriteInReadOnlyMode() },
             syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
             onRefreshBudgets =
                 ctx.signInActions::refreshBudgets.takeIf { mobileSession.isAuthenticated && mobileSession.isServerReachable },

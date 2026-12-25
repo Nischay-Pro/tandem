@@ -71,6 +71,7 @@ internal fun BudgetAppHeader(
     syncCaption: String?,
     onAddTransaction: (() -> Unit)?,
     addTransactionEnabled: Boolean,
+    onAddBlocked: () -> Unit,
     onOpenMenu: (() -> Unit)?,
     groupSectionKeys: List<String> = emptyList(),
 ) {
@@ -90,7 +91,7 @@ internal fun BudgetAppHeader(
             ) {
                 HeaderMenuButton(route, LocalInterfaceMode.current, onOpenMenu)
                 BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget)
-                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
+                if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction, onAddBlocked)
                 MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
                 Box {
                     TandemIconButton(

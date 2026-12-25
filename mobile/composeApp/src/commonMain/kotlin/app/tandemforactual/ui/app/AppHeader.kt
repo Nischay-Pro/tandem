@@ -111,6 +111,7 @@ internal fun AppHeader(
     compactHeight: Boolean = false,
     onAddTransaction: (() -> Unit)? = null,
     addTransactionEnabled: Boolean = true,
+    onAddBlocked: () -> Unit = {},
     syncCaption: String? = null,
     onRefreshBudgets: (() -> Unit)? = null,
     refreshingBudgets: Boolean = false,
@@ -140,6 +141,7 @@ internal fun AppHeader(
             syncCaption,
             onAddTransaction,
             addTransactionEnabled,
+            onAddBlocked,
             onOpenMenu,
             groupSectionKeys,
         )
@@ -154,7 +156,7 @@ internal fun AppHeader(
             onOpenMenu,
             onBudget,
         ) {
-            if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction)
+            if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction, onAddBlocked)
             AppHeaderActions(
                 route,
                 state,
