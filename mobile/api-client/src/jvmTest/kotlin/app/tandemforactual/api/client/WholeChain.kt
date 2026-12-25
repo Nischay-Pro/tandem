@@ -23,6 +23,7 @@ import app.tandemforactual.data.store.observeUncategorizedTransactions
 import java.io.File
 import java.lang.management.ManagementFactory
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -48,6 +49,7 @@ private const val CHILD_MINUTES = 10L
 private const val CHILD_TAIL = 2_000
 private const val FULL_GC_ROWS = 6
 private const val ERROR_LINES = 8
+private val SHOWN_WORDS = listOf("peakMb", "Error", "Exception")
 private const val SETTLE_MILLIS = 60_000L
 private const val POLL_MILLIS = 20L
 private const val EXPECTED_OBSERVERS = 11
@@ -156,6 +158,49 @@ private fun logReply(
         val finished = merkle.prune().toJson().toString()
         out.field(RESPONSE_MERKLE_TAG, finished.toByteArray())
     }
+}
+
+/** Runs [WholeChainMain] with [heapMegabytes] of heap; its exit code and what it printed, with the full collections of its GC log. */
+internal fun runWholeChain(
+    zip: File,
+    reply: File,
+    heapMegabytes: Int,
+    directory: File,
+): Pair<Int, String> {
+    val gcLog = directory.resolve("gc-$heapMegabytes.log")
+    val printed = directory.resolve("output-$heapMegabytes.log")
+    val process =
+        ProcessBuilder(
+            File(System.getProperty("java.home"), "bin/java").path,
+            "-Xmx${heapMegabytes}m",
+            "-Xmn16m",
+            "-XX:+UseSerialGC",
+            "-Xlog:gc:file=${gcLog.path}",
+            "--enable-native-access=ALL-UNNAMED",
+            "-Djava.io.tmpdir=${directory.path}",
+            "-cp",
+            System.getProperty("java.class.path"),
+            WholeChainMain::class.java.name,
+            zip.path,
+            reply.path,
+        ).redirectErrorStream(true).redirectOutput(printed).start()
+    val finished = process.waitFor(CHILD_MINUTES, TimeUnit.MINUTES)
+    if (!finished) process.destroyForcibly().waitFor()
+    val output = printed.readText()
+    check(finished) { "No end after $CHILD_MINUTES minutes: ${output.takeLast(CHILD_TAIL)}" }
+    val fullCollections =
+        gcLog
+            .takeIf(File::exists)
+            ?.readLines()
+            .orEmpty()
+            .filter { "Pause Full" in it }
+            .takeLast(FULL_GC_ROWS)
+    val shown =
+        output.lines().filter { line ->
+            line.startsWith("PHASE") || line.startsWith("HIST") || SHOWN_WORDS.any { it in line }
+        }
+    val rows = shown.ifEmpty { output.trim().lines().takeLast(ERROR_LINES) }
+    return process.exitValue() to (rows + fullCollections.map { "GC $it" }).joinToString(" | ")
 }
 
 /**

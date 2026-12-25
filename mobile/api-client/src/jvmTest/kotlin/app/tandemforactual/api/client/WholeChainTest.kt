@@ -14,7 +14,7 @@ class WholeChainTest {
                 val (zip, reply) = wholeChainFiles(file, logged, directory)
                 for (heap in heaps) {
                     val (code, output) = runWholeChain(zip, reply, heap, directory)
-                    println("DBG WHOLE CHAIN $file in the file, $logged in the log, at ${heap}m, exit $code:\n$output")
+                    println("WHOLE CHAIN $file in the file, $logged in the log, at ${heap}m, exit $code:\n$output")
                     assertEquals(0, code, output)
                     assertTrue(output.contains("transactions=${file + logged + BASELINE}"), output)
                 }
