@@ -5,6 +5,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
@@ -100,6 +101,86 @@ class TransactionDeletedInActualTest {
         composeTestRule.onNode(hasContentDescription("Synced to Actual")).assertDoesNotExist()
         composeTestRule.onNode(hasText("Edit", substring = true) and hasText("transaction", substring = true)).assertDoesNotExist()
         composeTestRule.onNodeWithText("Add again").assertDoesNotExist()
+    }
+
+    private fun showRestoredDetail(
+        budgetId: String,
+        recordId: String = "",
+        onBack: () -> Unit = {},
+    ) {
+        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+        val state =
+            AppState().apply {
+                selectedBudgetId = budgetId
+                selectedTransactionRecordId = recordId
+                selectedTransactionIsLive = recordId.isNotBlank()
+                selectedTransactionAmountMinor = if (recordId.isBlank()) null else 1_000L
+            }
+        val navigation =
+            AppNavigation(
+                open = {},
+                reset = {},
+                replaceTop = {},
+                newTransaction = {},
+                selectTab = {},
+                back = {},
+                backToList = onBack,
+            )
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionDetailScreen(state, session, navigation, merchantIconMatcher = null)
+            }
+        }
+    }
+
+    @Test
+    fun aClearedSelectionWithAnOpenBudgetIsNeutralAndLeadsBackToTheList() {
+        var backToList = 0
+        showRestoredDetail("budget-1", onBack = { backToList++ })
+
+        composeTestRule.onNodeWithText("Transaction unavailable").assertExists()
+        composeTestRule.onNodeWithText("No longer in Actual").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Choose budget").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Back").performClick()
+
+        assertEquals(1, backToList)
+    }
+
+    @Test
+    fun noBudgetOpenOffersChooseBudget() {
+        showRestoredDetail("")
+
+        composeTestRule.onNodeWithText("Transaction unavailable").assertExists()
+        composeTestRule.onNodeWithText("Choose budget").assertExists()
+        composeTestRule.onNodeWithText("Back").assertDoesNotExist()
+    }
+
+    @Test
+    fun aMissingEntryIsNeverCalledDeletedAndLeadsBackToTheList() {
+        seed(withPendingWrite = false)
+        var backToList = 0
+        showRestoredDetail("budget-1", "txn-9", onBack = { backToList++ })
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodesWithText("Transaction unavailable").fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeTestRule.onNodeWithText("No longer in Actual").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Back").performClick()
+
+        assertEquals(1, backToList)
+    }
+
+    @Test
+    fun anEntryDeletedInActualSaysSoAndLeadsBack() {
+        seed(withPendingWrite = false)
+        deleteInActual()
+        var backToList = 0
+        showRestoredDetail("budget-1", "txn-1", onBack = { backToList++ })
+        awaitDeleted()
+
+        composeTestRule.onNodeWithText("Back").performClick()
+
+        assertEquals(1, backToList)
     }
 
     @Test
