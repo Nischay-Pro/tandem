@@ -223,21 +223,22 @@ class KeepFieldInViewTest {
         assertFieldAbove(240.dp)
     }
 
+    private val growingPage = ScrollState(0)
+
     private fun showGrowingPage() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
                 val requester = remember { BringIntoViewRequester() }
                 var top by remember { mutableStateOf(0f) }
-                val state = rememberScrollState()
-                KeepActiveFieldInView(0f, null to null, { top }, { 48 }, requester)
-                ProvideRowJumpScroll(state) { viewport ->
+                ProvideRowJumpScroll(growingPage) { viewport ->
+                    KeepActiveFieldInView(0f, null to null, { top }, { 48 }, requester)
                     Column(
                         Modifier
                             .height(300.dp)
                             .testTag("page")
                             .clipToBounds()
                             .then(viewport)
-                            .verticalScroll(state),
+                            .verticalScroll(growingPage),
                     ) {
                         Spacer(Modifier.height(above.dp))
                         Box(
@@ -283,6 +284,21 @@ class KeepFieldInViewTest {
         composeTestRule.waitForIdle()
         val scrolledAway = pageScroll()
 
+        above = 600
+        composeTestRule.waitForIdle()
+
+        assertEquals(scrolledAway, pageScroll())
+    }
+
+    @Test
+    fun aWheelOrKeyStepThatScrollsTheFieldAwayIsNotTakenBack() {
+        above = 500
+        showGrowingPage()
+        assertFieldAbove(300.dp)
+
+        composeTestRule.runOnIdle { growingPage.dispatchRawDelta(-200f) }
+        composeTestRule.waitForIdle()
+        val scrolledAway = pageScroll()
         above = 600
         composeTestRule.waitForIdle()
 

@@ -5,6 +5,7 @@ package app.tandemforactual.ui.design.templates
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.gestures.ScrollableState
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -16,19 +17,38 @@ import app.tandemforactual.ui.design.rows.LocalRowJumpScroll
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
 
-/** Whether the page still follows the field, and how many reveals of ours are scrolling it right now. */
+/** A reveal is told that the field is in view a moment before its scrolling ends. */
+private const val REVEAL_END_FRAMES = 3
+
+/** Whether the page still follows the field, how many reveals of ours are scrolling it right now, and where they left it. */
 private class RevealState(
     val requester: BringIntoViewRequester,
+    val scroll: ScrollableState?,
 ) {
     var following = false
     var ours = 0
+    val pageAt: Int? get() = (scroll as? ScrollState)?.value
+    private var leftAt: Int? = null
+
+    fun follow() {
+        following = true
+        leftAt = pageAt
+    }
+
+    /** A wheel or a key scrolls in one step that never shows as in progress, so the page's place tells it too. */
+    fun noticeScroll(seen: Pair<Boolean, Int?>) {
+        val (inProgress, place) = seen
+        if (ours == 0 && (inProgress || place != leftAt)) following = false
+    }
 
     suspend fun reveal() {
         ours++
         try {
             requester.bringIntoView()
+            repeat(REVEAL_END_FRAMES) { if (scroll?.isScrollInProgress == true) withFrameMillis { } }
         } finally {
             ours--
+            leftAt = pageAt
         }
     }
 }
@@ -51,10 +71,10 @@ internal fun KeepActiveFieldInView(
     val window = LocalWindowInfo.current.containerSize
     val height = blockHeight()
     val scroll = LocalRowJumpScroll.current?.scroll
-    val state = remember(requester) { RevealState(requester) }
+    val state = remember(requester, scroll) { RevealState(requester, scroll) }
     LaunchedEffect(active, shown, window, height) {
         if (active) {
-            state.following = true
+            state.follow()
             withFrameMillis { }
             state.reveal()
         }
@@ -67,7 +87,7 @@ internal fun KeepActiveFieldInView(
     }
     LaunchedEffect(active, scroll) {
         if (active && scroll != null) {
-            val contentTop = { (fieldTop() + ((scroll as? ScrollState)?.value ?: 0)).roundToInt() }
+            val contentTop = { (fieldTop() + (state.pageAt ?: 0)).roundToInt() }
             snapshotFlow(contentTop).drop(1).collect {
                 do withFrameMillis { } while (state.ours > 0)
                 if (state.following) state.reveal()
@@ -76,7 +96,7 @@ internal fun KeepActiveFieldInView(
     }
     LaunchedEffect(active, scroll) {
         if (active && scroll != null) {
-            snapshotFlow { scroll.isScrollInProgress }.collect { if (it && state.ours == 0) state.following = false }
+            snapshotFlow { scroll.isScrollInProgress to state.pageAt }.collect(state::noticeScroll)
         }
     }
 }
