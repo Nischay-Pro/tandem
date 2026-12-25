@@ -62,9 +62,8 @@ class ActualSyncEngine(
         var count = 0
         var prevDiff: Long? = null
         while (true) {
-            val (currentTime, local) =
-                guard.locked { clock.clock.timestamp.toString() to if (receiveOnly) emptyList() else store.messagesSince(since) }
-            val outgoing = uploadAllButLast(local.map(::envelope), since)
+            val currentTime = guard.locked { clock.clock.timestamp.toString() }
+            val outgoing = if (receiveOnly) emptyList() else uploadAllButLast(since)
             val response =
                 transport.sync(
                     SyncRequest(
@@ -133,29 +132,32 @@ class ActualSyncEngine(
     }
 
     /**
-     * Sends [envelopes] in requests of at most [maxUploadBytes], as Actual's own client does, so a large upload stays
-     * under the server's request limit. Returns the last chunk, which the sync loop sends with its usual request; the
-     * server repeats everything since [since] in that reply, so the replies to earlier chunks can be skipped.
+     * Sends the local messages after [since] in requests of at most [maxUploadBytes], as Actual's own client does, so a large
+     * upload stays under the server's request limit. The log is read a page at a time and each full request goes out before
+     * the next page is read, so no more than one request and one page are held whatever the log's size. Returns the last
+     * request's messages, which the sync loop sends with its usual request; the server repeats everything since [since] in
+     * that reply, so the replies to earlier requests can be skipped.
      */
-    private suspend fun uploadAllButLast(
-        envelopes: List<MessageEnvelope>,
-        since: String,
-    ): List<MessageEnvelope> {
-        val chunks = mutableListOf(mutableListOf<MessageEnvelope>())
+    private suspend fun uploadAllButLast(since: String): List<MessageEnvelope> {
+        var pending = ArrayList<MessageEnvelope>()
         var size = 0
-        for (envelope in envelopes) {
-            val bytes = envelope.content.size + envelope.timestamp.length + ENVELOPE_OVERHEAD_BYTES
-            if (size + bytes > maxUploadBytes && chunks.last().isNotEmpty()) {
-                chunks += mutableListOf<MessageEnvelope>()
-                size = 0
+        var bound = since
+        while (true) {
+            val page = guard.locked { store.messagePage(bound, UPLOAD_PAGE_MESSAGES) }
+            for ((_, message) in page) {
+                val envelope = envelope(message)
+                val bytes = envelope.content.size + envelope.timestamp.length + ENVELOPE_OVERHEAD_BYTES
+                if (size + bytes > maxUploadBytes && pending.isNotEmpty()) {
+                    transport.sync(SyncRequest(pending, fileId, groupId, cipher?.keyId.orEmpty(), since)).release()
+                    pending = ArrayList()
+                    size = 0
+                }
+                pending += envelope
+                size += bytes
             }
-            chunks.last() += envelope
-            size += bytes
+            if (page.size < UPLOAD_PAGE_MESSAGES) return pending
+            bound = page.last().first
         }
-        for (chunk in chunks.dropLast(1)) {
-            transport.sync(SyncRequest(chunk, fileId, groupId, cipher?.keyId.orEmpty(), since)).release()
-        }
-        return chunks.last()
     }
 
     private fun envelope(message: CrdtMessage): MessageEnvelope {
@@ -187,6 +189,7 @@ class ActualSyncEngine(
 }
 
 private const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
+private const val UPLOAD_PAGE_MESSAGES = 2_000
 private const val ENVELOPE_OVERHEAD_BYTES = 16
 private const val MAX_UNCHANGED_ROUNDS = 10
 private const val MAX_ROUNDS = 100

@@ -75,17 +75,6 @@ class ActualMessageStore(
         savedClock = clock.clock.timestamp to clock.merkle
     }
 
-    fun messagesSince(since: String): List<CrdtMessage> =
-        db.query("SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ?", since).map {
-            CrdtMessage(
-                checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
-                it["dataset"] as String,
-                it["row"] as String,
-                it["column"] as String,
-                CrdtValue.deserialize(it["value"] as String),
-            )
-        }
-
     /**
      * Applies [messages] in one transaction. Messages already in the log are skipped, older values for a cell are logged
      * but not applied, and messages for schema this version doesn't have are kept in `messages_pending`.
@@ -200,6 +189,27 @@ class ActualMessageStore(
         fun makeClientId(): String = (1..CLIENT_ID_LENGTH).joinToString("") { HEX_DIGITS.random().toString() }
     }
 }
+
+/** The next [limit] messages with a stored timestamp after [since], oldest first, each with its stored timestamp as written. */
+fun ActualMessageStore.messagePage(
+    since: String,
+    limit: Int,
+): List<Pair<String, CrdtMessage>> =
+    db
+        .query(
+            "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ? ORDER BY timestamp LIMIT ?",
+            since,
+            limit,
+        ).map {
+            (it["timestamp"] as String) to
+                CrdtMessage(
+                    checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
+                    it["dataset"] as String,
+                    it["row"] as String,
+                    it["column"] as String,
+                    CrdtValue.deserialize(it["value"] as String),
+                )
+        }
 
 /** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */
 internal fun ActualDatabase.lastLogged(): Long = first("SELECT max(id) AS id FROM messages_crdt")?.get("id") as Long? ?: 0L
