@@ -1,10 +1,13 @@
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.ui.app.QuickAction
 import app.tandemforactual.ui.app.QuickActionEvents
+import app.tandemforactual.ui.app.resetQuickActionEvents
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -20,10 +23,9 @@ class ExpirePendingDestinationTest {
     private val locked = mutableStateOf(false)
     private val pending = mutableStateOf<QuickAction?>(QuickAction.SYNC_CENTER)
 
+    @BeforeTest
     @AfterTest
-    fun reset() {
-        QuickActionEvents.consumeDestination()
-    }
+    fun reset() = resetQuickActionEvents()
 
     private fun show() {
         QuickActionEvents.open(QuickAction.SYNC_CENTER)
@@ -60,6 +62,7 @@ class ExpirePendingDestinationTest {
         composeTestRule.mainClock.advanceTimeBy(EXPIRY * 2)
 
         locked.value = false
+        applyStateChanges()
         composeTestRule.mainClock.advanceTimeBy(EXPIRY - 100)
         assertEquals(QuickAction.SYNC_CENTER, QuickActionEvents.destinationRequested.value)
 
@@ -74,11 +77,18 @@ class ExpirePendingDestinationTest {
 
         QuickActionEvents.open(QuickAction.ACTIVITY)
         pending.value = QuickAction.ACTIVITY
+        applyStateChanges()
         composeTestRule.mainClock.advanceTimeBy(EXPIRY - 100)
         assertEquals(QuickAction.ACTIVITY, QuickActionEvents.destinationRequested.value)
 
         composeTestRule.mainClock.advanceTimeBy(200)
         assertNull(QuickActionEvents.destinationRequested.value)
+    }
+
+    /** With the clock paused, a state written by the test only reaches the composition once it is applied. */
+    private fun applyStateChanges() {
+        Snapshot.sendApplyNotifications()
+        composeTestRule.mainClock.advanceTimeByFrame()
     }
 
     private companion object {

@@ -5,17 +5,16 @@ import app.tandemforactual.ui.app.shell.quickDestinationRoute
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertTrue
 
 class AlertTargetsTest {
+    @BeforeTest
     @AfterTest
-    fun reset() {
-        QuickActionEvents.consumeDestination()
-        QuickActionEvents.consumeBillScheduleId()
-    }
+    fun reset() = resetQuickActionEvents()
 
     private val expected =
         mapOf(

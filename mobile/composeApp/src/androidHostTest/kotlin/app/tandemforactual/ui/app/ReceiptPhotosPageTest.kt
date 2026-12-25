@@ -31,6 +31,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import org.junit.After
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -56,8 +57,12 @@ class ReceiptPhotosPageTest {
             backToList = {},
         )
 
+    @Before
+    fun clearQuickActions() = resetQuickActionEvents()
+
     @After
     fun closeDatabase() {
+        resetQuickActionEvents()
         database?.close()
     }
 

@@ -1,8 +1,8 @@
 package app.tandemforactual.ui.app
 
 import app.tandemforactual.ui.core.platform.PickedStatementFile
-import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -10,20 +10,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class QuickActionEventsTest {
+    @BeforeTest
     @AfterTest
-    fun reset() {
-        QuickActionEvents.consumeAddTransaction()
-        QuickActionEvents.consumeReceiptScan()
-        QuickActionEvents.consumeDestination()
-        QuickActionEvents.consumeSharedText()
-        QuickActionEvents.consumeQuickAddDraft()
-        QuickActionEvents.consumeSharedReceiptPhoto()
-        QuickActionEvents.consumeSharedStatement()
-        QuickActionEvents.consumeRequestedAccount()
-        QuickActionEvents.consumeMoveMoneyDraft()
-        QuickActionEvents.consumeBillScheduleId()
-        QuickActionEvents.elapsedClock = ::elapsedMillisSinceBoot
-    }
+    fun reset() = resetQuickActionEvents()
 
     @Test
     fun aDestinationBecomesStaleInRealTimeWhateverTheAppWasDoing() {

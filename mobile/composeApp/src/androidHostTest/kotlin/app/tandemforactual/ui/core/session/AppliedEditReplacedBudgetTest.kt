@@ -17,6 +17,7 @@ import app.tandemforactual.data.store.hasCachedSnapshot
 import app.tandemforactual.data.store.markBudgetMutationUncertain
 import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.data.store.retryBudgetMutationAfterReview
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
 import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.CACHE_OWNER_FIELD
@@ -275,7 +276,7 @@ class AppliedEditReplacedBudgetTest {
         var status: String? = null
         withSentEdit(copy) { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.markBudgetMutationUncertain("assign", code)
+            repository.leaveUnsure(code)
             assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
             session.budgetQueue.recheckUncertainEdits("budget-1")
             status = repository.findWrite("assign")?.status
@@ -305,7 +306,7 @@ class AppliedEditReplacedBudgetTest {
     fun aSuccessfulSyncSettlesAnEditLeftUnsureByAClosing() =
         withSentEdit(CopyWithAppliedEdit("assign"), server = SyncServer(reset = false)) { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.markBudgetMutationUncertain("assign", SEND_INTERRUPTED_ERROR_CODE)
+            repository.leaveUnsure(SEND_INTERRUPTED_ERROR_CODE)
             assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
             assertEquals(UNCERTAIN_STATUS, repository.findWrite("assign")?.status)
 
@@ -326,7 +327,7 @@ class AppliedEditReplacedBudgetTest {
         check: suspend (TandemMobileSession, LocalBudgetRepository) -> Unit,
     ) = withSentEdit(copy, server = server) { session, database ->
         val repository = LocalBudgetRepository(database) { 1_000L }
-        repository.markBudgetMutationUncertain("assign", code)
+        repository.leaveUnsure(code)
         assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
         session.loadLocalRecords("budget-1")
         if (reviewing) session.budgetQueue.reviewedOperationIds = setOf("assign")
@@ -415,7 +416,7 @@ class AppliedEditReplacedBudgetTest {
     fun sendAgainDoesNothingBeforeACheckHasFoundNoAnswer() =
         withSentEdit(CopyWithAppliedEdit(null), server = SyncServer(reset = false)) { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.markBudgetMutationUncertain("assign", SEND_INTERRUPTED_ERROR_CODE)
+            repository.leaveUnsure(SEND_INTERRUPTED_ERROR_CODE)
             assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
             session.loadLocalRecords("budget-1")
 
@@ -441,7 +442,7 @@ class AppliedEditReplacedBudgetTest {
     fun tryAgainWaitsForASenderStillRunning() =
         withSentEdit(CopyWithAppliedEdit("assign"), server = SyncServer(reset = false)) { session, database ->
             val repository = LocalBudgetRepository(database) { 1_000L }
-            repository.markBudgetMutationUncertain("assign", OPERATION_IN_PROGRESS_ERROR_CODE)
+            repository.leaveUnsure(OPERATION_IN_PROGRESS_ERROR_CODE)
             assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
             session.loadLocalRecords("budget-1")
 
@@ -453,6 +454,16 @@ class AppliedEditReplacedBudgetTest {
 
             withTimeout(10_000) { while (repository.findWrite("assign")?.status != QUEUED_STATUS) delay(10) }
         }
+
+    /**
+     * Starting a session settles an edit that was being sent, so [assign] is queued or unsure by now. Sends it again and
+     * leaves it unsure with [code], as a close during that send would.
+     */
+    private suspend fun LocalBudgetRepository.leaveUnsure(code: String) {
+        if (findWrite("assign")?.status == UNCERTAIN_STATUS) retryBudgetMutationAfterReview("assign")
+        assertTrue(beginBudgetMutation("assign"))
+        markBudgetMutationUncertain("assign", code)
+    }
 
     private fun assertHeldForReview(write: OutboxOperationEntity?) {
         assertEquals(UNCERTAIN_STATUS, write?.status)
