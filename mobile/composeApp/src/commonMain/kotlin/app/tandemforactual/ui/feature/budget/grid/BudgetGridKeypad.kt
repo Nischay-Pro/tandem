@@ -139,7 +139,8 @@ internal fun GridKeypadHost(
     val size = tandemMotionSpec<IntSize>(reduceMotion, TandemMotion.REVEAL_MILLIS)
     BoxWithConstraints(modifier.fillMaxSize()) {
         val tableMin = GRID_TABLE_MIN_WIDTH * maxOf(1f, LocalDensity.current.fontScale)
-        val sideWidth = keypadSideWidth(maxWidth)?.takeIf { maxWidth - it >= tableMin }
+        val fullWidth = maxWidth
+        val sideWidth = keypadSideWidth(fullWidth)?.takeIf { fullWidth - it >= tableMin }
         if (sideWidth != null) {
             Row(Modifier.fillMaxSize()) {
                 Box(Modifier.weight(1f).fillMaxHeight()) { table() }
@@ -160,7 +161,7 @@ internal fun GridKeypadHost(
                     visible = shown,
                     enter = expandVertically(size) + tandemFadeEnter(reduceMotion),
                     exit = shrinkVertically(size) + tandemFadeExit(reduceMotion),
-                ) { GridKeypadCard(grid, maxWidth) }
+                ) { GridKeypadCard(grid, fullWidth) }
             }
         }
         if (grid.editing && fold.folded) ShowKeypadButton(Modifier.align(Alignment.BottomEnd)) { fold.unfold() }
