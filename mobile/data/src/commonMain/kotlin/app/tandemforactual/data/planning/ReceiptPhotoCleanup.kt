@@ -32,8 +32,9 @@ suspend fun ReceiptPhotos.adoptActualIds(actualIds: suspend (Set<String>) -> Map
 }
 
 /**
- * Removes photos whose transaction is gone, as [knownKeys] reports. A photo stays for [graceMillis] after it was added,
- * since another device may share it before its transaction reaches Actual. Returns how many were removed.
+ * Removes photos whose transaction has been gone for [graceMillis], as [knownKeys] reports. The first pass that misses a
+ * transaction only notes when, so a deleted entry brought back later, from Change history for one, finds its photo, and
+ * so does a photo another device shares before its transaction reaches Actual. Returns how many were removed.
  */
 suspend fun ReceiptPhotos.removeOrphans(
     graceMillis: Long,
@@ -42,7 +43,10 @@ suspend fun ReceiptPhotos.removeOrphans(
     val photos = photos()
     if (photos.isEmpty()) return 0
     val known = knownKeys(photos.mapTo(mutableSetOf()) { it.key })
-    val gone = photos.filter { it.key !in known && now() - it.addedAt >= graceMillis }
+    val (present, missing) = photos.partition { it.key in known }
+    present.filter { it.orphanedAt != null }.forEach { markOrphaned(it, null) }
+    missing.filter { it.orphanedAt == null }.forEach { markOrphaned(it, now()) }
+    val gone = missing.filter { photo -> photo.orphanedAt?.let { now() - it >= graceMillis } == true }
     gone.forEach { delete(it.key) }
     return gone.size
 }

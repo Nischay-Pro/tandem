@@ -76,7 +76,7 @@ data class ReceiptPhotoUsage(
  */
 @OptIn(ExperimentalEncodingApi::class)
 class ReceiptPhotos(
-    private val store: PlanningStore,
+    internal val store: PlanningStore,
     internal val now: () -> Long,
     private val newVersion: () -> String = { Random.nextLong().toULong().toString(HEX_RADIX) },
 ) {
@@ -168,12 +168,19 @@ class ReceiptPhotos(
     }
 }
 
+/** Notes when [photo]'s transaction went missing, or that it is back when [at] is null, so a deleted entry that is undone later finds its photo. */
+internal suspend fun ReceiptPhotos.markOrphaned(
+    photo: KeptPhoto,
+    at: Long?,
+) = store.put(photo.key, ReceiptPhotos.TYPE, KeptPhoto(photo.key, photo.version, photo.parts, photo.size, photo.addedAt, at).toJson())
+
 private const val MAX_PARTS = (ReceiptPhotos.MAX_PHOTO_BYTES + ReceiptPhotos.PART_BYTES - 1) / ReceiptPhotos.PART_BYTES
 private const val DATA = "data"
 private const val VERSION = "version"
 private const val PARTS = "parts"
 private const val SIZE = "size"
 private const val ADDED_AT = "addedAt"
+private const val ORPHANED_AT = "orphanedAt"
 
 /** One kept photo: its parts carry [version], so a half-received replacement is never shown mixed with the old photo. */
 internal class KeptPhoto(
@@ -182,6 +189,7 @@ internal class KeptPhoto(
     val parts: Int,
     val size: Int,
     val addedAt: Long,
+    val orphanedAt: Long? = null,
 ) {
     fun partId(index: Int) = "$key.$version.$index"
 }
@@ -193,7 +201,7 @@ private fun KeptPhoto.toJson() =
             PARTS to JsonPrimitive(parts),
             SIZE to JsonPrimitive(size),
             ADDED_AT to JsonPrimitive(addedAt),
-        ),
+        ) + listOfNotNull(orphanedAt?.let { ORPHANED_AT to JsonPrimitive(it) }),
     )
 
 private fun JsonObject.toPhoto(key: String): KeptPhoto? {
@@ -203,5 +211,5 @@ private fun JsonObject.toPhoto(key: String): KeptPhoto? {
         (get(SIZE) as? JsonPrimitive)?.intOrNull?.takeIf { it in 1..minOf(parts * ReceiptPhotos.PART_BYTES, ReceiptPhotos.MAX_PHOTO_BYTES) }
             ?: return null
     val addedAt = (get(ADDED_AT) as? JsonPrimitive)?.longOrNull ?: return null
-    return KeptPhoto(key, version, parts, size, addedAt)
+    return KeptPhoto(key, version, parts, size, addedAt, (get(ORPHANED_AT) as? JsonPrimitive)?.longOrNull)
 }
