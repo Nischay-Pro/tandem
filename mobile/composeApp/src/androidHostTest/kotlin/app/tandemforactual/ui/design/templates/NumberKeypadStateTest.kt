@@ -10,6 +10,7 @@ import app.tandemforactual.ui.generated.resources.templates_number_decimals
 import app.tandemforactual.ui.generated.resources.templates_number_too_large
 import app.tandemforactual.ui.generated.resources.templates_paste_refused
 import app.tandemforactual.ui.generated.resources.templates_paste_use_decimal_mark
+import app.tandemforactual.ui.generated.resources.transactions_amount_below_zero
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -281,8 +282,14 @@ class NumberKeypadStateTest {
         keys.onDigit(5)
         keys.onOperator("−")
         keys.onDigit(8)
+        val typed = field.value
         keys.onEquals()
-        assertEquals("0.03", field.value)
+
+        assertEquals(typed, field.value)
+        assertEquals(uiText(Res.string.transactions_amount_below_zero), field.keypad.money.amountEntryMessage)
+
+        keys.onClear?.invoke()
+        assertNull(field.keypad.money.amountEntryMessage)
     }
 
     @Test

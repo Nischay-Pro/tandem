@@ -54,7 +54,9 @@ Pickers search the way Actual's do, and accents never count, so `cafe` finds **C
 
 ### Category
 
-**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances. Income shows income categories. A transfer shows both. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
+**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Every category can be picked for every type, as in Actual. Spending lists the expense groups first and Income the income groups first, then the others, and searching finds all of them. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
+
+To record a refund, choose **Income** and pick the category the money was spent in. The amount counts against that category's spending, and switching the type keeps the category you chose.
 
 If what you type matches nothing, **Create category** appears. Pick the **Category group**, then tap **Create** with the name. Names can be up to 100 characters.
 
@@ -73,6 +75,7 @@ The amount keypad opens when you add a transaction. Tap the amount to open it ag
 - Tap delete to remove the last digit. Long-press it to clear the amount.
 - Use **+**, **−**, **×** and **÷** to work out a sum, then **=** to put the result in the amount. The sum so far shows above the amount, such as `3.00 +`. The key at the bottom right, an arrow down, works out any waiting sum and closes the keypad. When another number field follows, it is an arrow right that moves on to it.
 - A sum is worked out from left to right. Once any number in it has a decimal key, every number in it is a plain decimal: `3 + .21` gives `3.21` and `12 + 3.5` gives `15.50`. Without one, digits fill in from the right, so `100 + 250` gives `3.50`. A sum keeps its sign as it goes, so `3. − 5 + 1` gives `1.00`: 3 − 5 is −2, plus 1 is −1, and the amount shows its size.
+- A sum that comes out below zero turns **Spending** into **Income** and the other way round, so `12 − 20` in Spending becomes `8.00` in Income, and Tandem says so. If you tapped **Save** with that sum waiting, check the type and tap **Save** again. In a transfer, a split's total and every other field that can't be negative, Tandem says the amount can't be below zero and leaves the sum as it is.
 - Tapping away from the keypad works out a waiting sum. Saving with a sum waiting works it out and saves in the same tap when the result passes the form's usual checks. If it doesn't, such as a split that no longer adds up, nothing is saved and the form shows why. If a sum can't be worked out, such as dividing by zero, the keypad stays open with the reason and nothing is saved.
 - With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`. The first digit, separator, operator or Backspace you type folds the on-screen keypad away, and that key still counts. **Enter** does what the arrow key does, and **Tab** moves to the next number field. Save and Cancel stay where they are. Tap a number field to bring the keypad back. Keys pressed with Ctrl or Cmd, Esc and the arrow keys leave the keypad alone, and so does text from the phone's own keyboard or a paste.
 

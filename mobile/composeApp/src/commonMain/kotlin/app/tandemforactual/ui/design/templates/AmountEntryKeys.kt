@@ -7,6 +7,7 @@ import app.tandemforactual.ui.design.inputs.typedText
 import app.tandemforactual.ui.design.inputs.withAmountDigit
 import app.tandemforactual.ui.design.inputs.withDecimalPoint
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_amount_below_zero
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 
 /** The keypad's keys for [target]; Done finishes any waiting sum first. */
@@ -90,19 +91,27 @@ private fun AmountEntryState.chooseAmountOperator(
 /** Works out the waiting sum into the amount; false when it can't, such as dividing by zero, with the reason shown. */
 internal fun AmountEntryState.finishAmountSum(target: AmountTarget): Boolean {
     amountSelected = false
-    val sum = expression
-    if (sum.operands.isNotEmpty()) {
-        val total = target.total(sum)
-        if (total == null) {
-            showCalculatorError(target, sum)
-            return false
-        }
-        target.write(total)
-    }
-    expression = AmountExpression()
     amountEntryMessage = null
+    val sum = expression
+    if (sum.operands.isNotEmpty() && !writeSum(target, sum)) return false
+    expression = AmountExpression()
     enterNewOperand = true
     return true
+}
+
+/** Writes the sum's result and shows what the person should know about it; false when it could not be used. */
+private fun AmountEntryState.writeSum(
+    target: AmountTarget,
+    sum: AmountExpression,
+): Boolean {
+    val total = target.total(sum)
+    val note = total?.takeIf { it < 0L }?.let(target.onNegative)
+    when {
+        total == null -> showCalculatorError(target, sum)
+        total >= 0L -> target.write(total)
+        else -> amountEntryMessage = note ?: uiText(Res.string.transactions_amount_below_zero)
+    }
+    return total != null && (total >= 0L || note != null)
 }
 
 private fun AmountEntryState.deleteAmountDigit(target: AmountTarget) {

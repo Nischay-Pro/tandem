@@ -31,7 +31,8 @@ internal data class CategoryPickerLabels(
 /**
  * Builds the category picker's lists once per change to the categories, month or recent transactions, rather than on
  * every keystroke in its search, since it reads each category's stored record.
- * It lists the [income] categories, the spending ones, or both when that is null, as a transfer can go in either.
+ * Every category can be picked for every amount, as in Actual: it lists the [income] groups first and then the spending
+ * ones, the other way round when [income] is false, and in the budget's own order when it is null.
  */
 internal fun categoryPickerModel(
     isLiveBudget: Boolean,
@@ -46,7 +47,11 @@ internal fun categoryPickerModel(
         val samples = listOf("Groceries", "Utilities", "Dining", "Rent", "Transport", "Personal").map { SelectorItem(it, it) }
         return CategoryPickerModel(emptyList(), samples, emptyList(), emptyList())
     }
-    val visibleMonthGroups = liveBudgetMonth?.groups?.filter { income == null || it.isIncome == income }.orEmpty()
+    val visibleMonthGroups =
+        liveBudgetMonth
+            ?.groups
+            .orEmpty()
+            .let { groups -> if (income == null) groups else groups.sortedBy { it.isIncome != income } }
     val balances = visibleMonthGroups.filterNot { it.isIncome }.flatMap { it.categories }.associate { it.id to it.balanceMinor }
     val monthItems = visibleMonthGroups.flatMap { group -> group.categories.map { SelectorItem(it.id, it.name) } }
     val all =
@@ -61,7 +66,10 @@ internal fun categoryPickerModel(
         visibleMonthGroups,
         listOf(SelectorItem("", labels.uncategorized)) + visible,
         pickerGroups(recent, visibleMonthGroups, byId, visible, labels),
-        visibleMonthGroups.map { SelectorItem(it.id, it.name) }.ifEmpty { storedGroupItems(categoryGroupRecords, income) },
+        visibleMonthGroups
+            .filter { income == null || it.isIncome == income }
+            .map { SelectorItem(it.id, it.name) }
+            .ifEmpty { storedGroupItems(categoryGroupRecords, income) },
     )
 }
 

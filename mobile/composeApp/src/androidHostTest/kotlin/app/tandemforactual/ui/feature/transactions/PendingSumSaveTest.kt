@@ -18,6 +18,8 @@ import androidx.compose.ui.test.pressKey
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
+import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -43,6 +45,7 @@ import app.tandemforactual.ui.feature.transactions.components.TransactionCurrenc
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
 import app.tandemforactual.ui.feature.transactions.components.amountTarget
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_amount_now_income
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -180,6 +183,30 @@ class PendingSumSaveTest {
         form.saveAfterSum(state, editing = false, { dismissed = true }, { true }) { saved += state.transactionAmount }
         assertEquals(listOf("0.52"), saved)
         assertTrue(dismissed)
+    }
+
+    @Test
+    fun aSumBelowZeroShowsTheNewTypeFirstAndSavesOnTheNextTap() {
+        val state =
+            AppState().apply {
+                transactionType = SPENDING
+                transactionAmount = formatAmount(0)
+            }
+        val form = ForeignAmountForm(ForeignAmountEntry(), TransactionCurrency("USD", 2), AmountEntryState(keypadVisible = true))
+        val actions = form.amountEntry.keypadActions(form.amountTarget(state, editing = false)) {}
+        val saved = mutableListOf<String>()
+
+        actions.onDigit(5)
+        actions.onOperator("−")
+        actions.onDigit(8)
+        form.saveAfterSum(state, editing = false, {}, { true }) { saved += state.transactionAmount }
+
+        assertTrue(saved.isEmpty())
+        assertEquals(INCOME, state.transactionType)
+        assertEquals(uiText(Res.string.transactions_amount_now_income), form.amountEntry.amountEntryMessage)
+
+        form.saveAfterSum(state, editing = false, {}, { true }) { saved += state.transactionAmount }
+        assertEquals(listOf("0.03"), saved)
     }
 
     private fun tapKey(name: String) {
