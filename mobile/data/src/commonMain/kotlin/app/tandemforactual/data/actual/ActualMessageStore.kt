@@ -201,6 +201,29 @@ class ActualMessageStore(
     }
 }
 
+/** The next [limit] messages after [since] logged after row [afterId], each with its row, in the order they were saved. */
+fun ActualMessageStore.messagePage(
+    since: String,
+    afterId: Long,
+    limit: Int,
+): List<Pair<Long, CrdtMessage>> =
+    db
+        .query(
+            "SELECT id, timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ? AND id > ? ORDER BY id LIMIT ?",
+            since,
+            afterId,
+            limit,
+        ).map {
+            (it["id"] as Long) to
+                CrdtMessage(
+                    checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
+                    it["dataset"] as String,
+                    it["row"] as String,
+                    it["column"] as String,
+                    CrdtValue.deserialize(it["value"] as String),
+                )
+        }
+
 /** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */
 internal fun ActualDatabase.lastLogged(): Long = first("SELECT max(id) AS id FROM messages_crdt")?.get("id") as Long? ?: 0L
 
