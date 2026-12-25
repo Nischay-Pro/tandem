@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -62,6 +63,7 @@ import org.jetbrains.compose.resources.stringResource
 
 private val HORIZON_MONTHS = listOf(3, 6, 12, 24)
 private const val HISTORY_MONTHS = 6
+private const val PLACEHOLDER_ROWS = 5
 
 private class ProjectionModel(
     val projection: BalanceProjection,
@@ -90,7 +92,11 @@ internal fun BalanceProjectionSection(
     var months by rememberSaveable { mutableStateOf(6) }
     var scrub by remember(months) { mutableStateOf<Int?>(null) }
     val today = platformTodayIsoDate()
-    val model = rememberProjectionModel(state, mobileSession, start, schedules, converter, today, months) ?: return
+    val model = rememberProjectionModel(state, mobileSession, start, schedules, converter, today, months)
+    if (model == null) {
+        ProjectionPlaceholder()
+        return
+    }
     val projection = model.projection
     val end = ActualDates.addDays(today, projection.days.last())
     val ranges = amountRangeLabels(state, projection.pessimistic, projection.optimistic)
@@ -121,6 +127,14 @@ internal fun BalanceProjectionSection(
             ProjectionWarnings(state, projection)
             ProjectionNote(model.flow)
         }
+    }
+}
+
+/** Holds the card's place while its figures are worked out, so what is below it doesn't move once they arrive. */
+@Composable
+private fun ProjectionPlaceholder() {
+    SectionCard(stringResource(Res.string.insights_projection_title), stringResource(Res.string.insights_projection_detail)) {
+        SkeletonRows(count = PLACEHOLDER_ROWS)
     }
 }
 

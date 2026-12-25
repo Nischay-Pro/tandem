@@ -106,6 +106,7 @@ internal fun MoneyFlowScreen(
             mobileSession.budgetMonthIds,
             state.monthStart.monthOf(today),
         )
+    var source by rememberSaveable { mutableStateOf(CashFlowSource.PAYEES) }
     if (state.selectedBudgetId.isBlank() || window == null) {
         Column(Modifier.fillMaxSize().padding(TandemSpacing.screen)) {
             if (state.selectedBudgetId.isBlank()) {
@@ -121,7 +122,6 @@ internal fun MoneyFlowScreen(
         }
         return
     }
-    var source by rememberSaveable { mutableStateOf(CashFlowSource.PAYEES) }
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) {
         item(key = "money-flow-period") { ReportsPeriodItem(state, mobileSession.budgetMonthIds, periodMode, rangePreset) }
         item(key = "money-flow-chart") {

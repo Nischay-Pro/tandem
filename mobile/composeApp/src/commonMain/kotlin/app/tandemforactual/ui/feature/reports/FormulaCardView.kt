@@ -21,6 +21,7 @@ import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -47,7 +48,9 @@ internal fun FormulaCardView(
         action = stringResource(Res.string.reports_formula_edit),
         onClick = onEdit,
     ) {
-        SectionCardBody { FormulaResultText(meta, result, displaySettings, hideAmounts) }
+        SectionCardBody {
+            if (result == null) SkeletonRows(count = 1) else FormulaResultText(meta, result, displaySettings, hideAmounts)
+        }
     }
 }
 
