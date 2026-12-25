@@ -16,7 +16,10 @@ import app.tandemforactual.ui.core.session.transactions.queueAll
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.runBlocking
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class BulkQueueSkipTest {
     private fun request(
         id: String,

@@ -212,7 +212,7 @@ class ActivityWindowTest {
             assertTrue(window.rows.size < TRANSACTIONS)
         }
 
-    private class Row(
+    private data class Row(
         val id: String,
         val date: String,
     )
@@ -264,6 +264,7 @@ class ActivityWindowTest {
             val payeeField = if (payee.isEmpty()) "" else ""","payee":"$payee""""
             val body = """{"id":"$id","amount":-${index * 100},"account":"checking","date":${date.replace("-", "")}$payeeField}"""
             cachedRecord("transaction", id, "revision-1", body)
+                .copy(recordDate = date, accountId = "checking", payeeId = payee.ifEmpty { null }, amountMinor = -index * 100L)
         }
 
     private fun dated(
@@ -274,7 +275,7 @@ class ActivityWindowTest {
         id,
         "revision-2",
         """{"id":"$id","amount":-100,"account":"checking","date":${date.replace("-", "")}}""",
-    )
+    ).copy(recordDate = date, accountId = "checking", amountMinor = -100L)
 
     private fun idOf(index: Int) = "t%03d".format(index)
 
