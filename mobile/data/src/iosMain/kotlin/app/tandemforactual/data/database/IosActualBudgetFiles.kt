@@ -1,12 +1,14 @@
 package app.tandemforactual.data.database
 
 import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import kotlin.uuid.Uuid
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlinx.io.IOException
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSLock
 import platform.Foundation.NSURL
@@ -103,21 +105,23 @@ class IosActualBudgetFiles(
     ): ActualDatabase =
         locked {
             val target = paths.path(budgetId)
+            var kept: List<String>? = null
+            var opened: ActualDatabase? = null
             try {
+                checkStagedDatabase(path, driver)
                 syncFile(path)
-                paths.removeCopies(budgetId)
+                kept = paths.setAside(budgetId)
                 if (sealed == null) {
-                    check(rename(path, target) == 0) { "Could not install the downloaded Actual database." }
+                    if (rename(path, target) != 0) throw IOException("Could not install the downloaded Actual database.")
+                    opened = ActualDatabase(driver.open(target))
                 } else {
                     paths.seal(budgetId, path, sealed)
+                    opened = checkNotNull(openSealed(budgetId, sealed.key)) { "Could not open the encrypted budget copy." }
                 }
+                opened
             } finally {
                 deleteWithSidecars(path)
-            }
-            if (sealed == null) {
-                ActualDatabase(driver.open(target))
-            } else {
-                checkNotNull(openSealed(budgetId, sealed.key)) { "Could not open the encrypted budget copy." }
+                if (opened != null) kept.orEmpty().forEach { delete(it + PREVIOUS_SUFFIX) } else paths.putBack(budgetId, kept)
             }
         }
 
@@ -210,6 +214,17 @@ private class IosBudgetPaths {
     }
 
     fun removeCopies(budgetId: String) {
+        val name = budgetFileName(budgetId)
+        files
+            .contentsOfDirectoryAtPath(root, null)
+            .orEmpty()
+            .filterIsInstance<String>()
+            .filter { it.startsWith(name) && it.endsWith(PREVIOUS_SUFFIX) }
+            .forEach { delete("$root/$it") }
+        removeNewCopies(budgetId)
+    }
+
+    fun removeNewCopies(budgetId: String) {
         deleteWithSidecars(path(budgetId))
         deleteWithSidecars(sealedPath(budgetId))
         delete(keyInfoPath(budgetId))
@@ -227,6 +242,10 @@ private class IosBudgetPaths {
 
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
     fun removeStaleStaging() {
+        val plan = planSwapRecovery(files.contentsOfDirectoryAtPath(root, null).orEmpty().filterIsInstance<String>())
+        plan.delete.forEach { delete("$root/$it") }
+        plan.finish.forEach { rename("$root/$it", "$root/" + it.removeSuffix(".next")) }
+        plan.restore.forEach { rename("$root/$it", "$root/" + it.removeSuffix(PREVIOUS_SUFFIX)) }
         files
             .contentsOfDirectoryAtPath("$root/scratch", null)
             .orEmpty()
@@ -256,19 +275,52 @@ private fun IosBudgetPaths.seal(
 ) {
     val sealed = sealedPath(budgetId)
     val next = "$sealed.new"
+    val pending = path(budgetId) + PENDING_KEY_SUFFIX
     deleteWithSidecars(next)
     val plain = ActualDatabase(SqlCipherDriver("").open(source))
     try {
         SealedBudgetSql.exportSealed(plain, next, sealedKey.key)
+        writeSynced(pending, sealedKey.keyInfo.encodeToByteArray(), "Could not save the encrypted budget copy.")
+        deleteWithSidecars(sealed)
+        if (rename(next, sealed) != 0 || rename(pending, keyInfoPath(budgetId)) != 0) {
+            throw IOException("Could not save the encrypted budget copy.")
+        }
+    } catch (error: SQLiteException) {
+        throw IOException("Could not save the encrypted budget copy.", error)
     } finally {
         plain.close()
+        deleteWithSidecars(next)
+        delete(pending)
     }
-    deleteWithSidecars(sealed)
-    check(rename(next, sealed) == 0) { "Could not save the encrypted budget copy." }
-    deleteWithSidecars(next)
-    val info = keyInfoPath(budgetId)
-    writeSynced("$info.new", sealedKey.keyInfo.encodeToByteArray(), "Could not save the encrypted budget copy.")
-    check(rename("$info.new", info) == 0) { "Could not save the encrypted budget copy." }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun IosBudgetPaths.setAside(budgetId: String): List<String> {
+    val kept =
+        listOf(path(budgetId), sealedPath(budgetId), keyInfoPath(budgetId))
+            .flatMap { base -> SIDECARS.map { base + it } }
+            .filter { NSFileManager.defaultManager.fileExistsAtPath(it) }
+    val moved = ArrayList<String>()
+    try {
+        kept.forEach {
+            if (rename(it, it + PREVIOUS_SUFFIX) != 0) throw IOException("Could not keep the previous copy of this budget.")
+            moved += it
+        }
+    } catch (error: IOException) {
+        moved.forEach { rename(it + PREVIOUS_SUFFIX, it) }
+        throw error
+    }
+    return kept
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun IosBudgetPaths.putBack(
+    budgetId: String,
+    kept: List<String>?,
+) {
+    if (kept == null) return
+    removeNewCopies(budgetId)
+    kept.sortedBy { it == path(budgetId) || it == sealedPath(budgetId) }.forEach { rename(it + PREVIOUS_SUFFIX, it) }
 }
 
 private fun deleteWithSidecars(path: String) = SIDECARS.forEach { delete(path + it) }
@@ -285,11 +337,11 @@ private fun writeSynced(
     bytes: ByteArray,
     failure: String,
 ) {
-    val output = checkNotNull(fopen(path, "wb")) { failure }
+    val output = fopen(path, "wb") ?: throw IOException(failure)
     try {
         val length = bytes.size.toULong()
         val written = if (bytes.isEmpty()) 0uL else bytes.usePinned { fwrite(it.addressOf(0), 1uL, length, output) }
-        check(written == length && fflush(output) == 0 && fsync(fileno(output)) == 0) { failure }
+        if (written != length || fflush(output) != 0 || fsync(fileno(output)) != 0) throw IOException(failure)
     } finally {
         fclose(output)
     }

@@ -3,9 +3,11 @@ package app.tandemforactual.data.database
 import android.content.Context
 import android.util.AtomicFile
 import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.SQLiteException
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import java.io.File
+import java.io.IOException
 import java.io.RandomAccessFile
 import kotlin.uuid.Uuid
 
@@ -53,21 +55,23 @@ class AndroidActualBudgetFiles(
         synchronized(lock) {
             paths.ensureRoot()
             val staged = File(path)
+            var kept: List<File>? = null
+            var opened: ActualDatabase? = null
             try {
+                checkStagedDatabase(path, driver)
                 RandomAccessFile(staged, "r").use { it.fd.sync() }
-                paths.removeCopies(budgetId)
+                kept = paths.setAside(budgetId)
                 if (sealed == null) {
-                    check(staged.renameTo(paths.file(budgetId))) { "Could not install the downloaded Actual database." }
+                    if (!staged.renameTo(paths.file(budgetId))) throw IOException("Could not install the downloaded Actual database.")
+                    opened = ActualDatabase(driver.open(paths.file(budgetId).absolutePath))
                 } else {
                     paths.seal(budgetId, staged, sealed.key, sealed.keyInfo, requiredSealedDriver)
+                    opened = checkNotNull(openSealed(budgetId, sealed.key)) { "Could not open the encrypted budget copy." }
                 }
+                opened
             } finally {
                 deleteWithSidecars(staged)
-            }
-            if (sealed == null) {
-                ActualDatabase(driver.open(paths.file(budgetId).absolutePath))
-            } else {
-                checkNotNull(openSealed(budgetId, sealed.key)) { "Could not open the encrypted budget copy." }
+                if (opened != null) paths.discard(kept) else paths.putBack(budgetId, kept)
             }
         }
 
@@ -171,9 +175,8 @@ private class AndroidBudgetPaths(
     }
 
     fun removeCopies(budgetId: String) {
-        deleteWithSidecars(file(budgetId))
-        deleteWithSidecars(sealedFile(budgetId))
-        keyInfoFile(budgetId).delete()
+        root.list { _, name -> name.startsWith(file(budgetId).name) && name.endsWith(PREVIOUS_SUFFIX) }?.forEach { File(root, it).delete() }
+        removeNewCopies(budgetId)
     }
 
     fun retiredCopies(budgetId: String): List<File> {
@@ -195,8 +198,56 @@ private class AndroidBudgetPaths(
     fun prepareRoot() {
         ensureRoot()
         root.resolve("scratch").listFiles { candidate -> candidate.name != PROCESS_RUN }?.forEach(File::deleteRecursively)
+        recoverPrevious(root)
         root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
     }
+}
+
+private fun AndroidBudgetPaths.removeNewCopies(budgetId: String) {
+    deleteWithSidecars(file(budgetId))
+    deleteWithSidecars(sealedFile(budgetId))
+    keyInfoFile(budgetId).delete()
+}
+
+/** Moves the budget's current copy aside, so it comes back if the new one can't be moved in. */
+private fun AndroidBudgetPaths.setAside(budgetId: String): List<File> {
+    val kept =
+        listOf(file(budgetId), sealedFile(budgetId), keyInfoFile(budgetId))
+            .flatMap { base -> sidecarSuffixes.map { File(base.path + it) } }
+            .filter { it.exists() }
+    val moved = ArrayList<File>()
+    try {
+        kept.forEach {
+            if (!it.renameTo(File(it.path + PREVIOUS_SUFFIX))) throw IOException("Could not keep the previous copy of this budget.")
+            moved += it
+        }
+    } catch (error: IOException) {
+        moved.forEach { File(it.path + PREVIOUS_SUFFIX).renameTo(it) }
+        throw error
+    }
+    return kept
+}
+
+private fun AndroidBudgetPaths.putBack(
+    budgetId: String,
+    kept: List<File>?,
+) {
+    if (kept == null) return
+    removeNewCopies(budgetId)
+    kept
+        .sortedBy {
+            it.path == file(budgetId).path || it.path == sealedFile(budgetId).path
+        }.forEach { File(it.path + PREVIOUS_SUFFIX).renameTo(it) }
+}
+
+private fun AndroidBudgetPaths.discard(kept: List<File>?) = kept.orEmpty().forEach { File(it.path + PREVIOUS_SUFFIX).delete() }
+
+/** After a crash during a swap, the previous copy of each budget comes back unless the new one made it. */
+private fun recoverPrevious(root: File) {
+    val plan = planSwapRecovery(root.list().orEmpty().toList())
+    plan.delete.forEach { File(root, it).delete() }
+    plan.finish.forEach { File(root, it).renameTo(File(root, it.removeSuffix(".next"))) }
+    plan.restore.forEach { File(root, it).renameTo(File(root, it.removeSuffix(PREVIOUS_SUFFIX))) }
 }
 
 /** Writes [bytes] to a scratch file for [install], which moves it away; whatever is left of it is deleted. */
@@ -225,17 +276,25 @@ private fun AndroidBudgetPaths.seal(
 ) {
     val sealed = sealedFile(budgetId)
     val next = File(sealed.path + ".new")
+    val pending = File(sealedFile(budgetId).path.removeSuffix(".sealed") + PENDING_KEY_SUFFIX)
     deleteWithSidecars(next)
     val plain = ActualDatabase(sealedDriver("").open(source.absolutePath))
     try {
         SealedBudgetSql.exportSealed(plain, next.absolutePath, key)
+        writeAtomically(pending) { it.write(keyInfo.encodeToByteArray()) }
+        deleteWithSidecars(sealed)
+        if (!next.renameTo(sealed) ||
+            !pending.renameTo(keyInfoFile(budgetId))
+        ) {
+            throw IOException("Could not save the encrypted budget copy.")
+        }
+    } catch (error: SQLiteException) {
+        throw IOException("Could not save the encrypted budget copy.", error)
     } finally {
         plain.close()
+        deleteWithSidecars(next)
+        pending.delete()
     }
-    deleteWithSidecars(sealed)
-    check(next.renameTo(sealed)) { "Could not save the encrypted budget copy." }
-    deleteWithSidecars(next)
-    writeAtomically(keyInfoFile(budgetId)) { it.write(keyInfo.encodeToByteArray()) }
 }
 
 private fun deleteWithSidecars(file: File) {

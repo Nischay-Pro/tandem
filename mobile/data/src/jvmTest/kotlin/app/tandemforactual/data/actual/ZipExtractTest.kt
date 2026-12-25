@@ -233,6 +233,18 @@ class ZipExtractTest {
         assertEquals(10, unpack(file).getValue("db.sqlite").size)
     }
 
+    @Test
+    fun twoEntriesWithTheSameNameAreRefused() {
+        val bytes = zipFile(mapOf("a.sqlite" to ByteArray(10), "b.sqlite" to ByteArray(10)), ZipEntry.STORED).readBytes()
+        val file =
+            patched(bytes) {
+                val first = centralDirectory(it) + 46
+                "a.sqlite".encodeToByteArray().copyInto(it, first + "a.sqlite".length + 46)
+            }
+        val failure = assertFailsWith<ZipFormatException> { unpack(file, wanted = setOf("a.sqlite")) }
+        assertTrue(failure.message.orEmpty().contains("duplicate"))
+    }
+
     @AfterTest
     fun cleanUp() {
         files.forEach(File::delete)

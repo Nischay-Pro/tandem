@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.BrokenDownloadException
 import app.tandemforactual.data.database.SealedKey
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -123,7 +124,7 @@ class BudgetFileStreamTest {
     @Test
     fun theArchiveIsDeletedEvenWhenTheDatabaseCannotBe(): Unit =
         runBlocking {
-            assertFailsWith<ActualServerException> {
+            assertFailsWith<IllegalStateException> {
                 server { it.respond(archive) }.fetch { path, _ ->
                     File(path).delete()
                     File(path).resolve("kept").mkdirs()
@@ -153,6 +154,64 @@ class BudgetFileStreamTest {
         }
 
     @Test
+    fun aFileThatCantBeDeletedAfterAnInstallDoesntFailTheDownload(): Unit =
+        runBlocking {
+            val stuck = files.scratch.resolve("download-id")
+            val budget =
+                server { it.respond(archive) }.fetch { path, sealed ->
+                    stuck.delete()
+                    stuck.mkdirs()
+                    stuck.resolve("child").writeText("x")
+                    files.installFile("group", path, sealed)
+                }
+
+            budget.closeNow()
+            assertEquals(
+                listOf("download-id"),
+                files.scratch
+                    .list()
+                    .orEmpty()
+                    .toList(),
+            )
+            stuck.deleteRecursively()
+        }
+
+    @Test
+    fun aDiskThatFillsUpMidDownloadIsReportedAsAStorageFailure(): Unit =
+        runBlocking {
+            if (!File("/dev/full").exists()) return@runBlocking
+            val failure = assertFailsWith<ActualServerException> { server { it.respond(archive) }.download("file", "/dev/full") }
+            assertEquals("storage-failed", failure.reason)
+        }
+
+    @Test
+    fun anInstallThatCantWriteIsReportedAsAStorageFailure(): Unit =
+        runBlocking {
+            val failure =
+                assertFailsWith<ActualServerException> {
+                    server { it.respond(archive) }.fetch { _, _ -> throw java.io.IOException("disk full") }
+                }
+            assertEquals("storage-failed", failure.reason)
+            assertEquals(
+                emptyList(),
+                files.scratch
+                    .list()
+                    .orEmpty()
+                    .toList(),
+            )
+        }
+
+    @Test
+    fun aStagedFileThatIsNotADatabaseIsReportedAsABrokenDownload(): Unit =
+        runBlocking {
+            val failure =
+                assertFailsWith<ActualServerException> {
+                    server { it.respond(archive) }.fetch { _, _ -> throw BrokenDownloadException("not a database", null) }
+                }
+            assertEquals("invalid-budget-archive", failure.reason)
+        }
+
+    @Test
     fun aDownloadOverTheLimitIsRefused(): Unit =
         runBlocking {
             val target = File.createTempFile("download", ".zip")
@@ -160,7 +219,9 @@ class BudgetFileStreamTest {
                 assertFailsWith<ActualServerException> {
                     server { it.respond(ByteArray(1_000)) }.download("file", target.path, limit = 999)
                 }.reason
-            assertEquals("invalid-budget-archive", reason)
+            assertEquals("budget-too-large", reason)
+            assertEquals("budget_too_large", TandemApiException("budget_too_large").errorCode)
+            assertEquals("This budget is too large for Tandem to open.", TandemApiException("budget_too_large").message)
             target.delete()
         }
 
@@ -199,6 +260,25 @@ class BudgetFileStreamTest {
             client.signInWithPassword("https://budget.example", "test", "Phone")
 
             assertEquals("storage_failed", assertFailsWith<TandemApiException> { client.budget("group") }.errorCode)
+        }
+
+    @Test
+    fun aDamagedDownloadHasItsOwnMessage(): Unit =
+        runBlocking {
+            val damaged =
+                object : ActualBudgetFiles by files {
+                    override fun installFile(
+                        budgetId: String,
+                        path: String,
+                        sealed: SealedKey?,
+                    ): ActualDatabase = throw BrokenDownloadException("damaged", null)
+                }
+            val client = TandemApiClient(http = FakeActualServer().http, budgetFiles = damaged, today = { "2026-11-21" })
+            client.signInWithPassword("https://budget.example", "test", "Phone")
+
+            val failure = assertFailsWith<TandemApiException> { client.budget("group") }
+            assertEquals("invalid_budget_archive", failure.errorCode)
+            assertEquals("The downloaded budget is damaged. Try again.", failure.message)
         }
 
     @Test

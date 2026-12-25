@@ -36,8 +36,143 @@ class AndroidActualBudgetFilesTest {
         installed.close()
         assertEquals(false, staged.exists())
         assertEquals(true, context.noBackupFilesDir.resolve("actual/budget-6.sqlite").isFile)
-        assertFailsWith<java.io.FileNotFoundException> { files.installFile("budget-6", staged.path, null) }
+        assertFailsWith<java.io.IOException> { files.installFile("budget-6", staged.path, null) }
         assertEquals(true, context.noBackupFilesDir.resolve("actual/budget-6.sqlite").isFile)
+    }
+
+    @Test
+    fun aStagedFileThatIsNotADatabaseLeavesTheOldCopyInPlace() {
+        val context = RuntimeEnvironment.getApplication()
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        files.install("budget-7", sqlite(7)).close()
+        val staged = java.io.File(files.scratchDirectory, "garbage.sqlite").apply { writeText("this is not a database at all") }
+
+        assertFailsWith<java.io.IOException> { files.installFile("budget-7", staged.path, null) }
+
+        assertEquals(false, staged.exists())
+        val kept = files.open("budget-7")!!
+        assertEquals(7L, kept.first("SELECT v FROM t")!!["v"])
+        kept.close()
+        val missing = java.io.File(files.scratchDirectory, "missing.sqlite")
+        assertFailsWith<java.io.IOException> { files.installFile("budget-7", missing.path, null) }
+    }
+
+    @Test
+    fun theOldCopyComesBackWhenTheNewOneCantBeMovedIn() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual")
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        files.install("budget-8", sqlite(8)).close()
+        val staged = java.io.File(files.scratchDirectory, "new.sqlite").apply { writeBytes(sqlite(9)) }
+
+        assertFailsWith<IllegalStateException> { files.installFile("budget-8", staged.path, SealedKey(ByteArray(32), "info")) }
+
+        val kept = files.open("budget-8")!!
+        assertEquals(8L, kept.first("SELECT v FROM t")!!["v"])
+        kept.close()
+        assertEquals(emptyList(), actual.list().orEmpty().filter { it.endsWith(".previous") })
+        val blocker = actual.resolve("budget-8.sqlite.previous").apply { mkdirs() }
+        blocker.resolve("child").writeText("x")
+        val again = java.io.File(files.scratchDirectory, "again.sqlite").apply { writeBytes(sqlite(10)) }
+        assertFailsWith<java.io.IOException> { files.installFile("budget-8", again.path, null) }
+        val still = files.open("budget-8")!!
+        assertEquals(8L, still.first("SELECT v FROM t")!!["v"])
+        still.close()
+    }
+
+    @Test
+    fun everyFileOfTheOldCopyComesBackWhenTheNewOneCantBeSealed() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual")
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        files.install("budget-19", sqlite(19)).close()
+        actual.resolve("budget-19.sqlite-wal").writeText("waiting changes")
+        val staged = java.io.File(files.scratchDirectory, "sealed.sqlite").apply { writeBytes(sqlite(20)) }
+
+        assertFailsWith<IllegalStateException> { files.installFile("budget-19", staged.path, SealedKey(ByteArray(32), "info")) }
+
+        assertEquals(true, actual.resolve("budget-19.sqlite").isFile)
+        assertEquals("waiting changes", actual.resolve("budget-19.sqlite-wal").readText())
+        assertEquals(emptyList(), actual.list().orEmpty().filter { it.endsWith(".previous") })
+    }
+
+    @Test
+    fun aFailureWhileSettingTheOldCopyAsideMovesTheMainFileBack() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual")
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        files.install("budget-14", sqlite(14)).close()
+        actual.resolve("budget-14.sqlite-wal").writeText("waiting changes")
+        actual
+            .resolve("budget-14.sqlite-wal.previous")
+            .apply { mkdirs() }
+            .resolve("child")
+            .writeText("x")
+        val staged = java.io.File(files.scratchDirectory, "next.sqlite").apply { writeBytes(sqlite(15)) }
+
+        assertFailsWith<java.io.IOException> { files.installFile("budget-14", staged.path, null) }
+
+        assertEquals(true, actual.resolve("budget-14.sqlite").isFile)
+        assertEquals(false, actual.resolve("budget-14.sqlite.previous").exists())
+        assertEquals("waiting changes", actual.resolve("budget-14.sqlite-wal").readText())
+    }
+
+    @Test
+    fun aCopyLeftAsideByACrashComesBackAtStartupUnlessTheNewOneMadeIt() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual").apply { mkdirs() }
+        actual.resolve("budget-11.sqlite.previous").writeBytes(sqlite(11))
+        actual.resolve("budget-12.sqlite").writeBytes(sqlite(12))
+        actual.resolve("budget-12.sqlite.previous").writeBytes(sqlite(13))
+
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+
+        assertEquals(11L, files.open("budget-11")!!.first("SELECT v FROM t")!!["v"])
+        assertEquals(12L, files.open("budget-12")!!.first("SELECT v FROM t")!!["v"])
+        assertEquals(emptyList(), actual.list().orEmpty().filter { it.endsWith(".previous") })
+    }
+
+    @Test
+    fun aRemovedBudgetDoesntComeBackFromAFileLeftAside() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual")
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+        files.install("budget-18", sqlite(18)).close()
+        actual.resolve("budget-18.sqlite.previous").writeBytes(sqlite(19))
+        actual.resolve("budget-18.sqlite-wal.previous").writeText("old")
+
+        files.remove("budget-18")
+
+        assertEquals(emptyList(), actual.list().orEmpty().filter { it.startsWith("budget-18") })
+    }
+
+    @Test
+    fun anOldKeyIsKeptOnlyWithTheOldEncryptedCopy() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual").apply { mkdirs() }
+        actual.resolve("budget-16.sqlite.sealed.previous").writeText("old copy")
+        actual.resolve("budget-16.sqlite.key.previous").writeText("old key")
+        actual.resolve("budget-17.sqlite.sealed").writeText("new copy")
+        actual.resolve("budget-17.sqlite.key.previous").writeText("old key")
+
+        AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+
+        assertEquals("old key", actual.resolve("budget-16.sqlite.key").readText())
+        assertEquals("old copy", actual.resolve("budget-16.sqlite.sealed").readText())
+        assertEquals(false, actual.resolve("budget-17.sqlite.key").exists())
+        assertEquals(emptyList(), actual.list().orEmpty().filter { it.endsWith(".previous") })
+    }
+
+    @Test
+    fun aScratchFolderThatCantBeCreatedIsReported() {
+        val context = RuntimeEnvironment.getApplication()
+        val actual = context.noBackupFilesDir.resolve("actual").apply { mkdirs() }
+        actual.resolve("scratch").deleteRecursively()
+        actual.resolve("scratch").writeText("in the way")
+        val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
+
+        assertFailsWith<IllegalStateException> { files.scratchDirectory }
+        actual.resolve("scratch").delete()
     }
 
     @Test

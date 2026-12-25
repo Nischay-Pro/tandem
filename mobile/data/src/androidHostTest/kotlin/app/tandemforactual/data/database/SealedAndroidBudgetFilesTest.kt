@@ -1,8 +1,12 @@
 package app.tandemforactual.data.database
 
+import androidx.sqlite.SQLiteConnection
+import androidx.sqlite.SQLiteDriver
+import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import java.io.File
+import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
@@ -100,6 +104,88 @@ class SealedAndroidBudgetFilesTest {
         files.install("budget-4", sqlite("a")).close()
         second.install("budget-4", sqlite("b")).close()
         assertEquals("half a download", running.readText())
+    }
+
+    @Test
+    fun anExportThatFailsIsReportedAsAStorageFailureAndKeepsTheOldCopy() {
+        files.install("budget-5", sqlite("old")).close()
+        val blocker = root.resolve("budget-5.sqlite.sealed.new").apply { mkdirs() }
+        blocker.resolve("child").writeText("x")
+        val staged = File(files.scratchDirectory, "budget-5.sqlite").apply { writeBytes(sqlite("new")) }
+
+        assertFailsWith<java.io.IOException> { files.installFile("budget-5", staged.path, SealedKey(key, "info")) }
+
+        assertEquals("old", files.open("budget-5")!!.first("SELECT v FROM t")!!["v"])
+        assertFalse(staged.exists())
+    }
+
+    private fun brokenAfterTheExport(onExport: () -> Unit) =
+        AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { rawKey ->
+            val inner = FakeCipherDriver(AndroidSQLiteDriver(), rawKey, keys)
+            object : SQLiteDriver {
+                override fun open(fileName: String): SQLiteConnection {
+                    val connection = inner.open(fileName)
+                    return object : SQLiteConnection by connection {
+                        override fun prepare(sql: String): SQLiteStatement =
+                            connection.prepare(sql).also { if (sql.startsWith("PRAGMA tandem_export.")) onExport() }
+                    }
+                }
+            }
+        }
+
+    private fun <T : Throwable> assertSealFailureKeepsTheOldCopy(
+        budgetId: String,
+        error: () -> Throwable,
+        expected: KClass<T>,
+    ) {
+        val failing = brokenAfterTheExport { throw error() }
+        failing.install(budgetId, sqlite("old")).close()
+        val staged = File(failing.scratchDirectory, "$budgetId.sqlite").apply { writeBytes(sqlite("new")) }
+
+        assertFailsWith(expected) { failing.installFile(budgetId, staged.path, SealedKey(key, "info")) }
+
+        assertEquals(emptyList(), root.list().orEmpty().filter { it.contains(".new") || it.endsWith(".previous") || it.endsWith(".next") })
+        assertEquals("old", failing.open(budgetId)!!.first("SELECT v FROM t")!!["v"])
+    }
+
+    @Test
+    fun anyFailureAfterTheExportDeletesThePartialFileAndKeepsTheOldCopy() {
+        assertSealFailureKeepsTheOldCopy("budget-6", { IllegalStateException("broken") }, IllegalStateException::class)
+        assertSealFailureKeepsTheOldCopy("budget-7", { androidx.sqlite.SQLiteException("broken") }, java.io.IOException::class)
+        assertSealFailureKeepsTheOldCopy(
+            "budget-8",
+            { android.database.sqlite.SQLiteFullException("disk full") },
+            java.io.IOException::class,
+        )
+    }
+
+    @Test
+    fun aFailingRenameWhileSealingIsAStorageFailureAndLeavesNothingPartial() {
+        val blocked = "budget-9.sqlite.sealed"
+        val noSealedFile =
+            brokenAfterTheExport {
+                root
+                    .resolve(blocked)
+                    .apply { mkdirs() }
+                    .resolve("child")
+                    .writeText("x")
+            }
+        noSealedFile.install("budget-9", sqlite("old")).close()
+        val first = File(noSealedFile.scratchDirectory, "budget-9.sqlite").apply { writeBytes(sqlite("new")) }
+        assertFailsWith<java.io.IOException> { noSealedFile.installFile("budget-9", first.path, SealedKey(key, "info")) }
+        assertEquals(emptyList(), root.list().orEmpty().filter { it.endsWith(".new") || it.endsWith(".next") })
+
+        val noKeyFile =
+            brokenAfterTheExport {
+                root
+                    .resolve("budget-10.sqlite.key")
+                    .apply { mkdirs() }
+                    .resolve("child")
+                    .writeText("x")
+            }
+        val second = File(noKeyFile.scratchDirectory, "budget-10.sqlite").apply { writeBytes(sqlite("new")) }
+        assertFailsWith<java.io.IOException> { noKeyFile.installFile("budget-10", second.path, SealedKey(key, "info")) }
+        assertEquals(emptyList(), root.list().orEmpty().filter { it.endsWith(".new") || it.endsWith(".next") })
     }
 
     @Test

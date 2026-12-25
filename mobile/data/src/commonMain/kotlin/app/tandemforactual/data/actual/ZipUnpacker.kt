@@ -97,11 +97,13 @@ internal object ZipUnpacker {
         zipCheck(centralStart in 0..tail.size, "central directory too large")
         var offset = centralStart.toInt()
         var remaining = maxTotalBytes
+        val names = HashSet<String>()
         val entries =
             List(count) {
                 zipCheck(u32(tail, offset) == CENTRAL_SIGNATURE, "bad central directory")
                 CentralEntry(tail, offset).also { entry ->
                     offset = entry.next
+                    zipCheck(names.add(entry.name), "duplicate entry")
                     zipCheck(entry.size <= remaining, "archive too large")
                     remaining -= entry.size
                 }
