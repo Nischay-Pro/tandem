@@ -9,7 +9,7 @@ suspend fun LocalBudgetRepository.readScheduleActionQueue(): List<OutboxOperatio
     return database
         .outboxDao()
         .findByRecordType(SCHEDULE_ACTION_RECORD_TYPE)
-        .filter { it.status in setOf("queued", "sending", "uncertain", "conflict", "rejected") }
+        .filter { it.status in UNSETTLED_WRITE_STATUSES }
 }
 
 suspend fun LocalBudgetRepository.cancelQueuedScheduleAction(operationId: String): Boolean =

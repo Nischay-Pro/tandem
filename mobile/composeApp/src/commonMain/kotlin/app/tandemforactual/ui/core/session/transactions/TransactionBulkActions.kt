@@ -2,23 +2,11 @@ package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.store.BulkMergeIssue
 import app.tandemforactual.data.store.BulkMergePlan
+import app.tandemforactual.data.store.BulkTarget
 import app.tandemforactual.data.store.BulkTransactionEdit
-import app.tandemforactual.data.store.LocalWriteAction
-import app.tandemforactual.data.store.bulkDuplicatePatch
-import app.tandemforactual.data.store.bulkDuplicateSources
+import app.tandemforactual.data.store.parentOwned
 import app.tandemforactual.data.store.planBulkEdits
 import app.tandemforactual.data.store.planBulkMerge
-import app.tandemforactual.ui.core.ID_FIELD
-import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
-import app.tandemforactual.ui.core.IMPORTED_PAYEE_FIELD
-import app.tandemforactual.ui.core.IS_CHILD_FIELD
-import app.tandemforactual.ui.core.IS_PARENT_FIELD
-import app.tandemforactual.ui.core.PARENT_ID_FIELD
-import app.tandemforactual.ui.core.RECONCILED_FIELD
-import app.tandemforactual.ui.core.SCHEDULE_FIELD
-import app.tandemforactual.ui.core.STARTING_BALANCE_FIELD
-import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
-import app.tandemforactual.ui.core.TRANSFER_ID_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -29,7 +17,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_approved
 import app.tandemforactual.ui.generated.resources.session_bulk_category_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_category_set
-import app.tandemforactual.ui.generated.resources.session_bulk_duplicated
 import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_marked_uncleared
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
@@ -38,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.session_bulk_merge_split
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_sync_first
 import app.tandemforactual.ui.generated.resources.session_bulk_merged
 import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
+import app.tandemforactual.ui.generated.resources.session_bulk_message_skipped
 import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_moved
 import app.tandemforactual.ui.generated.resources.session_bulk_payee_cleared
@@ -48,11 +36,6 @@ import app.tandemforactual.ui.generated.resources.session_bulk_tag_added
 import app.tandemforactual.ui.generated.resources.session_bulk_tag_removed
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_dot_pair
-import kotlin.uuid.Uuid
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
 
 /** Applies [edit] to every selected transaction as one action with one undo, through the outbox like any edit. */
 internal suspend fun TransactionController.applyBulkEdit(
@@ -63,7 +46,8 @@ internal suspend fun TransactionController.applyBulkEdit(
 
 /**
  * Applies several [edits], such as a rule's actions, to every selected transaction as one action: each transaction
- * gets one write with every field, so one undo takes it all back.
+ * gets one write with every field, so one undo takes it all back. A few hundred rows are read, planned and queued at
+ * a time, so the memory used does not depend on how many are selected.
  */
 internal suspend fun TransactionController.applyBulkEdits(
     budgetId: String,
@@ -72,72 +56,34 @@ internal suspend fun TransactionController.applyBulkEdits(
     verb: UiText,
 ): Boolean {
     if (!canWriteBulk()) return false
-    val selection = readBulkSelection(budgetId, ids) ?: return false
-    val plan = planBulkEdits(selection.targets, edits, bulkEditContext())
-    val now = host.nowEpochMillis()
-    val writes = plan.changes.mapNotNull { (target, fields) -> selection.updateWrite(budgetId, target.id, fields, now) }
-    val unchanged = plan.skipped + plan.changes.size - writes.size
-    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaiting(selection)
-    return enqueueBulk(budgetId, writes, bulkMessage(verb, writes.size, unchanged, selection.postedBills.size))
+    val context = bulkEditContext()
+    val linesShareTheirSplit = edits.all { it.parentOwned() }
+    return runBulkBatches(budgetId, ids, verb) { selection, run ->
+        val targets = selection.targets.unplannedLines(run, linesShareTheirSplit)
+        val plan = planBulkEdits(targets, edits, context)
+        val now = host.nowEpochMillis()
+        val writes = plan.changes.mapNotNull { (target, fields) -> selection.updateWrite(budgetId, target.id, fields, now) }
+        BulkBatch(writes, plan.skipped + plan.changes.size - writes.size)
+    }
+}
+
+/** The targets whose split hasn't been planned in an earlier batch; a split's lines met in a later batch follow the first. */
+private fun List<BulkTarget>.unplannedLines(
+    run: BulkRun,
+    share: Boolean,
+): List<BulkTarget> {
+    if (!share) return this
+    val fresh = filter { it.parent?.id !in run.owners }
+    run.owners += fresh.mapNotNull { it.parent?.id }
+    return fresh
 }
 
 private fun TransactionController.refuseWaiting(selection: BulkSelection): Boolean {
     host.reportTransactionWriteMessage(
-        if (selection.postedBills.all {
-                it in selection.transferSides
-            }
-        ) {
-            transferSideWaitingMessage(null)
-        } else {
-            postedBillWaitingMessage()
-        },
+        if (selection.postedBills.all { it in selection.transferSides }) transferSideWaitingMessage(null) else postedBillWaitingMessage(),
     )
     return false
 }
-
-/** Copies the selected transactions, each split whole and each transfer once, as one action. */
-internal suspend fun TransactionController.duplicateTransactions(
-    budgetId: String,
-    ids: List<String>,
-): Boolean {
-    if (!canWriteBulk()) return false
-    val selection = readBulkSelection(budgetId, ids) ?: return false
-    val now = host.nowEpochMillis()
-    val (waiting, sources) = bulkDuplicateSources(selection.targets).partition { selection.hasWaitingPart(it.id) }
-    val writes =
-        sources.map { source ->
-            val id = Uuid.random().toString()
-            val patch = bulkDuplicatePatch(source.body)
-            BulkWrite(selection.bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, duplicateOptimistic(id, patch), now))
-        }
-    if (writes.isEmpty() && selection.postedBills.isNotEmpty()) return refuseWaiting(selection)
-    return enqueueBulk(
-        budgetId,
-        writes,
-        bulkMessage(uiText(Res.string.session_bulk_duplicated), writes.size, waiting.size, selection.postedBills.size),
-    )
-}
-
-private fun duplicateOptimistic(
-    id: String,
-    patch: JsonObject,
-): JsonObject =
-    JsonObject(
-        patch +
-            mapOf(
-                ID_FIELD to JsonPrimitive(id),
-                RECONCILED_FIELD to JsonPrimitive(false),
-                IMPORTED_ID_FIELD to JsonNull,
-                IMPORTED_PAYEE_FIELD to JsonNull,
-                STARTING_BALANCE_FIELD to JsonNull,
-                SCHEDULE_FIELD to JsonNull,
-                TRANSFER_ID_FIELD to JsonNull,
-                IS_PARENT_FIELD to JsonPrimitive(false),
-                IS_CHILD_FIELD to JsonPrimitive(false),
-                PARENT_ID_FIELD to JsonNull,
-                SUBTRANSACTIONS_FIELD to (patch[SUBTRANSACTIONS_FIELD] ?: JsonArray(emptyList())),
-            ),
-    )
 
 /** Merges two transactions as Actual does: one keeps the other's details and the other is deleted, as one action. */
 internal suspend fun TransactionController.mergeTransactions(
@@ -158,7 +104,7 @@ internal suspend fun TransactionController.mergeTransactions(
         host.reportTransactionWriteMessage(uiText(Res.string.session_bulk_merge_sync_first))
         return false
     }
-    return enqueueBulk(budgetId, writes, uiText(Res.string.session_bulk_merged))
+    return enqueueBulk(budgetId, writes, uiText(Res.string.session_bulk_merged), selection.group)
 }
 
 private fun TransactionController.mergeWrites(
@@ -224,6 +170,7 @@ internal fun bulkMessage(
     changed: Int,
     unchanged: Int,
     leftOut: Int = 0,
+    skipped: Int = 0,
 ): UiText {
     val count = pluralUiText(Res.plurals.session_bulk_transaction_count, changed, formatInteger(changed))
     val message =
@@ -232,10 +179,20 @@ internal fun bulkMessage(
         } else {
             uiText(Res.string.session_dot_pair, verb, count)
         }
-    return if (leftOut > 0) {
-        val left = pluralUiText(Res.plurals.session_bulk_transaction_count, leftOut, formatInteger(leftOut))
-        uiText(Res.string.session_bulk_message_left_out, message, left)
+    val withLeftOut =
+        if (leftOut > 0) {
+            val left = pluralUiText(Res.plurals.session_bulk_transaction_count, leftOut, formatInteger(leftOut))
+            uiText(Res.string.session_bulk_message_left_out, message, left)
+        } else {
+            message
+        }
+    return if (skipped > 0) {
+        uiText(
+            Res.string.session_bulk_message_skipped,
+            withLeftOut,
+            pluralUiText(Res.plurals.session_bulk_transaction_count, skipped, formatInteger(skipped)),
+        )
     } else {
-        message
+        withLeftOut
     }
 }

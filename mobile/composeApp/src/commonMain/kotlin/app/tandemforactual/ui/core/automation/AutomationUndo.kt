@@ -11,7 +11,7 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
 import app.tandemforactual.ui.core.CATEGORY_RECORD
 import app.tandemforactual.ui.core.CLOSED_FIELD
@@ -50,8 +50,8 @@ suspend fun undoAutomatedTransaction(
     writeLock.requireAutomationWritable(budgetId)
     val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
     val pending =
-        repository.readPendingWrites(budgetId).filter {
-            it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+        repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId)).filter {
+            it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
         }
     val unsentCreate =
         pending.singleOrNull()?.takeIf {

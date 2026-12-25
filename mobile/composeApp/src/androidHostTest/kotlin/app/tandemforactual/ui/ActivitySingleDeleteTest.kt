@@ -13,39 +13,39 @@ class ActivitySingleDeleteTest {
     @Test
     fun aSplitPartStaysTheOpenRowWhileItsWholeSplitIsShown() {
         val rows = listOf("part", "other").map { TransactionItem("Market", "Food", "Today", -1, "M", recordId = it) }
-        val selection = ActivitySelectionState().apply { openedRowId = "part" }
-        assertTrue(selection.isOpen("part", "whole", rows))
-        assertFalse(selection.isOpen("other", "whole", rows))
-        assertTrue(selection.isOpen("other", "other", rows))
-        assertFalse(selection.isOpen("part", "other", rows))
-        assertFalse(selection.isOpen("part", "", rows))
-        assertFalse(selection.isOpen(null, "whole", rows))
+        val selection = ActivitySelectionState().apply { row.openedRowId = "part" }
+        assertTrue(selection.row.isOpen("part", "whole", rows))
+        assertFalse(selection.row.isOpen("other", "whole", rows))
+        assertTrue(selection.row.isOpen("other", "other", rows))
+        assertFalse(selection.row.isOpen("part", "other", rows))
+        assertFalse(selection.row.isOpen("part", "", rows))
+        assertFalse(selection.row.isOpen(null, "whole", rows))
     }
 
     @Test
     fun aReconciledRowAsksBeforeDeletingAndOthersDeleteRightAway() {
         val selection = ActivitySelectionState()
         var deleted = 0
-        selection.deleteOne("plain", reconciled = false) { deleted++ }
+        selection.row.deleteOne("plain", reconciled = false) { deleted++ }
         assertEquals(1, deleted)
-        assertNull(selection.reconciledDeleteId)
+        assertNull(selection.row.reconciledDeleteId)
 
-        selection.deleteOne("settled", reconciled = true) { deleted++ }
+        selection.row.deleteOne("settled", reconciled = true) { deleted++ }
         assertEquals(1, deleted)
-        assertEquals("settled", selection.reconciledDeleteId)
+        assertEquals("settled", selection.row.reconciledDeleteId)
     }
 
     @Test
     fun cancellingLetsTheSwipedRowGoRightAway() {
         val selection = ActivitySelectionState()
-        selection.deleteOne("settled", reconciled = true) {}
-        assertTrue(selection.holdsSwipe("settled"))
-        assertFalse(selection.holdsSwipe("other"))
+        selection.row.deleteOne("settled", reconciled = true) {}
+        assertTrue(selection.row.holdsSwipe("settled"))
+        assertFalse(selection.row.holdsSwipe("other"))
 
-        selection.keepReconciled()
+        selection.row.keepReconciled()
 
-        assertNull(selection.reconciledDeleteId)
-        assertFalse(selection.holdsSwipe("settled"))
+        assertNull(selection.row.reconciledDeleteId)
+        assertFalse(selection.row.holdsSwipe("settled"))
     }
 
     @Test
@@ -54,24 +54,24 @@ class ActivitySingleDeleteTest {
             val selection = ActivitySelectionState()
             val asked = mutableListOf<String>()
             val delete: suspend (String) -> Boolean = { asked.add(it) }
-            selection.confirmReconciled(delete)
+            selection.row.confirmReconciled(delete)
             assertTrue(asked.isEmpty())
 
-            selection.deleteOne("settled", reconciled = true) {}
-            selection.confirmReconciled(delete)
+            selection.row.deleteOne("settled", reconciled = true) {}
+            selection.row.confirmReconciled(delete)
             assertEquals(listOf("settled"), asked)
-            assertNull(selection.reconciledDeleteId)
-            assertTrue(selection.holdsSwipe("settled"))
+            assertNull(selection.row.reconciledDeleteId)
+            assertTrue(selection.row.holdsSwipe("settled"))
 
-            selection.deleteOne("settled", reconciled = true) {}
-            selection.confirmReconciled { false }
-            assertFalse(selection.holdsSwipe("settled"))
+            selection.row.deleteOne("settled", reconciled = true) {}
+            selection.row.confirmReconciled { false }
+            assertFalse(selection.row.holdsSwipe("settled"))
 
-            selection.deleteOne("settled", reconciled = true) {}
-            selection.confirmReconciled {
-                selection.deleteOne("next", reconciled = true) {}
+            selection.row.deleteOne("settled", reconciled = true) {}
+            selection.row.confirmReconciled {
+                selection.row.deleteOne("next", reconciled = true) {}
                 false
             }
-            assertTrue(selection.holdsSwipe("next"))
+            assertTrue(selection.row.holdsSwipe("next"))
         }
 }

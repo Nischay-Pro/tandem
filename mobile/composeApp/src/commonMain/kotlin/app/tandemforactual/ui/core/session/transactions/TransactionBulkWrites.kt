@@ -13,7 +13,8 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.hasWaitingPart
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
+import app.tandemforactual.data.store.syncedPartIds
 import app.tandemforactual.data.store.waitingPostedBillIds
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -61,6 +62,8 @@ internal class BulkSelection(
     /** What the selection leaves out because it waits to sync with another change: posted bills and other sides of transfers. */
     val postedBills: Set<String> = emptySet(),
     val transferSides: Set<String> = emptySet(),
+    /** The ids this selection was asked for, before any were left out or not found. */
+    val requested: Collection<String> = emptyList(),
 ) {
     private val waitingIds by lazy { pending.values.flatten().waitingTransactionIds() }
     private val waitingDeletes by lazy { pending.values.flatten().waitingDeleteIds() }
@@ -72,10 +75,9 @@ internal class BulkSelection(
     fun hasWaitingPartDelete(id: String): Boolean = records[id]?.hasWaitingPart(waitingDeletes) == true
 }
 
-/** One write of a bulk action, and the waiting write it replaces, which undo puts back. */
+/** One write of a bulk action. */
 internal class BulkWrite(
     val request: LocalWriteRequest,
-    val previous: OutboxOperationEntity? = null,
 )
 
 private val BLOCKING_STATUSES = setOf(SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS)
@@ -90,6 +92,7 @@ internal suspend fun TransactionController.canWriteBulk(): Boolean =
 internal suspend fun TransactionController.readBulkSelection(
     budgetId: String,
     ids: Collection<String>,
+    group: String = Uuid.random().toString(),
 ): BulkSelection? {
     val repository = host.repository
     if (repository == null) {
@@ -111,7 +114,7 @@ internal suspend fun TransactionController.readBulkSelection(
         }
     val pending =
         repository
-            .readPendingWrites(budgetId)
+            .readPendingWritesFor(budgetId, TRANSACTION_RECORD, records.keys + records.values.flatMap { it.syncedPartIds() })
             .filter { it.recordType == TRANSACTION_RECORD && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
             .groupBy { it.recordId }
     val waiting = repository.waitingSelection(budgetId, records.keys)
@@ -120,8 +123,10 @@ internal suspend fun TransactionController.readBulkSelection(
         targets.filterNot { it.id in skipped },
         records,
         pending,
+        group,
         postedBills = waiting.leftOut,
         transferSides = waiting.sides,
+        requested = ids,
     )
 }
 
@@ -192,7 +197,7 @@ private fun BulkSelection.queuedCreateWrite(
     if (!CREATE_FIELDS.containsAll(createFields.keys - RECONCILED_FIELD)) return null
     val patch = create.editedCreatePatch(createFields)
     val optimistic = JsonObject(current + createFields)
-    return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now), create)
+    return BulkWrite(bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, optimistic, now))
 }
 
 private fun BulkSelection.syncedUpdateWrite(
@@ -210,7 +215,7 @@ private fun BulkSelection.syncedUpdateWrite(
         waiting.firstOrNull { it.status == QUEUED_STATUS && it.serverOperationId == null && it.action == LocalWriteAction.UPDATE.name }
     val patch = JsonObject(queued?.let { Json.parseToJsonElement(it.patchJson).jsonObject }.orEmpty() + fields)
     val optimistic = JsonObject(current + fields)
-    return BulkWrite(bulkRequest(budgetId, record.recordId, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now), queued)
+    return BulkWrite(bulkRequest(budgetId, record.recordId, LocalWriteAction.UPDATE, revision, baseJson, patch, optimistic, now))
 }
 
 /** A delete of [id], or null when it has edits waiting that need to sync first. */

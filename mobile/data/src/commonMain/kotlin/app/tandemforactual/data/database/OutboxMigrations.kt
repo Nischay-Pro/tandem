@@ -39,3 +39,26 @@ internal val INDEX_SPLIT_PARTS_15_TO_16: Migration =
             )
         }
     }
+
+/**
+ * The one step to version 17: the table that keeps an unsaved transaction's receipt photo, and the folded notes and tags
+ * search reads with an index by amount. The search columns start empty and are filled from the stored notes the first
+ * time a search runs, so every edit still waiting stays as it is.
+ */
+internal val UPGRADE_16_TO_17: Migration =
+    object : Migration(16, 17) {
+        override suspend fun migrate(connection: SQLiteConnection) {
+            connection.addDraftPhotosTable()
+            connection.addSearchTextColumns()
+        }
+    }
+
+/** The search columns and the amount index of version 17, for the one migration that reaches it. */
+internal fun SQLiteConnection.addSearchTextColumns() {
+    execSQL("ALTER TABLE budget_records ADD COLUMN searchText TEXT NOT NULL DEFAULT ''")
+    execSQL("ALTER TABLE budget_records ADD COLUMN searchTags TEXT NOT NULL DEFAULT ''")
+    execSQL(
+        "CREATE INDEX IF NOT EXISTS index_budget_records_budgetId_recordType_amountMinor " +
+            "ON budget_records (budgetId, recordType, amountMinor)",
+    )
+}

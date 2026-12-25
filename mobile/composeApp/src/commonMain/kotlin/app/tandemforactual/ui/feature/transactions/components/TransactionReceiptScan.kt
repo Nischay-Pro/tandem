@@ -19,7 +19,9 @@ import app.tandemforactual.ui.app.TandemHeaderMenu
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
+import app.tandemforactual.ui.core.session.planning.removeDraftPhoto
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.ensureSubmissionId
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -86,7 +88,10 @@ internal fun rememberTransactionReceiptScan(
             onStarted = scan::started,
         ) { result ->
             if (!scan.wantsResult()) return@rememberReceiptScanner
-            result.photo?.let { state.transactionReceiptPhoto = it }
+            result.photo?.let { photo ->
+                state.transactionReceiptPhoto = photo
+                state.ensureSubmissionId()
+            }
             val lines = result.lines
             if (lines == null) {
                 scan.scanningReceipt = false
@@ -233,7 +238,11 @@ internal fun TransactionReceiptScanMessage(scan: TransactionReceiptScanState) {
 
 /** The scanned receipt photo the new transaction keeps once saved: tap to look at it, or leave it out. */
 @Composable
-internal fun NewTransactionReceiptPhoto(state: AppState) {
+internal fun NewTransactionReceiptPhoto(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val scope = rememberCoroutineScope()
     val photo = rememberReceiptPhotoImage(state.transactionReceiptPhoto)
     var viewing by remember { mutableStateOf<ImageBitmap?>(null) }
     AnimatedReveal(visible = state.transactionReceiptPhoto != null) {
@@ -246,6 +255,9 @@ internal fun NewTransactionReceiptPhoto(state: AppState) {
                 trailingContent = {
                     TandemIconButton(Lucide.X, stringResource(Res.string.transactions_receipt_photo_remove)) {
                         state.transactionReceiptPhoto = null
+                        val budgetId = state.selectedBudgetId
+                        val id = state.newTransactionSubmissionId
+                        scope.launch { mobileSession.removeDraftPhoto(budgetId, id) }
                     }
                 },
             )

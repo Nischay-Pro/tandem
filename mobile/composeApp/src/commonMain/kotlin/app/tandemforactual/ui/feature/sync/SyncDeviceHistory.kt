@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -12,8 +13,10 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.DEVICE_HISTORY_LIMIT
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.format.MomentFormatTemplates
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
@@ -36,6 +39,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_a_transaction
 import app.tandemforactual.ui.generated.resources.sync_history_detail
 import app.tandemforactual.ui.generated.resources.sync_history_show_all
 import app.tandemforactual.ui.generated.resources.sync_history_show_fewer
+import app.tandemforactual.ui.generated.resources.sync_history_show_older
 import app.tandemforactual.ui.generated.resources.sync_history_title
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -52,8 +56,15 @@ internal fun DeviceWriteHistory(
     mobileSession: TandemMobileSession,
 ) {
     val budgetId = state.selectedBudgetId
-    val history by produceState(emptyList<OutboxOperationEntity>(), budgetId, mobileSession.pendingWrites, mobileSession.localSyncState) {
-        value = mobileSession.budgetEdits.deviceWriteHistory(budgetId)
+    var limit by rememberSaveable(budgetId) { mutableIntStateOf(DEVICE_HISTORY_LIMIT) }
+    val history by produceState(
+        emptyList<OutboxOperationEntity>(),
+        budgetId,
+        limit,
+        mobileSession.pendingWrites,
+        mobileSession.localSyncState,
+    ) {
+        value = mobileSession.budgetEdits.deviceWriteHistory(budgetId, limit)
     }
     var showAll by rememberSaveable(budgetId) { mutableStateOf(false) }
     if (history.isEmpty()) return
@@ -65,22 +76,15 @@ internal fun DeviceWriteHistory(
         val shown = if (showAll) history else history.take(DEVICE_HISTORY_PREVIEW)
         shown.forEachIndexed { index, write ->
             if (index > 0) DividerLine()
-            val body =
-                runCatching {
-                    Json
-                        .parseToJsonElement(
-                            write.optimisticJson ?: write.baseSnapshotJson ?: EMPTY_JSON_OBJECT,
-                        ).jsonObject
-                }.getOrNull()
-            val payee = (body?.get(PAYEE_FIELD) as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }?.let { maskedName(it) }
-            val amount = (body?.get(AMOUNT_FIELD) as? JsonPrimitive)?.longOrNull
+            DeviceWriteRow(write, payeeNames, state, now, momentTemplates)
+        }
+        if (showAll && history.size >= limit) {
+            DividerLine()
             ListRow(
-                deviceWriteActionLabel(write.action, payee ?: stringResource(Res.string.sync_history_a_transaction)).resolve(),
-                "${deviceWriteStatusLabel(write.status, write.lastErrorCode).resolve()} · " +
-                    formatMomentAtEpochMilliseconds(write.updatedAtEpochMs, now, momentTemplates),
-                amount?.let { state.maskedCurrency(it) },
+                stringResource(Res.string.sync_history_show_older),
                 leading = RowLeading.None,
-                options = ListRowOptions(dense = true, trailingColor = tandemPalette.muted),
+                options = ListRowOptions(dense = true),
+                onClick = { limit += DEVICE_HISTORY_LIMIT },
             )
         }
         if (history.size > DEVICE_HISTORY_PREVIEW) {
@@ -99,4 +103,31 @@ internal fun DeviceWriteHistory(
             )
         }
     }
+}
+
+@Composable
+private fun DeviceWriteRow(
+    write: OutboxOperationEntity,
+    payeeNames: Map<String, String?>,
+    state: AppState,
+    now: Long,
+    momentTemplates: MomentFormatTemplates,
+) {
+    val body =
+        runCatching {
+            Json
+                .parseToJsonElement(
+                    write.optimisticJson ?: write.baseSnapshotJson ?: EMPTY_JSON_OBJECT,
+                ).jsonObject
+        }.getOrNull()
+    val payee = (body?.get(PAYEE_FIELD) as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }?.let { maskedName(it) }
+    val amount = (body?.get(AMOUNT_FIELD) as? JsonPrimitive)?.longOrNull
+    ListRow(
+        deviceWriteActionLabel(write.action, payee ?: stringResource(Res.string.sync_history_a_transaction)).resolve(),
+        "${deviceWriteStatusLabel(write.status, write.lastErrorCode).resolve()} · " +
+            formatMomentAtEpochMilliseconds(write.updatedAtEpochMs, now, momentTemplates),
+        amount?.let { state.maskedCurrency(it) },
+        leading = RowLeading.None,
+        options = ListRowOptions(dense = true, trailingColor = tandemPalette.muted),
+    )
 }

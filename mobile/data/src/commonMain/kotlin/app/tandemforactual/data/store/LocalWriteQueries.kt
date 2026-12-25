@@ -7,6 +7,20 @@ suspend fun LocalBudgetRepository.readPendingWrites(budgetId: String): List<Outb
     return database.outboxDao().findPending(budgetId)
 }
 
+/** The waiting writes of [recordIds] only, so a bulk action reads just the part of the queue it touches. */
+suspend fun LocalBudgetRepository.readPendingWritesFor(
+    budgetId: String,
+    recordType: String,
+    recordIds: Collection<String>,
+): List<OutboxOperationEntity> {
+    pruneTerminalWrites()
+    return recordIds
+        .distinct()
+        .chunked(QUERY_ID_CHUNK)
+        .flatMap { database.outboxDao().findPendingForRecords(budgetId, recordType, it) }
+        .sortedWith(compareBy({ it.createdAtEpochMs }, { it.operationId }))
+}
+
 /** Removes old terminal history while preserving writes that still need a user or server decision. */
 suspend fun LocalBudgetRepository.pruneTerminalWrites(nowEpochMs: Long = now()): Int =
     database.outboxDao().deleteExpiredTerminalWrites(nowEpochMs - TERMINAL_OUTBOX_RETENTION_MILLIS)

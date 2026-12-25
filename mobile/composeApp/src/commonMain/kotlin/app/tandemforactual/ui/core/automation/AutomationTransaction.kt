@@ -18,7 +18,7 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.markUnreviewed
 import app.tandemforactual.data.store.planBulkEdit
 import app.tandemforactual.data.store.readBudgetDisplaySettings
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.ACCOUNT_RECORD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -234,8 +234,8 @@ suspend fun approveHeldTransaction(
         val body = record.currentBody() ?: return false
         val fields = planBulkEdit(listOf(BulkTarget(transactionId, body)), BulkTransactionEdit.MarkReviewed).changes.firstOrNull()
         val pending =
-            repository.readPendingWrites(budgetId).filter {
-                it.recordType == TRANSACTION_RECORD && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+            repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId)).filter {
+                it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
             }
         val selection = BulkSelection(emptyList(), mapOf(transactionId to record), mapOf(transactionId to pending))
         val write = fields?.let { selection.updateWrite(budgetId, transactionId, it.second, nowEpochMs) } ?: return false

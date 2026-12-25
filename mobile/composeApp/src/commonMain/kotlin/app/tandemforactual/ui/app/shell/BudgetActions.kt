@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
+import app.tandemforactual.ui.core.session.planning.removeDraftPhoto
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
@@ -17,6 +18,7 @@ import app.tandemforactual.ui.core.session.transactions.usableDraftId
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.ensureSubmissionId
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.newParts
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
@@ -27,7 +29,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
-import kotlin.uuid.Uuid
+import app.tandemforactual.ui.generated.resources.transactions_receipt_photo_not_kept
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -202,7 +204,7 @@ internal class BudgetActions(
 
     /** The id this draft saves under: kept for a retry or a restore, new once a try was turned down. */
     private suspend fun draftId(): String {
-        val kept = state.newTransactionSubmissionId.ifBlank { Uuid.random().toString() }
+        val kept = state.ensureSubmissionId()
         state.newTransactionSubmissionId = mobileSession.transactions.usableDraftId(kept)
         return state.newTransactionSubmissionId
     }
@@ -232,6 +234,20 @@ internal class BudgetActions(
             transactionId = transactionId,
             operationId = transactionId,
         )
+
+    /** Stores the photo with the entry and drops the draft copy once it is there; otherwise says it wasn't kept. */
+    private suspend fun keepReceiptPhoto(
+        transactionId: String,
+        photo: ByteArray,
+    ) {
+        val budgetId = state.selectedBudgetId
+        if (mobileSession.saveReceiptPhoto(budgetId, listOf(transactionId), photo)) {
+            mobileSession.removeDraftPhoto(budgetId, transactionId)
+        } else {
+            val message = uiText(Res.string.transactions_receipt_photo_not_kept)
+            mobileSession.transactions.showSaveNotice(budgetId, null, message, InlineMessageKind.WARNING, null)
+        }
+    }
 
     /** Adds the form's transaction; [addAnother] clears the form for the next one, keeping its account and date. */
     fun createTransaction(
@@ -265,7 +281,7 @@ internal class BudgetActions(
                     }
                 haptics.performResult(created)
                 if (created) {
-                    receiptPhoto?.let { mobileSession.saveReceiptPhoto(state.selectedBudgetId, listOf(transactionId), it) }
+                    receiptPhoto?.let { keepReceiptPhoto(transactionId, it) }
                     state.lastTransactionAccountId = state.newTransactionAccountId
                     if (addAnother) {
                         startAnotherTransaction(state)

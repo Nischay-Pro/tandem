@@ -24,7 +24,7 @@ suspend fun LocalBudgetRepository.unsentWrites(
     budgetId: String,
     mayBeApplied: suspend (OutboxOperationEntity) -> Boolean = { false },
 ): List<OutboxOperationEntity> =
-    budgetWrites(budgetId).filter { it.status in UNSENT_STATUSES }.map { write ->
+    budgetWrites(budgetId).filter { it.status in UNSETTLED_WRITE_STATUSES }.map { write ->
         when {
             write.status !in INTERRUPTED_STATUSES && !(write.isTriedEdit() && mayBeApplied(write)) -> {
                 write.copy(updatedAtEpochMs = now())
@@ -42,7 +42,6 @@ suspend fun LocalBudgetRepository.unsentWrites(
 
 private fun OutboxOperationEntity.isTriedEdit(): Boolean = status == "queued" && attemptCount > 0 && recordType != TRANSACTION_RECORD_TYPE
 
-private val UNSENT_STATUSES = setOf("queued", "sending", "uncertain", "conflict", "rejected")
 private val INTERRUPTED_STATUSES = setOf("sending", "uncertain")
 private const val SEND_INTERRUPTED = "process-restarted-during-send"
 private const val OPERATION_UNCERTAIN = "operation_uncertain"
@@ -59,6 +58,7 @@ suspend fun LocalBudgetRepository.removeBudget(
         database.budgetSnapshotDao().deleteProgress(budgetId)
         database.budgetSyncStateDao().deleteBudget(budgetId)
         database.outboxDao().deleteBudget(budgetId)
+        database.draftPhotoDao().deleteBudget(budgetId)
         keeping.forEach { database.outboxDao().insert(it) }
     }
 }
@@ -71,6 +71,7 @@ suspend fun LocalBudgetRepository.clearAllLocalData() {
         database.budgetSyncStateDao().deleteAll()
         database.outboxDao().deleteAll()
         database.planningRecordDao().deleteAll()
+        database.draftPhotoDao().deleteAll()
         database.appPreferenceDao().delete(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY)
     }
 }
@@ -87,6 +88,7 @@ suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
         budgetSyncStateDao().deleteAll()
         outboxDao().deleteAll()
         planningRecordDao().deleteAll()
+        draftPhotoDao().deleteAll()
         appPreferenceDao().clearAll()
         appPreferenceDao().putAll(settings.map { (name, value) -> AppPreferenceEntity(name, value) })
     }

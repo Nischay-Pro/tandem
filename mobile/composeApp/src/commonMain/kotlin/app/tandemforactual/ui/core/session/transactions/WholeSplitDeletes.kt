@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session.transactions
 import app.tandemforactual.data.store.BulkTarget
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.ui.core.BULK_BATCH_SIZE
 import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
@@ -25,13 +26,15 @@ internal suspend fun TransactionController.deletesFor(
     val deletes = ids.associateWithTo(LinkedHashMap()) { setOf(it) }
     val repository = host.repository
     if (ids.size < 2 || repository == null) return deletes
-    val targets = readBulkSelection(budgetId, ids)?.targets.orEmpty()
-    for ((split, parts) in targets.groupBy(BulkTarget::parent)) {
-        if (split == null) continue
-        val left = repository.partsLeft(budgetId, split)
-        if (split.id in ids || (left.isNotEmpty() && ids.containsAll(left))) {
-            parts.forEach { deletes.remove(it.id) }
-            deletes[split.id] = parts.mapTo(HashSet(), BulkTarget::id) + deletes[split.id].orEmpty()
+    for (chunk in ids.chunked(BULK_BATCH_SIZE)) {
+        val targets = readBulkSelection(budgetId, chunk)?.targets.orEmpty()
+        for ((split, parts) in targets.groupBy(BulkTarget::parent)) {
+            if (split == null) continue
+            val left = repository.partsLeft(budgetId, split)
+            if (split.id in ids || (left.isNotEmpty() && ids.containsAll(left))) {
+                parts.forEach { deletes.remove(it.id) }
+                deletes[split.id] = parts.mapTo(HashSet(), BulkTarget::id) + deletes[split.id].orEmpty()
+            }
         }
     }
     return deletes

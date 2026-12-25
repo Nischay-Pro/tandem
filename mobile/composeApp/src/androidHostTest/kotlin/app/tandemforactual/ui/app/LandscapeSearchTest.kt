@@ -9,6 +9,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -17,9 +20,11 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.state.AppState
@@ -146,6 +151,52 @@ class LandscapeSearchTest {
         composeTestRule.onNodeWithText("Account 1").performClick()
         composeTestRule.onNodeWithText("Done").performClick()
         assertEquals(setOf("id1"), picked)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h300dp")
+    fun aTightCompactPickerKeepsEveryControlAndAnOptionInView() {
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, 2f)) {
+                TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                    ChoiceSheet(
+                        title = "Accounts",
+                        options = (1..30).map { "id$it" to "Account $it" },
+                        initial = emptySet(),
+                        onDismiss = {},
+                        onDone = {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNode(hasSetTextAction()).assertIsDisplayed()
+        listOf("Clear", "Done", "Account 1").forEach { composeTestRule.onNodeWithText(it).assertIsDisplayed() }
+        composeTestRule.onNodeWithContentDescription("Close").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w923dp-h300dp-land")
+    fun aPickerWhoseTitleChangesWhileOpenStillFilters() {
+        var title by mutableStateOf("Accounts")
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ChoiceSheet(
+                    title = title,
+                    options = (1..30).map { "id$it" to "Account $it" },
+                    initial = emptySet(),
+                    onDismiss = {},
+                    onDone = {},
+                )
+            }
+        }
+        composeTestRule.runOnIdle { title = "Other accounts" }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("Account 3")
+
+        composeTestRule.onNodeWithText("Account 2").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Account 30").assertIsDisplayed()
     }
 
     @Test

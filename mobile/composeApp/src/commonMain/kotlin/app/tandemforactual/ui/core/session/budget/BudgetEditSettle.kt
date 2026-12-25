@@ -4,7 +4,6 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
 import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.ENABLED_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
@@ -27,7 +26,7 @@ internal suspend fun BudgetEditQueue.settleOrReportAfterCheck(
     if (request.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER && settleCarryoverActualAlreadyHas(localRepository, operation, request)) {
         return
     }
-    host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+    host.refreshPendingWrites(localRepository, operation.budgetId)
     if (operation.operationId in reviewedOperationIds) {
         cannotTellOperationIds += operation.operationId
         host.reportTransactionWriteMessage(uiText(Res.string.sync_mutation_cannot_tell))
@@ -51,7 +50,7 @@ private suspend fun BudgetEditQueue.settleCarryoverActualAlreadyHas(
     if (confirmed) {
         completeAppliedMutationInQueue(request.copy(operationId = operation.operationId))
         persistCurrentBudgetReorderQueue()
-        host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+        host.refreshPendingWrites(localRepository, operation.budgetId)
         retryQueuedBudgetReorders()
     }
     return confirmed

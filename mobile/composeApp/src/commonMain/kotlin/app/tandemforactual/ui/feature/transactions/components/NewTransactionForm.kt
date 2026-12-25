@@ -182,7 +182,7 @@ internal fun NewTransactionTools(
     TemplateChangeFailedMessage(templateFailed)
     if (state.transactionType == TRANSFER) return
     TransactionReceiptScanMessage(receiptScan)
-    NewTransactionReceiptPhoto(state)
+    NewTransactionReceiptPhoto(state, mobileSession)
 }
 
 /** Cancel on the left, save on the right; long-pressing save is a shortcut for Save and add another. */

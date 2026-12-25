@@ -14,7 +14,7 @@ import app.tandemforactual.ui.generated.resources.session_undo
 
 /** "Undo" for a notice that can take its change back, else the screen it opens. A delete is undone whether or not it has been sent. */
 internal fun undoNoticeActionLabel(notice: UndoNotice): UiText? {
-    val undoes = notice.undo != null || notice.transactionIds.isNotEmpty()
+    val undoes = notice.undo != null || notice.transactionIds.isNotEmpty() || notice.deleteGroup != null
     val fallback = if (undoes) uiText(Res.string.session_undo) else notice.openRoute?.title?.let { uiText(it) }
     return notice.actionLabel ?: fallback
 }

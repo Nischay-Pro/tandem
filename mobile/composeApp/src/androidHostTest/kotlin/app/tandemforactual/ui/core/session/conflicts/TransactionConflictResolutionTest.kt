@@ -446,9 +446,6 @@ class TransactionConflictResolutionTest {
         val requests = mutableListOf<LocalWriteRequest>()
         var record = latestRecord(remoteDeleted)
 
-        override suspend fun readPendingWrites(budgetId: String): List<OutboxOperationEntity> =
-            writes.values.filter { it.budgetId == budgetId }
-
         override suspend fun findRecord(
             budgetId: String,
             recordType: String,

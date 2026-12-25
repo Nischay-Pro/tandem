@@ -4,26 +4,148 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BulkTransactionEdit
+import app.tandemforactual.ui.core.session.activity.SelectAllRows
 import app.tandemforactual.ui.core.state.TransactionItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 
-/** Multi-select on the activity list: which transactions are picked and whether a bulk action is running. */
+/**
+ * Multi-select on the activity list: which transactions are picked and whether a bulk action is running. The mode and
+ * the ids change only here: with the mode off no id is held, and every way out of the mode goes through [clear], which
+ * also drops what a read that began earlier would still add.
+ */
 internal class ActivitySelectionState {
     var selectionMode by mutableStateOf(false)
+        private set
     var selectedTransactionIds by mutableStateOf<Set<String>>(emptySet())
+        private set
     var askingToDelete by mutableStateOf(false)
+        private set
     var confirmBulkDelete by mutableStateOf(false)
+        private set
+    var warnedReconciled by mutableStateOf(0)
     var isDeletingSelection by mutableStateOf(false)
+        private set
     var isSelectingAll by mutableStateOf(false)
+        private set
     var bulkMenuOpen by mutableStateOf(false)
     var bulkPicker by mutableStateOf<ActivityBulkPicker?>(null)
     var confirmingBulkAction by mutableStateOf<ActivityBulkAction?>(null)
     var runningBulkAction by mutableStateOf<ActivityBulkAction?>(null)
-    var reconciledDeleteId by mutableStateOf<String?>(null)
+
+    /** The single-row delete that asks about a reconciled row first. */
+    val row = ActivityRowDeleteState()
+
+    /** Every row of the list while all of it is selected, which the window of loaded rows can't tell. */
+    var everyId by mutableStateOf<Set<String>>(emptySet())
         private set
 
+    /** How many rows the list has when Select all picked fewer than that. */
+    var everyTotal by mutableStateOf(0L)
+        private set
+
+    /** Raised whenever the selection is cleared, so a read that began before can tell its result is no longer wanted. */
+    var generation = 0
+        private set
+    private var selectingAll: Job? = null
+
+    fun toggle(transactionId: String) {
+        val picked = selectedTransactionIds
+        setIds(if (transactionId in picked) picked - transactionId else picked + transactionId)
+    }
+
+    fun startSelecting(transactionId: String) {
+        selectionMode = true
+        selectedTransactionIds = selectedTransactionIds + transactionId
+    }
+
+    /** Picks all of [ids], or ends the selection when there are none. */
+    fun selectAll(ids: Set<String>) = setIds(ids)
+
+    /** Picks every row [read] returns, unless the selection was cleared or its list changed while it was reading. */
+    fun selectEvery(
+        scope: CoroutineScope,
+        read: suspend () -> SelectAllRows?,
+    ) {
+        val started = generation
+        isSelectingAll = true
+        selectingAll =
+            scope.launch {
+                try {
+                    val rows = read()
+                    if (rows != null && generation == started && selectionMode) {
+                        everyId = rows.ids
+                        everyTotal = rows.total
+                        setIds(rows.ids)
+                    }
+                } finally {
+                    if (generation == started) isSelectingAll = false
+                }
+            }
+    }
+
+    /** Drops the ids not in [existing] from what a read of generation [started] found, ending the selection if none is left. */
+    fun keepOnly(
+        existing: Set<String>,
+        started: Int,
+    ) {
+        if (generation != started) return
+        everyId = everyId.filterTo(linkedSetOf()) { it in existing }
+        setIds(selectedTransactionIds.filterTo(linkedSetOf()) { it in existing })
+    }
+
+    /** Opens the delete question for generation [started], unless the selection was cleared since. */
+    fun askToDelete(started: Int = generation) {
+        if (generation == started && selectionMode && selectedTransactionIds.isNotEmpty()) askingToDelete = true
+    }
+
+    /** Closes the delete question, and starts the delete when [confirmed] and the selection is still there. */
+    fun answerDelete(confirmed: Boolean) {
+        askingToDelete = false
+        confirmBulkDelete = confirmed && selectionMode && selectedTransactionIds.isNotEmpty()
+        isDeletingSelection = confirmBulkDelete
+    }
+
+    /** Ends a delete begun at generation [started], keeping [remaining] selected only if the selection is the same. */
+    fun endDelete(
+        started: Int,
+        remaining: Set<String>?,
+    ) {
+        confirmBulkDelete = false
+        isDeletingSelection = false
+        if (remaining != null && generation == started) setIds(remaining)
+    }
+
+    fun clear() {
+        generation += 1
+        selectingAll?.cancel()
+        selectingAll = null
+        isSelectingAll = false
+        selectedTransactionIds = emptySet()
+        everyId = emptySet()
+        everyTotal = 0L
+        selectionMode = false
+        askingToDelete = false
+        confirmBulkDelete = false
+        bulkMenuOpen = false
+        bulkPicker = null
+        confirmingBulkAction = null
+    }
+
+    private fun setIds(ids: Set<String>) {
+        if (ids.isEmpty()) {
+            clear()
+        } else if (selectionMode) {
+            selectedTransactionIds = ids
+        }
+    }
+}
+
+/** The row open beside the list, and deleting one row at a time from a swipe or its menu, asking first when it is reconciled. */
+internal class ActivityRowDeleteState {
     /** The row last tapped; a split part opens the whole split, which has no row of its own. */
     var openedRowId by mutableStateOf<String?>(null)
-    private var confirmedDeleteId by mutableStateOf<String?>(null)
 
     /** Whether [rowId] is the row whose details are shown, as [shownId] or as the tapped part of that split. */
     fun isOpen(
@@ -34,20 +156,9 @@ internal class ActivitySelectionState {
         !rowId.isNullOrBlank() && shownId.isNotBlank() &&
             (rowId == shownId || (rowId == openedRowId && rows.none { it.recordId == shownId }))
 
-    fun toggle(transactionId: String) {
-        selectedTransactionIds =
-            if (transactionId in selectedTransactionIds) {
-                selectedTransactionIds - transactionId
-            } else {
-                selectedTransactionIds + transactionId
-            }
-        if (selectedTransactionIds.isEmpty()) selectionMode = false
-    }
-
-    fun startSelecting(transactionId: String) {
-        selectionMode = true
-        selectedTransactionIds = selectedTransactionIds + transactionId
-    }
+    var reconciledDeleteId by mutableStateOf<String?>(null)
+        private set
+    private var confirmedDeleteId by mutableStateOf<String?>(null)
 
     /** Deletes one row from a swipe or its menu, asking first when it's reconciled. */
     fun deleteOne(
@@ -72,13 +183,6 @@ internal class ActivitySelectionState {
         confirmedDeleteId = transactionId
         reconciledDeleteId = null
         if (!delete(transactionId) && confirmedDeleteId == transactionId) confirmedDeleteId = null
-    }
-
-    fun clear() {
-        selectedTransactionIds = emptySet()
-        selectionMode = false
-        bulkMenuOpen = false
-        bulkPicker = null
     }
 }
 

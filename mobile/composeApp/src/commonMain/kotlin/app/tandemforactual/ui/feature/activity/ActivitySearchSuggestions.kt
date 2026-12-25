@@ -7,7 +7,6 @@ import app.tandemforactual.data.actual.normalisedText
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
-import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchDateQuery
@@ -52,6 +51,14 @@ import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 internal fun activitySearchSuggestions(
     query: String,
     records: List<ActivitySearchRecord>,
+    currencyCode: String? = null,
+    numberFormat: String? = null,
+    formatAmount: (Long) -> String = { formatCurrency(it) },
+): List<ActivitySearchFilter> = activitySearchSuggestions(query, records.toSuggestionFacts(), currencyCode, numberFormat, formatAmount)
+
+internal fun activitySearchSuggestions(
+    query: String,
+    records: SearchSuggestionFacts,
     currencyCode: String? = null,
     numberFormat: String? = null,
     formatAmount: (Long) -> String = { formatCurrency(it) },
@@ -102,12 +109,12 @@ private class ActivitySearchSuggestionList {
 
 private fun tagSuggestions(
     value: String,
-    records: List<ActivitySearchRecord>,
+    records: SearchSuggestionFacts,
 ): List<ActivitySearchFilter> {
     val requestedTag = value.substringAfter(':').removePrefix("#")
     if (requestedTag.isBlank()) return emptyList()
     return ActualPickerSearch.TAGS
-        .matches(records.flatMap { it.tagNames }.distinct(), requestedTag, { it })
+        .matches(records.tags, requestedTag, { it })
         .take(MAX_TAG_SUGGESTIONS)
         .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, named(it))) }
 }
@@ -140,15 +147,15 @@ private fun ActivitySearchSuggestionList.addDateQuery(dateQuery: ActivitySearchD
 
 /** Accounts, categories, groups, payees and tags named like [dateLabel], each matched and ordered as Actual's picker for it. */
 private fun ActivitySearchSuggestionList.addRecordMatches(
-    records: List<ActivitySearchRecord>,
+    records: SearchSuggestionFacts,
     dateLabel: String,
 ) {
     ActualPickerSearch.NAMES
-        .matches(records.map { it.account to it.accountId }.distinct(), dateLabel, { it.first })
+        .matches(records.accounts, dateLabel, { it.first })
         .take(MAX_ACCOUNT_MATCHES)
         .forEach { (name, id) -> add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, named(name))) }
     ActualPickerSearch.CATEGORIES
-        .matches(records.distinctBy { it.category to it.categoryId }, dateLabel, { it.category }) { it.categoryGroup.ifEmpty { null } }
+        .matches(records.categories, dateLabel, { it.category }) { it.group.ifEmpty { null } }
         .take(MAX_CATEGORY_MATCHES)
         .forEach {
             add(
@@ -157,7 +164,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
                 uiText(Res.string.activity_search_category_is, named(it.category)),
             )
         }
-    val groups = records.filter { it.categoryGroup.isNotEmpty() }.map { it.categoryGroup to it.categoryGroupId }.distinct()
+    val groups = records.groups
     ActualPickerSearch.NAMES
         .matches(groups, dateLabel, { it.first })
         .take(MAX_CATEGORY_GROUP_MATCHES)
@@ -165,19 +172,19 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
             add(ActivitySearchField.CATEGORY_GROUP, id ?: name, uiText(Res.string.activity_search_category_group_is, named(name)))
         }
     ActualPickerSearch.PAYEES
-        .matches(records.map { it.payee to it.payeeId }.distinct(), dateLabel, { it.first })
+        .matches(records.payees, dateLabel, { it.first })
         .take(MAX_PAYEE_MATCHES)
         .forEach { (name, id) ->
             add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, named(name)))
         }
     ActualPickerSearch.TAGS
-        .matches(records.flatMap { it.tagNames }.distinct(), dateLabel, { it })
+        .matches(records.tags, dateLabel, { it })
         .take(MAX_TAG_MATCHES)
         .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, named(tag))) }
 }
 
 private fun ActivitySearchSuggestionList.addDateMatches(
-    records: List<ActivitySearchRecord>,
+    records: SearchSuggestionFacts,
     dateLabel: String,
 ) {
     val month = dateLabel.takeIf(::isActivitySearchMonthId)
@@ -191,10 +198,8 @@ private fun ActivitySearchSuggestionList.addDateMatches(
         }
     if (month == null && date == null) {
         val needle = normalisedText(dateLabel)
-        records
+        records.months
             .asSequence()
-            .map { monthIdOf(it.dateIso) }
-            .distinct()
             .filter { monthId ->
                 val parts = monthId.split('-')
                 val year = parts.getOrNull(0)?.toIntOrNull()
@@ -227,10 +232,10 @@ private fun ActivitySearchSuggestionList.addAmounts(
 
 private fun ActivitySearchSuggestionList.addStatus(
     value: String,
-    records: List<ActivitySearchRecord>,
+    records: SearchSuggestionFacts,
 ) {
-    val hasCleared = records.any { it.cleared != null }
-    val hasReconciled = records.any { it.reconciled != null }
+    val hasCleared = records.hasCleared
+    val hasReconciled = records.hasReconciled
     val status =
         when (value.lowercase()) {
             "cleared" -> (ActivitySearchField.CLEARED to Res.string.sync_value_cleared).takeIf { hasCleared }

@@ -219,6 +219,27 @@ internal const val BUDGET_PASSWORD_ATTEMPTS_EXCEEDED = "budget_password_attempts
 
 internal const val ACTIVITY_TRANSACTION_PAGE_SIZE = 50
 
+/** The most rows the Activity list holds at once; rows far from the view are dropped as more load. */
+internal const val ACTIVITY_WINDOW_MAX_ROWS = 150
+
+/** The most rows Select all picks, so a huge budget can't fill memory with ids. */
+internal const val ACTIVITY_SELECT_ALL_LIMIT = 100_000
+
+/** How many matching ids a search reads at a time when it selects every match. */
+internal const val ACTIVITY_SEARCH_ID_BATCH = 1_000
+
+/** How long a selection waits after the list changes before it reads its rows again, so a burst of syncs reads once. */
+internal const val ACTIVITY_SELECTION_REREAD_DELAY_MS = 300L
+
+/** How long a search list waits after the budget changes before it reads its rows again, so a burst of syncs reads once. */
+internal const val ACTIVITY_SEARCH_REFRESH_DELAY_MS = 500L
+
+/** How long changes to the budget stay quiet before a search counts its matches again. */
+internal const val ACTIVITY_SEARCH_RECOUNT_QUIET_MS = 3_000L
+
+/** How many rows past the last one on screen a refresh of a search list reads. */
+internal const val ACTIVITY_REFRESH_MARGIN = 20
+
 internal const val VAULTS_WITH_UNSENT_EDITS_KEY = "internal:vaults-with-unsent-edits"
 
 internal const val SAVED_SERVER_SESSION_FIELD = "session"
@@ -628,3 +649,15 @@ internal const val THIN_NODE_SHARE = 0.02
 
 /** How many of the month's top spending categories the Home budget card lists. */
 internal const val HOME_TOP_SPENDING_CATEGORIES = 4
+
+/** How many transactions a bulk action reads, plans and queues at a time, so its memory doesn't grow with the selection. */
+internal const val BULK_BATCH_SIZE = 500
+
+/** The most bulk actions Change History lists as waiting to send. */
+internal const val WAITING_BULK_GROUPS_SHOWN = 20
+
+/** The most changes the sync history of this device lists. */
+internal const val DEVICE_HISTORY_LIMIT = 200
+
+/** A bulk action over more transactions than this shows its progress, with a Cancel. */
+internal const val BULK_PROGRESS_FROM_ROWS = 1_000

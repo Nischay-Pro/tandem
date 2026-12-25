@@ -15,6 +15,7 @@ import androidx.room3.PrimaryKey
         ),
         Index(value = ["budgetId", "recordType", "categoryId", "recordDate"]),
         Index(value = ["budgetId", "recordType", "parentId"]),
+        Index(value = ["budgetId", "recordType", "amountMinor"]),
         Index(
             value = ["budgetId", "recordType", "payeeId", "recordDate", "sortOrder", "recordId"],
             orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.DESC, Index.Order.ASC],
@@ -53,6 +54,10 @@ data class BudgetRecordEntity(
     @ColumnInfo(defaultValue = "0")
     val sortOrder: Double = 0.0,
     val parentId: String? = null,
+    @ColumnInfo(defaultValue = "''")
+    val searchText: String = foldedNotes(notes),
+    @ColumnInfo(defaultValue = "''")
+    val searchTags: String = tagColumn(notes),
 )
 
 @Entity(
@@ -119,6 +124,22 @@ data class ImportedTextCount(
     val total: Int,
 )
 
+/** The fields of a selected transaction the bulk actions look at, read without the row's JSON. */
+data class ActivitySelectionRow(
+    val recordId: String,
+    val amountMinor: Long,
+    val cleared: Boolean,
+    val reconciled: Boolean,
+    val notes: String,
+)
+
+/** What came in and went out of the transactions of one month, and how many there were. */
+data class ActivityMonthSums(
+    val inflow: Long,
+    val outflow: Long,
+    val total: Int,
+)
+
 data class AccountBalanceAggregate(
     val accountId: String,
     val amountMinor: Long,
@@ -126,6 +147,7 @@ data class AccountBalanceAggregate(
 
 data class CreatedRecordIdRow(
     val recordId: String,
+    val action: String,
     val createdId: String,
 )
 

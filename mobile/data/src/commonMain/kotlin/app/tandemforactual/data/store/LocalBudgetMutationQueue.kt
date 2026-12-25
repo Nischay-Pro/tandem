@@ -71,18 +71,12 @@ suspend fun LocalBudgetRepository.queuedBudgetMonth(
  * the user's review holds them back only while a queued transaction write uses it.
  */
 suspend fun LocalBudgetRepository.hasPendingRecordCreate(budgetId: String): Boolean {
-    val creates =
-        database.outboxDao().findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter {
-            it.budgetId == budgetId && it.action in RECORD_CREATE_ACTIONS
-        }
-    if (creates.any { it.status in SENDING_STATUSES }) return true
-    val reviewed = creates.filter { it.status in HELD_STATUSES }.map { it.recordId }
-    if (reviewed.isEmpty()) return false
-    return readPendingWrites(budgetId).any { write ->
-        write.recordType == "transaction" &&
-            write.status == LocalWriteStatus.QUEUED.name.lowercase() &&
-            reviewed.any { it in write.patchJson }
-    }
+    val outbox = database.outboxDao()
+    val actions = RECORD_CREATE_ACTIONS.toList()
+    if (outbox.hasBudgetMutation(budgetId, actions, SENDING_STATUSES.toList())) return true
+    return outbox
+        .budgetMutationRecordIds(budgetId, actions, HELD_STATUSES.toList())
+        .any { outbox.hasQueuedTransactionNaming(budgetId, "\"$it\"") }
 }
 
 private val RECORD_CREATE_ACTIONS = setOf("CREATE_CATEGORY", "CREATE_PAYEE", "CREATE_ACCOUNT")

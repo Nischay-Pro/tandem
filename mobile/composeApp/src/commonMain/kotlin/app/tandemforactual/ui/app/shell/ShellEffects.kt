@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.state.MoveMoneyRequest
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.core.state.loadMerchantIconMatcherPack
+import app.tandemforactual.ui.core.ui.DraftPhotoUpkeep
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromSharedText
@@ -85,6 +86,7 @@ internal fun SessionQueueEffects(
     LaunchedEffect(serverVersions) {
         if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
     }
+    DraftPhotoUpkeep(state, mobileSession)
     LocalAlertEffects(env.postLocalAlert, state, mobileSession, appPreferencesStore)
     CancelAlertsOnBudgetSwitch(state.selectedBudgetId, env.onBudgetClosed)
 }

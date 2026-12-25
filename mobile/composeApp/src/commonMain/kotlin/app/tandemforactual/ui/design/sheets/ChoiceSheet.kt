@@ -25,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -65,6 +66,10 @@ import org.jetbrains.compose.resources.stringResource
 /** Below this window height the picker merges its header with the search field and scrolls everything else. */
 private const val COMPACT_CHOICE_HEIGHT_DP = 420f
 
+/** At this text size, or in a window narrower than the width, the compact header puts the search field on its own line. */
+private const val TIGHT_CHOICE_FONT_SCALE = 1.5f
+private const val TIGHT_CHOICE_WIDTH_DP = 360f
+
 /** The [options] whose label fits the search [query], in the order Actual's [search] picker lists them. */
 internal fun choiceMatches(
     options: List<Pair<String, String>>,
@@ -82,13 +87,14 @@ internal fun ChoiceSheet(
     search: ActualPickerSearch = ActualPickerSearch.NAMES,
     onDone: (Set<String>) -> Unit,
 ) {
-    val palette = tandemPalette
     var chosen by remember(title) { mutableStateOf(initial) }
     var query by remember(title) { mutableStateOf("") }
-    val compact = currentWindowSizeInfo().heightDp < COMPACT_CHOICE_HEIGHT_DP
+    val window = currentWindowSizeInfo()
+    val compact = window.heightDp < COMPACT_CHOICE_HEIGHT_DP
+    val tight = LocalDensity.current.fontScale >= TIGHT_CHOICE_FONT_SCALE || window.widthDp < TIGHT_CHOICE_WIDTH_DP
     val searchable = options.size > PICKER_SEARCH_THRESHOLD
     val searchField =
-        remember {
+        remember(title) {
             movableContentOf<Modifier> { modifier ->
                 Box(modifier) {
                     TextFieldCard(
@@ -109,10 +115,12 @@ internal fun ChoiceSheet(
             scrollBody = compact,
             header = {
                 if (compact) {
-                    CompactChoiceHeader(title, searchable.takeIf { it }?.let { { m: Modifier -> searchField(m) } }, chosen.isNotEmpty(), {
-                        chosen =
-                            emptySet()
-                    }, { onDone(chosen) }, onDismiss)
+                    CompactChoiceHeader(
+                        title,
+                        if (searchable) searchField else null,
+                        tight,
+                        ChoiceHeaderActions(chosen.isNotEmpty(), { chosen = emptySet() }, { onDone(chosen) }, onDismiss),
+                    )
                 } else {
                     TandemModalHeader(title, onClose = onDismiss)
                 }
@@ -129,28 +137,25 @@ internal fun ChoiceSheet(
             } else {
                 Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState()), content = rows)
             }
-            Text(
-                if (chosen.isEmpty()) {
-                    stringResource(Res.string.choice_sheet_none_picked, title.lowercase())
-                } else {
-                    pluralStringResource(Res.plurals.choice_sheet_picked, chosen.size, chosen.size)
-                },
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
+            ChoicePickedCount(title, chosen.size)
         }
     }
 }
 
-/** The picker's header in a low window: its name, then search, Clear, Done and close in one row. */
+private class ChoiceHeaderActions(
+    val canClear: Boolean,
+    val onClear: () -> Unit,
+    val onDone: () -> Unit,
+    val onClose: () -> Unit,
+)
+
+/** The picker's header in a low window: its name, then search, Clear, Done and close in one row, or search above them when tight. */
 @Composable
 private fun CompactChoiceHeader(
     title: String,
     search: (@Composable (Modifier) -> Unit)?,
-    canClear: Boolean,
-    onClear: () -> Unit,
-    onDone: () -> Unit,
-    onClose: () -> Unit,
+    tight: Boolean,
+    actions: ChoiceHeaderActions,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
         Text(
@@ -160,18 +165,35 @@ private fun CompactChoiceHeader(
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.Bold,
         )
+        if (tight && search != null) search(Modifier.fillMaxWidth())
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            if (search != null) search(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+            if (!tight && search != null) search(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
             TandemActionButton(
                 stringResource(Res.string.choice_sheet_clear),
                 TandemActionButtonTone.NEUTRAL,
-                enabled = canClear,
-                onClick = onClear,
+                enabled = actions.canClear,
+                onClick = actions.onClear,
             )
-            TandemActionButton(stringResource(Res.string.choice_sheet_done), TandemActionButtonTone.PRIMARY, onClick = onDone)
-            TandemModalCloseButton(onClick = onClose)
+            TandemActionButton(stringResource(Res.string.choice_sheet_done), TandemActionButtonTone.PRIMARY, onClick = actions.onDone)
+            TandemModalCloseButton(onClick = actions.onClose)
         }
     }
+}
+
+@Composable
+private fun ChoicePickedCount(
+    title: String,
+    count: Int,
+) {
+    Text(
+        if (count == 0) {
+            stringResource(Res.string.choice_sheet_none_picked, title.lowercase())
+        } else {
+            pluralStringResource(Res.plurals.choice_sheet_picked, count, count)
+        },
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.caption,
+    )
 }
 
 @Composable

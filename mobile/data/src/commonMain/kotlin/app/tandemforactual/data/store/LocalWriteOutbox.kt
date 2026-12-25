@@ -7,12 +7,16 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-/** Null while the budget is read-only, so queued writes wait on this device until it's unlocked. */
+/**
+ * Null while the budget is read-only, so queued writes wait on this device until it's unlocked, and while something a
+ * write may use is still waiting to be created, however late that create was queued.
+ */
 suspend fun LocalBudgetRepository.claimNextWrite(budgetId: String): OutboxOperationEntity? {
     requireIdentifier(budgetId, "budgetId")
     if (writeLock.reasonFor(budgetId) != null) return null
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
+        if (hasPendingRecordCreate(budgetId)) return@withWriteTransaction null
         val next = outbox.findNextQueued(budgetId) ?: return@withWriteTransaction null
         val claimTime = now()
         if (outbox.markSending(next.operationId, claimTime) != 1) {
@@ -47,7 +51,8 @@ suspend fun LocalBudgetRepository.returnWriteToQueue(
                 appliedAtEpochMs = operation.appliedAtEpochMs ?: now().takeIf { appliedLocally },
             )
         outbox.put(queued)
-        queued
+        remapFinishedCreates(queued)
+        outbox.find(operationId) ?: queued
     }
 
 suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): OutboxOperationEntity {
@@ -70,16 +75,23 @@ suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): Outb
     }
 }
 
-/** Discards a write. [evenIfApplied] also drops one this device's copy already holds, for a copy that can never upload it. */
+/**
+ * Discards a write. [evenIfApplied] also drops one this device's copy already holds, for a copy that can never upload it;
+ * [onlyUnsent] refuses a write that has been tried or may have reached Actual, checked as it is discarded.
+ */
 suspend fun LocalBudgetRepository.discardWrite(
     operationId: String,
     evenIfApplied: Boolean = false,
+    onlyUnsent: Boolean = false,
 ): OutboxOperationEntity =
     database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
-        if (operation.status !in setOf("queued", "uncertain", "conflict", "rejected")) {
+        if (operation.status !in WAITING_WRITE_STATUSES) {
             throw InvalidLocalWriteException("This write is not in a discardable state")
+        }
+        if (onlyUnsent && (operation.status != "queued" || operation.serverOperationId != null)) {
+            throw InvalidLocalWriteException("This write was tried and can no longer be taken back")
         }
         if (!evenIfApplied && operation.status == "queued" && operation.serverOperationId != null) {
             throw InvalidLocalWriteException("This write is already in the budget and only waiting to upload")

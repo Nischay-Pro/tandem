@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session.budget
 
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findWrite
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.format.UiText
@@ -154,7 +153,7 @@ private suspend fun BudgetEditQueue.saveCorrectedRename(
                 persistBudgetReorderQueueNow(next, setOf(operationId))
                 budgetReorderQueueState = next
             }
-            runCatching { localRepository.readPendingWrites(budgetId) }.onSuccess { host.replacePendingWrites(it) }
+            runCatching { host.refreshPendingWrites(localRepository, budgetId) }
             retryQueuedBudgetReorders()
             true
         }) { error ->

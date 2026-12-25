@@ -21,7 +21,7 @@ internal val activityScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
             @Composable { ctx ->
                 with(ctx) {
                     ListDetailPanes(
-                        detailKey = activityDetailKey(state, liveActivityTransactions),
+                        detailKey = activityDetailKey(state, activityWindowTransactions),
                         emptyTitle = stringResource(Res.string.panes_choose_transaction),
                         emptyMessage = stringResource(Res.string.panes_transaction_details),
                         list = { detailInPane ->
@@ -29,8 +29,7 @@ internal val activityScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                 state,
                                 mobileSession,
                                 navigation,
-                                liveActivityTransactions,
-                                activitySortCache,
+                                activityWindowTransactions,
                                 onActivitySelectionTotalChanged,
                                 mobileSession.isSyncing,
                                 onSyncNow,

@@ -108,7 +108,8 @@ fun planBulkEdits(
 private fun BulkTarget.withFields(changed: Map<String, JsonObject>): BulkTarget =
     copy(body = changed[id]?.let { JsonObject(body + it) } ?: body, parent = parent?.withFields(changed))
 
-private fun BulkTransactionEdit.parentOwned() = this is BulkTransactionEdit.SetCleared || this is BulkTransactionEdit.MoveToAccount
+/** Whether the edit changes a split line's own split, so selecting several lines of one split edits it once. */
+fun BulkTransactionEdit.parentOwned() = this is BulkTransactionEdit.SetCleared || this is BulkTransactionEdit.MoveToAccount
 
 private fun bulkFields(
     body: JsonObject,

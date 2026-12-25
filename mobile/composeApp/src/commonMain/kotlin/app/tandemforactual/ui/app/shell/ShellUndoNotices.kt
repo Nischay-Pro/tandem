@@ -127,4 +127,10 @@ internal fun noticeTimeoutMillis(
 
 /** How long a notice stays before timing out: a little longer when it can undo, so there's time to reach the button. */
 internal fun undoNoticeBaseMillis(notice: UndoNotice): Long =
-    if (notice.transactionIds.isNotEmpty() || notice.undo != null) UNDO_ACTION_NOTICE_MILLIS else UNDO_NOTICE_MILLIS
+    if (notice.transactionIds.isNotEmpty() || notice.deleteGroup != null ||
+        notice.undo != null
+    ) {
+        UNDO_ACTION_NOTICE_MILLIS
+    } else {
+        UNDO_NOTICE_MILLIS
+    }

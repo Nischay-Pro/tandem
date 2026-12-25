@@ -28,14 +28,13 @@ internal suspend fun TransactionController.applyOrderMatches(
     applications: List<OrderApplication>,
 ): Boolean {
     if (!canWriteBulk()) return false
-    val selection = readBulkSelection(budgetId, applications.map { it.transactionId }) ?: return false
-    val now = host.nowEpochMillis()
-    val writes = applications.mapNotNull { selection.orderWrite(budgetId, it, now) }
-    return enqueueBulk(
-        budgetId,
-        writes,
-        bulkMessage(uiText(Res.string.session_bulk_orders_matched), writes.size, applications.size - writes.size),
-    )
+    val byTransaction = applications.groupBy { it.transactionId }
+    return runBulkBatches(budgetId, byTransaction.keys.toList(), uiText(Res.string.session_bulk_orders_matched)) { selection, _ ->
+        val now = host.nowEpochMillis()
+        val mine = selection.requested.flatMap { byTransaction[it].orEmpty() }
+        val writes = mine.mapNotNull { selection.orderWrite(budgetId, it, now) }
+        BulkBatch(writes, mine.size - writes.size)
+    }
 }
 
 /** The write for one match, or null when its transaction is a split already or can't change now. */
@@ -54,7 +53,7 @@ private fun BulkSelection.orderWrite(
             JsonObject(Json.parseToJsonElement(json).jsonObject + (IS_PARENT_FIELD to JsonPrimitive(true)))
         }
     val request = write.request.copy(optimisticJson = optimistic?.toString(), optimisticProjection = optimistic?.toProjection())
-    return BulkWrite(request, write.previous)
+    return BulkWrite(request)
 }
 
 private fun orderFields(application: OrderApplication): JsonObject =

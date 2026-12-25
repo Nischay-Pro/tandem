@@ -8,7 +8,7 @@ internal const val ACCOUNT_BALANCE_SQL = """
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
-      AND amountMinor IS NOT NULL
+      AND +amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND parentId IS NULL
@@ -21,7 +21,7 @@ internal const val ACCOUNT_DAILY_SQL = """
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
-      AND amountMinor IS NOT NULL
+      AND +amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND parentId IS NULL
@@ -34,7 +34,7 @@ internal const val CLEARED_BALANCE_SQL = """
     SELECT COALESCE(SUM(amountMinor), 0)
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
-      AND amountMinor IS NOT NULL AND cleared = 1 AND parentId IS NULL
+      AND +amountMinor IS NOT NULL AND cleared = 1 AND parentId IS NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """
@@ -53,7 +53,7 @@ interface BudgetRecordReports {
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
-      AND amountMinor IS NOT NULL
+      AND +amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND parentId IS NULL
@@ -87,7 +87,7 @@ interface BudgetRecordReports {
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND accountId = :accountId AND recordDate IS NOT NULL AND length(recordDate) >= 10
-      AND amountMinor IS NOT NULL
+      AND +amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
       AND isParent = 0

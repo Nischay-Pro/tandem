@@ -23,7 +23,7 @@ internal suspend fun BudgetEditQueue.recheckUncertainEdits(budgetId: String) {
             it.recordType == BUDGET_MUTATION_RECORD && it.status == UNCERTAIN_STATUS
         }
     val requeued = unsure.count { sendMutex.withLock { requeueIfSaved(repository, it.operationId) } }
-    if (requeued > 0) host.replacePendingWrites(repository.readPendingWrites(budgetId))
+    if (requeued > 0) host.refreshPendingWrites(repository, budgetId)
 }
 
 private suspend fun BudgetEditQueue.requeueIfSaved(

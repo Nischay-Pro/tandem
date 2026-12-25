@@ -8,12 +8,13 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.deleteBudget
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.emptyLog
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.forgetBudgetServers
+import app.tandemforactual.data.store.hasUnsentWrites
 import app.tandemforactual.data.store.importBudgetWrites
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.removeBudget
-import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
@@ -122,9 +123,14 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
 
 /** Edits to [budgetId] on this device that Actual doesn't have yet. */
 internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): Int {
-    val saved = repository?.readPendingWrites(budgetId).orEmpty().filter { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
+    val saved = repository?.let { store -> UNSYNCED_TRANSACTION_WRITE_STATUSES.sumOf { store.countWrites(budgetId, it) } } ?: 0
     val queued = budgetQueue.pendingBudgetMutationsFor(budgetId)
-    return (saved.map { it.operationId } + queued.map { it.operationId }).distinct().size
+    val uncounted =
+        queued.map { it.operationId }.distinct().count {
+            repository?.findWrite(it)?.status !in
+                UNSYNCED_TRANSACTION_WRITE_STATUSES
+        }
+    return saved + uncounted
 }
 
 /**
@@ -142,7 +148,7 @@ internal suspend fun TandemMobileSession.downloadAgainBlocker(
 
         boundEncryptedBudgetId == budgetId &&
             replayPassword(budgetId, password) == null &&
-            repository?.unsentWrites(budgetId).orEmpty().isNotEmpty() -> {
+            repository?.hasUnsentWrites(budgetId) == true -> {
             uiText(Res.string.session_download_again_relock_first)
         }
 

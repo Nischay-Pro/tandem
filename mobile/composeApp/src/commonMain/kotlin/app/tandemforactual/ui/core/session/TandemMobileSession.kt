@@ -72,6 +72,7 @@ internal class TandemMobileSession(
     internal val budgetVault: EncryptedBudgetVault? = null,
     internal val serverSwitchWaitMillis: Long = SERVER_SWITCH_WAIT_MILLIS,
     internal val erasure: DeviceErasure? = null,
+    betweenBulkBatches: suspend () -> Unit = {},
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -113,7 +114,7 @@ internal class TandemMobileSession(
     override val conflicts = ConflictController(this)
 
     /** Transaction writes and undo. */
-    val transactions = TransactionController(this)
+    val transactions = TransactionController(this, betweenBulkBatches)
 
     /** Activity pages and account activity. */
     val activity = ActivityController(this)

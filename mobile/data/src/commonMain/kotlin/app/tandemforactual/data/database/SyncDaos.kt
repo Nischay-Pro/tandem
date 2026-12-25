@@ -8,6 +8,7 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface OutboxDao :
     OutboxQueries,
+    OutboxBulkQueries,
     OutboxWrites,
     OutboxRecovery,
     OutboxTransactionRenames,

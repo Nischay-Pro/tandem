@@ -1,0 +1,109 @@
+package app.tandemforactual.ui.core.session.transactions
+
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.bulkIdempotencyKey
+import app.tandemforactual.data.store.enqueueWrites
+import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.data.store.readPendingWritesFor
+import app.tandemforactual.ui.core.BULK_BATCH_SIZE
+import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_delete_transaction_wrong_account
+import kotlin.uuid.Uuid
+
+/** Deletes [ids] a batch at a time, in order, and returns the ones deleted; it stops at the first that can't be. */
+internal suspend fun TransactionController.deleteInBatches(
+    budgetId: String,
+    ids: List<String>,
+    group: String?,
+    progress: BulkProgress,
+    discardedCreates: MutableSet<String>,
+): Set<String> {
+    val deleted = LinkedHashSet<String>()
+    val chunks = ids.chunked(BULK_BATCH_SIZE)
+    var next = 0
+    var ok = true
+    while (ok && next < chunks.size && !stopped(progress, deleted.isNotEmpty())) {
+        progress.step(deleted.size)
+        val chunk = chunks[next++]
+        val done = deleteChunk(budgetId, chunk, group, discardedCreates)
+        deleted += done
+        ok = done.size == chunk.size
+    }
+    return deleted
+}
+
+/** Whether the run was cancelled, or, once something was deleted, read-only mode came on. */
+private fun TransactionController.stopped(
+    progress: BulkProgress,
+    started: Boolean,
+): Boolean = progress.cancelled || (started && host.refuseWriteInReadOnlyMode())
+
+private suspend fun TransactionController.deleteChunk(
+    budgetId: String,
+    chunk: List<String>,
+    group: String?,
+    discardedCreates: MutableSet<String>,
+): List<String> {
+    if (group != null && chunk.size > 1 && enqueueCleanDeletes(budgetId, chunk, group)) return chunk
+    val done = ArrayList<String>()
+    for (id in chunk) {
+        if (!deleteTransaction(budgetId, id, group) { discardedCreates += id }) break
+        done += id
+    }
+    return done
+}
+
+/** Queues the deletes of [chunk] in one transaction when every one is plainly a synced transaction with nothing waiting. */
+private suspend fun TransactionController.enqueueCleanDeletes(
+    budgetId: String,
+    chunk: List<String>,
+    group: String,
+): Boolean {
+    val repository = host.repository ?: return false
+    if (refuseTransactionWrite(uiText(Res.string.session_delete_transaction_wrong_account))) return false
+    val waiting =
+        repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, chunk).any {
+            it.status in
+                UNSYNCED_TRANSACTION_WRITE_STATUSES
+        }
+    if (waiting) return false
+    val records = repository.findRecordsByIds(budgetId, TRANSACTION_RECORD, chunk).associateBy { it.recordId }
+    val requests =
+        chunk.map { id ->
+            val current = records[id]?.takeUnless { it.remoteDeleted }
+            val baseJson = current?.remoteJson
+            val revision = current?.remoteRevision?.takeUnless { it.isBlank() }
+            if (baseJson == null || revision == null) return false
+            deleteRequest(budgetId, id, revision, baseJson, group)
+        }
+    return savingTransaction({ repository.enqueueWrites(requests).isNotEmpty() }, { false })
+}
+
+internal fun TransactionController.deleteRequest(
+    budgetId: String,
+    transactionId: String,
+    revision: String,
+    baseJson: String,
+    group: String?,
+): LocalWriteRequest {
+    val operationId = Uuid.random().toString()
+    return LocalWriteRequest(
+        operationId = operationId,
+        idempotencyKey = group?.let { bulkIdempotencyKey(it, operationId) } ?: operationId,
+        budgetId = budgetId,
+        recordType = TRANSACTION_RECORD,
+        recordId = transactionId,
+        action = LocalWriteAction.DELETE,
+        baseRevision = revision,
+        baseSnapshotJson = baseJson,
+        patchJson = EMPTY_JSON_OBJECT,
+        optimisticJson = null,
+        createdAtEpochMs = host.nowEpochMillis(),
+        optimisticProjection = null,
+    )
+}

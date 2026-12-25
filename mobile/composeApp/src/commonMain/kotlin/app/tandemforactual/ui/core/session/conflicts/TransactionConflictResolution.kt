@@ -10,7 +10,6 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.COMMITTED_STATUS
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.DELETED_RECORD_REVISION
@@ -48,8 +47,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
 internal interface ConflictResolutionStore {
-    suspend fun readPendingWrites(budgetId: String): List<OutboxOperationEntity>
-
     suspend fun findRecord(
         budgetId: String,
         recordType: String,
@@ -66,8 +63,6 @@ internal interface ConflictResolutionStore {
 internal class RepositoryConflictResolutionStore(
     private val repository: LocalBudgetRepository,
 ) : ConflictResolutionStore {
-    override suspend fun readPendingWrites(budgetId: String): List<OutboxOperationEntity> = repository.readPendingWrites(budgetId)
-
     override suspend fun findRecord(
         budgetId: String,
         recordType: String,
@@ -157,11 +152,11 @@ internal class TransactionConflictResolution(
         encryptionPassword: String?,
         reviewedRevision: String,
     ): ConflictReview {
-        val waiting = store.readPendingWrites(budgetId).isConflict(operationId)
+        val waiting = store.findWrite(operationId)?.status == CONFLICT_STATUS
         if (waiting) sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
         val confirmedOperation =
             if (waiting) {
-                store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }?.takeIf { it.status == CONFLICT_STATUS }
+                store.findWrite(operationId)?.takeIf { it.status == CONFLICT_STATUS }
             } else {
                 null
             }
@@ -314,9 +309,6 @@ private sealed interface ConflictReview {
         val revision: String,
     ) : ConflictReview
 }
-
-private fun List<OutboxOperationEntity>.isConflict(operationId: String): Boolean =
-    firstOrNull { it.operationId == operationId }?.status == CONFLICT_STATUS
 
 internal fun conflictReviewRevision(record: BudgetRecordEntity): String? =
     record.remoteRevision ?: DELETED_RECORD_REVISION.takeIf { record.remoteDeleted }

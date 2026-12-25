@@ -47,7 +47,7 @@ interface OutboxRecovery {
 
     @Query(
         """
-        SELECT recordId, COALESCE(optimisticPayeeId, optimisticCategoryId, optimisticAccountId) AS createdId FROM sync_outbox
+        SELECT recordId, action, COALESCE(optimisticPayeeId, optimisticCategoryId, optimisticAccountId) AS createdId FROM sync_outbox
         WHERE recordType = 'budget-mutation'
           AND (optimisticPayeeId IS NOT NULL OR optimisticCategoryId IS NOT NULL OR optimisticAccountId IS NOT NULL)
         """,

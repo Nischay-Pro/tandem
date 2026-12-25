@@ -15,7 +15,7 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
-import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -161,7 +161,7 @@ private suspend fun applySealedEntry(
     val ids = listOf(transactionId, TANDEM_ID_PREFIX + transactionId)
     val exists =
         ids.any { repository.findRecord(budgetId, TRANSACTION_RECORD, it) != null } ||
-            repository.readPendingWrites(budgetId).any { it.recordId in ids }
+            repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, ids).isNotEmpty()
     if (exists) return false
     val payload = runCatching { Json.parseToJsonElement(entry.payload.decodeToString()) as? JsonObject }.getOrNull() ?: return false
 

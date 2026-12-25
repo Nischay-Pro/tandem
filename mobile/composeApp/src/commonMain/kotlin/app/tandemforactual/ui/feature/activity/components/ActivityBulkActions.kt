@@ -9,6 +9,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.extractTagsFromText
+import app.tandemforactual.data.database.ActivitySelectionRow
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatInteger
@@ -18,7 +19,6 @@ import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
@@ -69,7 +69,7 @@ internal fun ActivityBulkActions(
         when (choice) {
             is ActivityBulkChoice.Pick -> selection.bulkPicker = choice.picker
             is ActivityBulkChoice.Run -> selection.request(choice.action, items)
-            ActivityBulkChoice.Delete -> selection.askingToDelete = true
+            ActivityBulkChoice.Delete -> selection.askToDelete()
         }
     }
     val picker = selection.bulkPicker
@@ -97,15 +97,13 @@ internal fun ActivityBulkActions(
     ActivityBulkRunEffect(mobileSession, state.selectedBudgetId, selection)
 }
 
-/** The selected transactions in the order they were picked, from the rows the screen has loaded. */
-internal fun activityBulkItems(
+/** The selected transactions in the order they were picked, read with [fetch]. */
+internal suspend fun activityBulkItems(
     selected: Set<String>,
-    transactions: List<TransactionItem>,
+    fetch: suspend (Set<String>) -> List<ActivitySelectionRow>,
 ): List<ActivityBulkItem> {
-    val byId = transactions.filter { it.recordId in selected }.associateBy { it.recordId }
-    return selected.mapNotNull { id ->
-        byId[id]?.let { ActivityBulkItem(id, it.amountMinorUnits, it.cleared == true, it.reconciled == true, it.notes) }
-    }
+    val read = fetch(selected).associateBy(ActivitySelectionRow::recordId)
+    return selected.mapNotNull { id -> read[id]?.let { ActivityBulkItem(id, it.amountMinor, it.cleared, it.reconciled, it.notes) } }
 }
 
 /** The same, from search results. */
@@ -127,7 +125,7 @@ internal fun activitySelectionMenuActions(selection: ActivitySelectionState): Li
     return remember(selection, edit, delete) {
         listOf(
             RowMenuAction(edit, Lucide.Pencil) { selection.bulkMenuOpen = true },
-            RowMenuAction(delete, Lucide.Trash2, destructive = true) { selection.askingToDelete = true },
+            RowMenuAction(delete, Lucide.Trash2, destructive = true) { selection.askToDelete() },
         )
     }
 }
@@ -217,6 +215,7 @@ private fun ActivityBulkRunEffect(
 ) {
     LaunchedEffect(selection.runningBulkAction) {
         val action = selection.runningBulkAction ?: return@LaunchedEffect
+        val started = selection.generation
         val ids = selection.selectedTransactionIds.toList()
         val done =
             when (action) {
@@ -225,6 +224,6 @@ private fun ActivityBulkRunEffect(
                 ActivityBulkAction.Merge -> mobileSession.transactions.mergeTransactions(budgetId, ids)
             }
         selection.runningBulkAction = null
-        if (done && action == ActivityBulkAction.Merge) selection.clear()
+        if (done && action == ActivityBulkAction.Merge && selection.generation == started) selection.clear()
     }
 }

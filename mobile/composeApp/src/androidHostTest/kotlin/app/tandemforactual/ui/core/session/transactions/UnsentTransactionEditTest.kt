@@ -18,10 +18,15 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
+import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.bulkGroupOf
 import app.tandemforactual.data.store.claimNextWrite
+import app.tandemforactual.data.store.completeBudgetMutation
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findUncategorizedTransactions
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.markWriteRejected
+import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.remapPendingPayeeReferences
 import app.tandemforactual.ui.app.shell.BudgetActions
@@ -42,6 +47,7 @@ import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedOwnedBudget
 import app.tandemforactual.ui.core.session.signedOutSession
+import app.tandemforactual.ui.core.session.whileOpen
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NewSplitPart
@@ -65,6 +71,7 @@ import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -212,7 +219,13 @@ class UnsentTransactionEditTest {
                     removeSplit = removeSplit,
                 )
             assertTrue(saved, session.transactionWriteMessage?.toString())
-            assertEquals(write.operationId, queued().operationId)
+            val after = queued()
+            if (bulkGroupOf(write.idempotencyKey) == null) {
+                assertEquals(write.operationId, after.operationId)
+            } else {
+                assertNotEquals(write.operationId, after.operationId)
+                assertEquals("superseded", repository.findWrite(write.operationId)?.status)
+            }
         }
 
         suspend fun editSplit(edit: SplitEdit) =
@@ -249,8 +262,10 @@ class UnsentTransactionEditTest {
             try {
                 val repository = seedOwnedBudget(database, actual.records())
                 val session = signedOutSession(database)
-                session.loadLocalRecords(BUDGET)
-                Phone(actual, database, repository, session).block()
+                session.whileOpen {
+                    session.loadLocalRecords(BUDGET)
+                    Phone(actual, database, repository, session).block()
+                }
             } finally {
                 database.close()
                 actual.db.close()
@@ -440,6 +455,9 @@ class UnsentTransactionEditTest {
             edit("10.50", "edited", payeeId = typed)
             holdWholeRecord()
             val created = actual.createPayee("Night market")
+            val creation = repository.readBudgetMutationQueue().items.single { it.action == "CREATE_PAYEE" }
+            assertTrue(repository.beginBudgetMutation(creation.operationId))
+            repository.completeBudgetMutation(creation.operationId)
             repository.remapPendingPayeeReferences(BUDGET, typed, created)
             rejectAndRetry()
 

@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.TRANSACTION_SORT_ORDER_FIELD
 import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.withNotes
 import app.tandemforactual.data.queued.isOffBudget
 import app.tandemforactual.data.queued.parseObject
 import kotlinx.serialization.json.Json
@@ -106,7 +107,6 @@ private fun BudgetRecordEntity.showing(json: String): BudgetRecordEntity {
         amountMinor = projection.amountMinor,
         budgetMonth = projection.budgetMonth,
         displayName = metadata?.displayName,
-        notes = metadata?.notes,
         cleared = search?.cleared,
         reconciled = search?.reconciled,
         approved = search?.approved,
@@ -114,5 +114,5 @@ private fun BudgetRecordEntity.showing(json: String): BudgetRecordEntity {
         transfer = search?.transfer,
         isParent = false,
         sortOrder = search?.sortOrder ?: sortOrder,
-    )
+    ).withNotes(metadata?.notes)
 }

@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session.budget
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
-import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryBudgetMutationAfterReview
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -66,7 +65,7 @@ private suspend fun BudgetEditQueue.requeueAndRetry(
             resumeAfterReview(localRepository, operation, request, operationId)
         }
     if (requeued) {
-        host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+        host.refreshPendingWrites(localRepository, operation.budgetId)
         retryQueuedBudgetReorders()
     }
 }
@@ -99,7 +98,7 @@ private suspend fun BudgetEditQueue.completeAfterRefresh(
         .getOrNull() ?: return
     completeAppliedMutationInQueue(request.copy(operationId = operation.operationId))
     persistCurrentBudgetReorderQueue()
-    host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+    host.refreshPendingWrites(localRepository, operation.budgetId)
     retryQueuedBudgetReorders()
 }
 
@@ -114,7 +113,7 @@ private suspend fun BudgetEditQueue.confirmWithActual(
             appliedOnDevice(operation) && requeue(localRepository, request.copy(operationId = operation.operationId))
         }
     if (settles) {
-        host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+        host.refreshPendingWrites(localRepository, operation.budgetId)
         retryQueuedBudgetReorders()
         return
     }

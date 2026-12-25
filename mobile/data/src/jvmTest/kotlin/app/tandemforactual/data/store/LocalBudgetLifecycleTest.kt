@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.AppPreferenceEntity
+import app.tandemforactual.data.database.DraftPhotoEntity
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
@@ -445,10 +446,12 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 LocalBudgetRepository(database) { 1L }.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction().copy(bodyJson = body)))
                 val preferences = AppPreferencesStore(database)
                 preferences.putValue("internal:seen", SECRET_PAYEE)
+                database.draftPhotoDao().put(DraftPhotoEntity(BUDGET, "draft-1", 1L, byteArrayOf(1)))
                 assertTrue(traces().isNotEmpty())
 
                 database.eraseEverything(mapOf("theme" to "dark"))
 
+                assertNull(database.draftPhotoDao().find(BUDGET, "draft-1"))
                 assertEquals(mapOf("theme" to "dark"), preferences.read())
                 assertFalse(LocalBudgetRepository(database) { 1L }.hasAnyLocalBudgetData())
                 assertEquals(emptyList(), traces())

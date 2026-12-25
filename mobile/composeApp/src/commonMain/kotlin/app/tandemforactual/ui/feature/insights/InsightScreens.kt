@@ -145,6 +145,7 @@ internal fun CashFlowScreen(
     val onBudget = liveAccounts.filter { !it.offBudget && !it.closed }
     val accounts = remember(onBudget, converter) { converter.inBudgetCurrency(onBudget) }
     val forecast = rememberBuiltCounting(state, mobileSession)?.forecastStart
+    val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     if (forecast == null) {
         PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
         return
@@ -159,7 +160,6 @@ internal fun CashFlowScreen(
         }
     val dated = remember(forecast, events) { events.map { it.date to it.amountMinor } + forecast.posted }
     val projection = remember(start, dated, horizon) { CashFlow.project(start, today, horizon, dated) }
-    val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     PageColumns(
         primary = {
             CashFlowHeadline(state, today, horizon, scrub, projection, start, accounts.size)

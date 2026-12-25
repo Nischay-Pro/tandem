@@ -10,11 +10,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.serialization.json.JsonObject
 
-private const val VISIBLE_TRANSACTIONS =
+internal const val VISIBLE_TRANSACTIONS =
     """FROM budget_records
     WHERE budgetId = ? AND recordType = 'transaction' AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))"""
-private const val IN_ORDER = "ORDER BY recordDate DESC, sortOrder DESC, recordId ASC"
+internal const val IN_ORDER = "ORDER BY recordDate DESC, sortOrder DESC, recordId ASC"
 private const val COUNTED_ROWS =
     """SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, isParent $VISIBLE_TRANSACTIONS
       AND (? IS NULL OR recordDate >= ?) $IN_ORDER"""
@@ -77,7 +77,7 @@ internal suspend fun LocalBudgetRepository.readChargeRows(budgetId: String): Lis
 /** Thrown inside a read to stop it when the repository it reads is no longer the one in use. */
 internal class RepositoryReplaced : RuntimeException("The repository being read was replaced")
 
-private suspend fun LocalBudgetRepository.streamRows(
+internal suspend fun LocalBudgetRepository.streamRows(
     sql: String,
     binds: List<String?>,
     action: (SQLiteStatement) -> Unit,

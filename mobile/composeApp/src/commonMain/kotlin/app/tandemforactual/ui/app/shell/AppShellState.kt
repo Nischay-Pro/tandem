@@ -24,7 +24,6 @@ import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.appRouteStackSaver
 import app.tandemforactual.ui.design.rows.RowJump
-import app.tandemforactual.ui.feature.activity.ActivityTransactionSortCache
 import app.tandemforactual.ui.feature.auth.AppLockState
 import app.tandemforactual.ui.feature.reports.ReportsDataCache
 import kotlinx.coroutines.Job
@@ -81,6 +80,7 @@ internal class AppShellState(
     var liveSchedules by mutableStateOf(emptyList<LiveScheduleSummary>())
     var liveTransactions by mutableStateOf(emptyList<TransactionItem>())
     var liveActivityTransactions by mutableStateOf(emptyList<TransactionItem>())
+    var activityWindowTransactions by mutableStateOf(emptyList<TransactionItem>())
     var liveUncategorized by mutableStateOf(emptyList<TransactionItem>())
     var liveBudgetMonth by mutableStateOf<LiveBudgetMonthSummary?>(null)
 
@@ -97,7 +97,6 @@ internal class AppShellState(
     /** The floating bottom bar's height, system bar inset included, as last laid out. */
     var bottomBarHeightPx by mutableFloatStateOf(0f)
     val reportsDataCache = ReportsDataCache()
-    val activitySortCache = ActivityTransactionSortCache()
 }
 
 /** Shell flags that reset whenever another budget is selected. */

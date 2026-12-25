@@ -2,6 +2,7 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.withNotes
 import app.tandemforactual.data.json.longOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -82,7 +83,6 @@ private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest)
     val searchMetadata = json.takeIf { request.recordType == "transaction" }?.let(::parseTransactionSearchMetadata)
     return copy(
         displayName = metadata?.displayName,
-        notes = metadata?.notes,
         cleared = searchMetadata?.cleared,
         reconciled = searchMetadata?.reconciled,
         approved = searchMetadata?.approved,
@@ -91,7 +91,7 @@ private fun BudgetRecordEntity.withOptimisticDetails(request: LocalWriteRequest)
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: newSortOrder(request),
         parentId = searchMetadata?.parentId ?: partsSplitFromId(request.recordId).takeIf { request.recordType == "transaction" },
-    )
+    ).withNotes(metadata?.notes)
 }
 
 /**

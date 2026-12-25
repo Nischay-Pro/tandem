@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.insights
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -15,6 +16,7 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
@@ -240,5 +242,26 @@ class CashFlowScreenTest {
         val queued = awaitQueued()
         assertEquals("rent" to "delete", queued.recordId to queued.action)
         awaitSheetClosed()
+    }
+
+    @Test
+    fun anOpenSheetSurvivesTheDisplayCurrencyChanging() {
+        showOverdueRent()
+        openRent()
+
+        state.budgetDisplaySettings = BudgetDisplaySettings("EUR", "€", 2, null, false, "before", false)
+        composeTestRule.waitForIdle()
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("60 days")).fetchSemanticsNodes().isNotEmpty() }
+
+        composeTestRule.onNodeWithText("Post now").assertExists()
+    }
+
+    @Test
+    fun theMonthsAheadCardAlwaysHoldsItsPlace() {
+        showOverdueRent()
+
+        val holding = hasContentDescription("Loading") or hasText("Expected in 6 months")
+        assertTrue(composeTestRule.onAllNodes(holding).fetchSemanticsNodes().isNotEmpty())
+        awaitMonthsAhead()
     }
 }

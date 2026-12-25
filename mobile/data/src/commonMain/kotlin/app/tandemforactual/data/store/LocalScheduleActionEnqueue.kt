@@ -30,7 +30,7 @@ private suspend fun LocalBudgetRepository.activeScheduleActions(item: LocalSched
         .filter {
             it.budgetId == item.budgetId &&
                 it.recordId == item.scheduleId &&
-                it.status in setOf("queued", "sending", "uncertain", "conflict", "rejected")
+                it.status in UNSETTLED_WRITE_STATUSES
         }
 
 private fun OutboxOperationEntity.changedSchedule(): Boolean = status == "conflict" && lastErrorCode == "schedule_changed"

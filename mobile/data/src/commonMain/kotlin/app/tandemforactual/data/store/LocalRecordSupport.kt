@@ -20,6 +20,12 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
 internal const val BUDGET_MUTATION_RECORD_TYPE = "budget-mutation"
+
+/** Writes Actual hasn't taken that are not in flight, so their ids may still change. */
+internal val WAITING_WRITE_STATUSES = setOf("queued", "uncertain", "conflict", "rejected")
+
+/** [WAITING_WRITE_STATUSES] and the write in flight: everything of a budget still to settle. */
+internal val UNSETTLED_WRITE_STATUSES = WAITING_WRITE_STATUSES + "sending"
 internal const val SCHEDULE_ACTION_RECORD_TYPE = "schedule-action"
 
 /** Record types whose sends happen in their own queues rather than inside sync. */
