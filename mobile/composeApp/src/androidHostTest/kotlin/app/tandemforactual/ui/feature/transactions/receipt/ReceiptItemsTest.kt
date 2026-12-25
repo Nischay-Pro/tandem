@@ -26,6 +26,48 @@ class ReceiptItemsTest {
         )
 
     @Test
+    fun aDateLineInAnyLanguageIsNotAnItem() {
+        val lines =
+            listOf(
+                "REWE Markt",
+                "Datum: 24.12.2026 12.34",
+                "Fecha 24/12/2026 12.34",
+                "Brot  2.49",
+                "24.12.2026 12.34",
+                "Käse 3.99",
+                "SUMME 6.48",
+            )
+
+        assertEquals(listOf(ReceiptLineItem("Brot", 249), ReceiptLineItem("Käse", 399)), parseReceiptItems(lines))
+    }
+
+    @Test
+    fun anItemWithADateInItsNameOrNamedLikeADateWordStays() {
+        val lines = listOf("Corner Market", "Milk 12.12. 2.49", "Data cable 5.99", "Ora Juice 1.20", "TOTAL 9.68")
+
+        assertEquals(
+            listOf(ReceiptLineItem("Milk 12.12", 249), ReceiptLineItem("Data cable", 599), ReceiptLineItem("Ora Juice", 120)),
+            parseReceiptItems(lines),
+        )
+    }
+
+    @Test
+    fun aLineOfOnlyADateAndATimeOrAmountIsNotAnItemWhateverTheDateFormat() {
+        val lines =
+            listOf(
+                "Corner Market",
+                "03/04/2025 14.32",
+                "2025-04-03 14:32",
+                "03.04.2025 14.32",
+                "3-4-25 9.15",
+                "Milk 12.12.26 2.49",
+                "TOTAL 2.49",
+            )
+
+        assertEquals(listOf(ReceiptLineItem("Milk 12.12.26", 249)), parseReceiptItems(lines))
+    }
+
+    @Test
     fun readsTheItemsUpToTheSubtotalAndLeavesOutDiscountsAndTax() {
         assertEquals(
             listOf(

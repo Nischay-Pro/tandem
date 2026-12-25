@@ -31,6 +31,7 @@ import app.tandemforactual.ui.generated.resources.accounts_choose_budget
 import app.tandemforactual.ui.generated.resources.accounts_not_on_device
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_manage
 import app.tandemforactual.ui.generated.resources.accounts_unavailable
+import app.tandemforactual.ui.generated.resources.common_back
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -59,7 +60,12 @@ internal fun AccountOptionsScreen(
     var showUsage by rememberSaveable(state.selectedAccountId) { mutableStateOf(false) }
     PageColumn {
         if (liveAccount == null) {
-            EmptyStateCard(stringResource(Res.string.accounts_unavailable), stringResource(Res.string.accounts_not_on_device))
+            EmptyStateCard(
+                stringResource(Res.string.accounts_unavailable),
+                stringResource(Res.string.accounts_not_on_device),
+                actionLabel = stringResource(Res.string.common_back),
+                onAction = navigation.backToList,
+            )
         } else {
             AccountOptionsHeader(liveAccount.name, liveAccount, state, mobileSession) {
                 renameValue = liveAccount.name

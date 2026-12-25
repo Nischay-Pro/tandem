@@ -94,6 +94,7 @@ internal fun FloatingAction(
     icon: ImageVector,
     loading: Boolean = false,
     outlined: Boolean = false,
+    onBlocked: (() -> Unit)? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -129,7 +130,7 @@ internal fun FloatingAction(
                 .then(if (outlined) Modifier.border(1.dp, palette.outline, shape) else Modifier)
                 .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
                 .busySemantics(loading)
-                .clickable(enabled = enabled && !loading, role = Role.Button, onClickLabel = label, onClick = onClick)
+                .floatingActionClickable(enabled, loading, label, onBlocked, onClick)
                 .padding(horizontal = horizontalPadding),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
@@ -158,3 +159,18 @@ internal fun FloatingAction(
 /** True while the page's last item, often its own buttons, shows but sits where the floating button would cover it. */
 internal fun LazyListState.footUnderFloatingAction(): Boolean =
     canScrollForward && layoutInfo.visibleItemsInfo.lastOrNull()?.index == layoutInfo.totalItemsCount - 1
+
+/** Taps do nothing while [loading]; a disabled action that has an [onBlocked] still answers a tap, to say why it is off. */
+private fun Modifier.floatingActionClickable(
+    enabled: Boolean,
+    loading: Boolean,
+    label: String,
+    onBlocked: (() -> Unit)?,
+    onClick: () -> Unit,
+): Modifier =
+    clickable(
+        enabled = (enabled || onBlocked != null) && !loading,
+        role = Role.Button,
+        onClickLabel = label,
+        onClick = if (enabled) onClick else onBlocked ?: onClick,
+    )

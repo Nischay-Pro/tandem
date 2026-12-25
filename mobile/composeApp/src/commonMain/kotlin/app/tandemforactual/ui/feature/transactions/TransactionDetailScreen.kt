@@ -120,7 +120,7 @@ internal fun TransactionDetailScreen(
     val isLive = state.selectedTransactionIsLive
     val amount = state.selectedTransactionAmountMinor
     if (!isLive || amount == null || state.selectedTransactionRecordId.isBlank()) {
-        TransactionUnavailable(navigation)
+        TransactionUnavailable(state, navigation)
         return
     }
     if (TransactionGone(state, mobileSession, navigation)) return

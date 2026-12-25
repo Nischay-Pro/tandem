@@ -114,27 +114,43 @@ class ReceiptPhotosTest {
         }
 
     @Test
-    fun removesPhotosOfTransactionsThatAreGone() =
+    fun removesPhotosOfTransactionsThatHaveBeenGoneForTheGracePeriod() =
         photosTest {
             assertEquals(0, photos.removeOrphans(100) { error("not asked without photos") })
             photos.save("kept", bytes(3))
             photos.save("gone", bytes(3))
             photos.save("tandem:old", bytes(3))
-            clock = 1_050
-            photos.save("tandem:new", bytes(3))
-            photos.save("just-added", bytes(3))
             clock = 1_100
             var asked = emptySet<String>()
 
-            val removed =
+            val first =
                 photos.removeOrphans(100) { keys ->
                     asked = keys
                     setOf("kept")
                 }
 
-            assertEquals(setOf("kept", "gone", "tandem:old", "tandem:new", "just-added"), asked)
-            assertEquals(2, removed)
-            assertEquals(setOf("kept", "tandem:new", "just-added"), photos.attached().first().keys)
+            assertEquals(setOf("kept", "gone", "tandem:old"), asked)
+            assertEquals(0, first)
+            assertEquals(setOf("kept", "gone", "tandem:old"), photos.attached().first().keys)
+            clock = 1_150
+            assertEquals(0, photos.removeOrphans(100) { setOf("kept") })
+            clock = 1_200
+            assertEquals(2, photos.removeOrphans(100) { setOf("kept") })
+            assertEquals(setOf("kept"), photos.attached().first().keys)
+        }
+
+    @Test
+    fun aPhotoWhoseTransactionComesBackKeepsItsPhoto() =
+        photosTest {
+            photos.save("txn", bytes(3))
+            clock = 1_100
+            assertEquals(0, photos.removeOrphans(100) { emptySet() })
+            clock = 1_150
+            assertEquals(0, photos.removeOrphans(100) { setOf("txn") })
+            clock = 1_300
+            assertEquals(0, photos.removeOrphans(100) { setOf("txn") })
+            assertEquals(setOf("txn"), photos.attached().first().keys)
+            assertEquals(3, photos.load("txn")?.size)
         }
 
     @Test

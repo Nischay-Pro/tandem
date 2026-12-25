@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import platform.Foundation.NSLocaleCurrencyCode
 import platform.Foundation.NSNumber
 import platform.Foundation.NSNumberFormatter
@@ -57,4 +58,5 @@ internal actual fun platformFormatWholePercentage(value: Long): String {
     }
 }
 
-internal actual fun platformCurrencyCode(): String = appFormattingLocale().objectForKey(NSLocaleCurrencyCode) as String
+internal actual fun platformCurrencyCode(): String =
+    appFormattingLocale().objectForKey(NSLocaleCurrencyCode) as? String ?: USD_CURRENCY_CODE

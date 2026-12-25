@@ -18,5 +18,8 @@ internal class SpouseDraft(
 
     val birthYearOrNull: Int? get() = birthYear?.toIntOrNull()?.takeIf { it in EARLIEST_TYPED_YEAR..LATEST_TYPED_YEAR }
 
+    /** Typed text that isn't a year the benefit could keep; an empty field is fine. */
+    val birthYearInvalid: Boolean get() = !birthYear.isNullOrBlank() && birthYearOrNull == null
+
     fun toBenefit(): SpouseBenefit? = monthly.toHundredths()?.takeIf { it > 0 }?.let { SpouseBenefit(it, birthYearOrNull) }
 }

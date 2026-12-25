@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.rows.ListRowDivider
 import app.tandemforactual.ui.design.rows.ListSectionHeader
 import app.tandemforactual.ui.design.templates.ChoiceRow
+import app.tandemforactual.ui.design.templates.SearchPageField
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
@@ -189,20 +190,18 @@ internal fun SelectorSearchField(
     placeholder: String,
     query: String,
     onQueryChange: (String) -> Unit,
+    page: Boolean = false,
     onDone: () -> Unit,
 ) {
     var focusedOnce by rememberSaveable { mutableStateOf(false) }
-    TextFieldCard(
-        label,
-        query,
-        onQueryChange,
+    val options =
         TextFieldOptions(
             placeholder = placeholder,
             autoFocus = !focusedOnce,
             onSubmit = onDone,
             onFocusedChange = { focused -> if (focused) focusedOnce = true },
-        ),
-    )
+        )
+    if (page) SearchPageField(label, query, onQueryChange, options) else TextFieldCard(label, query, onQueryChange, options)
 }
 
 internal fun LazyListScope.selectorChoices(

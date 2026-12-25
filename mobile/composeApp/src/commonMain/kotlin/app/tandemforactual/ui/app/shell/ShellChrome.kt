@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
@@ -52,6 +53,8 @@ import app.tandemforactual.ui.design.feedback.NoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeEdge
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.sheets.coveredBySheet
+import app.tandemforactual.ui.design.templates.LocalSearchPageHost
+import app.tandemforactual.ui.design.templates.SearchPageHost
 import app.tandemforactual.ui.design.theme.LocalTabletopFold
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSystemBars
@@ -59,6 +62,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.WindowSizeInfo
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.isDarkTheme
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.feature.sync.conflictPayeeTitle
 import app.tandemforactual.ui.feature.sync.conflictPrivacy
 import app.tandemforactual.ui.generated.resources.Res
@@ -134,7 +138,12 @@ internal fun ShellFrame(
     val tabletopFold by ctx.env.tabletopFold.collectAsState()
     val noticeClearance = remember { NoticeClearance() }
     val typing = remember { TypingState() }
+    val hidesHeader = remember { mutableStateOf(false) }
+    val showsBack = headerShowsBack(ctx.routeEntry.route, ctx.backStack.size, state.interfaceMode)
+    val currentBack by rememberUpdatedState(ctx.navigator::handleCurrentRouteBack)
+    val searchHost = remember(hidesHeader, showsBack) { SearchPageHost(hidesHeader, if (showsBack) ({ currentBack() }) else null) }
     CompositionLocalProvider(
+        LocalSearchPageHost provides searchHost,
         LocalTabletopFold provides tabletopFold,
         LocalNoticeClearance provides noticeClearance,
         LocalMaskNames provides (state.privacyModeEnabled && state.privacyMaskNames),
@@ -233,6 +242,7 @@ internal fun ShellHeader(
     scrolled: Boolean = false,
 ) {
     if (headerRoute == AppRoute.WELCOME || headerRoute == AppRoute.STARTUP) return
+    if (LocalSearchPageHost.current?.hidesHeader?.value == true && keyboardCrampsPage()) return
     val ctx = chrome.ctx
     val state = ctx.state
     val mobileSession = ctx.mobileSession

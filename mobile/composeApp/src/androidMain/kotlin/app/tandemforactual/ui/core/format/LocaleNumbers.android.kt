@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.PERCENT
+import app.tandemforactual.ui.core.USD_CURRENCY_CODE
 import java.text.NumberFormat
 import java.util.Currency
 import java.util.Locale
@@ -37,4 +38,8 @@ private fun percentFormat(maximumFractionDigits: Int): NumberFormat {
 }
 
 internal actual fun platformCurrencyCode(): String =
-    runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrDefault("XXX")
+    try {
+        Currency.getInstance(Locale.getDefault())?.currencyCode ?: USD_CURRENCY_CODE
+    } catch (expected: IllegalArgumentException) {
+        USD_CURRENCY_CODE
+    }

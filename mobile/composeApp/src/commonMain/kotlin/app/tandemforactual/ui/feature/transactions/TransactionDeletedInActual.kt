@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_back
 import app.tandemforactual.ui.generated.resources.transactions_choose_budget
 import app.tandemforactual.ui.generated.resources.transactions_deleted_in_actual
 import app.tandemforactual.ui.generated.resources.transactions_deleted_in_actual_detail
@@ -49,46 +50,45 @@ internal fun rememberStoredTransaction(
 internal val BudgetRecordEntity.deletedInActual: Boolean get() = remoteDeleted && !localDeleted && localJson == null
 
 @Composable
-internal fun TransactionDeletedInActual() {
+internal fun TransactionDeletedInActual(navigation: AppNavigation) {
     PageColumn {
         EmptyStateCard(
             stringResource(Res.string.transactions_deleted_in_actual),
             stringResource(Res.string.transactions_deleted_in_actual_detail),
+            actionLabel = stringResource(Res.string.common_back),
+            onAction = navigation.backToList,
         )
     }
 }
 
-/** Shows why the transaction can't be shown, when this budget has no such transaction or Actual deleted it. */
+/** Shows why the transaction can't be shown, and calls it deleted only when Actual says so. */
 @Composable
 internal fun TransactionGone(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
-): Boolean =
+): Boolean {
     when (rememberStoredTransaction(state, mobileSession)) {
-        StoredTransaction.MISSING -> {
-            TransactionUnavailable(navigation)
-            true
-        }
-
-        StoredTransaction.DELETED_IN_ACTUAL -> {
-            TransactionDeletedInActual()
-            true
-        }
-
-        StoredTransaction.LOADING, StoredTransaction.PRESENT -> {
-            false
-        }
+        StoredTransaction.DELETED_IN_ACTUAL -> TransactionDeletedInActual(navigation)
+        StoredTransaction.MISSING -> TransactionUnavailable(state, navigation)
+        else -> return false
     }
+    return true
+}
 
+/** The neutral page for a selection that is gone or not restored yet: the way back to the list, or Choose budget with none open. */
 @Composable
-internal fun TransactionUnavailable(navigation: AppNavigation) {
+internal fun TransactionUnavailable(
+    state: AppState,
+    navigation: AppNavigation,
+) {
+    val budgetOpen = state.selectedBudgetId.isNotBlank()
     PageColumn {
         EmptyStateCard(
             stringResource(Res.string.transactions_unavailable),
             stringResource(Res.string.transactions_unavailable_detail),
-            actionLabel = stringResource(Res.string.transactions_choose_budget),
-            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
+            actionLabel = stringResource(if (budgetOpen) Res.string.common_back else Res.string.transactions_choose_budget),
+            onAction = { if (budgetOpen) navigation.backToList() else navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
 }

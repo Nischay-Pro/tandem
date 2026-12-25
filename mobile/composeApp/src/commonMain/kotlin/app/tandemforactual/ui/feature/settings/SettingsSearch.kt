@@ -21,7 +21,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.LocalRowJump
 import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.SearchPageField
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -115,7 +115,7 @@ internal fun SettingsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    TextFieldCard(
+    SearchPageField(
         stringResource(Res.string.settings_search_label),
         query,
         onQueryChange,
@@ -123,7 +123,6 @@ internal fun SettingsSearchField(
             placeholder = stringResource(Res.string.settings_search_placeholder),
             leadingIcon = Lucide.Search,
             onClear = { onQueryChange("") },
-            searchField = true,
         ),
     )
 }

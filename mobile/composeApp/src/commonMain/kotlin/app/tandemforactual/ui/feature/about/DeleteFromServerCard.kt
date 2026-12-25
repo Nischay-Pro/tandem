@@ -9,10 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
@@ -24,7 +22,6 @@ import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -67,22 +64,17 @@ internal fun DeleteFromServerCard(
     navigation: AppNavigation,
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
     SectionCard(stringResource(Res.string.setup_server)) {
         ListRow(
             stringResource(Res.string.local_data_delete_from_server),
             stringResource(Res.string.local_data_delete_from_server_detail),
             leading = RowLeading.Icon(Lucide.CloudOff, tint = tandemPalette.negative),
             options = ListRowOptions(titleColor = tandemPalette.negative),
-            onClick = {
-                error = null
-                confirming = true
-            },
+            onClick = { confirming = true },
         )
     }
-    error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
     if (confirming) {
-        DeleteFromServerDialog(state, mobileSession, navigation, onDismiss = { confirming = false }) { error = it }
+        DeleteFromServerDialog(state, mobileSession, navigation) { confirming = false }
     }
 }
 
@@ -92,9 +84,7 @@ private fun DeleteFromServerDialog(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     onDismiss: () -> Unit,
-    onError: (String) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val vault = LocalEncryptedBudgetVault.current
     val authenticator = LocalDeviceAuthenticator.current
     val keyStore = LocalBackgroundBudgetKeyStore.current
@@ -135,13 +125,13 @@ private fun DeleteFromServerDialog(
         onDismissRequest = onDismiss,
         onConfirm = {
             deleting = true
-            scope.launch {
+            mobileSession.sessionScope.launch {
                 val budgetId = state.selectedBudgetId
                 val failure = mobileSession.deleteBudgetFromServer(budgetId, vault)
                 deleting = false
                 onDismiss()
                 if (failure != null) {
-                    onError(failure.load(state.namesHidden))
+                    mobileSession.transactions.showNotice(failure, budgetId, InlineMessageKind.ERROR)
                     return@launch
                 }
                 forgetBudgetHere(state, budgetId, authenticator, keyStore)

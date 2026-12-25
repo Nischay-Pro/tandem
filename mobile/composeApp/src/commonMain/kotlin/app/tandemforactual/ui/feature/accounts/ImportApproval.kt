@@ -5,7 +5,6 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -45,7 +44,6 @@ internal fun ImportApprovalCard(
     mobileSession: TandemMobileSession,
 ) {
     if (review.waiting.isEmpty()) return
-    val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
     SectionCard(
         stringResource(Res.string.accounts_import_to_approve),
@@ -81,7 +79,9 @@ internal fun ImportApprovalCard(
                     icon = Lucide.Trash2,
                     enabled = enabled,
                 ) {
-                    scope.launch { mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(id)) }
+                    mobileSession.sessionScope.launch {
+                        mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(id))
+                    }
                 }
             }
         }

@@ -29,6 +29,7 @@ import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
 import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.templates.hasNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 internal val SHEET_CARD_MAX_WIDTH = 440.dp
@@ -73,6 +74,7 @@ private fun SheetCardContent(
 ) {
     val scroll = rememberScrollState()
     val divider = tandemPalette.border
+    val cramped = keyboardCrampsPage()
     BoxWithConstraints(modifier) {
         val textSteps = LocalDensity.current.fontScale - 1f
         val roomNeeded =
@@ -84,7 +86,7 @@ private fun SheetCardContent(
                 SHEET_ROOM_PER_TEXT_STEP *
                     textSteps
             }
-        val actionsScroll = actions != null && maxHeight < roomNeeded
+        val actionsScroll = actions != null && (maxHeight < roomNeeded || cramped)
         val inBody = actions.takeIf { actionsScroll }
         val pinned = actions.takeUnless { actionsScroll }
         SurfaceCard(
@@ -95,7 +97,7 @@ private fun SheetCardContent(
                 .fillMaxWidth(),
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(vertical = TandemSpacing.large),
+                Modifier.fillMaxWidth().padding(vertical = if (cramped) TandemSpacing.small else TandemSpacing.large),
                 verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
                 header?.let { SheetCardSection(spacing, Modifier, content = it) }

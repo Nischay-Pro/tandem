@@ -39,11 +39,14 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.NumberKeypadState
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -100,7 +103,8 @@ internal fun RetirementSetupScreen(
     val accounts = liveAccounts.filter { !it.closed }.sortedByDescending { it.offBudget }
     val palette = tandemPalette
     val stepLabel = stringResource(Res.string.retirement_setup_step, stepIndex + 1, setupStepCount(regions.size))
-    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) {
+    val problem = rememberFieldProblem()
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         OnboardingLayout(
             content = {
                 Text(stepLabel, color = palette.muted, fontSize = TandemTypography.label)
@@ -108,7 +112,7 @@ internal fun RetirementSetupScreen(
                 AnimatedContent(step, transitionSpec = {
                     tandemFadeEnter(reduce) togetherWith tandemFadeExit(reduce)
                 }, label = "retirement-step") { current ->
-                    SetupStepContent(current, regions, lived, accounts, chosen, navigation, about, state.budgetCurrencyCode)
+                    SetupStepContent(current, regions, lived, accounts, chosen, navigation, about, state.budgetCurrencyCode, problem)
                 }
             },
             actions = {
@@ -118,9 +122,10 @@ internal fun RetirementSetupScreen(
                     enabled = step != SetupStep.Countries || regions.isNotEmpty(),
                     saving = submit.running,
                     showBack = stepIndex > 0,
-                    onContinue = { stepIndex++ },
+                    onContinue = { if (keypad.commit()) stepIndex++ },
                     onBack = { stepIndex-- },
                 ) {
+                    if (!keypad.commit() || about.refuseBirthYear(problem, keypad)) return@RetirementSetupActions
                     val profiles = setupProfiles(chosen, regions, existing, about)
                     submit.attempt {
                         val saved =
@@ -148,6 +153,7 @@ private fun SetupStepContent(
     navigation: AppNavigation,
     about: AboutYouAnswers,
     budgetCurrency: String,
+    problem: FieldProblem,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         when (step) {
@@ -160,7 +166,7 @@ private fun SetupStepContent(
             }
 
             SetupStep.AboutYou -> {
-                AboutYouStep(about, needsFamilyCoverage(chosen.keys), Region.US in regions, Hsa.id in chosen)
+                AboutYouStep(about, needsFamilyCoverage(chosen.keys), Region.US in regions, Hsa.id in chosen, problem)
             }
         }
     }
@@ -170,6 +176,7 @@ private fun SetupStepContent(
 internal fun setupStepCount(countries: Int): Int = countries.coerceAtLeast(1) + STEPS_BESIDE_COUNTRIES
 
 private const val STEPS_BESIDE_COUNTRIES = 2
+private const val BIRTH_YEAR_FIELD = "setup.birthYear"
 
 @Composable
 private fun rememberChosenAccounts(existing: Map<String, RetirementProfile>): MutableMap<String, List<String>> =
@@ -235,8 +242,22 @@ private class AboutYouAnswers(
 
     val birthYearOutOfRange: Boolean get() = birthYear?.length == YEAR_LENGTH && validBirthYear == null
 
+    /** Typed text that isn't a year Finish could keep; an empty field is fine, since the year is optional. */
+    val birthYearInvalid: Boolean get() = !birthYear.isNullOrBlank() && validBirthYear == null
+
     /** True when a spouse shares the HSA family limit, so the split is asked. */
     val sharesFamilyLimit: Boolean get() = family && status != null && status != MaritalStatus.SINGLE
+}
+
+/** Keeps Finish from dropping a typed year that isn't one: marks the field, scrolls to it and opens its keypad. */
+private fun AboutYouAnswers.refuseBirthYear(
+    problem: FieldProblem,
+    keypad: NumberKeypadState,
+): Boolean {
+    if (!birthYearInvalid) return false
+    problem.settle(Res.string.retirement_setup_birth_year_range, BIRTH_YEAR_FIELD)
+    keypad.open(BIRTH_YEAR_FIELD)
+    return true
 }
 
 private fun setupProfiles(
@@ -266,19 +287,21 @@ private fun AboutYouStep(
     showFamily: Boolean,
     filingStatus: Boolean,
     hasHsa: Boolean,
+    problem: FieldProblem,
 ) {
     val palette = tandemPalette
     Heading(stringResource(Res.string.retirement_setup_about_you))
     BodyText(stringResource(Res.string.retirement_setup_about_you_detail))
     FormNumberField(
-        "setup.birthYear",
+        BIRTH_YEAR_FIELD,
         stringResource(Res.string.retirement_setup_birth_year),
         wholeSpec(YEAR_LENGTH),
         answers.birthYear,
         { answers.birthYear = it },
         placeholder = stringResource(Res.string.retirement_optional),
+        problem = problem,
         error =
-            if (answers.birthYearOutOfRange) {
+            if (answers.birthYearOutOfRange || problem.fieldId == BIRTH_YEAR_FIELD) {
                 stringResource(Res.string.retirement_setup_birth_year_range, EARLIEST_TYPED_YEAR, answers.thisYear)
             } else {
                 null

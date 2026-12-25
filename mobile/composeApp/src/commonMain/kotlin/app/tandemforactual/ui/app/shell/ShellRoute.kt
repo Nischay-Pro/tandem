@@ -422,6 +422,7 @@ private fun BoxScope.RouteFloatingActions(
                 compact = addCompact,
                 enabled = !state.readOnlyMode,
                 onClick = { ctx.navigation.newTransaction(null) },
+                onBlocked = { ctx.mobileSession.refuseWriteInReadOnlyMode() },
             )
         }
     }
