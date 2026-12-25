@@ -77,6 +77,13 @@ internal fun currentWindowSizeInfo(): WindowSizeInfo {
     return remember(size, density) { WindowSizeInfo(size.width / density, size.height / density) }
 }
 
+/** A fixed keyboard height in pixels for tests, in place of the window's own inset. */
+internal val LocalKeyboardInsetOverride = staticCompositionLocalOf<Int?> { null }
+
+/** How far the keyboard rises into the window, in pixels; 0 while it is down. */
+@Composable
+internal fun keyboardInsetPx(): Int = LocalKeyboardInsetOverride.current ?: WindowInsets.ime.getBottom(LocalDensity.current)
+
 /** Whether a keyboard is up in a window too short to give it, the page and its header all room. */
 @Composable
-internal fun keyboardCrampsPage(): Boolean = currentWindowSizeInfo().compactHeight && WindowInsets.ime.getBottom(LocalDensity.current) > 0
+internal fun keyboardCrampsPage(): Boolean = currentWindowSizeInfo().compactHeight && keyboardInsetPx() > 0

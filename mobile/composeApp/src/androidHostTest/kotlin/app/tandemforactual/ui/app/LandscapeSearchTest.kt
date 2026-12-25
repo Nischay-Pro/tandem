@@ -1,20 +1,31 @@
+@file:Suppress("ktlint:standard:function-naming")
+
 package app.tandemforactual.ui.app
 
-import android.graphics.Insets
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MainCloudStatus
+import app.tandemforactual.ui.core.ui.ActivitySearchInput
+import app.tandemforactual.ui.design.sheets.ChoiceSheet
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.LocalKeyboardInsetOverride
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
+import app.tandemforactual.ui.design.theme.keyboardInsetPx
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
 import kotlin.test.Test
@@ -40,9 +51,36 @@ class LandscapeSearchTest {
             AppMenuItem(Lucide.Pin, it.asUiText(), null, false, false) {}
         }
 
-    private fun showMenu() {
-        composeTestRule.setContent {
+    private var cramped = false
+    private var keyboardSeen = 0
+    private var keyboardPx = 0
+
+    @Composable
+    private fun Keyboard(
+        up: Boolean = true,
+        content: @Composable () -> Unit,
+    ) {
+        keyboardPx = if (up) with(LocalDensity.current) { KEYBOARD_DP.dp.roundToPx() } else 0
+        CompositionLocalProvider(LocalKeyboardInsetOverride provides keyboardPx) {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                cramped = keyboardCrampsPage()
+                keyboardSeen = keyboardInsetPx()
+                content()
+            }
+        }
+    }
+
+    private fun assertShownAboveKeyboard(vararg texts: String) {
+        val limit = (411 - KEYBOARD_DP).dp
+        texts.forEach {
+            composeTestRule.onNodeWithText(it).assertExists()
+            assertTrue(composeTestRule.onNodeWithText(it).getUnclippedBoundsInRoot().bottom <= limit, it)
+        }
+    }
+
+    private fun showMenu(keyboardUp: Boolean = true) {
+        composeTestRule.setContent {
+            Keyboard(keyboardUp) {
                 AppMenu(
                     visible = true,
                     state = AppState(),
@@ -61,36 +99,58 @@ class LandscapeSearchTest {
         }
     }
 
-    private fun raiseKeyboard() {
-        val density = composeTestRule.activity.resources.displayMetrics.density
-        val insets =
-            WindowInsetsCompat
-                .Builder()
-                .setInsets(WindowInsetsCompat.Type.ime(), Insets.of(0, 0, 0, (KEYBOARD_DP * density).toInt()))
-                .setVisible(WindowInsetsCompat.Type.ime(), true)
-                .build()
-        composeTestRule.runOnUiThread { ViewCompat.dispatchApplyWindowInsets(composeTestRule.activity.window.decorView, insets) }
-        composeTestRule.waitForIdle()
-    }
-
     @Test
     @Config(qualifiers = LANDSCAPE_PHONE)
     fun twoMenuSearchResultsShowAboveTheKeyboard() {
         showMenu()
-        raiseKeyboard()
 
         composeTestRule.onNode(hasSetTextAction()).performTextInput("c")
 
-        val above = (411 - KEYBOARD_DP).dp
-        listOf("Change history", "Conflicts").forEach {
-            assertTrue(composeTestRule.onNodeWithText(it).getUnclippedBoundsInRoot().bottom <= above, it)
+        assertTrue(cramped, "the page should count as cramped with the keyboard up")
+        assertEquals(keyboardPx, keyboardSeen)
+        assertShownAboveKeyboard("Change history", "Conflicts")
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE_PHONE)
+    fun twoPickerChoicesShowAboveTheKeyboard() {
+        composeTestRule.setContent {
+            Keyboard {
+                ChoiceSheet(
+                    title = "Accounts",
+                    options = (1..12).map { "id$it" to "Account $it" },
+                    initial = emptySet(),
+                    onDismiss = {},
+                    onDone = {},
+                )
+            }
         }
+
+        assertTrue(cramped, "the picker's page should count as cramped with the keyboard up")
+        assertShownAboveKeyboard("Account 1", "Account 2")
+    }
+
+    @Test
+    @Config(qualifiers = LANDSCAPE_PHONE)
+    fun theActivitySearchRowLeavesRoomForResultsAboveTheKeyboard() {
+        composeTestRule.setContent {
+            Keyboard {
+                Column {
+                    ActivitySearchInput(value = "", onValueChange = {})
+                    Text("Result one", Modifier.height(48.dp))
+                    Text("Result two", Modifier.height(48.dp))
+                }
+            }
+        }
+
+        assertTrue(cramped)
+        assertShownAboveKeyboard("Result one", "Result two")
     }
 
     @Test
     @Config(qualifiers = LANDSCAPE_PHONE)
     fun backClearsTheSearchBeforeItClosesTheMenu() {
-        showMenu()
+        showMenu(keyboardUp = false)
         composeTestRule.onNode(hasSetTextAction()).performTextInput("conf")
         composeTestRule.onNodeWithText("Conflicts").assertExists()
 

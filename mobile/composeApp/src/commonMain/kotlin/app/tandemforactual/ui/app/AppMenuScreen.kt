@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -41,7 +40,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
@@ -61,6 +59,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.BackProgress
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemBrandMark
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -73,6 +72,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.backProgress
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.keyboardCrampsPage
+import app.tandemforactual.ui.design.theme.keyboardInsetPx
 import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -132,30 +132,7 @@ internal fun AppMenu(
     val reduceMotion = tandemReduceMotion
     val back = rememberBackProgress(visible)
     var query by rememberSaveable { mutableStateOf("") }
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
-    val keyboardUp = WindowInsets.ime.getBottom(LocalDensity.current) > 0
-    val closing = !keyboardUp && query.isBlank()
-    TandemBackHandler(
-        enabled = visible,
-        onBack = {
-            when {
-                keyboardUp -> {
-                    keyboard?.hide()
-                    focus.clearFocus()
-                }
-
-                query.isNotBlank() -> {
-                    query = ""
-                }
-
-                else -> {
-                    onClose()
-                }
-            }
-        },
-        onBackProgress = { progress, direction -> if (closing) back.update(progress, direction) },
-    )
+    MenuBackHandling(visible, query, back, { query = "" }, onClose)
     AnimatedVisibility(
         visible = visible,
         enter =
@@ -192,6 +169,41 @@ internal fun AppMenu(
             }
         }
     }
+}
+
+/** Back closes the keyboard first, then clears the search, then the menu. */
+@Composable
+private fun MenuBackHandling(
+    visible: Boolean,
+    query: String,
+    back: BackProgress,
+    onClearQuery: () -> Unit,
+    onClose: () -> Unit,
+) {
+    val keyboard = LocalSoftwareKeyboardController.current
+    val focus = LocalFocusManager.current
+    val keyboardUp = keyboardInsetPx() > 0
+    val closing = !keyboardUp && query.isBlank()
+    TandemBackHandler(
+        enabled = visible,
+        onBack = {
+            when {
+                keyboardUp -> {
+                    keyboard?.hide()
+                    focus.clearFocus()
+                }
+
+                query.isNotBlank() -> {
+                    onClearQuery()
+                }
+
+                else -> {
+                    onClose()
+                }
+            }
+        },
+        onBackProgress = { progress, direction -> if (closing) back.update(progress, direction) },
+    )
 }
 
 @Composable
