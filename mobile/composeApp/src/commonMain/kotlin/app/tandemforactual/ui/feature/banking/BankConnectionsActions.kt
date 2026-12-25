@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bank_credentials_not_admin
 import app.tandemforactual.ui.generated.resources.bank_credentials_not_owner
@@ -69,6 +70,9 @@ internal class BankConnectionsState {
     var relinkFor by mutableStateOf<LinkedAccount?>(null)
     var browserProvider by mutableStateOf<BrowserBankProvider?>(null)
     var simpleFinSetup by mutableStateOf<SimpleFinSetup?>(null)
+
+    /** A bank step the system restored, waiting for the linked accounts to load. */
+    var restoredStep: RestoredBankStep? = null
 
     fun reloadBankDetails() {
         linkedAccountsLoadState = BankDataLoadState.LOADING
@@ -140,7 +144,11 @@ internal class BankConnectionsActions(
         ui.managing = null
         ui.unlinking = null
         scope.launch {
-            if (mobileSession.banking.unlinkBankAccount(state.selectedBudgetId, account.id, password)) ui.reloadBankDetails()
+            val done =
+                state.submitting(BANK_CONNECTIONS_FORM) {
+                    mobileSession.banking.unlinkBankAccount(state.selectedBudgetId, account.id, password)
+                }
+            if (done) ui.reloadBankDetails()
         }
     }
 
@@ -148,16 +156,11 @@ internal class BankConnectionsActions(
         val (provider, providerAccount) = ui.linking ?: return
         ui.linking = null
         scope.launch {
-            if (mobileSession.banking.linkBankAccount(
-                    state.selectedBudgetId,
-                    account.id,
-                    provider,
-                    providerAccount,
-                    password,
-                )
-            ) {
-                ui.reloadBankDetails()
-            }
+            val done =
+                state.submitting(BANK_CONNECTIONS_FORM) {
+                    mobileSession.banking.linkBankAccount(state.selectedBudgetId, account.id, provider, providerAccount, password)
+                }
+            if (done) ui.reloadBankDetails()
         }
     }
 
@@ -165,9 +168,17 @@ internal class BankConnectionsActions(
         val (provider, providerAccount) = ui.linking ?: return
         ui.linking = null
         scope.launch {
-            if (mobileSession.banking.linkBankAccountToNewAccount(state.selectedBudgetId, offBudget, provider, providerAccount, password)) {
-                ui.reloadBankDetails()
-            }
+            val done =
+                state.submitting(BANK_CONNECTIONS_FORM) {
+                    mobileSession.banking.linkBankAccountToNewAccount(
+                        state.selectedBudgetId,
+                        offBudget,
+                        provider,
+                        providerAccount,
+                        password,
+                    )
+                }
+            if (done) ui.reloadBankDetails()
         }
     }
 
@@ -181,9 +192,11 @@ internal class BankConnectionsActions(
         providerAccount: BankProviderAccount,
     ) {
         scope.launch {
-            if (mobileSession.banking.linkBankAccount(state.selectedBudgetId, target.id, provider, providerAccount, password)) {
-                ui.reloadBankDetails()
-            }
+            val done =
+                state.submitting(BANK_CONNECTIONS_FORM) {
+                    mobileSession.banking.linkBankAccount(state.selectedBudgetId, target.id, provider, providerAccount, password)
+                }
+            if (done) ui.reloadBankDetails()
         }
     }
 }

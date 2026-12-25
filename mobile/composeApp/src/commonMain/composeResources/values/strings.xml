@@ -2038,6 +2038,8 @@
     <string name="foreign_fee_summary_none">No fee</string>
     <string name="foreign_fee_terms">Fee and how it’s recorded</string>
     <string name="foreign_fee_title">Foreign transaction fee</string>
+    <string name="form_changed_elsewhere">This changed on another device, so what you typed was not kept.</string>
+    <string name="form_submitted_check">Check whether your last change was saved.</string>
     <string name="full_value_copy">Copy</string>
     <string name="full_value_shorten">Show shorter</string>
     <string name="full_value_show">Show in full</string>
@@ -4377,6 +4379,7 @@
     <string name="rules_deleting">Deleting…</string>
     <string name="rules_done">Done</string>
     <string name="rules_edit_rule">Edit rule</string>
+    <string name="rules_editor_changed_elsewhere">This rule changed on another device, so what you typed was not kept.</string>
     <string name="rules_editor_unsupported">This rule uses options Tandem can’t edit yet, such as splits or formulas. Edit it in Actual.</string>
     <string name="rules_editor_update_server">Update your Tandem server to add or edit rules here.</string>
     <string name="rules_every_transaction">Every transaction</string>
@@ -4569,6 +4572,7 @@
     <string name="schedules_amount_exact">Exact amount</string>
     <string name="schedules_amount_rule">Amount rule</string>
     <string name="schedules_amount_varies">Variable</string>
+    <string name="schedules_changed_elsewhere">This schedule changed on another device, so what you typed was not kept.</string>
     <string name="schedules_choose_bill">Choose a schedule</string>
     <string name="schedules_choose_bill_detail">Post it, skip it or change it here.</string>
     <string name="schedules_choose_end_date">Choose end date</string>

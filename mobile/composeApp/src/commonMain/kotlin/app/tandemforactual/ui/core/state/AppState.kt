@@ -148,6 +148,10 @@ internal class AppState :
     var cachedBudgetCatalogJson by mutableStateOf("")
     var budgetDisplaySettings by mutableStateOf<BudgetDisplaySettings?>(null)
     val paneMemory = PaneMemory(budgetId = { selectedBudgetId })
+
+    /** The open sheets' values, for the system to restore after it ends the process. */
+    val formSnapshots = FormSnapshots()
+    val submissions = FormSubmissions()
     var selectedMonth by mutableStateOf(currentMonthLabel())
     var selectedMonthId by mutableStateOf(currentMonthId())
     var isBudgetMonthPickerOpen by mutableStateOf(false)

@@ -34,6 +34,10 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.ui.CloseWhenRecordGone
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.rememberSheetControl
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -83,23 +87,18 @@ internal fun CryptoHoldingsScreen(
 ) {
     val market = LocalCryptoMarket.current
     val budgetId = state.selectedBudgetId
-    val holdings by remember(budgetId) {
+    val loadedHoldings by remember(budgetId) {
         mobileSession.planning.planningStore(budgetId)?.cryptoHoldings() ?: flowOf(emptyList())
-    }.collectAsState(emptyList())
+    }.collectAsState(null)
+    val holdings = loadedHoldings.orEmpty()
     var refreshes by remember { mutableIntStateOf(0) }
     val problems = rememberCryptoPrices(state, mobileSession, market, holdings, refreshes)
-    var editing by remember { mutableStateOf(false) }
-    var selected by remember { mutableStateOf<CryptoHolding?>(null) }
-    val open = { holding: CryptoHolding? ->
-        selected = holding
-        editing = true
-    }
+    val open = rememberCryptoEditor(state, mobileSession, liveAccounts, holdings, loadedHoldings != null)
     val budgetCurrency = state.budgetCurrencyCode
     val rates = mobileSession.planning.exchangeRates
     val pricesOn = state.cryptoPricesEnabled
     val values =
         remember(holdings, pricesOn, budgetCurrency, rates) { holdings.map { CryptoMath.value(it, pricesOn, budgetCurrency, rates) } }
-    val linkable = liveAccounts.filter { it.offBudget && !it.closed }
     PageColumn {
         IntroCard(stringResource(Res.string.crypto_intro))
         if (!pricesOn) CryptoPricesOffCard(navigation)
@@ -128,11 +127,35 @@ internal fun CryptoHoldingsScreen(
             .filter { account -> !account.closed && holdings.any { it.accountId == account.id } }
             .forEach { account -> CryptoAccountSection(state, mobileSession, account, holdings.filter { it.accountId == account.id }) }
     }
-    CryptoHoldingSheet(editing, selected, state, market, linkable, onDismiss = { editing = false }) { saved ->
-        saveCryptoChange(mobileSession, budgetId, saved, selected.takeIf { saved == null }, holdings).also {
-            if (it) editing = false
-        }
+}
+
+/** The coin sheet, restored with what was typed; returns what opens it for a holding or a new one. */
+@Composable
+private fun rememberCryptoEditor(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    liveAccounts: List<LiveAccountSummary>,
+    holdings: List<CryptoHolding>,
+    read: Boolean,
+): (CryptoHolding?) -> Unit {
+    val budgetId = state.selectedBudgetId
+    val control = rememberSheetControl(budgetId, budgetId, read)
+    val opening = control.opening
+    val selected = holdings.firstOrNull { it.id == opening.selectedId }
+    CloseWhenRecordGone(opening, read, selected != null)
+    ClosedWhenSubmitted(state, mobileSession, "crypto-holding", opening::close)
+    val visible = opening.editing && (opening.selectedId == null || selected != null)
+    val linkable = liveAccounts.filter { it.offBudget && !it.closed }
+    val market = LocalCryptoMarket.current
+    CryptoHoldingSheet(visible, selected, state, market, linkable, control.restore, onDismiss = opening::close) { saved ->
+        val done =
+            state.submitting("crypto-holding") {
+                saveCryptoChange(mobileSession, budgetId, saved, selected.takeIf { saved == null }, holdings)
+            }
+        if (done) opening.close()
+        done
     }
+    return { holding -> control.open(holding?.id) }
 }
 
 @Composable

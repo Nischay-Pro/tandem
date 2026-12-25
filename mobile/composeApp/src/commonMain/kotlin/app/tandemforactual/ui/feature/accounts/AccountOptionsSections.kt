@@ -6,11 +6,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.AccountKind
@@ -26,10 +22,13 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.rememberSheetControl
 import app.tandemforactual.ui.core.ui.saveDebtTermsWithUndo
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.HeaderEditButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -185,25 +184,38 @@ internal fun AccountDebtTermsRow(
     month: LiveBudgetMonthSummary?,
 ) {
     val scope = rememberCoroutineScope()
-    var editing by rememberSaveable(account.id) { mutableStateOf(false) }
+    val control = rememberSheetControl(account.id, state.selectedBudgetId, mobileSession.planning.planningRead)
+    val opening = control.opening
     val terms = mobileSession.planning.debtTerms.firstOrNull { it.accountId == account.id }
     SurfaceCard {
         ListRow(
             stringResource(if (account.kind == AccountKind.CREDIT_CARD) Res.string.accounts_card_terms else Res.string.accounts_loan_terms),
             debtTermsSummary(terms, state::maskedCurrency),
             leading = RowLeading.Icon(Lucide.Percent),
-            onClick = if (state.readOnlyMode) null else ({ editing = true }),
+            onClick =
+                if (state.readOnlyMode) {
+                    null
+                } else {
+                    { control.open(null) }
+                },
         )
     }
+    ClosedWhenSubmitted(state, mobileSession, "debt-terms", opening::close)
     DebtTermsSheet(
-        account.takeIf { editing },
+        account.takeIf { opening.editing },
         terms,
         mobileSession.budgetDisplaySettings,
         month?.groups.orEmpty().flatMap { it.categories },
+        control.restore,
         onSave = { saved ->
-            scope.launch { mobileSession.saveDebtTermsWithUndo(state.selectedBudgetId, saved, account.name) }
-            editing = false
+            scope.launch {
+                state.submitting("debt-terms") {
+                    mobileSession.saveDebtTermsWithUndo(state.selectedBudgetId, saved, account.name)
+                    true
+                }
+            }
+            opening.close()
         },
-        onDismiss = { editing = false },
+        onDismiss = opening::close,
     )
 }

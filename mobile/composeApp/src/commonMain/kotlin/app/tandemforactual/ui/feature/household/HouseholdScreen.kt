@@ -6,9 +6,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -23,6 +21,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadActualLoginMethods
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.IntroCard
@@ -102,7 +101,7 @@ internal fun HouseholdScreen(
     val people by produceState(emptyList<BudgetPerson>(), state.selectedBudgetId) {
         value = runCatching { mobileSession.apiClient.budgetPeople(state.selectedBudgetId) }.getOrDefault(emptyList())
     }
-    var renaming by remember { mutableStateOf(false) }
+    var renaming by rememberBudgetFlag(state.selectedBudgetId, "rename-device")
     val openId =
         mobileSession.actualLoginMethods
             ?.availableLoginMethods
@@ -119,6 +118,7 @@ internal fun HouseholdScreen(
     }
     RenameDeviceDialog(
         visible = renaming,
+        budgetId = state.selectedBudgetId,
         initialName = thisNode?.let { mobileSession.planning.deviceNames[it] } ?: deviceName,
         onDismiss = { renaming = false },
     ) { draft ->

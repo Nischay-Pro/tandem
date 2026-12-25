@@ -1,9 +1,13 @@
 package app.tandemforactual.ui.feature.budget
 
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.Saver
 import app.tandemforactual.data.actual.GoalTemplate
 import app.tandemforactual.data.actual.GoalTemplateLimit
 import app.tandemforactual.data.actual.goalTemplateLine
 import app.tandemforactual.data.actual.goalTemplatesFromNote
+import app.tandemforactual.ui.core.state.readSaved
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_template_kind_average
 import app.tandemforactual.ui.generated.resources.budget_template_kind_by_date
@@ -155,3 +159,58 @@ private fun signed(text: String): Double? {
         }
     return (sign + normalized).toDoubleOrNull()?.takeIf { it.isFinite() }
 }
+
+/** The editor's fields as plain values, so a half-typed template outlives the app's process. */
+internal val GoalTemplateDraftSaver: Saver<MutableState<GoalTemplateDraft>, Any> =
+    Saver(
+        save = { state ->
+            with(state.value) {
+                listOf(
+                    kind.name,
+                    amount,
+                    cap,
+                    month,
+                    repeatYearly,
+                    percent,
+                    source,
+                    previous,
+                    months,
+                    adjustPercent,
+                    schedule,
+                    full,
+                    period,
+                    weekStart,
+                    hold,
+                    weight,
+                    priority,
+                )
+            }
+        },
+        restore = { saved ->
+            readSaved(saved) {
+                val kindName = string()
+                val kind = GoalTemplateKind.entries.firstOrNull { it.name == kindName }
+                val draft =
+                    GoalTemplateDraft(
+                        kind = kind ?: GoalTemplateKind.FIXED,
+                        amount = string(),
+                        cap = string(),
+                        month = string(),
+                        repeatYearly = bool(),
+                        percent = string(),
+                        source = string(),
+                        previous = bool(),
+                        months = int(),
+                        adjustPercent = string(),
+                        schedule = string(),
+                        full = bool(),
+                        period = string(),
+                        weekStart = string(),
+                        hold = bool(),
+                        weight = string(),
+                        priority = string(),
+                    )
+                kind?.let { mutableStateOf(draft) }
+            }
+        },
+    )

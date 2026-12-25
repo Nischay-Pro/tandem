@@ -7,11 +7,14 @@ import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.autoSaver
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.database.BudgetRecordEntity
@@ -28,9 +31,12 @@ import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.ofState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.state.readSaved
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
@@ -161,6 +167,15 @@ internal object PendingLoanPayments {
         loanId: String,
     ): Boolean = (budgetId to loanId) in running
 
+    /** Brings back a partly recorded payment the system restored, unless this process already holds one. */
+    fun restore(
+        budgetId: String,
+        loanId: String,
+        attempt: LoanPaymentAttempt,
+    ) {
+        attempts.getOrPut(budgetId to loanId) { attempt }
+    }
+
     /** Marks a payment on [loanId] as running and returns the one to continue, or null when one is already running. */
     fun start(
         budgetId: String,
@@ -200,11 +215,19 @@ internal fun LoanPaymentSheet(
 ) {
     val budgetId = state.selectedBudgetId
     val sources = remember(mobileSession.accountRecords, loan.id) { paymentSources(mobileSession.accountRecords, loan.id) }
-    var sourceId by state.paneMemory.rememberAcrossPanes("loan-payment-source", loan.id, visible) {
+    val panes = state.paneMemory
+    val textSaver = autoSaver<String>().ofState().forBudget(budgetId)
+    var sourceId by panes.rememberAcrossPanes("loan-payment-source", loan.id, visible, saver = textSaver) {
         mutableStateOf(sources.firstOrNull()?.first.orEmpty())
     }
-    var categoryId by state.paneMemory.rememberAcrossPanes("loan-payment-category", loan.id, visible) { mutableStateOf<String?>(null) }
-    var escrowText by state.paneMemory.rememberAcrossPanes("loan-payment-escrow", loan.id, visible) { mutableStateOf("") }
+    val categorySaver = NullableTextSaver.forBudget(budgetId)
+    var categoryId by panes.rememberAcrossPanes("loan-payment-category", loan.id, visible, saver = categorySaver) {
+        mutableStateOf<String?>(null)
+    }
+    var escrowText by panes.rememberAcrossPanes("loan-payment-escrow", loan.id, visible, saver = textSaver) {
+        mutableStateOf("")
+    }
+    val chosenSource = sourceId.ifBlank { sources.firstOrNull()?.first.orEmpty() }.takeIf { id -> sources.any { it.first == id } }.orEmpty()
     val started = PendingLoanPayments.attempt(budgetId, loan.id)
     val submitting = PendingLoanPayments.isRunning(budgetId, loan.id)
     val paymentNow = { started?.payment ?: split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L) }
@@ -221,18 +244,18 @@ internal fun LoanPaymentSheet(
                         label = stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
                         onClick = {
                             if (!keypad.commit()) return@SheetActions
-                            val attempt = LoanPaymentAttempt(sourceId, paymentNow(), categoryId = categoryId)
+                            val attempt = LoanPaymentAttempt(chosenSource, paymentNow(), categoryId = categoryId)
                             recordLoanPayment(state, mobileSession, loan.id, attempt, transferPayee.orEmpty(), onDismiss)
                         },
                         enabled =
-                            sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+                            chosenSource.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
                         loading = submitting,
                     )
                 },
             ) {
                 if (started == null) {
-                    SourcePicker(sources, sourceId) { sourceId = it }
-                    LoanCategoryPicker(mobileSession, sourceId, transferPayee, categoryId) { categoryId = it }
+                    SourcePicker(sources, chosenSource) { sourceId = it }
+                    LoanCategoryPicker(mobileSession, chosenSource, transferPayee, categoryId) { categoryId = it }
                 } else {
                     PaymentRow(
                         stringResource(Res.string.accounts_loan_paid_from),
@@ -321,15 +344,24 @@ private fun recordLoanPayment(
 ) {
     val budgetId = state.selectedBudgetId
     val current = PendingLoanPayments.start(budgetId, loanId, attempt) ?: return
+    state.submissions.mark(loanAttemptForm(loanId))
     mobileSession.sessionScope.launch {
         var next = current
+        var progress = current.done
         try {
             next =
                 current.continueWith { step ->
-                    writeLoanPaymentStep(state, mobileSession, budgetId, loanId, transferPayee, current, step)
+                    val written = writeLoanPaymentStep(state, mobileSession, budgetId, loanId, transferPayee, current, step)
+                    if (written) {
+                        progress = progress + step
+                        state.keepLoanAttempt(loanId, current.copy(done = progress))
+                    }
+                    written
                 }
         } finally {
+            state.submissions.clear(loanAttemptForm(loanId))
             PendingLoanPayments.finish(budgetId, loanId, next)
+            state.keepLoanAttempt(loanId, PendingLoanPayments.attempt(budgetId, loanId))
         }
         if (next.complete) onDismiss()
     }
@@ -391,3 +423,9 @@ private fun SourcePicker(
         }
     }
 }
+
+private val NullableTextSaver =
+    Saver<MutableState<String?>, Any>(
+        save = { listOf(it.value) },
+        restore = { saved -> readSaved(saved) { mutableStateOf(nullableString()) } },
+    )

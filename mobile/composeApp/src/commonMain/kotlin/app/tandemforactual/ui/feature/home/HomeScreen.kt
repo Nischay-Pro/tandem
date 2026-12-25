@@ -93,7 +93,7 @@ internal fun HomeScreen(
             hasSafeToSpend =
                 safeToSpend != null,
         )
-    val editors = rememberPlanningEditors(state, mobileSession, month)
+    val editors = rememberPlanningEditors(state, mobileSession, month, "home")
     val experience = state.experience ?: ExperienceSettings()
     val toBudget = month?.toBudgetMinor?.takeUnless { tracking }
     val plan = pinHomeCards(planHome(experience, state.interfaceMode, data), omitBudgetSummary = toBudget != null)

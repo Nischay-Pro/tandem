@@ -27,6 +27,8 @@ import app.tandemforactual.ui.core.session.budget.saveBudgetTag
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.tagColor
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -79,6 +81,7 @@ internal fun TagEditorSheet(
     mobileSession: TandemMobileSession,
 ) {
     val busy = mobileSession.isPerformingBudgetAction
+    ClosedWhenSubmitted(state, mobileSession, "tag-editor", editor::close)
     val target = editor.target
     var shownTarget by remember { mutableStateOf(target) }
     if (target != null) shownTarget = target
@@ -104,7 +107,7 @@ internal fun TagEditorSheet(
             actions = {
                 TagEditorActions(editor, shownIsNew, canSave, busy, state.readOnlyMode, guardedClose) {
                     val tagId = target?.id ?: return@TagEditorActions
-                    scope.launch { saveTag(editor, mobileSession, state.selectedBudgetId, tagId, password) }
+                    scope.launch { saveTag(state, editor, mobileSession, state.selectedBudgetId, tagId, password) }
                 }
             },
         ) {
@@ -122,6 +125,7 @@ internal fun TagEditorSheet(
 }
 
 private suspend fun saveTag(
+    state: AppState,
     editor: TagEditorState,
     mobileSession: TandemMobileSession,
     budgetId: String,
@@ -130,10 +134,12 @@ private suspend fun saveTag(
 ) {
     val draft = editor.draft
     val saved =
-        if (editor.isNew) {
-            mobileSession.budgetEdits.createBudgetTag(budgetId, draft, password)
-        } else {
-            mobileSession.budgetEdits.saveBudgetTag(budgetId, tagId, draft, password)
+        state.submitting("tag-editor") {
+            if (editor.isNew) {
+                mobileSession.budgetEdits.createBudgetTag(budgetId, draft, password)
+            } else {
+                mobileSession.budgetEdits.saveBudgetTag(budgetId, tagId, draft, password)
+            }
         }
     if (saved) editor.close()
 }

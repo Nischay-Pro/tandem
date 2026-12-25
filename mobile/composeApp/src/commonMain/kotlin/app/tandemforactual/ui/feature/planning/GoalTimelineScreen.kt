@@ -114,7 +114,7 @@ internal fun GoalTimelineScreen(
     liveAccounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
 ) {
-    val editors = rememberPlanningEditors(state, mobileSession, month)
+    val editors = rememberPlanningEditors(state, mobileSession, month, "goals")
     val goals = mobileSession.planning.savingsGoals
     val today = platformTodayIsoDate()
     if (goals.isEmpty()) {

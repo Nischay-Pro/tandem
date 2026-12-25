@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.core.state.rememberBudgetFlag
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.maskedWhen
 import app.tandemforactual.ui.core.ui.namesHidden
@@ -95,7 +96,7 @@ internal fun TransactionReviewScreen(
         queue = queue.refresh(waiting.mapNotNull { it.recordId })
     }
     ReviewWindowEffects(mobileSession, skipped = queue.skipped.size, shown = waiting.size)
-    var picking by remember { mutableStateOf(false) }
+    var picking by rememberBudgetFlag(state.selectedBudgetId, "review-picking")
     val scope = rememberCoroutineScope()
     val current = queue.current?.let(byId::get)
     val suggestion = rememberSuggestion(state, mobileSession, current)
@@ -149,7 +150,7 @@ internal fun TransactionReviewScreen(
         onRevisit = { queue = queue.revisitSkipped() },
         onDone = { navigation.back() },
     )
-    ReviewCategoryPicker(picking, categories, onDismiss = { picking = false }) {
+    ReviewCategoryPicker(picking, categories, state.selectedBudgetId, onDismiss = { picking = false }) {
         picking = false
         categorize(it)
     }

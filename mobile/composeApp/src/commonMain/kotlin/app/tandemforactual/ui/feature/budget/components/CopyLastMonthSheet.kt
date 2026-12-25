@@ -23,6 +23,8 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.queuedEdits
 import app.tandemforactual.ui.core.state.waitingActivityFor
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -58,6 +60,7 @@ internal fun CopyLastMonthSheet(
     onDismiss: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    ClosedWhenSubmitted(state, mobileSession, "copy-last-month", onDismiss)
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
@@ -87,12 +90,14 @@ internal fun CopyLastMonthSheet(
                         scope.launch {
                             val written = mobileSession.queuedMonthCopy(state)?.budgets
                             val copied =
-                                mobileSession.budgetEdits.copyBudgetMonth(
-                                    state.selectedBudgetId,
-                                    state.selectedMonthId,
-                                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                                    written?.keys.orEmpty(),
-                                )
+                                state.submitting("copy-last-month") {
+                                    mobileSession.budgetEdits.copyBudgetMonth(
+                                        state.selectedBudgetId,
+                                        state.selectedMonthId,
+                                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                                        written?.keys.orEmpty(),
+                                    )
+                                }
                             if (copied) onDismiss()
                         }
                     }

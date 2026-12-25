@@ -23,9 +23,12 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.forBudget
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.scheduleCategoryId
+import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.FormSnapshotEffect
 import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -80,12 +83,14 @@ internal fun UpcomingSchedulesScreen(
 ) {
     val dateLabels = transactionDateLabels()
     val settled = rememberSettledSchedules(state, mobileSession)
-    // A dismissed action sheet must stay dismissed when this route is restored from the
-    // navigation stack. Persisting this transient visibility state can reopen the sheet
-    // after Back returns to an earlier Schedules route entry.
     val selection = remember(state.selectedBudgetId) { ScheduleSelectionState() }
-    val dialog = remember(state.selectedBudgetId, selection.selectedScheduleId) { ScheduleDialogState(selection.selectedScheduleId) }
-    val discovery = remember(state.selectedBudgetId) { ScheduleDiscoveryState() }
+    remember(selection) { state.formSnapshots.take(SCHEDULE_SHEET_FORM, state.selectedBudgetId)?.let(selection::restore) }
+    val dialog =
+        remember(state.selectedBudgetId, selection.selectedScheduleId) {
+            ScheduleDialogState(selection.selectedScheduleId, selection.takeRestoredMode())
+        }
+    ScheduleSheetSnapshotEffect(state, mobileSession, selection, dialog)
+    val discovery = rememberScheduleDiscovery(state, mobileSession)
     ScheduleOpenRequests(state, schedules, selection, dialog)
     val selectedSchedule = (schedules + settled).firstOrNull { it.id == selection.selectedScheduleId }
     val dateValue =
@@ -93,8 +98,9 @@ internal fun UpcomingSchedulesScreen(
             selectedSchedule?.dateValueJson?.let { runCatching { Json.parseToJsonElement(it) }.getOrNull() }
         }
     val editDraft = rememberScheduleEditDraft(state, mobileSession, selection, selectedSchedule, dateValue)
+    DropEditOfChangedSchedule(state, mobileSession, selection, dialog, editDraft, selectedSchedule, dateValue)
     val createDraft =
-        rememberSaveable(state.selectedBudgetId, selection.createKey, saver = ScheduleEditDraft.Saver) {
+        rememberSaveable(state.selectedBudgetId, selection.createKey, saver = ScheduleEditDraft.Saver.forBudget(state.selectedBudgetId)) {
             ScheduleEditDraft(selection.createValues)
         }
     val scope = rememberCoroutineScope()
@@ -234,12 +240,14 @@ private fun rememberScheduleEditDraft(
     selection: ScheduleSelectionState,
     selectedSchedule: LiveScheduleSummary?,
     dateValue: JsonElement?,
-): ScheduleEditDraft =
-    rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, selection.editKey, saver = ScheduleEditDraft.Saver) {
+): ScheduleEditDraft {
+    val saver = ScheduleEditDraft.Saver.forBudget(state.selectedBudgetId)
+    return rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, selection.editKey, saver = saver) {
         val categoryId = selectedSchedule?.let { scheduleCategoryId(mobileSession.ruleRecords, it.ruleId) }
         val values = selectedSchedule?.let { scheduleDraftValues(it, dateValue, categoryId, state::formatAmount) }
         ScheduleEditDraft(values ?: ScheduleDraftValues())
     }
+}
 
 @Composable
 private fun ScheduleDeleteDialog(
@@ -382,4 +390,22 @@ private fun ScheduleCountRow(
             )
         }
     }
+}
+
+internal const val DISCOVERY_FORM = "schedule-discovery"
+
+/** The recurring-payments sheet's state; a sheet open when the system ended the app opens again and searches afresh. */
+@Composable
+private fun rememberScheduleDiscovery(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): ScheduleDiscoveryState {
+    val budgetId = state.selectedBudgetId
+    val discovery =
+        remember(budgetId) {
+            ScheduleDiscoveryState().also { it.visible = state.formSnapshots.take(DISCOVERY_FORM, budgetId) != null }
+        }
+    FormSnapshotEffect(state, DISCOVERY_FORM) { if (discovery.visible) listOf(true) else null }
+    ClosedWhenSubmitted(state, mobileSession, DISCOVERY_FORM) { discovery.visible = false }
+    return discovery
 }
