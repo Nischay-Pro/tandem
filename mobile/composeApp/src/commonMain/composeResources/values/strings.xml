@@ -6947,7 +6947,10 @@
     <string name="transaction_sync_waiting">Waiting</string>
     <string name="transactions_add_again">Add again</string>
     <string name="transactions_add_note">Add a note</string>
+    <string name="transactions_amount_below_zero">This amount can’t be below zero.</string>
     <string name="transactions_amount_format_hint">Enter an amount using this budget’s number format.</string>
+    <string name="transactions_amount_now_income">Below zero, so this is income now.</string>
+    <string name="transactions_amount_now_spending">Below zero, so this is spending now.</string>
     <string name="transactions_amount_too_many_decimals">Too many decimals for this budget. Enter an amount such as %1$s.</string>
     <string name="transactions_amount_use_comma">Use a comma for decimals in this budget, such as %1$s.</string>
     <string name="transactions_amount_use_period">Use a period for decimals in this budget, such as %1$s.</string>

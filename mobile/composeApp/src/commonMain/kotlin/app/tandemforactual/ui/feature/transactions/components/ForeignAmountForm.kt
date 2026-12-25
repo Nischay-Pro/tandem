@@ -61,7 +61,8 @@ internal class ForeignAmountForm(
     /**
      * Saves once the rate is known. A waiting sum is worked out first, and the form's own checks run again on the new
      * amount: if they fail, such as a split that no longer adds up, nothing is saved and [onReject] runs while the form
-     * shows why. A sum that can't be worked out shows the reason.
+     * shows why. A sum that can't be worked out shows the reason, and one that turned spending into income, or income
+     * into spending, waits for another tap so the change is seen first.
      */
     fun saveAfterSum(
         state: AppState,
@@ -71,7 +72,9 @@ internal class ForeignAmountForm(
         save: () -> Unit,
     ) {
         val sumWaiting = amountEntry.sumWaiting
+        val type = state.transactionType
         if (!finishSum(state, editing)) return
+        if (state.transactionType != type) return onReject()
         dismissKeypad()
         if (sumWaiting && !canSave()) {
             onReject()

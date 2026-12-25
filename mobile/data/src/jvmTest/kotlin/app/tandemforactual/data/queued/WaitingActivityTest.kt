@@ -32,6 +32,18 @@ class WaitingActivityTest {
     }
 
     @Test
+    fun aRefundCountsPositiveInItsSpendingCategoryAndAChargeNegativeInAnIncomeCategory() {
+        val refund = tx(""""date":"2026-12-05","amount":2500,"category":"food"""")
+        assertEquals(mapOf("2026-12" to mapOf("food" to 2500L)), activity(null, refund))
+        val charge = tx(""""date":"2026-12-05","amount":-900,"category":"salary"""")
+        assertEquals(mapOf("2026-12" to mapOf("salary" to -900L)), activity(null, charge))
+        assertEquals(
+            mapOf("2026-12" to mapOf("food" to -2500L, "salary" to 2500L)),
+            activity(refund, tx(""""date":"2026-12-05","amount":2500,"category":"salary"""")),
+        )
+    }
+
+    @Test
     fun anEditMovesTheAmountToItsNewMonthCategoryOrOutOfTheBudget() {
         val food = tx(""""date":"2026-12-05","amount":-1200,"category":"food"""")
         assertEquals(

@@ -31,6 +31,7 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.remapPendingPayeeReferences
 import app.tandemforactual.ui.app.shell.BudgetActions
 import app.tandemforactual.ui.core.EMPTY_BUDGET
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.TRANSFER
@@ -111,6 +112,7 @@ class UnsentTransactionEditTest {
         val toBrokerage = text("SELECT id AS value FROM payees WHERE transfer_acct = ?", brokerage)
         val food = text("SELECT id AS value FROM categories WHERE name = ?", "Food")
         val bills = text("SELECT id AS value FROM categories WHERE name = ?", "Bills")
+        val salary = text("SELECT id AS value FROM categories WHERE name = ?", "Income")
 
         fun text(
             sql: String,
@@ -139,6 +141,7 @@ class UnsentTransactionEditTest {
                 cachedRecord("payee", toBrokerage, "p3", """{"id":"$toBrokerage","name":"Brokerage","transfer_acct":"$brokerage"}"""),
                 cachedRecord("category", food, "c1", """{"id":"$food","name":"Food"}"""),
                 cachedRecord("category", bills, "c2", """{"id":"$bills","name":"Bills"}"""),
+                cachedRecord("category", salary, "c3", """{"id":"$salary","name":"Income"}"""),
                 cachedRecord(
                     "transaction",
                     "received",
@@ -418,6 +421,32 @@ class UnsentTransactionEditTest {
             assertEquals(JsonPrimitive("after"), sent["notes"])
             assertEquals(JsonPrimitive(true), sent["cleared"])
             assertEquals(JsonPrimitive(actual.food), sent["category"])
+        }
+
+    @Test
+    fun aRefundInASpendingCategoryKeepsItsSignAndCategoryWhenEditedAndSent() =
+        withPhone {
+            add(amount = "25.00", categoryId = actual.food)
+            assertEquals(2_500L, queued().optimisticAmountMinor)
+            edit("30.00", "refund", type = INCOME, categoryId = actual.food)
+            assertEquals(JsonPrimitive(actual.food), queued().patchJson.toJson()["category"])
+
+            val sent = send()
+
+            assertEquals(JsonPrimitive(3_000), sent["amount"])
+            assertEquals(JsonPrimitive(actual.food), sent["category"])
+        }
+
+    @Test
+    fun aChargeInAnIncomeCategoryKeepsItsSignAndCategoryWhenEditedAndSent() =
+        withPhone {
+            add(amount = "-25.00", categoryId = actual.salary)
+            edit("30.00", "correction", type = SPENDING, categoryId = actual.salary)
+
+            val sent = send()
+
+            assertEquals(JsonPrimitive(-3_000), sent["amount"])
+            assertEquals(JsonPrimitive(actual.salary), sent["category"])
         }
 
     @Test

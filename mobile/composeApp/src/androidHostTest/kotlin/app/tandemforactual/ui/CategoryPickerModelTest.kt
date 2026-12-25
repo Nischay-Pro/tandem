@@ -67,10 +67,10 @@ class CategoryPickerModelTest {
     private val recent = listOf(TransactionItem("Shop", "Food", "", -1, "S", categoryId = "food"))
 
     @Test
-    fun listsTheMonthsSpendingCategoriesWithRecentOnesFirst() {
+    fun listsTheMonthsSpendingCategoriesFirstWithRecentOnesAtTheTop() {
         val model = categoryPickerModel(true, false, month, categories, groups, recent, labels)
-        assertEquals(listOf("", "food", "rent"), model.values.map { it.id })
-        assertEquals(listOf("Recent", "Bills"), model.groups.map { it.title })
+        assertEquals(listOf("", "food", "rent", "pay"), model.values.map { it.id })
+        assertEquals(listOf("Recent", "Bills", "Income"), model.groups.map { it.title })
         assertEquals(listOf(SelectorItem("food", "Food", 0)), model.groups.first().items)
         assertEquals(listOf("Food", "Rent"), model.groups[1].items.map { it.label })
         assertEquals(listOf(SelectorItem("bills", "Bills")), model.categoryGroups)
@@ -96,12 +96,33 @@ class CategoryPickerModelTest {
                     ),
             )
         val spending = categoryPickerModel(true, false, funded, categories, groups, recent, labels)
-        assertEquals(listOf(null, -5_00L, 120_00L), spending.values.map { it.balanceMinor })
-        assertEquals(listOf(true, false), spending.groups.map { it.pinned })
-        assertEquals(listOf(false, true), spending.groups.map { it.searchByTitle })
+        assertEquals(listOf(null, -5_00L, 120_00L, null), spending.values.map { it.balanceMinor })
+        assertEquals(listOf(true, false, false), spending.groups.map { it.pinned })
+        assertEquals(listOf(false, true, true), spending.groups.map { it.searchByTitle })
 
         val income = categoryPickerModel(true, true, funded, categories, groups, emptyList(), labels)
-        assertEquals(listOf(null, null), income.values.map { it.balanceMinor })
+        assertEquals(listOf(null, -5_00L, 120_00L, null), income.values.map { it.balanceMinor })
+    }
+
+    @Test
+    fun incomeListsTheIncomeGroupsFirstAndSpendingStillFollowsForARefund() {
+        val income = categoryPickerModel(true, true, month, categories, groups, recent, labels)
+        assertEquals(listOf("Recent", "Income", "Bills"), income.groups.map { it.title })
+        assertEquals(listOf("", "food", "rent", "pay"), income.values.map { it.id })
+        assertEquals(listOf(SelectorItem("in", "Income")), income.categoryGroups)
+
+        val spending = categoryPickerModel(true, false, month, categories, groups, recent, labels)
+        assertEquals(listOf("Recent", "Bills", "Income"), spending.groups.map { it.title })
+        assertEquals(listOf(SelectorItem("bills", "Bills")), spending.categoryGroups)
+    }
+
+    @Test
+    fun recentCategoriesAreNotFilteredByTheTypeOfTheEntry() {
+        val salary = listOf(TransactionItem("Employer", "Paycheck", "", 1, "E", categoryId = "pay"))
+        val spending = categoryPickerModel(true, false, month, categories, groups, salary, labels)
+        assertEquals(listOf(SelectorItem("pay", "Paycheck")), spending.groups.first().items)
+        val income = categoryPickerModel(true, true, month, categories, groups, recent, labels)
+        assertEquals(listOf(SelectorItem("food", "Food", 0)), income.groups.first().items)
     }
 
     @Test
