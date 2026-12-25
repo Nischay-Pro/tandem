@@ -37,6 +37,7 @@ internal class SavedDraftSettle(
         confirmedFutureDate: String?,
     ): Boolean {
         val entry = session.transactions.savedDraftEntry(state.selectedBudgetId, state.newTransactionSubmissionId)
+        val committed = entry?.committed == true
         val body = entry?.body
         val stored = body?.longValue(AMOUNT_FIELD)
         val split = state.transactionSplit?.takeIf { state.transactionType != TRANSFER }
@@ -57,7 +58,7 @@ internal class SavedDraftSettle(
             }
 
             session.transactions.draftMatches(body, form) -> {
-                tell(if (entry?.committed == true) Res.string.transaction_already_saved else Res.string.transaction_already_saved_waiting)
+                tell(if (committed) Res.string.transaction_already_saved else Res.string.transaction_already_saved_waiting)
                 true
             }
 

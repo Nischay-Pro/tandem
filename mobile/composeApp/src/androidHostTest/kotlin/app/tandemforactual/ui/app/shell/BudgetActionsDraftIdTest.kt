@@ -257,6 +257,21 @@ class BudgetActionsDraftIdTest {
         }
 
     @Test
+    fun aCommittedEntryStoredWithAnEmptySplitListIsTheSameEntry() =
+        withRig {
+            writeDraftOnce()
+            commitDraft(
+                """{"id":"draft-1","account":"checking","amount":-4250,"date":"2026-11-12","payee":null,""" +
+                    """"category":"groceries","notes":"","is_parent":false,"subtransactions":[]}""",
+            )
+
+            saveFromTheForm()
+
+            assertEquals(1, backs)
+            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+        }
+
+    @Test
     fun aDateTheEditNormalisesIsTheSameEntry() =
         withRig {
             writeDraftOnce()

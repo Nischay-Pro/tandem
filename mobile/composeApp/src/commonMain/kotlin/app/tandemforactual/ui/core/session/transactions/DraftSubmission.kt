@@ -72,9 +72,10 @@ internal class DraftForm(
     val split: List<NewSplitPart>?,
 )
 
+/** The entry's split lines, or null when it has none: an entry without a split is stored with an empty list. */
 internal fun JsonObject.storedSplit(): List<NewSplitPart>? {
     val parentPayee = stringValue(PAYEE_FIELD)
-    val lines = (get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }
+    val lines = (get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }?.takeIf { it.isNotEmpty() }
     return lines?.map { line ->
         NewSplitPart(
             line.longValue(AMOUNT_FIELD) ?: 0L,
