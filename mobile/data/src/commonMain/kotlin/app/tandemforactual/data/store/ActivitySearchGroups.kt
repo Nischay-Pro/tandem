@@ -5,6 +5,17 @@ import kotlin.math.abs
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
+/** The place of [amount] among these rising amounts, or the place it would take. */
+private fun LongArray.placeOf(amount: Long): Int {
+    var low = 0
+    var high = size
+    while (low < high) {
+        val middle = (low + high) / 2
+        if (this[middle] < amount) low = middle + 1 else high = middle
+    }
+    return low
+}
+
 /** The amounts of an order by size: each size without its sign, largest or smallest first, read from the amount index. */
 suspend fun LocalBudgetRepository.amountScanOrder(
     budgetId: String,
@@ -17,8 +28,7 @@ suspend fun LocalBudgetRepository.amountScanOrder(
             .toLongArray()
 
     fun indexOf(size: Long): Int {
-        val found = sizes.binarySearch(size)
-        val ascending = if (found >= 0) found else -found - 1
+        val ascending = sizes.placeOf(size)
         return if (largestFirst) sizes.size - 1 - ascending else ascending
     }
     return ActivityScanOrder(
