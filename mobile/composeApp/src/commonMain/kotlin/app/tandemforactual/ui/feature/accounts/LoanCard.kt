@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.FormMessageEffect
+import app.tandemforactual.ui.core.ui.showCheckLastChange
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
