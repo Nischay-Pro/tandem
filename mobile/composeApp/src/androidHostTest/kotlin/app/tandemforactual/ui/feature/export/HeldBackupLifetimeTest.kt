@@ -32,12 +32,13 @@ class HeldBackupLifetimeTest {
     private val state = AppState()
     private var route by mutableStateOf(AppRoute.EXPORT)
     private var locked by mutableStateOf(false)
+    private var shown by mutableStateOf(true)
 
     @Before
     fun show() {
         val session = TandemMobileSession(TandemApiClient(), null, { 100L })
         composeTestRule.mainClock.autoAdvance = false
-        composeTestRule.setContent { HeldBackupLifetime(route, locked, state, session, held) }
+        composeTestRule.setContent { if (shown) HeldBackupLifetime(route, locked, state, session, held) }
         frame()
     }
 
@@ -109,7 +110,36 @@ class HeldBackupLifetimeTest {
         assertFalse(slept.exists())
     }
 
+    @Test
+    fun aScreenShownAgainWhileLockedStartsWithoutTheFile() {
+        val file = picked()
+        locked = true
+        frame()
+        composeTestRule.mainClock.advanceTimeBy(SIX_MINUTES)
+        shown = false
+        frame()
+        shown = true
+        frame()
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun aWaitThatEndsBeforeTheClockReachesTheLimitIsFollowedByAnotherCheck() {
+        val file = picked()
+        locked = true
+        frame()
+        asleep -= HALF_SECOND
+        composeTestRule.mainClock.advanceTimeBy(HELD_BACKUP_LOCKED_LIMIT_MILLIS)
+        frame()
+        assertTrue(file.exists())
+        composeTestRule.mainClock.advanceTimeBy(HALF_SECOND)
+        frame()
+        assertFalse(file.exists())
+    }
+
     private companion object {
+        const val SIX_MINUTES = 6L * 60 * 1000
+        const val HALF_SECOND = 500L
         const val ONE_SECOND = 1_000L
     }
 }

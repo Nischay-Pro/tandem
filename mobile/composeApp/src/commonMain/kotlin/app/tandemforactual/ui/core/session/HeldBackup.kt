@@ -39,9 +39,13 @@ internal class HeldBackup(
         }
     }
 
+    /** The time left before a locked file goes, or null when it isn't locked. */
+    fun remainingLockedMillis(): Long? =
+        if (lockedAt < 0) null else maxOf(HELD_BACKUP_LOCKED_LIMIT_MILLIS - (monotonicMillis() - lockedAt), 0L)
+
     /** Deletes the file when it has been locked away for longer than the limit; true when it did. */
     fun expireIfStale(): Boolean {
-        val stale = lockedAt >= 0 && monotonicMillis() - lockedAt >= HELD_BACKUP_LOCKED_LIMIT_MILLIS
+        val stale = remainingLockedMillis() == 0L
         if (stale) forget()
         return stale
     }

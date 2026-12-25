@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.HeldBackup
 import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planningBackupJson
+import app.tandemforactual.ui.core.session.signOutAndClearLocalData
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.feature.export.BackupEncryption
@@ -217,6 +218,19 @@ class PlanningBackupRestoreTest {
                 assertFalse(back.passphraseAgain)
                 assertNull(held.path)
             }
+        }
+
+    @Test
+    fun signingOutDeletesAHeldBackup(): Unit =
+        runBlocking {
+            val session = TandemMobileSession(TandemApiClient(), null, { 100L })
+            val file = createTempFile(suffix = ".backup").toFile().apply { writeBytes(byteArrayOf(1)) }
+            session.pickedBackup.path = file.path
+
+            assertTrue(session.signOutAndClearLocalData())
+
+            assertNull(session.pickedBackup.path)
+            assertFalse(file.exists())
         }
 
     @Test

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.export
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import app.tandemforactual.ui.core.session.HELD_BACKUP_LOCKED_LIMIT_MILLIS
 import app.tandemforactual.ui.core.session.HeldBackup
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
@@ -13,7 +12,7 @@ import kotlinx.coroutines.delay
 
 /**
  * Keeps a picked backup only while it can still be restored from: it goes when the user leaves the backup screen, signs
- * out, switches budget or erases, and after [HELD_BACKUP_LOCKED_LIMIT_MILLIS] locked. The app lock alone keeps it.
+ * out, switches budget or erases, and after ten minutes locked. The app lock alone keeps it.
  */
 @Composable
 internal fun HeldBackupLifetime(
@@ -25,8 +24,8 @@ internal fun HeldBackupLifetime(
 ) {
     LaunchedEffect(locked) {
         held.lockChanged(locked)
-        if (locked) {
-            delay(HELD_BACKUP_LOCKED_LIMIT_MILLIS)
+        while (locked) {
+            delay(maxOf(held.remainingLockedMillis() ?: break, 1L))
             held.expireIfStale()
         }
     }
