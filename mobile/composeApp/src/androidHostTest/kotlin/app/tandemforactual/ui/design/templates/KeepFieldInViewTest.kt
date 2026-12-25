@@ -32,12 +32,14 @@ import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
 import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.design.rows.ProvideRowJumpScroll
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -57,6 +59,8 @@ import org.robolectric.annotation.Config
 class KeepFieldInViewTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    private var above by mutableIntStateOf(500)
 
     @Test
     fun aPageWithoutAJumpScrollStaysWhereThePersonDraggedItOnceTheFollowEnded() {
@@ -217,6 +221,72 @@ class KeepFieldInViewTest {
         keypadHeight = 400
         composeTestRule.waitForIdle()
         assertFieldAbove(240.dp)
+    }
+
+    private fun showGrowingPage() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                val requester = remember { BringIntoViewRequester() }
+                var top by remember { mutableStateOf(0f) }
+                val state = rememberScrollState()
+                KeepActiveFieldInView(0f, null to null, { top }, { 48 }, requester)
+                ProvideRowJumpScroll(state) { viewport ->
+                    Column(
+                        Modifier
+                            .height(300.dp)
+                            .testTag("page")
+                            .clipToBounds()
+                            .then(viewport)
+                            .verticalScroll(state),
+                    ) {
+                        Spacer(Modifier.height(above.dp))
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .testTag("field")
+                                .bringIntoViewRequester(requester)
+                                .onGloballyPositioned { top = it.positionInRoot().y },
+                        )
+                        Spacer(Modifier.height(1500.dp))
+                    }
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    private fun pageScroll() =
+        composeTestRule
+            .onNodeWithTag("page")
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
+
+    @Test
+    fun contentAboveTheFieldGrowingAfterTheRevealBringsTheFieldBackIntoView() {
+        above = 500
+        showGrowingPage()
+        assertFieldAbove(300.dp)
+
+        above = 600
+        composeTestRule.waitForIdle()
+
+        assertFieldAbove(300.dp)
+    }
+
+    @Test
+    fun contentAboveTheFieldGrowingAfterThePersonScrolledAwayLeavesThePageWhereItIs() {
+        above = 500
+        showGrowingPage()
+        composeTestRule.onNodeWithTag("page").performTouchInput { swipeDown(durationMillis = 120) }
+        composeTestRule.waitForIdle()
+        val scrolledAway = pageScroll()
+
+        above = 600
+        composeTestRule.waitForIdle()
+
+        assertEquals(scrolledAway, pageScroll())
     }
 
     private fun assertFieldAbove(limit: Dp) {

@@ -132,7 +132,15 @@ internal class NumberKeypadState(
     moneyNegative: Boolean = false,
 ) {
     var activeId by mutableStateOf(activeId)
-    var message by mutableStateOf<UiText?>(null)
+    private var fieldMessage by mutableStateOf<UiText?>(null)
+
+    /** Why the last key was refused: a message of this field, or the one the calculator of a money field gives. */
+    var message: UiText?
+        get() = fieldMessage ?: money.amountEntryMessage
+        set(value) {
+            fieldMessage = value
+            if (value == null) money.amountEntryMessage = null
+        }
     var selected by mutableStateOf(selected)
     var draft by mutableStateOf<String?>(null)
     var top by mutableFloatStateOf(0f)
