@@ -40,13 +40,16 @@ class PaymentRestoreTest {
     }
 
     @Test
-    fun noLookupIsNeededWithoutAnAmountOrAFundingAccount() {
+    fun noLookupIsNeededWithoutAnAmount() {
         val draft = CardPaymentDraft()
         draft.date = "2027-01-15"
         composeTestRule.setContent { CardPaymentMatchLookup(true, draft, null, "checking") { found } }
         composeTestRule.waitForIdle()
         assertTrue(draft.lookedUp)
+    }
 
+    @Test
+    fun noLookupIsNeededWithoutAFundingAccount() {
         val other = CardPaymentDraft()
         other.date = "2027-01-15"
         composeTestRule.setContent { CardPaymentMatchLookup(true, other, 25_000, "") { found } }
