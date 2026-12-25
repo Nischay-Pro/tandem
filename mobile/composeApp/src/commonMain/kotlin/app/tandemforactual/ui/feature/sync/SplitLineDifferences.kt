@@ -43,7 +43,7 @@ private fun JsonObject.splitLines(): List<SplitLine> =
 private fun SplitLine.sameAs(other: SplitLine): Boolean =
     categoryId == other.categoryId && amount == other.amount && notes.orEmpty() == other.notes.orEmpty()
 
-/** The lines of a split that are not the same in both versions, or null when either version isn't a split or none differ. */
+/** The lines of a split that are not the same in both versions, or null when Actual's version isn't loaded or none differ. */
 @Composable
 internal fun splitLineDifferences(
     thisDevice: JsonObject?,
@@ -76,7 +76,7 @@ internal fun splitLineDifferences(
             val b = theirs.firstOrNull { it.key == key }
             a == null || b == null || !a.sameAs(b)
         }
-    if (differing.isEmpty()) return null
+    if (actual == null || differing.isEmpty()) return null
 
     fun side(
         own: List<SplitLine>,

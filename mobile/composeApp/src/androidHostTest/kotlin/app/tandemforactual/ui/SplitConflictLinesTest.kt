@@ -111,6 +111,11 @@ class SplitConflictLinesTest {
     }
 
     @Test
+    fun noLinesAreComparedWhileActualsVersionIsNotLoaded() {
+        assertNull(differences(mine, null))
+    }
+
+    @Test
     fun aChangedNoteIsADifference() {
         val result =
             checkNotNull(
