@@ -41,7 +41,6 @@ import app.tandemforactual.ui.core.state.homeLayout
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.core.state.isCategoryPinned
 import app.tandemforactual.ui.core.state.isTrackingBudget
-import app.tandemforactual.ui.core.state.presentBudgetAssignment
 import app.tandemforactual.ui.core.state.startsDateGroup
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
@@ -74,6 +73,7 @@ import app.tandemforactual.ui.feature.budget.components.budgetCreateShown
 import app.tandemforactual.ui.feature.budget.components.budgetGroupItems
 import app.tandemforactual.ui.feature.budget.components.budgetMonthsTableItems
 import app.tandemforactual.ui.feature.budget.components.budgetOverviewItems
+import app.tandemforactual.ui.feature.budget.components.holdSheetFigures
 import app.tandemforactual.ui.feature.budget.components.rememberActionDockScrolledAway
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetGroupSections
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
@@ -177,19 +177,6 @@ private fun ChooseBudgetPage(navigation: AppNavigation) {
         )
     }
 }
-
-private fun holdSheetFigures(
-    liveBudgetMonth: LiveBudgetMonthSummary?,
-    readyToAssignMinor: Long,
-): HoldSheetFigures =
-    HoldSheetFigures(
-        readyToAssignMinor = readyToAssignMinor,
-        assignmentPresentation = presentBudgetAssignment(readyToAssignMinor),
-        heldForNextMonthMinor = liveBudgetMonth?.heldForNextMonthMinor?.coerceAtLeast(0) ?: 0L,
-        heldPending = liveBudgetMonth?.heldForNextMonthPending == true,
-        heldByHandMinor = liveBudgetMonth?.heldByHandMinor?.coerceAtLeast(0) ?: 0L,
-        autoHeldMinor = liveBudgetMonth?.autoHeldMinor ?: 0L,
-    )
 
 private class BudgetListMonth(
     val liveBudgetMonth: LiveBudgetMonthSummary?,
