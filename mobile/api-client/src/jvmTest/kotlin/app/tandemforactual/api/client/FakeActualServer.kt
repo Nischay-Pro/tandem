@@ -18,10 +18,13 @@ import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
+import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
+import io.ktor.http.headersOf
+import io.ktor.utils.io.ByteReadChannel
 import java.io.File
 import java.io.IOException
 import java.util.concurrent.CopyOnWriteArrayList
@@ -29,6 +32,9 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.io.path.createTempDirectory
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
@@ -51,6 +57,8 @@ internal class FakeActualServer(
             """"org":{"name":"Credit Union","domain":"cu.example"}},{"id":"SF-10","name":"Plain","org":{"id":"org-1"}},""" +
             """{"name":"Bare"}]}}"""
     var syncFailure: String? = null
+    var downloadFile: File? = null
+    var syncReplyFile: File? = null
     var admin = true
     val secrets = mutableMapOf<String, String>()
     val simpleFinFileIds = mutableListOf<String?>()
@@ -221,6 +229,7 @@ internal class FakeActualServer(
 
                     "/sync/download-user-file" -> {
                         downloads.incrementAndGet()
+                        downloadFile?.let { return@MockEngine respond(ByteReadChannel(SystemFileSystem.source(Path(it.path)).buffered())) }
                         uploaded[request.headers["x-actual-file-id"]]?.let { return@MockEngine respond(it.body) }
                         respond(
                             if (request.headers["x-actual-file-id"] ==
@@ -251,6 +260,12 @@ internal class FakeActualServer(
 
                     "/sync/sync" -> {
                         syncCalls++
+                        syncReplyFile?.let {
+                            return@MockEngine respond(
+                                ByteReadChannel(SystemFileSystem.source(Path(it.path)).buffered()),
+                                headers = headersOf(HttpHeaders.ContentLength, it.length().toString()),
+                            )
+                        }
                         syncGate?.await()
                         syncFailure?.let { return@MockEngine respond(it, HttpStatusCode.BadRequest) }
                         val sent = SyncProtocol.decodeRequest((request.body as OutgoingContent.ByteArrayContent).bytes())

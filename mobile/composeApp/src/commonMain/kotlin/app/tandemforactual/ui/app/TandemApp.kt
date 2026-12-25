@@ -64,6 +64,7 @@ fun TandemApp(
     savedServerStore: DeviceCredentialStore? = null,
     onBudgetOwnerChanged: (() -> Unit)? = null,
     deviceErasure: DeviceErasure? = null,
+    onBudgetClosed: (() -> Unit)? = null,
 ) {
     DeviceConnectivityMonitor()
     CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) {
@@ -102,6 +103,7 @@ fun TandemApp(
                 savedServerStore = savedServerStore,
                 onBudgetOwnerChanged = onBudgetOwnerChanged,
                 deviceErasure = deviceErasure,
+                onBudgetClosed = onBudgetClosed,
             ),
         )
     }

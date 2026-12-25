@@ -8,11 +8,16 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Icon
 import androidx.compose.material.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
@@ -23,6 +28,7 @@ import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.wholeLine
 import app.tandemforactual.ui.core.state.withRemainingIn
@@ -36,6 +42,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.BringIntoViewWhileOpening
 import app.tandemforactual.ui.design.templates.NumberKeypadState
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.currentNumberKeypad
@@ -50,12 +57,15 @@ import app.tandemforactual.ui.generated.resources.transactions_split_amount_for
 import app.tandemforactual.ui.generated.resources.transactions_split_assigned
 import app.tandemforactual.ui.generated.resources.transactions_split_incomplete
 import app.tandemforactual.ui.generated.resources.transactions_split_left
+import app.tandemforactual.ui.generated.resources.transactions_split_left_hidden
 import app.tandemforactual.ui.generated.resources.transactions_split_left_to_split
 import app.tandemforactual.ui.generated.resources.transactions_split_over
+import app.tandemforactual.ui.generated.resources.transactions_split_over_hidden
 import app.tandemforactual.ui.generated.resources.transactions_split_part_number
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining
+import app.tandemforactual.ui.generated.resources.transactions_split_use_remaining_hidden
 import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Lucide
@@ -123,7 +133,7 @@ internal fun TransactionSplitCard(
         DividerLine()
         ListRow(
             stringResource(Res.string.transactions_split_left_to_split),
-            trailing = state.formatCurrency(remaining),
+            trailing = state.maskedCurrency(remaining),
             leading = RowLeading.Icon(Lucide.Scale),
             options =
                 ListRowOptions(
@@ -158,6 +168,8 @@ private fun splitStatus(
     when {
         remaining == 0L && isReady -> stringResource(Res.string.transactions_split_assigned)
         remaining == 0L -> stringResource(Res.string.transactions_split_incomplete)
+        state.privacyModeEnabled && remaining > 0 -> stringResource(Res.string.transactions_split_left_hidden)
+        state.privacyModeEnabled -> stringResource(Res.string.transactions_split_over_hidden)
         remaining > 0 -> stringResource(Res.string.transactions_split_left, state.formatCurrency(remaining))
         else -> stringResource(Res.string.transactions_split_over, state.formatCurrency(-remaining))
     }
@@ -183,30 +195,46 @@ private fun SplitLineRow(
     val partLabel = partName.ifBlank { partNumber }
     Column(Modifier.padding(bottom = TandemSpacing.small), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         SplitLineHeader(state, line, SplitPartNames(partName, partLabel, partNumber, transferLabel), keypad, onChooseCategory)
-        AmountTextField(
-            state.budgetDisplaySettings,
-            id,
-            stringResource(Res.string.transactions_split_amount_for, partLabel),
-            line.amountText,
-            { state.transactionSplit = state.transactionSplit?.setAmount(line.key, it) },
-            Modifier.padding(horizontal = TandemSpacing.medium),
-            negative = true,
-        )
-        if (keypad.activeId == id && leftMinor != 0L) {
-            TandemActionButton(
-                stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor)),
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
-                icon = Lucide.Split,
-            ) {
-                if (keypad.commit()) {
-                    keypad.close()
-                    state.transactionSplit =
-                        state.transactionSplit?.withRemainingIn(
-                            line.key,
-                            totalMinor,
-                            state::parseAmountMinorUnits,
-                        ) { state.formatAmount(it) }
+        val inView = remember { BringIntoViewRequester() }
+        val active = keypad.activeId == id
+        val showRemaining = active && leftMinor != 0L
+        BringIntoViewWhileOpening(keypad, active, inView)
+        LaunchedEffect(showRemaining) {
+            if (showRemaining) {
+                withFrameNanos { }
+                inView.bringIntoView()
+            }
+        }
+        Column(Modifier.bringIntoViewRequester(inView), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            AmountTextField(
+                state.budgetDisplaySettings,
+                id,
+                stringResource(Res.string.transactions_split_amount_for, partLabel),
+                line.amountText,
+                { state.transactionSplit = state.transactionSplit?.setAmount(line.key, it) },
+                Modifier.padding(horizontal = TandemSpacing.medium),
+                negative = true,
+            )
+            if (showRemaining) {
+                TandemActionButton(
+                    if (state.privacyModeEnabled) {
+                        stringResource(Res.string.transactions_split_use_remaining_hidden)
+                    } else {
+                        stringResource(Res.string.transactions_split_use_remaining, state.formatCurrency(leftMinor))
+                    },
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium),
+                    icon = Lucide.Split,
+                ) {
+                    if (keypad.commit()) {
+                        keypad.close()
+                        state.transactionSplit =
+                            state.transactionSplit?.withRemainingIn(
+                                line.key,
+                                totalMinor,
+                                state::parseAmountMinorUnits,
+                            ) { state.formatAmount(it) }
+                    }
                 }
             }
         }

@@ -47,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.accounts_not_on_device
 import app.tandemforactual.ui.generated.resources.accounts_see_all
 import app.tandemforactual.ui.generated.resources.module_recent_activity
 import app.tandemforactual.ui.generated.resources.route_account_options
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SlidersHorizontal
@@ -165,11 +166,20 @@ private fun AccountDetailFooter(
     AccountNoteSection(state, mobileSession, liveAccount)
     DepositCard(state, mobileSession, liveAccount)
     HoldingsCard(state, mobileSession, navigation, liveAccount)
+    AccountOptionsRow(liveAccount.closed) { navigation.open(AppRoute.ACCOUNT_OPTIONS) }
+}
+
+/** The way to an account's options, naming the one thing they offer for an open or a closed account. */
+@Composable
+internal fun AccountOptionsRow(
+    closed: Boolean,
+    onClick: () -> Unit,
+) {
     SettingRow(
         stringResource(Res.string.route_account_options),
-        stringResource(Res.string.accounts_close_account),
+        stringResource(if (closed) Res.string.sync_mutation_summary_reopen_account else Res.string.accounts_close_account),
         icon = Lucide.SlidersHorizontal,
-        onClick = { navigation.open(AppRoute.ACCOUNT_OPTIONS) },
+        onClick = onClick,
     )
 }
 

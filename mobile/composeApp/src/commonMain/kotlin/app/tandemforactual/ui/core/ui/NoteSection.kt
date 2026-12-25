@@ -92,8 +92,9 @@ internal fun TaggedNoteText(
     mobileSession: TandemMobileSession,
     budgetId: String,
     modifier: Modifier = Modifier,
+    readable: Boolean = false,
 ) {
-    NoteText(note, modifier, rememberNoteTagLooks(mobileSession, budgetId))
+    NoteText(if (readable) note else maskedName(note), modifier, rememberNoteTagLooks(mobileSession, budgetId))
 }
 
 /** A note being edited: the [text] typed so far, and the note it [started] from. */
@@ -185,7 +186,7 @@ internal fun NoteSection(
         }
     }
     NoteEditSheet(note, draft, editor, mobileSession) {
-        TaggedNoteText(noteForDisplay(note, hideAmounts), mobileSession, budgetId)
+        TaggedNoteText(noteForDisplay(note, hideAmounts), mobileSession, budgetId, readable = true)
     }
 }
 

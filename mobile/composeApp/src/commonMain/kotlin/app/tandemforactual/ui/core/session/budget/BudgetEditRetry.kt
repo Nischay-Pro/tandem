@@ -3,15 +3,11 @@ package app.tandemforactual.ui.core.session.budget
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.completeBudgetMutationAfterConfirmation
-import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryBudgetMutationAfterReview
-import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
-import app.tandemforactual.ui.core.ENABLED_FIELD
-import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.REJECTED_STATUS
-import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budgetMutationNeedsRefresh
 import app.tandemforactual.ui.core.session.budgetMutationRequestForRetry
@@ -20,13 +16,11 @@ import app.tandemforactual.ui.core.session.budgetMutationRetryNeedsNewKey
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.enqueueChosen
-import app.tandemforactual.ui.core.session.parseQueuePayload
 import app.tandemforactual.ui.core.session.replaceOperationId
 import app.tandemforactual.ui.core.session.resumeAfterConnection
 import app.tandemforactual.ui.core.session.waitsForNewerChoice
-import app.tandemforactual.ui.core.state.booleanValue
-import app.tandemforactual.ui.core.state.budgetMonthCategoryCarryover
-import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sync_failed
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -77,7 +71,7 @@ private suspend fun BudgetEditQueue.requeueAndRetry(
     }
 }
 
-private fun BudgetEditQueue.retryRequestFor(operation: OutboxOperationEntity): QueuedBudgetReorder? =
+internal fun BudgetEditQueue.retryRequestFor(operation: OutboxOperationEntity): QueuedBudgetReorder? =
     decodeBudgetReorderQueue(operation.patchJson)
         .moves
         .singleOrNull()
@@ -130,30 +124,10 @@ private suspend fun BudgetEditQueue.confirmWithActual(
             request.encryptionPassword,
             retryQueuedBudgetMutations = false,
         )
-    if (refreshed != null) {
-        if (request.kind == BudgetReorderKind.SET_CATEGORY_CARRYOVER) {
-            val payload = request.payloadJson?.let(::parseQueuePayload)
-            val monthId = payload?.stringValue(MONTH_FIELD)
-            val desiredCarryover = payload?.booleanValue(ENABLED_FIELD)
-            val refreshedMonth =
-                monthId?.let { localRepository.findRecord(operation.budgetId, BUDGET_MONTH_RECORD, it) }
-            val actualCarryover = budgetMonthCategoryCarryover(refreshedMonth?.remoteJson, request.itemId)
-            if (desiredCarryover != null && actualCarryover == desiredCarryover) {
-                val confirmedRequest = request.copy(operationId = operation.operationId)
-                val confirmed =
-                    runCatching {
-                        localRepository.completeBudgetMutationAfterConfirmation(operation.operationId)
-                    }.isSuccess
-                if (confirmed) {
-                    completeAppliedMutationInQueue(confirmedRequest)
-                    persistCurrentBudgetReorderQueue()
-                    host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
-                    retryQueuedBudgetReorders()
-                    return
-                }
-            }
-        }
-        host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
+    if (refreshed == null) {
+        host.reportTransactionWriteMessage(host.syncError ?: uiText(Res.string.session_sync_failed))
+    } else {
+        settleOrReportAfterCheck(localRepository, operation, request)
     }
 }
 
@@ -207,7 +181,7 @@ private suspend fun BudgetEditQueue.resumeAfterReview(
 }
 
 /** Puts a reviewed [request] back in the queue under the same operation id, so one already applied isn't applied again. */
-private suspend fun BudgetEditQueue.requeue(
+internal suspend fun BudgetEditQueue.requeue(
     localRepository: LocalBudgetRepository,
     request: QueuedBudgetReorder,
 ): Boolean {
@@ -223,7 +197,7 @@ private suspend fun BudgetEditQueue.requeue(
     return true
 }
 
-private suspend fun BudgetEditQueue.completeAppliedMutationInQueue(request: QueuedBudgetReorder) {
+internal suspend fun BudgetEditQueue.completeAppliedMutationInQueue(request: QueuedBudgetReorder) {
     updateBudgetReorderQueue { queue ->
         val withRequest = if (queue.moves.none { it.operationId == request.operationId }) queue.enqueue(request) else queue
         completeAppliedBudgetMutationAfterRefresh(withRequest, request)

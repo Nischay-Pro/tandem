@@ -5,7 +5,6 @@ import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
-import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.store.BudgetsErasedException
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -277,7 +276,7 @@ class BudgetKeyWaitTest {
     fun aRestoreCancelledWhileItsKeyIsDerivedUploadsNothing(): Unit =
         runBlocking(Dispatchers.Default) {
             val file = signedIn().budgetBackup("locked", "secret", "Locked", null, null)
-            val backup = BackupArchive.open(file, null) as OpenedBackup.Contents
+            val backup = openBackupBytes(file, null) as OpenedBackup.Contents
             val client = signedIn(keyWork = slow)
             var uploading = false
             val restoring =

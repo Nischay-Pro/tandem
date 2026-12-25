@@ -82,7 +82,7 @@ With a hardware keyboard on an iPad, tablet, foldable or Chromebook, Tandem supp
 
 Use `⌘` on iPad and `Ctrl` on Android:
 
-- `⌘/Ctrl + N`: new transaction.
+- `⌘/Ctrl + N`: new transaction, in the account whose page is open.
 - `⌘/Ctrl + Shift + N`: **Scan receipt** into a new transaction.
 - `⌘/Ctrl + I`: **Import statement** into the account on screen, or choose the account in **Accounts**.
 - `⌘/Ctrl + O`: switch budget.

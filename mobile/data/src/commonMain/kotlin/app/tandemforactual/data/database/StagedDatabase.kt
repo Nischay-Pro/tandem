@@ -3,7 +3,7 @@ package app.tandemforactual.data.database
 import androidx.sqlite.SQLiteDriver
 import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.actual.ActualDatabase
-import kotlinx.io.IOException
+import app.tandemforactual.data.actual.BrokenDownloadException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -36,9 +36,3 @@ private fun refuse(
     message: String,
     cause: Throwable? = null,
 ): Nothing = throw BrokenDownloadException(message, cause)
-
-/** The staged file isn't an Actual database: a damaged or incomplete download, not a problem with this device's storage. */
-class BrokenDownloadException(
-    message: String,
-    cause: Throwable?,
-) : IOException(message, cause)

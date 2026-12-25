@@ -2,9 +2,13 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SealedKey
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -20,10 +24,11 @@ data class RestoredBudget(
  * sync group, so the budget the backup came from is never touched, here or on the server. The copy is first cleared
  * of its sync history like Actual's `resetSync`. A backup of an end-to-end encrypted budget goes up encrypted under
  * the same key, which [budgetPassword] must open; otherwise nothing is uploaded. Until [onUpload] is called, cancelling
- * leaves nothing behind.
+ * leaves nothing behind. The file at [databasePath] is moved into the device's budget storage, so whoever made it
+ * deletes what is left of it.
  */
 suspend fun TandemApiClient.restoreBudgetAsNew(
-    database: ByteArray,
+    databasePath: String,
     metadataJson: String?,
     name: String,
     budgetPassword: String?,
@@ -32,7 +37,7 @@ suspend fun TandemApiClient.restoreBudgetAsNew(
     call {
         val server = requireServer()
         val files = budgetFiles ?: throw TandemApiException("not_supported")
-        val (prepared, keyInfo) = prepareForUpload(files, database)
+        val (prepared, keyInfo) = prepareForUpload(files, databasePath)
         val key = keyInfo?.let { ActualUploadKey(keyWork.key(it, budgetPassword), it.salt.orEmpty(), it.test.orEmpty()) }
         onUpload()
         currentCoroutineContext().ensureActive()
@@ -40,14 +45,39 @@ suspend fun TandemApiClient.restoreBudgetAsNew(
         RestoredBudget(uploaded.groupId, name, key != null)
     }
 
+/** [restoreBudgetAsNew] for a database in memory, which is written to a file first. */
+suspend fun TandemApiClient.restoreBudgetAsNew(
+    database: ByteArray,
+    metadataJson: String?,
+    name: String,
+    budgetPassword: String?,
+    onUpload: () -> Unit = {},
+): RestoredBudget {
+    val directory =
+        call {
+            requireServer()
+            budgetFiles?.scratchDirectory ?: throw TandemApiException("not_supported")
+        }
+    val path = Path(directory, "restore-${newId()}.sqlite")
+    try {
+        budgetWork({ TandemApiException("backup_unreadable", cause = it) }) {
+            SystemFileSystem.createDirectories(Path(directory))
+            SystemFileSystem.sink(path).buffered().use { it.write(database) }
+        }
+        return restoreBudgetAsNew(path.toString(), metadataJson, name, budgetPassword, onUpload)
+    } finally {
+        deleteAll(path.toString())
+    }
+}
+
 /** The backup's database with Actual's sync history, caches and Tandem's own tables removed, and its key details. */
 private suspend fun TandemApiClient.prepareForUpload(
     files: ActualBudgetFiles,
-    database: ByteArray,
+    databasePath: String,
 ): Pair<ByteArray, ActualKeyInfo?> {
     val scratch = "restore-${newId()}"
     try {
-        return budgetWork({ TandemApiException("backup_unreadable", cause = it) }) { preparedScratchCopy(files, scratch, database) }
+        return budgetWork({ TandemApiException("backup_unreadable", cause = it) }) { preparedScratchCopy(files, scratch, databasePath) }
     } finally {
         files.remove(scratch)
     }
@@ -56,14 +86,10 @@ private suspend fun TandemApiClient.prepareForUpload(
 private fun preparedScratchCopy(
     files: ActualBudgetFiles,
     scratch: String,
-    database: ByteArray,
+    databasePath: String,
 ): Pair<ByteArray, ActualKeyInfo?> {
-    val db =
-        if (files.canSeal) {
-            files.installSealed(scratch, database, Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}")
-        } else {
-            files.install(scratch, database)
-        }
+    val sealed = if (files.canSeal) SealedKey(Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}") else null
+    val db = files.installFile(scratch, databasePath, sealed)
     try {
         val keyInfo = ActualDirectBudget.storedKeyInfo(db)
         clearSyncHistory(db)

@@ -96,6 +96,7 @@ class SetupChoicesTest {
 
         composeTestRule.onNodeWithText("Allowed").assertExists()
         composeTestRule.onNodeWithContentDescription("Allow Notifications").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Background sync is off. The dimmed alerts need it.").assertExists()
         val overspending = composeTestRule.onNodeWithText("Overspending")
         overspending.performScrollTo().assertIsOff()
         overspending.assertIsNotEnabled()

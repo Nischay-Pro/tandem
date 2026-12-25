@@ -843,6 +843,9 @@
     <string name="backup_check_holds_made_from">This backup opens correctly. It holds %1$s, made on %2$s from %3$s.</string>
     <string name="backup_check_nothing">nothing Tandem can restore</string>
     <string name="backup_choose_folder">Choose a folder</string>
+    <string name="backup_copying">Copying the backup</string>
+    <string name="backup_copying_cancel">Cancel</string>
+    <string name="backup_copying_progress">%1$s of %2$s</string>
     <string name="backup_damaged">This backup is damaged and can’t be opened.</string>
     <string name="backup_default_budget_name">Budget</string>
     <string name="backup_encrypt">Encrypt backups</string>
@@ -878,8 +881,10 @@
     <string name="backup_none_yet">No backup yet</string>
     <string name="backup_not_a_backup">That file isn’t a Tandem backup.</string>
     <string name="backup_not_encrypted">Not encrypted</string>
+    <string name="backup_not_enough_storage">There isn’t enough free storage to open this backup.</string>
     <string name="backup_nothing_restored">Nothing was restored. Open the budget and try again.</string>
     <string name="backup_now">Back up now</string>
+    <string name="backup_open_again">The app was locked. Enter the passphrase again to open this backup.</string>
     <string name="backup_open_encrypted_detail">This backup is encrypted. Enter the passphrase it was made with.</string>
     <string name="backup_open_title">Open backup</string>
     <string name="backup_passphrase">Backup passphrase</string>
@@ -929,6 +934,7 @@
     <string name="backup_stop_encrypting_keep">Keep encrypting</string>
     <string name="backup_stop_encrypting_message">New backups can be opened by anyone who has the file. Backups you’ve already made stay encrypted.</string>
     <string name="backup_stop_encrypting_title">Stop encrypting backups?</string>
+    <string name="backup_too_large">This backup is too large to open on this device.</string>
     <string name="backup_webdav_check_and_save">Check and save</string>
     <string name="backup_webdav_create_folder_failed">Couldn’t create the backup folder.</string>
     <string name="backup_webdav_delete_failed">Couldn’t delete an old backup.</string>
@@ -1590,7 +1596,7 @@
     <string name="budget_this_month">This month</string>
     <string name="budget_title_amount">%1$s amount</string>
     <string name="budget_to_budget">To budget</string>
-    <string name="budget_to_budget_left">To budget left: %1$s</string>
+    <string name="budget_to_budget_left">To budget left</string>
     <string name="budget_today_progress">Today, %1$d% through the month</string>
     <string name="budget_tracking_spending">Spending</string>
     <string name="budget_try_again">Try again</string>
@@ -2756,7 +2762,7 @@
     <string name="notifications_app_icon_badge">Count on the app icon</string>
     <string name="notifications_app_icon_badge_detail">How many transactions need a category or approval</string>
     <string name="notifications_background_blocked">Background use is blocked, so alerts can’t arrive while Tandem is closed. Allow it in Settings.</string>
-    <string name="notifications_background_off">Background sync is off, so alerts are checked only while Tandem is open. Turn it on here for the rest.</string>
+    <string name="notifications_background_off">Background sync is off. The dimmed alerts need it.</string>
     <string name="notifications_background_unavailable">Background sync isn’t available here, so alerts are checked only while Tandem is open.</string>
     <string name="notifications_bank_sync">Bank sync failures</string>
     <string name="notifications_bank_sync_detail">When a linked account can’t sync with its bank</string>
@@ -4906,6 +4912,7 @@
     <string name="session_api_key_bank_permission">This API key can’t use shared bank connections. Make one with that permission in Actual.</string>
     <string name="session_api_key_budget_access">This API key doesn’t include this budget. Make one for it in Actual.</string>
     <string name="session_api_key_not_allowed">API keys can’t do this. Sign in with your password or OpenID.</string>
+    <string name="session_api_not_enough_memory">This encrypted budget is too large to open on this device.</string>
     <string name="session_api_not_found">This item is no longer available. Refresh the budget.</string>
     <string name="session_api_not_found_sync">This budget is no longer available. Choose another budget.</string>
     <string name="session_api_operation_in_progress">Still processing this change. Wait a moment.</string>
@@ -5052,6 +5059,7 @@
     <string name="session_conflict_no_latest">The latest transaction is missing. Your edit stays here. Sync, then try again.</string>
     <string name="session_conflict_no_longer_needs_review">No review needed now. Sync to refresh its status.</string>
     <string name="session_conflict_no_longer_needs_review_check">No review needed now. Sync to check its status.</string>
+    <string name="session_conflict_queued">Saved. Tandem sends it when you’re back online.</string>
     <string name="session_conflict_save_failed">Couldn’t save this choice. Your edit stays here. Try again.</string>
     <string name="session_conflict_split_child">Actual manages this part through the full transaction. Update it in Actual. Your edit stays here.</string>
     <string name="session_conflict_storage_unavailable">Budget data isn’t available. Restart the app.</string>
@@ -5199,7 +5207,7 @@
     <string name="session_mutation_operation_rejected">Actual rejected this earlier. Refresh, then try again.</string>
     <string name="session_mutation_operation_uncertain">Can’t confirm Actual saved this. Refresh and check Actual before deciding.</string>
     <string name="session_mutation_reorder_rejected">The reorder for %1$s was rejected. The saved order is unchanged.</string>
-    <string name="session_mutation_send_interrupted">The app closed before Actual confirmed this. Try again. It won’t apply twice.</string>
+    <string name="session_mutation_send_interrupted">The app closed before Actual confirmed this. Check Actual.</string>
     <string name="session_mutation_this_category">this category</string>
     <string name="session_mutation_this_item">this item</string>
     <string name="session_mutation_unexpected">Unexpected response. Refresh and check Actual before deciding.</string>
@@ -6021,6 +6029,7 @@
     <string name="sync_conflict_keep_actual_detail">Discards your edit and keeps Actual’s version.</string>
     <string name="sync_conflict_keep_this_version">Keep this version</string>
     <string name="sync_conflict_last_synced_actual">Last synced Actual</string>
+    <string name="sync_conflict_line_missing">Not in this version</string>
     <string name="sync_conflict_needs_review_title">Needs review.</string>
     <string name="sync_conflict_next_up">Next up</string>
     <string name="sync_conflict_no_actual_version">No Actual version saved here. Connect to load it.</string>
@@ -6391,6 +6400,7 @@
     <string name="sync_mutation_budget_type_item_tracking">Tracking budget</string>
     <string name="sync_mutation_budget_type_tracking">tracking</string>
     <string name="sync_mutation_cancel_correction">Cancel correction</string>
+    <string name="sync_mutation_cannot_tell">Tandem can’t tell if Actual has this change. Send it again only if it’s missing.</string>
     <string name="sync_mutation_category_fallback">category</string>
     <string name="sync_mutation_category_name">Category name</string>
     <string name="sync_mutation_change_add_account">Add account %1$s</string>
@@ -6493,6 +6503,7 @@
     <string name="sync_mutation_rollover_on">Overspending rollover on</string>
     <string name="sync_mutation_save_correction">Save correction</string>
     <string name="sync_mutation_saving_correction">Saving correction</string>
+    <string name="sync_mutation_send_again">Send again</string>
     <string name="sync_mutation_summary_add_account">Add account</string>
     <string name="sync_mutation_summary_add_category">Add category</string>
     <string name="sync_mutation_summary_add_group">Add group</string>
@@ -6733,6 +6744,7 @@
     <string name="sync_uncertain_message_sending">Couldn’t confirm the save. Check Actual before retrying.</string>
     <string name="sync_uncertain_message_sending_now">Sending this edit to Actual.</string>
     <string name="sync_uncertain_message_unknown">Couldn’t confirm Actual saved this. Check before retrying.</string>
+    <string name="sync_uncertain_nothing_message">This change is no longer waiting.</string>
     <string name="sync_uncertain_nothing_title">Nothing to check</string>
     <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have saved it. Removing it here won’t undo it in Actual.</string>
     <string name="sync_value_cleared">Cleared</string>
@@ -7010,12 +7022,15 @@
     </plurals>
     <string name="transactions_split_incomplete">Complete each part before saving</string>
     <string name="transactions_split_left">%1$s left to assign</string>
+    <string name="transactions_split_left_hidden">Some left to assign</string>
     <string name="transactions_split_left_to_split">Left to split</string>
     <string name="transactions_split_over">%1$s more than the total</string>
+    <string name="transactions_split_over_hidden">More than the total</string>
     <string name="transactions_split_part_number">Part %1$d</string>
     <string name="transactions_split_remove">Remove %1$s</string>
     <string name="transactions_split_transaction">Split transaction</string>
     <string name="transactions_split_use_remaining">Use remaining: %1$s</string>
+    <string name="transactions_split_use_remaining_hidden">Use remaining</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>

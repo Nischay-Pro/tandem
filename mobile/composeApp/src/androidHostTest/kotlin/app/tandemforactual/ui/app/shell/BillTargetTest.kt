@@ -1,12 +1,19 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.ui.app.QuickActionEvents
+import app.tandemforactual.ui.app.resetQuickActionEvents
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class BillTargetTest {
+    @BeforeTest
+    @AfterTest
+    fun reset() = resetQuickActionEvents()
+
     @Test
     fun aBillLinkOpensUpcomingBillsWithThatSchedule() {
         val state = AppState()

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.app
 
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -9,18 +10,23 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class QuickActionEventsTest {
+    @BeforeTest
     @AfterTest
-    fun reset() {
-        QuickActionEvents.consumeAddTransaction()
-        QuickActionEvents.consumeReceiptScan()
-        QuickActionEvents.consumeDestination()
-        QuickActionEvents.consumeSharedText()
-        QuickActionEvents.consumeQuickAddDraft()
-        QuickActionEvents.consumeSharedReceiptPhoto()
-        QuickActionEvents.consumeSharedStatement()
-        QuickActionEvents.consumeRequestedAccount()
-        QuickActionEvents.consumeMoveMoneyDraft()
-        QuickActionEvents.consumeBillScheduleId()
+    fun reset() = resetQuickActionEvents()
+
+    @Test
+    fun aDestinationBecomesStaleInRealTimeWhateverTheAppWasDoing() {
+        var now = 1_000L
+        QuickActionEvents.elapsedClock = { now }
+        QuickActionEvents.open(QuickAction.SYNC_CENTER)
+
+        now += 600_000L
+        assertFalse(QuickActionEvents.destinationStale(600_000L))
+        now += 1L
+        assertTrue(QuickActionEvents.destinationStale(600_000L))
+
+        QuickActionEvents.open(QuickAction.ACTIVITY)
+        assertFalse(QuickActionEvents.destinationStale(600_000L))
     }
 
     @Test
@@ -31,6 +37,18 @@ class QuickActionEventsTest {
         assertNull(QuickActionEvents.consumeBillScheduleId())
         assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/bill"))
         assertNull(QuickActionEvents.consumeBillScheduleId())
+    }
+
+    @Test
+    fun leavingTheAppDropsADestinationNobodyOpened() {
+        QuickActionEvents.openLink("app.tandemforactual://open/bill?id=rent")
+        QuickActionEvents.openLink("app.tandemforactual://open/move-money?from=fun&to=car&amount=5")
+
+        QuickActionEvents.dropPendingDestination()
+
+        assertNull(QuickActionEvents.consumeDestination())
+        assertNull(QuickActionEvents.consumeBillScheduleId())
+        assertNull(QuickActionEvents.consumeMoveMoneyDraft())
     }
 
     @Test

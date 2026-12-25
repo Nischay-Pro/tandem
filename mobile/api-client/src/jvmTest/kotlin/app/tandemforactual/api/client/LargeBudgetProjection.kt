@@ -8,7 +8,7 @@ import java.io.File
 import kotlin.concurrent.thread
 
 private const val TODAY = "2026-11-21"
-private const val SPLIT_EVERY = 50
+internal const val SPLIT_EVERY = 50
 private const val PAGE = 2_000
 private const val SAMPLE_MILLIS = 2L
 private const val NANOS_PER_MILLI = 1_000_000L

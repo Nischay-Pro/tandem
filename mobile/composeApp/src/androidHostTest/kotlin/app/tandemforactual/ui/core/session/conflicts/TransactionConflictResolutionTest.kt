@@ -17,10 +17,12 @@ import app.tandemforactual.ui.generated.resources.session_conflict_confirmed_edi
 import app.tandemforactual.ui.generated.resources.session_conflict_deleted
 import app.tandemforactual.ui.generated.resources.session_conflict_kept_actual
 import app.tandemforactual.ui.generated.resources.session_conflict_no_latest
+import app.tandemforactual.ui.generated.resources.session_conflict_queued
 import app.tandemforactual.ui.generated.resources.session_conflict_unconfirmed
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -106,7 +108,7 @@ class TransactionConflictResolutionTest {
         }
 
     @Test
-    fun serverFailureLeavesTheOriginalConflictAndItsEditUntouched() =
+    fun keepingActualWorksFromTheReviewedCopyWhileOffline() =
         runBlocking {
             val store = FakeStore()
             val sync = FakeSync(store, confirmationResult = false)
@@ -120,10 +122,30 @@ class TransactionConflictResolutionTest {
                     reviewedRevision = "revision-latest",
                 )
 
-            assertEquals("conflict", store.writes[CONFLICT_ID]?.status)
+            assertEquals("discarded", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
-            assertEquals(0, sync.syncCalls)
-            assertEquals(uiText(Res.string.session_conflict_unconfirmed), message)
+            assertEquals(uiText(Res.string.session_conflict_kept_actual), message)
+        }
+
+    @Test
+    fun keepingADeleteOfAHouseholdBillWhileOfflineQueuesItOnTopOfActualsNewerVersion() =
+        runBlocking {
+            val store = FakeStore(action = LocalWriteAction.DELETE.name)
+            val sync = FakeSync(store, confirmationResult = false, syncResult = null, writeStatusAfterSync = null)
+
+            val outcome =
+                workflow(store, sync).resolveOutcome(
+                    BUDGET,
+                    CONFLICT_ID,
+                    keepDeviceVersion = true,
+                    encryptionPassword = null,
+                    reviewedRevision = "revision-latest",
+                )
+
+            assertEquals("superseded", store.writes[CONFLICT_ID]?.status)
+            assertEquals("queued", store.writes[REPLACEMENT_ID]?.status)
+            assertEquals("revision-latest", store.requests.single().baseRevision)
+            assertEquals(ConflictResolutionOutcome(uiText(Res.string.session_conflict_queued), saved = true), outcome)
         }
 
     @Test
@@ -272,7 +294,9 @@ class TransactionConflictResolutionTest {
             assertEquals(LocalWriteAction.DELETE, request.action)
             assertEquals("revision-latest", request.baseRevision)
             assertEquals("{}", request.patchJson)
-            assertEquals(store.record.remoteJson, request.optimisticJson)
+            assertEquals(store.record.remoteJson, request.baseSnapshotJson)
+            assertNull(request.optimisticJson)
+            assertNull(request.optimisticProjection)
             assertEquals(uiText(Res.string.session_conflict_confirmed_deletion), message)
         }
 
@@ -376,7 +400,31 @@ class TransactionConflictResolutionTest {
 
             assertEquals("superseded", store.writes[CONFLICT_ID]?.status)
             assertEquals("queued", store.writes[REPLACEMENT_ID]?.status)
-            assertEquals(uiText(Res.string.session_conflict_unconfirmed), message)
+            assertEquals(uiText(Res.string.session_conflict_queued), message)
+        }
+
+    @Test
+    fun aWriteStillQueuedAfterASuccessfulSyncIsReportedAsQueued() =
+        runBlocking {
+            val store = FakeStore()
+            val sync = FakeSync(store, writeStatusAfterSync = "queued")
+
+            val outcome =
+                workflow(store, sync).resolveOutcome(BUDGET, CONFLICT_ID, true, null, reviewedRevision = "revision-latest")
+
+            assertEquals(ConflictResolutionOutcome(uiText(Res.string.session_conflict_queued), saved = true), outcome)
+        }
+
+    @Test
+    fun aReplacementInAnUnknownStateIsNotReportedAsSaved() =
+        runBlocking {
+            val store = FakeStore()
+            val sync = FakeSync(store, writeStatusAfterSync = "discarded")
+
+            val outcome =
+                workflow(store, sync).resolveOutcome(BUDGET, CONFLICT_ID, true, null, reviewedRevision = "revision-latest")
+
+            assertEquals(ConflictResolutionOutcome(uiText(Res.string.session_conflict_unconfirmed), saved = false), outcome)
         }
 
     private fun workflow(
@@ -413,6 +461,9 @@ class TransactionConflictResolutionTest {
 
         override suspend fun enqueueWrite(request: LocalWriteRequest) {
             enqueueError?.let { throw it }
+            if (request.action == LocalWriteAction.DELETE && (request.optimisticJson != null || request.optimisticProjection != null)) {
+                throw InvalidLocalWriteException("Deletes cannot include an optimistic record")
+            }
             requests += request
             request.supersedesConflictOperationId?.let { oldId ->
                 writes[oldId] = checkNotNull(writes[oldId]).copy(status = "superseded")

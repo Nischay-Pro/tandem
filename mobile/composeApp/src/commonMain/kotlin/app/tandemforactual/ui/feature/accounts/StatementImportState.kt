@@ -327,7 +327,7 @@ private fun StatementImportState.content(
         flipSigns = flipSigns,
         ledgerLoading = ledgerLoading,
         ledgerError = ledgerError,
-        dateOrder = dateOrder,
+        dateOrder = parseResult?.dateOrder ?: dateOrder,
         csvLayout = csvLayout,
         csvMapping = csvMapping,
         showCsvMapping = showCsvMapping,

@@ -217,18 +217,7 @@ internal class BudgetWriteSync(
             }
 
             RemoteOperationStatus.CONFLICT -> {
-                val transaction = remote.readTransaction(local.budgetId, local.recordId, encryptionPassword)
-                repository.markWriteConflict(
-                    operationId = local.operationId,
-                    errorCode =
-                        encodeLocalWriteConflictDetails(
-                            errorCode = remoteResult.errorCode?.safeCode() ?: "remote-conflict",
-                            conflictType = remoteResult.conflictType,
-                            conflictingFields = remoteResult.conflictingFields,
-                        ),
-                    remoteRecord = transaction?.toRemoteRecord(local.budgetId, generation),
-                )
-                WriteOutcome.CONFLICTED
+                applyConflict(local, remoteResult, generation, encryptionPassword)
             }
 
             RemoteOperationStatus.REJECTED -> {
@@ -243,6 +232,31 @@ internal class BudgetWriteSync(
                 WriteOutcome.REJECTED
             }
         }
+    }
+
+    /** A conflict waits for the user, except a delete of a transaction Actual no longer has: both agree, so it is done. */
+    private suspend fun applyConflict(
+        local: OutboxOperationEntity,
+        remoteResult: RemoteOperationResult,
+        generation: String,
+        encryptionPassword: String?,
+    ): WriteOutcome {
+        val transaction = remote.readTransaction(local.budgetId, local.recordId, encryptionPassword)
+        if (transaction == null && local.action == "DELETE") {
+            repository.markWriteCommitted(local.operationId, null)
+            return WriteOutcome.COMMITTED
+        }
+        repository.markWriteConflict(
+            operationId = local.operationId,
+            errorCode =
+                encodeLocalWriteConflictDetails(
+                    errorCode = remoteResult.errorCode?.safeCode() ?: "remote-conflict",
+                    conflictType = remoteResult.conflictType,
+                    conflictingFields = remoteResult.conflictingFields,
+                ),
+            remoteRecord = transaction?.toRemoteRecord(local.budgetId, generation),
+        )
+        return WriteOutcome.CONFLICTED
     }
 
     /**

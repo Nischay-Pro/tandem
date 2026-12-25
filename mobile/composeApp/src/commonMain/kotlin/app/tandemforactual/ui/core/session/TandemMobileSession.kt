@@ -93,6 +93,9 @@ internal class TandemMobileSession(
     /** Queued schedule actions and their status. */
     override val schedules = ScheduleActionController(this)
 
+    /** The backup file picked for restoring, which outlives the screen so the app lock doesn't lose it. */
+    internal val pickedBackup = HeldBackup()
+
     /** Messages, retries and the in-progress flag for budget changes made from any screen. */
     override val feedback = BudgetActionRunner(this)
 

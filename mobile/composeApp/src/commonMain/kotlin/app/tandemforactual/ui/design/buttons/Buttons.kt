@@ -112,6 +112,9 @@ internal fun TandemModalCloseButton(
     )
 }
 
+/** The invisible break point [app.tandemforactual.ui.design.rows.breakableAddress] adds, which a title must not speak. */
+internal const val ZERO_WIDTH_SPACE = "\u200B"
+
 @Composable
 internal fun TandemModalHeader(
     title: String,
@@ -127,7 +130,11 @@ internal fun TandemModalHeader(
     ) {
         Text(
             title,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier =
+                Modifier.weight(1f).semantics {
+                    heading()
+                    title.replace(ZERO_WIDTH_SPACE, "").takeIf { it != title }?.let { contentDescription = it }
+                },
             color = palette.text,
             fontSize = TandemTypography.sectionTitle,
             fontWeight = FontWeight.Bold,

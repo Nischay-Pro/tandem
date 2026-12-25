@@ -1,14 +1,21 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.ui.app.QuickActionEvents
+import app.tandemforactual.ui.app.resetQuickActionEvents
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MoveMoneyRequest
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class MoveMoneyTargetTest {
+    @BeforeTest
+    @AfterTest
+    fun reset() = resetQuickActionEvents()
+
     @Test
     fun aMoveMoneyLinkOpensTheSourceCategoryWithTheSheetReady() {
         val state = AppState()

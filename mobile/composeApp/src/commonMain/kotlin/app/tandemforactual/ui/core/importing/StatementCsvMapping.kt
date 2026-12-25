@@ -84,14 +84,20 @@ internal fun suggestedCsvMapping(structure: StatementCsvStructure): StatementCsv
             ?: if (debitColumn == null && creditColumn == null) onlyAmountColumn(samples, structure.header.size, dateColumn) else null
     val referenceColumn = column(CSV_REFERENCE_COLUMNS)
     val taken = setOfNotNull(dateColumn, amountColumn, debitColumn, creditColumn, referenceColumn)
+    val notesColumn = column(NOTES_COLUMNS)
+    val payeeColumn =
+        column(PAYEE_COLUMNS)
+            ?: column(PURPOSE_COLUMNS)
+            ?: longestTextColumn(samples, taken + setOfNotNull(notesColumn) + columnsNamed(normalized, KIND_COLUMNS))
+            ?: longestTextColumn(samples, taken + setOfNotNull(notesColumn))
     return StatementCsvColumnMapping(
         dateColumn = dateColumn,
         amountColumn = amountColumn,
         debitColumn = debitColumn,
         creditColumn = creditColumn,
         referenceColumn = referenceColumn,
-        payeeColumn = column(PAYEE_COLUMNS) ?: longestTextColumn(samples, taken + setOfNotNull(column(NOTES_COLUMNS))),
-        notesColumn = column(NOTES_COLUMNS),
+        payeeColumn = payeeColumn,
+        notesColumn = notesColumn.takeIf { it != payeeColumn },
     )
 }
 
@@ -129,10 +135,42 @@ private val PAYEE_COLUMNS =
         "details",
         "transaction",
         "empfänger",
+        "empfaenger",
+        "zahlungsempfänger",
+        "zahlungsempfaenger",
+        "auftraggeber",
+        "beguenstigter",
+        "begünstigter",
+        "zahlungspflichtiger",
         "auftraggeberempfänger",
+        "auftraggeberempfaenger",
         "begünstigterzahlungspflichtiger",
+        "beguenstigterzahlungspflichtiger",
+        "namezahlungsbeteiligter",
+        "zahlungsbeteiligter",
     )
-private val NOTES_COLUMNS = listOf("memo", "notes", "note", "verwendungszweck")
+private val PURPOSE_COLUMNS = listOf("verwendungszweck", "zweck")
+private val NOTES_COLUMNS = listOf("memo", "notes", "note") + PURPOSE_COLUMNS
+
+/** Columns that say what kind of booking a row is or its currency, so they are never a payee while another text column exists. */
+private val KIND_COLUMNS =
+    setOf(
+        "buchungstext",
+        "buchungsart",
+        "umsatzart",
+        "vorgang",
+        "transaktionstyp",
+        "type",
+        "transactiontype",
+        "currency",
+        "waehrung",
+        "währung",
+    )
+
+private fun columnsNamed(
+    normalized: List<String>,
+    names: Set<String>,
+): Set<Int> = normalized.indices.filterTo(mutableSetOf()) { normalized[it] in names }
 
 private fun columnWhereMost(
     rows: List<List<String>>,

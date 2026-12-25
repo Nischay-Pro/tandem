@@ -45,6 +45,10 @@ class SealedAndroidBudgetFilesTest {
                 .apply { mkdirs() }
                 .resolve("budget.sqlite")
                 .apply { writeText("decrypted") }
+        val backupFiles =
+            listOf("backup-picked-1", "backup-unsealed-1", "backup-database-1").map {
+                scratch.resolveSibling(it).apply { writeText("decrypted") }
+            }
         val staging = root.resolve("interrupted.sqlite.staging").apply { writeText("decrypted") }
         val journal = File(staging.path + "-journal").apply { writeText("journal") }
         val snapshot = root.resolve("interrupted.sqlite.snapshot.staging").apply { writeText("decrypted") }
@@ -52,6 +56,7 @@ class SealedAndroidBudgetFilesTest {
         AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { FakeCipherDriver(AndroidSQLiteDriver(), it, keys) }
 
         assertFalse(scratch.exists())
+        assertTrue(backupFiles.none { it.exists() })
         assertFalse(staging.exists())
         assertFalse(journal.exists())
         assertFalse(snapshot.exists())

@@ -33,14 +33,11 @@ import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
-import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.ui.SyncNoticeCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
-import app.tandemforactual.ui.core.ui.transactionSyncNeedsReview
 import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.core.ui.transactionToOpen
@@ -49,12 +46,10 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageLazyColumn
-import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
 import app.tandemforactual.ui.design.theme.tandemFloatingExit
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkActions
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkItem
@@ -65,21 +60,11 @@ import app.tandemforactual.ui.feature.activity.components.activityEmptyItem
 import app.tandemforactual.ui.feature.activity.components.activityPageStatusItem
 import app.tandemforactual.ui.feature.activity.components.activitySearchEntryItem
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
-import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.activity_sync_needs_review
-import app.tandemforactual.ui.generated.resources.activity_sync_needs_review_detail
-import app.tandemforactual.ui.generated.resources.activity_sync_waiting
-import app.tandemforactual.ui.generated.resources.activity_sync_waiting_detail
-import com.composables.icons.lucide.Clock
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.TriangleAlert
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.put
-import org.jetbrains.compose.resources.pluralStringResource
-import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivityScreen(
@@ -114,7 +99,7 @@ internal fun ActivityScreen(
             onRefresh = onSyncNow.takeIf { isLiveBudget },
         ) {
             activitySearchEntryItem { openGeneralActivitySearch(state, navigation) }
-            if (isLiveBudget) activitySyncItem(syncOperations, navigation)
+            if (isLiveBudget) activitySyncItem(mobileSession, state.selectedBudgetId, navigation)
             item(key = "activity-sort") {
                 ActivitySortControl(state.activitySortOrder) { state.activitySortOrder = it }
             }
@@ -229,36 +214,6 @@ private fun ActivitySelectionTotalEffect(
     }
     DisposableEffect(budgetId) {
         onDispose { onActivitySelectionTotalChanged(null) }
-    }
-}
-
-/** A notice for changes that are waiting to sync or need review. */
-private fun LazyListScope.activitySyncItem(
-    syncOperations: Map<String, OutboxOperationEntity>,
-    navigation: AppNavigation,
-) {
-    item(key = "activity-sync") {
-        val needsReview = syncOperations.values.count { transactionSyncNeedsReview(it.status) }
-        val waiting = syncOperations.size - needsReview
-        AnimatedVisibility(syncOperations.isNotEmpty()) {
-            if (needsReview > 0) {
-                SyncNoticeCard(
-                    Lucide.TriangleAlert,
-                    tandemPalette.warning,
-                    pluralStringResource(Res.plurals.activity_sync_needs_review, needsReview, needsReview),
-                    stringResource(Res.string.activity_sync_needs_review_detail),
-                    onClick = { navigation.open(AppRoute.SYNC_CENTER) },
-                )
-            } else {
-                SyncNoticeCard(
-                    Lucide.Clock,
-                    tandemPalette.accent,
-                    pluralStringResource(Res.plurals.activity_sync_waiting, waiting, waiting),
-                    stringResource(Res.string.activity_sync_waiting_detail),
-                    onClick = { navigation.open(AppRoute.PENDING_CHANGES) },
-                )
-            }
-        }
     }
 }
 

@@ -3,6 +3,8 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 
@@ -121,6 +123,64 @@ class LocalSplitOverlaysTest : LocalBudgetRepositoryFixtures() {
                 database.close()
             }
         }
+
+    @Test
+    fun aDeleteKeptAgainstANewerVersionOfASplitHidesTheWholeSplitAndCommitsIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                seedSyncedSplit(repository)
+                repository.enqueueWrite(deleteSplit("op-del", "rev-1", PARENT_BASE_JSON, null))
+                repository.claimNextWrite(BUDGET)
+                val newer = PARENT_BASE_JSON.replace("""{"id":"parent-1",""", """{"id":"parent-1","notes":"Abschlag Strom",""")
+                val remote =
+                    RemoteBudgetRecord(
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "parent-1",
+                        revision = "rev-2",
+                        bodyJson = newer,
+                        generation = GENERATION,
+                        recordDate = "2026-11-20",
+                        accountId = "checking",
+                        amountMinor = -10_000L,
+                    )
+                repository.markWriteConflict("op-del", "delete-versus-edit", remote)
+
+                repository.enqueueWrite(deleteSplit("op-keep", "rev-2", newer, "op-del"))
+
+                assertEquals("superseded", database.outboxDao().find("op-del")?.status)
+                assertEquals(0L, repository.readAccountBalance(BUDGET, "checking"))
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteCommitted("op-keep", null)
+                assertEquals(0L, repository.readAccountBalance(BUDGET, "checking"))
+                assertTrue(assertNotNull(database.budgetRecordDao().find(BUDGET, "transaction", "parent-1")).remoteDeleted)
+            } finally {
+                database.close()
+            }
+        }
+
+    private fun deleteSplit(
+        operationId: String,
+        revision: String,
+        baseJson: String,
+        supersedes: String?,
+    ) = LocalWriteRequest(
+        operationId = operationId,
+        idempotencyKey = "idem-$operationId",
+        budgetId = BUDGET,
+        recordType = "transaction",
+        recordId = "parent-1",
+        action = LocalWriteAction.DELETE,
+        baseRevision = revision,
+        baseSnapshotJson = baseJson,
+        patchJson = "{}",
+        optimisticJson = null,
+        createdAtEpochMs = 104L,
+        optimisticProjection = null,
+        supersedesConflictOperationId = supersedes,
+    )
 
     @Test
     fun committingASplitWriteCleansUpSyntheticChildRows() =

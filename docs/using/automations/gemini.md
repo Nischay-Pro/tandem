@@ -58,6 +58,11 @@ Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tan
 | `app.tandemforactual://open/subscriptions`       | _(none)_                         | Subscriptions screen (subscription price-rise alerts open it)            |
 | `app.tandemforactual://open/read-only`           | _(none)_                         | **Privacy and security**, where **Lock editing** turns read-only off     |
 | `app.tandemforactual://open/receipt-photos`      | _(none)_                         | **Receipt photos** settings (receipt photo clean-up alerts open it)      |
+| `app.tandemforactual://open/sync-center`         | _(none)_                         | Sync Center (sync, review and rejected-edit alerts open it)              |
+| `app.tandemforactual://open/budget`              | _(none)_                         | Budget (overspending alerts open it)                                     |
+| `app.tandemforactual://open/activity`            | _(none)_                         | Activity (large transaction alerts open it)                              |
+| `app.tandemforactual://open/bank-connections`    | _(none)_                         | Bank connections (bank sync failure alerts open it)                      |
+| `app.tandemforactual://open/change-history`      | _(none)_                         | Change history (changes from other devices open it)                      |
 
 **Prefilling `add-transaction` via query parameters:**
 

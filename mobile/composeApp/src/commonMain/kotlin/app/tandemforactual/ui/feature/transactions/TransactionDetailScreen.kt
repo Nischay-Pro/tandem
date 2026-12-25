@@ -400,7 +400,13 @@ private fun rememberSavedTransactionRecords(
 ): List<BudgetRecordEntity>? {
     val budgetId = state.selectedBudgetId
     val recordId = state.selectedTransactionRecordId
-    val saved by produceState<List<BudgetRecordEntity>?>(null, budgetId, recordId, mobileSession.transactionRecords) {
+    val saved by produceState<List<BudgetRecordEntity>?>(
+        null,
+        budgetId,
+        recordId,
+        mobileSession.transactionRecords,
+        mobileSession.pendingWrites,
+    ) {
         value = mobileSession.repository?.transactionWithParent(budgetId, recordId).orEmpty()
     }
     return saved

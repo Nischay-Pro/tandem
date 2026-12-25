@@ -42,6 +42,8 @@ internal data class StatementParseResult(
     val transactions: List<StatementImportDraft>,
     val skippedRows: Int,
     val firstSkippedReason: UiText? = null,
+    /** The day and month order the file's dates were read with. */
+    val dateOrder: StatementDateOrder? = null,
 )
 
 internal fun StatementParseResult.toStatementImportItems(): List<StatementImportItem> = transactions.map { it.toImportItem(matchId = null) }

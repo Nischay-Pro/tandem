@@ -24,9 +24,10 @@ class HeaderSyncCaptionTest {
 
     private fun caption(
         status: MainCloudStatus = MainCloudStatus.SYNCED,
-        writes: List<String> = emptyList(),
+        waiting: Int = 0,
+        review: Int = 0,
         last: Long? = now,
-    ) = headerSyncCaption(status, writes, last, now) { _, _ -> "today at 9:41" }
+    ) = headerSyncCaption(status, waiting, review, last, now) { _, _ -> "today at 9:41" }
 
     @Test
     fun explainsSyncStateInPlainWords() {
@@ -41,18 +42,15 @@ class HeaderSyncCaptionTest {
 
     @Test
     fun countsChangesThatAreWaitingOrNeedReview() {
-        assertEquals(pluralUiText(Res.plurals.activity_sync_waiting, 1, 1), caption(writes = listOf("queued", "committed")))
-        assertEquals(pluralUiText(Res.plurals.activity_sync_waiting, 2, 2), caption(MainCloudStatus.OFF, listOf("queued", "sending")))
+        assertEquals(pluralUiText(Res.plurals.activity_sync_waiting, 1, 1), caption(waiting = 1))
+        assertEquals(pluralUiText(Res.plurals.activity_sync_waiting, 2, 2), caption(MainCloudStatus.OFF, waiting = 2))
         assertEquals(
             pluralUiText(Res.plurals.activity_sync_needs_review, 1, 1),
-            caption(MainCloudStatus.ERROR, listOf("conflict", "queued")),
+            caption(MainCloudStatus.ERROR, waiting = 1, review = 1),
         )
-        assertEquals(pluralUiText(Res.plurals.activity_sync_needs_review, 2, 2), caption(writes = listOf("uncertain", "rejected")))
-        assertEquals(
-            pluralUiText(Res.plurals.sync_caption_waiting_changes, 2, 2),
-            caption(MainCloudStatus.WAITING, listOf("queued", "sending")),
-        )
-        assertEquals(pluralUiText(Res.plurals.sync_caption_waiting_changes, 1, 1), caption(MainCloudStatus.WAITING, listOf("queued")))
+        assertEquals(pluralUiText(Res.plurals.activity_sync_needs_review, 2, 2), caption(review = 2))
+        assertEquals(pluralUiText(Res.plurals.sync_caption_waiting_changes, 2, 2), caption(MainCloudStatus.WAITING, waiting = 2))
+        assertEquals(pluralUiText(Res.plurals.sync_caption_waiting_changes, 1, 1), caption(MainCloudStatus.WAITING, waiting = 1))
         assertEquals(uiText(Res.string.budget_waiting_to_sync), caption(MainCloudStatus.WAITING))
     }
 }
