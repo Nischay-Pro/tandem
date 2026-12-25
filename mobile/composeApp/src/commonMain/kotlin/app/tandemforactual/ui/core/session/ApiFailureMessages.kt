@@ -61,6 +61,7 @@ import app.tandemforactual.ui.generated.resources.session_api_invalid_sync_reply
 import app.tandemforactual.ui.generated.resources.session_api_key_bank_permission
 import app.tandemforactual.ui.generated.resources.session_api_key_budget_access
 import app.tandemforactual.ui.generated.resources.session_api_key_not_allowed
+import app.tandemforactual.ui.generated.resources.session_api_not_enough_memory
 import app.tandemforactual.ui.generated.resources.session_api_not_found
 import app.tandemforactual.ui.generated.resources.session_api_not_found_sync
 import app.tandemforactual.ui.generated.resources.session_api_operation_in_progress
@@ -143,6 +144,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         "actual_operation_failed" to Res.string.session_api_actual_operation_failed,
         "budget_sync_failed" to Res.string.session_api_budget_sync_failed,
         "budget_too_large" to Res.string.session_api_budget_too_large,
+        "not_enough_memory" to Res.string.session_api_not_enough_memory,
         "invalid_budget_archive" to Res.string.session_api_invalid_budget_archive,
         "storage_failed" to Res.string.session_api_storage_failed,
         "invalid_sync_reply" to Res.string.session_api_invalid_sync_reply,

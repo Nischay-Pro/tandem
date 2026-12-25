@@ -1,7 +1,8 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.BrokenDownloadException
+import app.tandemforactual.data.actual.NotEnoughMemoryException
 import app.tandemforactual.data.actual.ZipArchive
-import app.tandemforactual.data.database.BrokenDownloadException
 import io.ktor.client.request.header
 import io.ktor.client.request.prepareGet
 import io.ktor.client.statement.HttpResponse
@@ -57,6 +58,8 @@ private const val DOWNLOAD_CHUNK_BYTES = 1 shl 16
 internal inline fun <T> storage(block: () -> T): T =
     try {
         block()
+    } catch (error: NotEnoughMemoryException) {
+        throw ActualServerException("not-enough-memory", cause = error)
     } catch (error: BrokenDownloadException) {
         throw ActualServerException("invalid-budget-archive", cause = error)
     } catch (error: IOException) {

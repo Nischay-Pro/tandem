@@ -7,7 +7,7 @@ Open **Settings → Privacy and security** to control what appears on screen whe
 ## Hide budget amounts
 
 - **Hide budget amounts**: masks money figures across the app, widgets, watches and notifications with dots. Tap any masked amount to show it for about 3 seconds without turning privacy mode off.
-- **Hide names too**: also masks account, category, payee, schedule, savings goal and shared bill names, for screen sharing, screenshots or showing someone how you organize your budget. It can only be changed while **Hide budget amounts** is on. Shared bill member names stay visible, and so do the lists where you pick or edit a name.
+- **Hide names too**: also masks account, category, payee, schedule, savings goal and shared bill names, for screen sharing, screenshots or showing someone how you organize your budget. It can only be changed while **Hide budget amounts** is on. Notes and tag names are masked too, including the tag chip in Activity search, since they can name people. Shared bill member names stay visible, and so do the lists where you pick or edit a name.
 - **Two-finger double tap**: when on, a quick two-finger double tap on any screen turns **Hide budget amounts** on or off.
 - **Shake to hide amounts**: when on, shaking the phone turns **Hide budget amounts** on or off. Tandem only listens to the motion sensor while the app is open and this setting is on.
 

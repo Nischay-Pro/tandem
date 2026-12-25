@@ -589,8 +589,7 @@ class DirectBudgetSyncRemoteTest {
             val planning = """{"format":"tandem-planning-backup","version":1,"records":[]}"""
             val plain = client.budgetBackup("group", null, "Household", planning, passphrase = null)
             val opened =
-                app.tandemforactual.data.planning.BackupArchive
-                    .open(plain, null)
+                openBackupBytes(plain, null)
             opened as app.tandemforactual.data.planning.OpenedBackup.Contents
             assertEquals(emptyList(), opened.planningRecords)
             assertEquals("group" to "Household", opened.budgetId to opened.budgetName)
@@ -619,12 +618,10 @@ class DirectBudgetSyncRemoteTest {
             val sealed = client.budgetBackup("group", null, "Household", null, passphrase = "secret")
             assertEquals(
                 app.tandemforactual.data.planning.OpenedBackup.WrongPassphrase,
-                app.tandemforactual.data.planning.BackupArchive
-                    .open(sealed, "nope"),
+                openBackupBytes(sealed, "nope"),
             )
             val unsealed =
-                app.tandemforactual.data.planning.BackupArchive
-                    .open(sealed, "secret") as app.tandemforactual.data.planning.OpenedBackup.Contents
+                openBackupBytes(sealed, "secret") as app.tandemforactual.data.planning.OpenedBackup.Contents
             assertNull(unsealed.planningRecords)
             assertEquals("Household", unsealed.budgetName)
             assertEquals(

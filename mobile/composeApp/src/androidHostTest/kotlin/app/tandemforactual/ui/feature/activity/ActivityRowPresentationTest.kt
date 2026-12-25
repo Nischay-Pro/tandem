@@ -37,6 +37,9 @@ class ActivityRowPresentationTest {
             TransactionItem(payee = "Corner Market", category = "Groceries", dateLabel = "May 14", amountMinorUnits = -4_218, icon = "C")
         assertEquals("May 14 · Groceries", activityTransactionSubtitle(row, showAccount = false, TRANSFER, showDate = true))
         assertEquals("Groceries", activityTransactionSubtitle(row, showAccount = false, TRANSFER))
+        val noted = row.copy(notes = "Rent for Marisol")
+        assertEquals("Rent for Marisol · Groceries", activityTransactionSubtitle(noted, showAccount = false, TRANSFER))
+        assertEquals("••••• · Groceries", activityTransactionSubtitle(noted, showAccount = false, TRANSFER, hideNote = true))
     }
 
     @Test

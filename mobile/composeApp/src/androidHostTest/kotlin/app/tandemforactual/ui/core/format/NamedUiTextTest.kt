@@ -3,7 +3,11 @@ package app.tandemforactual.ui.core.format
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.ui.core.MASKED_NAME
+import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.feature.tags.openActivityForTag
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_category_deleted_notice
 import kotlin.test.Test
@@ -51,4 +55,23 @@ class NamedUiTextTest {
             assertTrue("Groceries" in notice.load(maskNames = false))
             assertEquals(MASKED_NAME, named("Groceries").load(maskNames = true))
         }
+
+    @Test
+    fun aTagChipIsMaskedWhileHiddenButTheFilterKeepsTheRealTag() {
+        val state = AppState()
+        val navigation =
+            AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+        openActivityForTag(state, navigation, "maria-rent")
+        val filter = state.activitySearchFilters.single()
+        var label = ""
+        composeTestRule.setContent {
+            CompositionLocalProvider(LocalMaskNames provides true) { label = filter.label.resolve() }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(ActivitySearchField.TAG, filter.field)
+        assertEquals("maria-rent", filter.value)
+        assertFalse("maria-rent" in label)
+        assertTrue(MASKED_NAME in label)
+    }
 }

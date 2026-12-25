@@ -85,7 +85,7 @@ internal fun parseCsv(
         }
     val bankIds = parsed.mapNotNull { it.bankId }
     val transactions = if (bankIds.size == bankIds.toSet().size) parsed else parsed.map { it.copy(bankId = null) }
-    return StatementParseResult(transactions, skipped, firstSkippedReason)
+    return StatementParseResult(transactions, skipped, firstSkippedReason, fileDateOrder)
 }
 
 private class CsvColumns(

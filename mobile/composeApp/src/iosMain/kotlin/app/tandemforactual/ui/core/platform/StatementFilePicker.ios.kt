@@ -8,7 +8,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import app.tandemforactual.ui.core.DEFAULT_STATEMENT_FILE_NAME
-import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -36,15 +35,12 @@ import platform.posix.memcpy
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal actual fun rememberStatementFilePicker(
-    binary: Boolean,
-    onPicked: (PickedStatementFile) -> Unit,
-): () -> Unit {
+internal actual fun rememberStatementFilePicker(onPicked: (PickedStatementFile) -> Unit): () -> Unit {
     val scope = rememberCoroutineScope()
     val onPickedState = rememberUpdatedState(onPicked)
     val delegate =
         remember {
-            StatementDocumentPickerDelegate(scope, binary) { file -> onPickedState.value(file) }
+            StatementDocumentPickerDelegate(scope) { file -> onPickedState.value(file) }
         }
     return remember(delegate) {
         {
@@ -61,7 +57,6 @@ internal actual fun rememberStatementFilePicker(
 
 private class StatementDocumentPickerDelegate(
     private val scope: CoroutineScope,
-    private val binary: Boolean,
     private val onPicked: (PickedStatementFile) -> Unit,
 ) : NSObject(),
     UIDocumentPickerDelegateProtocol {
@@ -73,7 +68,7 @@ private class StatementDocumentPickerDelegate(
         val path = url.path ?: return
         val filename = url.lastPathComponent ?: DEFAULT_STATEMENT_FILE_NAME
         scope.launch {
-            val file = withContext(Dispatchers.Default) { readStatementFile(path, filename, binary) }
+            val file = withContext(Dispatchers.Default) { readStatementFile(path, filename) }
             withContext(Dispatchers.Main) { onPicked(file) }
         }
     }
@@ -85,9 +80,8 @@ private class StatementDocumentPickerDelegate(
 internal fun readStatementFile(
     path: String,
     filename: String,
-    binary: Boolean,
 ): PickedStatementFile {
-    val limit = if (binary) MAX_BINARY_FILE_BYTES else MAX_STATEMENT_IMPORT_BYTES
+    val limit = MAX_STATEMENT_IMPORT_BYTES
     return try {
         val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, null)
         val fileSize = (attributes?.get(NSFileSize) as? NSNumber)?.longLongValue
@@ -97,7 +91,6 @@ internal fun readStatementFile(
             sizeTooLarge -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
             data == null -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
             data.length.toLong() > limit -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-            binary -> PickedStatementFile(filename, null, bytes = data.copyStatementBytes())
             else -> PickedStatementFile(filename, decodeStatementBytes(data.copyStatementBytes()))
         }
     } catch (error: CancellationException) {

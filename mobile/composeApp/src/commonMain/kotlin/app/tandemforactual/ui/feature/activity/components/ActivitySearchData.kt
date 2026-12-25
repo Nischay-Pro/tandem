@@ -14,6 +14,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.loadMissingNames
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -233,7 +234,7 @@ internal fun activityQuickFilters(searchableRecords: List<ActivitySearchRecord>)
             .distinct()
             .sortedBy(String::lowercase)
             .take(MAX_QUICK_TAG_FILTERS)
-            .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
+            .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, named(tag)))) }
     }
 
 /** Result indices in [order], together with the record list they point into. */

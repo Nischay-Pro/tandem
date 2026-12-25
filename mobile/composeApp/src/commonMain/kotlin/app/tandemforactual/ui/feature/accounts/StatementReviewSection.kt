@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.api.client.StatementLedgerTransaction
+import app.tandemforactual.data.actual.ActualImport
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCandidate
@@ -215,11 +216,12 @@ private fun StatementReviewRow(
     onAction: (StatementRowAction) -> Unit,
 ) {
     val action = actions.getValue(row.index)
+    val payeeName = remember(row.row.payeeName) { ActualImport.titleCase(row.row.payeeName) }
     Column {
         ListRow(
-            title = row.row.payeeName,
+            title = payeeName,
             trailing = money(row.row.amountMinor),
-            leading = RowLeading.Payee(row.row.payeeName),
+            leading = RowLeading.Payee(payeeName),
             options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true, readable = true),
             onClick = onToggle,
             subtitleContent = {

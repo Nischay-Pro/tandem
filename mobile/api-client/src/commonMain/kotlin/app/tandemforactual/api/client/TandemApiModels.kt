@@ -112,6 +112,7 @@ private val errorMessages =
         "invalid-server-url" to "Enter a server address that starts with https://.",
         "server_timeout" to "The Actual server took too long to answer. Try again.",
         "budget_too_large" to "This budget is too large for Tandem to open.",
+        "not_enough_memory" to "This encrypted budget is too large to open on this device.",
         "invalid_budget_archive" to "The downloaded budget is damaged. Try again.",
         "storage_failed" to "Tandem couldn’t save the budget on this device. Free up some space and try again.",
         "invalid_sync_reply" to "The Actual server sent more than Tandem can read. Try again later.",

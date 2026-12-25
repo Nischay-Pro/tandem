@@ -12,4 +12,11 @@ internal fun transactionRowSubtitle(
     transaction: TransactionItem,
     showAccount: Boolean = false,
     showDate: Boolean = false,
-): String = activityTransactionSubtitle(transaction, showAccount, stringResource(Res.string.transactions_type_transfer), showDate)
+): String =
+    activityTransactionSubtitle(
+        transaction,
+        showAccount,
+        stringResource(Res.string.transactions_type_transfer),
+        showDate,
+        LocalMaskNames.current,
+    )

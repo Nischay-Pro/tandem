@@ -104,7 +104,7 @@ internal object ZipUnpacker {
                 CentralEntry(tail, offset).also { entry ->
                     offset = entry.next
                     zipCheck(names.add(entry.name), "duplicate entry")
-                    zipCheck(entry.size <= remaining, "archive too large")
+                    if (entry.size > remaining) throw ZipTooLargeException("archive too large")
                     remaining -= entry.size
                 }
             }
@@ -178,6 +178,7 @@ internal object ZipUnpacker {
         }
         zipCheck(written == entry.size, "size mismatch")
         zipCheck((crc xor CRC_ALL_ONES) == entry.crc, "crc mismatch")
+        sink.flush()
     }
 
     private fun copyStored(
