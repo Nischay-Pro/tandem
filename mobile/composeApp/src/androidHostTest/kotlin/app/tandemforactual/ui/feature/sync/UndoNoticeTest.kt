@@ -10,6 +10,8 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_gone
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import app.tandemforactual.ui.generated.resources.sync_history_undo_partial
+import app.tandemforactual.ui.generated.resources.sync_history_undo_unknown
+import app.tandemforactual.ui.generated.resources.sync_history_undo_unknown_none
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -23,6 +25,10 @@ class UndoNoticeTest {
         assertEquals(uiText(Res.string.sync_history_undo_gone) to InlineMessageKind.WARNING, undoNotice(UndoResult(0, 0, 1), null))
         assertEquals(uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING, undoNotice(UndoResult(0, 2), null))
         assertEquals(uiText(Res.string.sync_history_undo_partial) to InlineMessageKind.SUCCESS, undoNotice(UndoResult(1, 1), null))
+        val some = uiText(Res.string.sync_history_undo_unknown) to InlineMessageKind.WARNING
+        val all = uiText(Res.string.sync_history_undo_unknown_none) to InlineMessageKind.WARNING
+        assertEquals(some, undoNotice(UndoResult(1, 0, 0, 1), null))
+        assertEquals(all, undoNotice(UndoResult(0, 0, 0, 2), null))
         assertEquals(uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS, undoNotice(UndoResult(2, 0, 1), null))
     }
 }
