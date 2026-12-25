@@ -73,7 +73,7 @@ internal fun SelectorScreen(
         if (values.size > PICKER_SEARCH_THRESHOLD) {
             item(key = "selector-search") {
                 Box(Modifier.padding(bottom = TandemSpacing.medium)) {
-                    SelectorSearchField(searchLabel, searchPlaceholder, query, { query = it }) {
+                    SelectorSearchField(searchLabel, searchPlaceholder, query, { query = it }, page = true) {
                         selectorSearchDone(sections.matches, query, onSelect, onCreate)
                     }
                 }

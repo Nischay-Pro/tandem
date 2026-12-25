@@ -52,6 +52,8 @@ import app.tandemforactual.ui.design.feedback.NoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeEdge
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.sheets.coveredBySheet
+import app.tandemforactual.ui.design.templates.LocalSearchPageHost
+import app.tandemforactual.ui.design.templates.SearchPageHost
 import app.tandemforactual.ui.design.theme.LocalTabletopFold
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSystemBars
@@ -59,6 +61,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.WindowSizeInfo
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.isDarkTheme
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.feature.sync.conflictPayeeTitle
 import app.tandemforactual.ui.feature.sync.conflictPrivacy
 import app.tandemforactual.ui.generated.resources.Res
@@ -134,7 +137,14 @@ internal fun ShellFrame(
     val tabletopFold by ctx.env.tabletopFold.collectAsState()
     val noticeClearance = remember { NoticeClearance() }
     val typing = remember { TypingState() }
+    val hidesHeader = remember { mutableStateOf(false) }
+    val searchHost =
+        SearchPageHost(
+            hidesHeader,
+            ctx.navigator::handleCurrentRouteBack.takeIf { headerShowsBack(ctx.routeEntry.route, ctx.backStack.size, state.interfaceMode) },
+        )
     CompositionLocalProvider(
+        LocalSearchPageHost provides searchHost,
         LocalTabletopFold provides tabletopFold,
         LocalNoticeClearance provides noticeClearance,
         LocalMaskNames provides (state.privacyModeEnabled && state.privacyMaskNames),
@@ -233,6 +243,7 @@ internal fun ShellHeader(
     scrolled: Boolean = false,
 ) {
     if (headerRoute == AppRoute.WELCOME || headerRoute == AppRoute.STARTUP) return
+    if (LocalSearchPageHost.current?.hidesHeader?.value == true && keyboardCrampsPage()) return
     val ctx = chrome.ctx
     val state = ctx.state
     val mobileSession = ctx.mobileSession
