@@ -9,12 +9,12 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.createdIdsAmong
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.data.store.withCreatedIds
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INCOME
@@ -109,13 +109,14 @@ internal suspend fun TransactionController.updateTransaction(
         return false
     }
     val editBase = readTransactionEditBase(localRepository, budgetId, transactionId, removeSplit) ?: return false
-    val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank)?.let { localRepository.withCreatedIds(it) } else null
-    val requestedPayeeId = payeeId?.let { localRepository.withCreatedIds(it) }
+    val created = localRepository.createdIdsAmong(listOf(accountId, payeeId, categoryId))
+    val requestedAccountId = if (updateDetails) created.real(accountId?.takeIf(String::isNotBlank)) else null
+    val requestedPayeeId = created.real(payeeId)
     if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
     if (!validateEditedTransactionPayee(updateDetails, requestedPayeeId, transactionType, requestedAccountId)) return false
     val requestedCategoryId =
-        categoryId
-            ?.let { localRepository.withCreatedIds(it) }
+        created
+            .real(categoryId)
             .takeIf { transactionTakesCategory(requestedAccountId, requestedPayeeId, host.accountRecords, host.payeeRecords) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
     val wasTransfer = editBase.current.transfer == true || isTransferRecord(editBase.base, host.payeeRecords)

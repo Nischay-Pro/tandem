@@ -87,7 +87,7 @@ class CreatedRecordIdsTest : LocalBudgetRepositoryFixtures() {
             try {
                 val repository = LocalBudgetRepository(database) { 200L }
                 repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
-                repository.enqueueWrite(updateRequest(patch = """{"payee":"market"}""", projection = null, optimistic = null))
+                repository.enqueueWrite(updateRequest(patch = """{"payee":"market"}"""))
                 repository.replaceBudgetMutationQueue(listOf(create("create-payee", "CREATE_PAYEE", "local-payee-1")), "{}")
                 assertEquals(emptyMap(), repository.createdRecordIds())
                 assertEquals("""{"payee":"local-payee-1"}""", repository.withCreatedIds("""{"payee":"local-payee-1"}"""))
@@ -96,6 +96,49 @@ class CreatedRecordIdsTest : LocalBudgetRepositoryFixtures() {
                 assertEquals("""{"payee":"market"}""", database.outboxDao().find("op-1")?.patchJson)
                 assertEquals("""{"amount":5}""", repository.withCreatedIds("""{"amount":5}"""))
                 assertEquals("""{"payee":"payee-real"}""", repository.withCreatedIds("""{"payee":"local-payee-1"}"""))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aBatchReadsTheCreatedIdsOnceAndAPlainWriteNotAtAll() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf("txn-1", "txn-2", "txn-3").map { transaction(it) })
+                repository.replaceBudgetMutationQueue(
+                    listOf(
+                        create("create-payee", "CREATE_PAYEE", "local-payee-1"),
+                        create("create-group", "CREATE_CATEGORY_GROUP", "local-group-1"),
+                    ),
+                    "{}",
+                )
+                repository.remapPendingPayeeReferences(BUDGET, "local-payee-1", "payee-real")
+                repository.rememberCreatedId(BUDGET, CreatedRecordKind.GROUP, "local-group-1", "group-real")
+                assertEquals("group-real", repository.createdRecordIds()["local-group-1"])
+
+                val before = repository.createdIdReads
+                repository.enqueueWrite(
+                    updateRequest(operationId = "plain", idempotencyKey = "plain", recordId = "txn-3", patch = """{"amount":1}"""),
+                )
+                assertEquals(before, repository.createdIdReads)
+
+                repository.enqueueWrites(
+                    listOf("txn-1", "txn-2").map { id ->
+                        updateRequest(
+                            operationId = "op-$id",
+                            idempotencyKey = "key-$id",
+                            recordId = id,
+                            patch = """{"payee":"local-payee-1"}""",
+                        )
+                    },
+                )
+
+                assertEquals(before + 1, repository.createdIdReads)
+                assertEquals("""{"payee":"payee-real"}""", database.outboxDao().find("op-txn-1")?.patchJson)
+                assertEquals("""{"payee":"payee-real"}""", database.outboxDao().find("op-txn-2")?.patchJson)
             } finally {
                 database.close()
             }

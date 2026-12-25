@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.createdIdsAmong
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.CLOSED_FIELD
@@ -81,16 +82,19 @@ internal suspend fun TransactionController.createTransaction(
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
+    val created = localRepository.createdIdsAmong(newTransactionIds(accountId, payeeId, categoryId, splitLines))
+    val realPayeeId = created.real(payeeId)
     val target =
         validatedNewTransactionTarget(
             budgetId,
-            accountId,
-            payeeId,
-            categoryId,
+            created.real(accountId),
+            realPayeeId,
+            created.real(categoryId),
             isTransfer,
-            splitLines,
+            splitLines?.withRealIds(created),
         ) ?: return false
-    val writeRequest = prepareNewTransactionWriteRequest(budgetId, transactionId, target, amount, date, payeeId, notes, rulesSetCategory)
+    val writeRequest =
+        prepareNewTransactionWriteRequest(budgetId, transactionId, target, amount, date, realPayeeId, notes, rulesSetCategory)
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 

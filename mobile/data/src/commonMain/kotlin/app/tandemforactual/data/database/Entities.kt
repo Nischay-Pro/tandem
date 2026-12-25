@@ -124,6 +124,11 @@ data class AccountBalanceAggregate(
     val amountMinor: Long,
 )
 
+data class CreatedRecordIdRow(
+    val recordId: String,
+    val createdId: String,
+)
+
 data class RemoteBudgetRecordKey(
     val recordType: String,
     val recordId: String,
