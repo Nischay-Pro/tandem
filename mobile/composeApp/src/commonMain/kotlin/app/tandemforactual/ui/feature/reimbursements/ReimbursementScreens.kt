@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualDates
@@ -63,7 +62,6 @@ internal fun ReimbursementsScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    val scope = rememberCoroutineScope()
     val all = mobileSession.planning.reimbursements.sortedByDescending { it.date }
     val pending = all.filterNot { it.received }.sortedBy { it.claimBy ?: "9999" }
     val today = platformTodayIsoDate()
@@ -104,7 +102,7 @@ internal fun ReimbursementsScreen(
                                 null
                             } else {
                                 {
-                                    scope.launch {
+                                    mobileSession.sessionScope.launch {
                                         val message = getString(Res.string.reimbursement_marked_received, item.description ?: purchase)
                                         mobileSession.markReimbursement(state, item, platformTodayIsoDate(), message)
                                     }
@@ -126,7 +124,6 @@ private fun ReceivedReimbursements(
     received: List<Reimbursement>,
     purchase: String,
 ) {
-    val scope = rememberCoroutineScope()
     SectionCard(stringResource(Res.string.reimbursement_received), null) {
         received.forEachIndexed { index, item ->
             if (index > 0) DividerLine()
@@ -144,7 +141,7 @@ private fun ReceivedReimbursements(
                         null
                     } else {
                         {
-                            scope.launch {
+                            mobileSession.sessionScope.launch {
                                 val message = getString(Res.string.reimbursement_marked_owed, item.description ?: purchase)
                                 mobileSession.markReimbursement(state, item, null, message)
                             }

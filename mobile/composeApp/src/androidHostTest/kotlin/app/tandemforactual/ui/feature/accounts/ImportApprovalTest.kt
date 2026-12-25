@@ -7,6 +7,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -72,6 +74,29 @@ class ImportApprovalTest {
         composeTestRule.onNodeWithText("Approve all").performClick()
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Approve all")).fetchSemanticsNodes().isEmpty() }
         assertEquals(mapOf("t1" to "Coffee", "t2" to ""), runBlocking { queuedNotes(repository) })
+    }
+
+    @Test
+    fun rejectingTheLastWaitingTransactionStillDeletesItWithUndo() {
+        val database = databases.open()
+        val repository = LocalBudgetRepository(database) { 100L }
+        runBlocking { repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records().take(1) + records().drop(3)) }
+        val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+        val state = AppState().apply { selectedBudgetId = BUDGET }
+        val items = listOf(TransactionItem("Corner Café", "", "Nov 1", -450L, "C", recordId = "t1"))
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                val review = rememberToApprove(state, session, "checking")
+                ImportApprovalCard(review, items.filter { it.recordId in review.waiting }, state, navigation(), session)
+            }
+        }
+        waitForText("1 waiting, not in the register yet")
+
+        composeTestRule.onNodeWithText("Reject").performClick()
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+
+        val deleted = runBlocking { repository.readPendingWrites(BUDGET).filter { it.recordId == "t1" } }
+        assertTrue(deleted.any { it.action == LocalWriteAction.DELETE.name })
     }
 
     private fun waitForText(text: String) =

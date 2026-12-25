@@ -9,7 +9,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.load
@@ -94,7 +93,6 @@ private fun DeleteFromServerDialog(
     onDismiss: () -> Unit,
     onError: (String) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val vault = LocalEncryptedBudgetVault.current
     val authenticator = LocalDeviceAuthenticator.current
     val keyStore = LocalBackgroundBudgetKeyStore.current
@@ -135,7 +133,7 @@ private fun DeleteFromServerDialog(
         onDismissRequest = onDismiss,
         onConfirm = {
             deleting = true
-            scope.launch {
+            mobileSession.sessionScope.launch {
                 val budgetId = state.selectedBudgetId
                 val failure = mobileSession.deleteBudgetFromServer(budgetId, vault)
                 deleting = false
