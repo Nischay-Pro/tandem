@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
 import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.maskedAccountMoney
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
@@ -36,6 +37,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.Heading
+import app.tandemforactual.ui.design.templates.NumberKeypadPage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.SettingRow
 import app.tandemforactual.ui.generated.resources.Res
@@ -83,31 +85,33 @@ internal fun AccountDetailScreen(
     val shownAccountActivity = activity.activity.filter { it.recordId !in review.waiting }
     val reconciliationCandidates =
         activity.reconcilable.filter { it.recordId !in review.waiting && it.reconciled != true && it.recordId != null }
-    PageColumn {
-        if (liveAccount == null) {
-            Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))
-        } else {
-            AccountDetailSummary(state, mobileSession, navigation, liveAccount)
-            val entry = accountEntryActions(state, mobileSession, navigation, liveAccount, pickStatementFile)
-            AccountQuickActions(
-                accountOpen = !liveAccount.closed,
-                addEnabled = entry.addEnabled,
-                reconcileEnabled = canReconcile(state, liveAccount, activity),
-                importEnabled = entry.importEnabled,
-                onAdd = entry.addTransaction,
-                onReconcile = { reconcile.open(mobileSession, activity.clearedBalanceMinor?.hundredthsText().orEmpty()) },
-                onImport = entry.importStatement,
-                onUpdateBalance = { balanceUpdate.value = true },
-            )
-            if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
-            if (!liveAccount.closed) SignCheckNotice(state, mobileSession, liveAccount)
-            ScheduledOccurrencesCard(state, mobileSession, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
-            ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)
-            val activityLoadState = accountActivityLoadState(activity.loaded, shownAccountActivity)
-            AccountRecentActivity(activityLoadState, state, navigation, liveAccount, entry) {
-                scrollRestore.pending = routeScrollState?.value ?: -1
+    NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) {
+        PageColumn {
+            if (liveAccount == null) {
+                Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))
+            } else {
+                AccountDetailSummary(state, mobileSession, navigation, liveAccount)
+                val entry = accountEntryActions(state, mobileSession, navigation, liveAccount, pickStatementFile)
+                AccountQuickActions(
+                    accountOpen = !liveAccount.closed,
+                    addEnabled = entry.addEnabled,
+                    reconcileEnabled = canReconcile(state, liveAccount, activity),
+                    importEnabled = entry.importEnabled,
+                    onAdd = entry.addTransaction,
+                    onReconcile = { reconcile.open(mobileSession, activity.clearedBalanceMinor?.hundredthsText().orEmpty()) },
+                    onImport = entry.importStatement,
+                    onUpdateBalance = { balanceUpdate.value = true },
+                )
+                if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
+                if (!liveAccount.closed) SignCheckNotice(state, mobileSession, liveAccount)
+                ScheduledOccurrencesCard(state, mobileSession, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
+                ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)
+                val activityLoadState = accountActivityLoadState(activity.loaded, shownAccountActivity)
+                AccountRecentActivity(activityLoadState, state, navigation, liveAccount, entry) {
+                    scrollRestore.pending = routeScrollState?.value ?: -1
+                }
+                AccountDetailFooter(state, mobileSession, navigation, liveAccount, liveAccounts, month)
             }
-            AccountDetailFooter(state, mobileSession, navigation, liveAccount, liveAccounts, month)
         }
     }
     if (liveAccount != null) {

@@ -10,7 +10,6 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.presentBudgetAssignment
-import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -62,13 +61,7 @@ class AutomaticHoldSheetTest {
 
     private fun show(figures: HoldSheetFigures) {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
-        val hold =
-            HoldSheetState(
-                mutableStateOf(true),
-                mutableStateOf(true),
-                mutableStateOf(0L),
-                AmountEntryState(keypadVisible = false),
-            )
+        val hold = HoldSheetState(mutableStateOf(true), mutableStateOf(true), mutableStateOf(0L))
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 HoldForNextMonthSheet(hold, AppState(), session, figures, rememberCoroutineScope())

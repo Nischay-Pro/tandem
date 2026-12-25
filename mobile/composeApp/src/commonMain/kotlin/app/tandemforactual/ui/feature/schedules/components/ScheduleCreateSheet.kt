@@ -16,6 +16,8 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
+import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedules_make_schedule
@@ -33,11 +35,13 @@ internal fun ScheduleCreateSheet(
     val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { selection.creating = false }
     val close = { if (!mobileSession.isPerformingBudgetAction) requestDismiss() }
     TandemTaskSheet(visible = selection.creating, onDismissRequest = close, onDismissed = { selection.linkTransactionId = null }) {
-        SheetCard(
-            maxWidth = 520.dp,
-            header = { ScheduleCreateHeader(mobileSession, selection, close) },
-            actions = { form.footer(close) },
-        ) { form.body() }
+        form.provide {
+            SheetCard(
+                maxWidth = 520.dp,
+                header = { ScheduleCreateHeader(mobileSession, selection, close) },
+                actions = { form.footer(close) },
+            ) { form.body() }
+        }
     }
 }
 
@@ -51,18 +55,24 @@ internal fun ScheduleCreatePane(
 ) {
     val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { selection.creating = false }
     val close = { if (!mobileSession.isPerformingBudgetAction) requestDismiss() }
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-        ) {
-            ScheduleCreateHeader(mobileSession, selection, close)
-            form.body()
+    form.provide {
+        KeypadBesideWhenShort(Modifier.fillMaxSize(), side = { form.footer(close) }) {
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
+                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                ) {
+                    ScheduleCreateHeader(mobileSession, selection, close)
+                    form.body()
+                }
+                if (!LocalKeypadBeside.current) {
+                    Column(Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium)) { form.footer(close) }
+                }
+            }
         }
-        Column(Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium)) { form.footer(close) }
     }
 }
 

@@ -66,6 +66,9 @@ internal class BudgetGridData(
 internal interface BudgetGridIo {
     val editable: Boolean
 
+    /** Privacy mode hides amounts, so opening a cell must not show the one it holds. */
+    val masked: Boolean get() = false
+
     fun format(amountMinor: Long): String
 
     fun parse(text: String): Long?

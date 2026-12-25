@@ -38,7 +38,10 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.templates.KeypadPortal
+import app.tandemforactual.ui.design.templates.KeypadPortalHost
 import app.tandemforactual.ui.design.templates.LocalBottomBarSpace
+import app.tandemforactual.ui.design.templates.LocalKeypadPortal
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.WindowWidthClass
 import app.tandemforactual.ui.design.theme.tandemFadeThroughEnter
@@ -167,7 +170,8 @@ internal fun ListDetailPanes(
             return@BoxWithConstraints
         }
         CompositionLocalProvider(LocalBottomBarSpace provides null) {
-            SideBySidePanes(width, split, list = { movableList(true) }) {
+            val portal = remember { KeypadPortal() }
+            SideBySidePanes(width, split, list = { KeypadPortalHost(portal) { movableList(true) } }) {
                 key(detailKey) {
                     FadeThroughIn {
                         if (detailKey == null) {
@@ -176,6 +180,7 @@ internal fun ListDetailPanes(
                             CompositionLocalProvider(
                                 LocalRouteScrollState provides rememberScrollState(),
                                 LocalRouteLazyListState provides rememberLazyListState(),
+                                LocalKeypadPortal provides portal,
                             ) { detail() }
                         }
                     }

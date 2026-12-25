@@ -24,6 +24,8 @@ import app.tandemforactual.ui.design.rows.rowsAmongFields
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
+import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import kotlinx.coroutines.CoroutineScope
 
@@ -59,14 +61,16 @@ internal fun ScheduleDetailSheet(
         },
     ) {
         if (selectedSchedule != null) {
-            SheetCard(
-                maxWidth = 480.dp,
-                header = {
-                    ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, dismiss)
-                },
-                actions = if (dialog.dialogMode == EDIT_ACTION) ({ editForm.footer(cancelEdit) }) else null,
-            ) {
-                ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+            editForm.provide {
+                SheetCard(
+                    maxWidth = 480.dp,
+                    header = {
+                        ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, dismiss)
+                    },
+                    actions = if (dialog.dialogMode == EDIT_ACTION) ({ editForm.footer(cancelEdit) }) else null,
+                ) {
+                    ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                }
             }
         }
     }
@@ -91,21 +95,30 @@ internal fun ScheduleDetailPane(
             state.pendingScheduleToOpenId = null
             dialog.dialogMode = "menu"
         }
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    editForm.provide {
+        KeypadBesideWhenShort(
+            Modifier.fillMaxSize(),
+            side = if (dialog.dialogMode == EDIT_ACTION) ({ editForm.footer(cancelEdit) }) else null,
         ) {
-            ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
-            CompositionLocalProvider(*rowsAmongFields) {
-                ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
+                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                ) {
+                    ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
+                    CompositionLocalProvider(*rowsAmongFields) {
+                        ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                    }
+                }
+                if (dialog.dialogMode == EDIT_ACTION && !LocalKeypadBeside.current) {
+                    Column(
+                        Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
+                    ) { editForm.footer(cancelEdit) }
+                }
             }
-        }
-        if (dialog.dialogMode == EDIT_ACTION) {
-            Column(Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium)) { editForm.footer(cancelEdit) }
         }
     }
 }

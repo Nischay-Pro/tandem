@@ -13,10 +13,16 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.compositionLocalOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.sheets.RegisterEscapeLayer
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
@@ -39,7 +46,7 @@ internal class NumberContext(
     val separators: DecimalSeparators,
 )
 
-private val LocalNumberContext = compositionLocalOf<NumberContext?> { null }
+internal val LocalNumberContext = compositionLocalOf<NumberContext?> { null }
 
 private var lastRowId = 0
 
@@ -94,8 +101,44 @@ internal fun NumberKeypadSlot(
     height: Dp? = null,
 ) {
     val context = requireNotNull(LocalNumberContext.current)
+    if (LocalKeypadBeside.current) return
+    val deferral = LocalKeypadDeferral.current
+    if (deferral != null) {
+        DisposableEffect(deferral, modifier, height) {
+            deferral.render = { KeypadSlotBody(context, modifier, height) }
+            onDispose { deferral.render = null }
+        }
+        return
+    }
+    KeypadSlotBody(context, modifier, height)
+}
+
+/** Lets a sheet's buttons come first, so the keypad slot a sheet puts among them is drawn after them. */
+@Stable
+internal class KeypadDeferral {
+    var render by mutableStateOf<(@Composable () -> Unit)?>(null)
+}
+
+internal val LocalKeypadDeferral = staticCompositionLocalOf<KeypadDeferral?> { null }
+
+@Composable
+internal fun ColumnScope.ButtonsThenKeypad(content: @Composable ColumnScope.() -> Unit) {
+    val deferral = remember { KeypadDeferral() }
+    CompositionLocalProvider(LocalButtonsColumn provides this, LocalKeypadDeferral provides deferral) {
+        content()
+        deferral.render?.invoke()
+    }
+}
+
+@Composable
+private fun KeypadSlotBody(
+    context: NumberContext,
+    modifier: Modifier,
+    height: Dp?,
+) {
     val reduceMotion = tandemReduceMotion
     RegisterEscapeLayer(context.keypad.activeId != null) { context.keypad.close() }
+    TandemBackHandler(context.keypad.activeId != null, { context.keypad.close() }) { _, _ -> }
     LaunchedEffect(context.keypad) {
         withFrameNanos { }
         if (context.keypad.active == null) context.keypad.close()
@@ -115,6 +158,14 @@ internal fun NumberKeypadSlot(
     }
 }
 
+/** Whether a page's keypad is open, so the floating buttons over the page step aside for it. */
+@Stable
+internal class DockedKeypad {
+    var open by mutableStateOf(false)
+}
+
+internal val LocalDockedKeypad = staticCompositionLocalOf<DockedKeypad?> { null }
+
 /** A full-height page whose fields share one keypad that opens at its foot. */
 @Composable
 internal fun NumberKeypadPage(
@@ -122,9 +173,17 @@ internal fun NumberKeypadPage(
     content: @Composable (NumberKeypadState) -> Unit,
 ) {
     ProvideNumberKeypad(separators) { keypad ->
-        Column(Modifier.fillMaxSize()) {
-            Box(Modifier.weight(1f)) { content(keypad) }
-            NumberKeypadSlot()
+        val docked = LocalDockedKeypad.current
+        val open = keypad.activeId != null
+        DisposableEffect(docked, open) {
+            docked?.open = open
+            onDispose { docked?.open = false }
+        }
+        KeypadBesideWhenShort(Modifier.fillMaxSize()) {
+            Column(Modifier.fillMaxSize()) {
+                Box(Modifier.weight(1f)) { content(keypad) }
+                NumberKeypadSlot()
+            }
         }
     }
 }

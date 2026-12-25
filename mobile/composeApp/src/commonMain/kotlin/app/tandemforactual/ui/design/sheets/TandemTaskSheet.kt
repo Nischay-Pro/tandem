@@ -103,7 +103,11 @@ internal fun TandemTaskSheet(
         }
     }
     if (drawsInWindow) {
-        WindowSheetLayer(onBack = onDismissRequest.takeIf { dismissOnBackPress }, scrimAlpha = scrimAlpha, sheet = sheet)
+        WindowSheetLayer(
+            onBack = onDismissRequest.takeIf { dismissOnBackPress },
+            scrimAlpha = scrimAlpha,
+            sheet = { sheet() },
+        )
     } else {
         Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) {
             NoPlatformDialogDim()

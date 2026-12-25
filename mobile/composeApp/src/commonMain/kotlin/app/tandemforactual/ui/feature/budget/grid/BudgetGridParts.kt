@@ -13,17 +13,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
@@ -35,14 +40,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
@@ -51,6 +56,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.templates.AmountKeypadActions
+import app.tandemforactual.ui.design.templates.handleAmountKeypadKey
+import app.tandemforactual.ui.design.templates.handleClipboardKey
+import app.tandemforactual.ui.design.theme.KeypadFold
+import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -81,7 +91,12 @@ internal fun BudgetGridEditor(
     val requester = remember { FocusRequester() }
     val hadFocus = remember { mutableStateOf(false) }
     val budgetedAmount = stringResource(Res.string.budget_budgeted_amount)
+    val fold = LocalKeypadFold.current
+    val view = remember { BringIntoViewRequester() }
     LaunchedEffect(requester) { runCatching { requester.requestFocus() } }
+    val key = remember { grid.focus }
+    GridEditorHandoff(grid, context, key, view)
+    val actions = grid.amountActions(context.data, context.io)
     val outline by animateColorAsState(
         if (grid.draftInvalid) palette.negative else palette.accent,
         tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
@@ -94,10 +109,9 @@ internal fun BudgetGridEditor(
             modifier
                 .testTag(GRID_EDITOR_TAG)
                 .focusRequester(requester)
-                .onFocusChanged {
-                    if (it.isFocused) hadFocus.value = true
-                    if (!it.isFocused && hadFocus.value && grid.editing) grid.finishEditing(context.data, context.io)
-                }.onPreviewKeyEvent { grid.onEditorKey(it.keyPress(), context.data, context.io) }
+                .onFocusChanged { grid.focusChanged(it.isFocused, hadFocus, fold.folded, context) }
+                .bringIntoViewRequester(view)
+                .onPreviewKeyEvent { grid.editorKey(it, actions, fold, context) }
                 .semantics { contentDescription = budgetedAmount }
                 .background(palette.surface, RoundedCornerShape(TandemShapes.small))
                 .drawBehind {
@@ -105,8 +119,7 @@ internal fun BudgetGridEditor(
                     drawRect(outline, topLeft = Offset(0f, size.height - stroke), size = Size(size.width, stroke))
                 }.padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.xxSmall),
         singleLine = true,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii, imeAction = ImeAction.Done),
-        keyboardActions = KeyboardActions(onDone = { grid.commit(context.data, context.io) }),
+        readOnly = true,
         textStyle =
             TextStyle(
                 color = palette.text,
@@ -118,6 +131,65 @@ internal fun BudgetGridEditor(
             ),
         cursorBrush = SolidColor(palette.accent),
     )
+}
+
+private fun BudgetGridState.focusChanged(
+    focused: Boolean,
+    hadFocus: MutableState<Boolean>,
+    folded: Boolean,
+    context: GridCellContext,
+) {
+    if (focused) {
+        hadFocus.value = true
+    } else if (hadFocus.value && editing && folded) {
+        finishEditing(context.data, context.io)
+    }
+}
+
+private fun BudgetGridState.editorKey(
+    event: KeyEvent,
+    actions: AmountKeypadActions,
+    fold: KeypadFold,
+    context: GridCellContext,
+): Boolean =
+    onEditorKey(event.keyPress(), context.data, context.io) ||
+        handleClipboardKey(event, { context.io.paste()?.let { typeDraft(it.trim()) } }) { context.io.copy(draft.text) } ||
+        handleAmountKeypadKey(event, actions) { fold.fold() }
+
+/**
+ * Keeps the open amount safe and in view: it is saved when the cell is left, the screen goes away or the window loses
+ * focus, and the table scrolls to it while the keypad opens.
+ */
+@Composable
+private fun GridEditorHandoff(
+    grid: BudgetGridState,
+    context: GridCellContext,
+    key: GridKey?,
+    view: BringIntoViewRequester,
+) {
+    val latest = rememberUpdatedState(context)
+    val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val wasFocused = remember { mutableStateOf(windowFocused) }
+    val stillOpen = { key != null && grid.editsAt(key) }
+    SideEffect { grid.editorContext = context }
+    DisposableEffect(grid) {
+        onDispose {
+            grid.editorContext = null
+            if (stillOpen()) grid.finishEditing(latest.value.data, latest.value.io)
+        }
+    }
+    LaunchedEffect(windowFocused) {
+        if (wasFocused.value && !windowFocused && stillOpen()) grid.finishEditing(latest.value.data, latest.value.io)
+        wasFocused.value = windowFocused
+    }
+    LaunchedEffect(grid.editing) {
+        val begun = withFrameMillis { it }
+        var now = begun
+        while (now - begun < TandemMotion.REVEAL_MILLIS * 2) {
+            view.bringIntoView()
+            now = withFrameMillis { it }
+        }
+    }
 }
 
 /** One of a cell's three figures; a dot marks a budgeted amount still waiting to sync. */

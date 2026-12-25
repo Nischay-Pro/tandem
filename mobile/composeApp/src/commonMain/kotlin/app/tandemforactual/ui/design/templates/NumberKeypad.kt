@@ -133,16 +133,18 @@ internal class NumberKeypadState(
     moneyNegative: Boolean = false,
 ) {
     var activeId by mutableStateOf(activeId)
-    private var shownMessage by mutableStateOf<UiText?>(null)
+    private var fieldMessage by mutableStateOf<UiText?>(null)
 
     /** How many digits were refused so far; a repeat of the same refusal counts again, so its hint is shown anew. */
     var refusals by mutableIntStateOf(0)
         private set
+
+    /** Why the last key was refused: a message of this field, or the one the calculator of a money field gives. */
     var message: UiText?
-        get() = shownMessage
+        get() = fieldMessage ?: money.amountEntryMessage
         set(value) {
-            shownMessage = value
-            if (value != null) refusals++
+            fieldMessage = value
+            if (value == null) money.amountEntryMessage = null else refusals++
         }
     var selected by mutableStateOf(selected)
     var draft by mutableStateOf<String?>(null)
@@ -189,6 +191,11 @@ internal class NumberKeypadState(
         moneyNegative = client.value?.startsWith("-") == true
         activeId = id
         if (client.spec.kind == NumberKind.MONEY) money.amountSelected = client.value != null
+    }
+
+    /** Takes a refusal's hint away; what the calculator says stays, because the sum still can't be saved. */
+    fun forgetRefusal() {
+        fieldMessage = null
     }
 
     /** Works out a sum waiting on the active money field; false, with the reason shown, when it can't be. */
@@ -279,6 +286,7 @@ internal class NumberKeypadState(
                         it.selected,
                         it.moneyNegative,
                         it.sumBase.orEmpty(),
+                        it.draft.orEmpty(),
                     )
                 },
                 restore = {
@@ -287,7 +295,10 @@ internal class NumberKeypadState(
                         (it[1] as? List<*>)?.let(AmountEntryState.Saver::restore) ?: AmountEntryState(keypadVisible = true),
                         it[2] as Boolean,
                         it[3] as Boolean,
-                    ).also { state -> state.sumBase = (it[4] as String).ifEmpty { null } }
+                    ).also { state ->
+                        state.sumBase = (it[4] as String).ifEmpty { null }
+                        state.draft = (it[5] as String).ifEmpty { null }
+                    }
                 },
             )
     }

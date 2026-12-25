@@ -11,11 +11,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.hundredthsText
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -42,16 +42,19 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
-import app.tandemforactual.ui.design.templates.AmountKeypad
+import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.InfoBubble
-import app.tandemforactual.ui.design.templates.TransactionAmountField
-import app.tandemforactual.ui.design.templates.keypadActions
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.budgetMoneySpec
+import app.tandemforactual.ui.design.templates.currentNumberKeypad
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.holdableAmount
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
+import app.tandemforactual.ui.generated.resources.budget_amount
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_equation_held
@@ -85,45 +88,37 @@ internal fun HoldForNextMonthSheet(
     figures: HoldSheetFigures,
     scope: CoroutineScope,
 ) {
-    val softwareKeyboard = LocalSoftwareKeyboardController.current
-    LaunchedEffect(hold.entry.keypadVisible) {
-        if (hold.entry.keypadVisible) {
-            softwareKeyboard?.hide()
+    ProvideNumberKeypad(state.budgetDisplaySettings.numberSeparators()) { keypad ->
+        fun closeHoldDialog() {
+            keypad.close()
+            hold.showDialog = false
         }
-    }
-
-    fun closeHoldDialog() {
-        hold.entry.keypadVisible = false
-        softwareKeyboard?.hide()
-        hold.showDialog = false
-    }
-    TandemTaskSheet(
-        visible = hold.showDialog,
-        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) closeHoldDialog() },
-        onDismissed = { hold.mounted = false },
-    ) {
-        SheetCard(
-            header = {
-                TandemModalHeader(
-                    title = stringResource(holdTitle(figures)),
-                    onClose = ::closeHoldDialog,
-                    enabled = !mobileSession.isPerformingBudgetAction,
-                )
-            },
-            actions = {
-                HoldSheetActions(hold, state, mobileSession, figures, scope, ::closeHoldDialog)
-            },
+        TandemTaskSheet(
+            visible = hold.showDialog,
+            onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) closeHoldDialog() },
+            onDismissed = { hold.mounted = false },
         ) {
-            HoldSheetSummary(state, figures)
-            if (figures.canHold) {
-                HoldAmountEntry(hold, state, figures, onHideKeypad = {
-                    hold.entry.keypadVisible = false
-                    softwareKeyboard?.hide()
-                })
-            } else {
-                InlineMessage(stringResource(Res.string.budget_hold_automatic_detail), InlineMessageKind.INFO)
+            SheetCard(
+                header = {
+                    TandemModalHeader(
+                        title = stringResource(holdTitle(figures)),
+                        onClose = ::closeHoldDialog,
+                        enabled = !mobileSession.isPerformingBudgetAction,
+                    )
+                },
+                actions = {
+                    NumberKeypadSlot()
+                    HoldSheetActions(hold, state, mobileSession, figures, scope, ::closeHoldDialog)
+                },
+            ) {
+                HoldSheetSummary(state, figures)
+                if (figures.canHold) {
+                    HoldAmountEntry(hold, state, figures)
+                } else {
+                    InlineMessage(stringResource(Res.string.budget_hold_automatic_detail), InlineMessageKind.INFO)
+                }
+                budgetActionFeedbackMessage(mobileSession)
             }
-            budgetActionFeedbackMessage(mobileSession)
         }
     }
 }
@@ -180,33 +175,24 @@ private fun HoldAmountEntry(
     hold: HoldSheetState,
     state: AppState,
     figures: HoldSheetFigures,
-    onHideKeypad: () -> Unit,
 ) {
-    TransactionAmountField(
-        amount = state.formatAmount(hold.amountMinor),
-        amountMinorUnits = hold.amountMinor,
-        transactionType = "Neutral",
-        showCursor = hold.entry.keypadVisible,
-        onShowKeypad = { hold.entry.keypadVisible = true },
-        amountColorOverride = tandemPalette.accent,
+    val keypad = currentNumberKeypad()
+    LaunchedEffect(Unit) { if (hold.opensKeypad()) keypad.open(HOLD_AMOUNT_ID) }
+    FormNumberField(
+        HOLD_AMOUNT_ID,
+        stringResource(Res.string.budget_amount),
+        budgetMoneySpec(state.budgetDisplaySettings),
+        hold.amountMinor.takeIf { it > 0L }?.hundredthsText(),
+        { hold.amountMinor = it?.toHundredths() ?: 0L },
+        placeholder = state.formatAmount(0),
     )
-    val message = hold.entry.amountEntryMessage
-    AnimatedReveal(visible = message != null) {
-        InlineMessage(message?.resolve().orEmpty(), InlineMessageKind.ERROR)
-    }
     val holdable = holdableAmount(hold.amountMinor, figures.readyToAssignMinor)
     AnimatedReveal(visible = holdable in 1L..<hold.amountMinor) {
         InlineMessage(stringResource(Res.string.budget_hold_capped, state.maskedCurrency(holdable)), InlineMessageKind.INFO)
     }
-    if (hold.entry.keypadVisible) {
-        val target = hold.target(state)
-        val actions = hold.entry.keypadActions(target, onHideKeypad)
-        AmountKeypad(
-            actions = if (target.fractionDigits > 0) actions else actions.withoutDecimal(),
-            decimalSeparator = state.formatAmount(1).firstOrNull { !it.isDigit() } ?: '.',
-        )
-    }
 }
+
+private const val HOLD_AMOUNT_ID = "hold.amount"
 
 @Composable
 private fun HoldSheetActions(
@@ -217,6 +203,7 @@ private fun HoldSheetActions(
     scope: CoroutineScope,
     closeHoldDialog: () -> Unit,
 ) {
+    val keypad = currentNumberKeypad()
     val heldByHandMinor = figures.heldByHandMinor
     val holdable = holdableAmount(hold.amountMinor, figures.readyToAssignMinor)
     val haptics = rememberTandemHaptics()
@@ -248,10 +235,13 @@ private fun HoldSheetActions(
                     },
                     TandemActionButtonTone.PRIMARY,
                     icon = Lucide.Check,
-                    enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && holdable > 0L,
+                    enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && (holdable > 0L || keypad.sumWaiting),
                     loading = mobileSession.isPerformingBudgetAction,
                 ) {
-                    changeHold(state, mobileSession, scope, haptics, heldByHandMinor, holdable, closeHoldDialog)
+                    if (keypad.commit()) {
+                        val held = holdableAmount(hold.amountMinor, figures.readyToAssignMinor)
+                        if (held > 0L) changeHold(state, mobileSession, scope, haptics, heldByHandMinor, held, closeHoldDialog)
+                    }
                 }
             }
         }

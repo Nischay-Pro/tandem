@@ -22,11 +22,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -34,6 +37,10 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+
+/** With [KEY_LINE_HEIGHT] a label this large still fits the lowest key, a touch target less its padding. */
+private val KEY_TEXT_MAX_SIZE = 36.dp
+private val KEY_LINE_HEIGHT = 1.2.em
 
 @Composable
 internal fun AmountPadKey(
@@ -95,7 +102,8 @@ internal fun AmountPadKey(
             Text(
                 label,
                 color = color,
-                fontSize = TandemTypography.keypadNumber,
+                fontSize = with(LocalDensity.current) { minOf(TandemTypography.keypadNumber.toDp(), KEY_TEXT_MAX_SIZE).toSp() },
+                lineHeight = KEY_LINE_HEIGHT,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center,
             )

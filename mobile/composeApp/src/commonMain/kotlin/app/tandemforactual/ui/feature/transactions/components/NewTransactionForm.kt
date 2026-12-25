@@ -64,6 +64,25 @@ internal fun NewTransactionForm(
     }
 }
 
+private fun newTransactionActionBar(
+    keypadVisible: Boolean,
+    saveEnabled: Boolean,
+    dismissKeypad: () -> Unit,
+    navigation: AppNavigation,
+    onSave: (Boolean) -> Unit,
+): @Composable () -> Unit =
+    {
+        NewTransactionActionBar(
+            keypadVisible,
+            saveEnabled = saveEnabled,
+            onCancel = {
+                dismissKeypad()
+                navigation.back()
+            },
+            onSave = onSave,
+        )
+    }
+
 @Composable
 private fun NewTransactionFormContent(
     state: AppState,
@@ -104,6 +123,14 @@ private fun NewTransactionFormContent(
         onNumberKeypadOpen = dismissKeypad,
         onEscapeKeypad = dismissKeypad.takeIf { amountMinorUnits != 0L },
         keypad = foreign.keypad(state, layout, editing = false, dismissKeypad),
+        actionBar =
+            newTransactionActionBar(
+                amountEntry.keypadVisible && !layout.keypadBeside,
+                saveEnabled,
+                dismissKeypad,
+                navigation,
+                saveWith,
+            ),
     ) {
         TransactionFormPage(amountEntry.keypadVisible || notesFocused, dismissKeypad) {
             TransactionAmountHeader(state, mobileSession, amountEntry, foreign, amountMinorUnits, parsedAmountMinorUnits, dismissKeypad)
@@ -121,15 +148,6 @@ private fun NewTransactionFormContent(
             }
             SaveAndAddAnotherButton(saveEnabled) { saveWith(true) }
         }
-        NewTransactionActionBar(
-            amountEntry.keypadVisible && !layout.keypadBeside,
-            saveEnabled = saveEnabled,
-            onCancel = {
-                dismissKeypad()
-                navigation.back()
-            },
-            onSave = saveWith,
-        )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
     NewTransactionPickers(state, liveAccounts, pickers, feeSave)

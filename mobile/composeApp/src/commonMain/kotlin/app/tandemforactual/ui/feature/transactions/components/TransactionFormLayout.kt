@@ -3,8 +3,9 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -35,8 +36,11 @@ import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
 import app.tandemforactual.ui.design.templates.AmountEntryState
 import app.tandemforactual.ui.design.templates.AmountKeypad
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
+import app.tandemforactual.ui.design.templates.KEYPAD_SIDE_WIDTH
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
+import app.tandemforactual.ui.design.templates.SHORT_FORM_MAX_HEIGHT
+import app.tandemforactual.ui.design.templates.keypadSideWidth
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -50,11 +54,10 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 
-internal val SHORT_FORM_MAX_HEIGHT = 560.dp
-private val KEYPAD_SIDE_WIDTH = 336.dp
 private val KEYPAD_BESIDE_MIN_WIDTH = KEYPAD_SIDE_WIDTH + TandemLayout.minDetailPaneWidth
 private val KEYPAD_SIDE_MAX_HEIGHT = 320.dp
 private val KEYPAD_MIN_HEIGHT = 168.dp
+private val ACTION_BAR_ROOM = 72.dp
 private val KEYPAD_MAX_WIDTH = 560.dp
 
 /** Where the amount keypad goes and how tall it is, from the space the form has. */
@@ -63,6 +66,7 @@ internal data class TransactionFormLayout(
     val keypadBeside: Boolean,
     val keypadHeight: Dp,
     val shortWindow: Boolean,
+    val keypadWidth: Dp = KEYPAD_SIDE_WIDTH,
 ) {
     /** A short window with the keypad under the form leaves too little room to show both, so the keypad starts closed. */
     val keypadStartsClosed: Boolean get() = shortWindow && !keypadBeside
@@ -73,14 +77,21 @@ internal fun transactionFormLayout(
     width: Dp,
     height: Dp,
 ): TransactionFormLayout {
-    val beside = window.widthClass >= WindowWidthClass.MEDIUM && width >= KEYPAD_BESIDE_MIN_WIDTH
+    val shortWindow = window.compactHeight || height < SHORT_FORM_MAX_HEIGHT
+    val sideWidth = keypadSideWidth(width)
+    val beside =
+        if (shortWindow) {
+            sideWidth != null
+        } else {
+            window.widthClass >= WindowWidthClass.MEDIUM && width >= KEYPAD_BESIDE_MIN_WIDTH
+        }
     val keypadHeight =
         if (beside) {
-            min(KEYPAD_SIDE_MAX_HEIGHT, max(KEYPAD_MIN_HEIGHT, height - TandemSpacing.large * 2))
+            min(KEYPAD_SIDE_MAX_HEIGHT, max(KEYPAD_MIN_HEIGHT, height - TandemSpacing.large * 2 - ACTION_BAR_ROOM))
         } else {
             (height * 0.4f).coerceIn(KEYPAD_MIN_HEIGHT, AMOUNT_KEYPAD_HEIGHT)
         }
-    return TransactionFormLayout(beside, keypadHeight, window.compactHeight || height < SHORT_FORM_MAX_HEIGHT)
+    return TransactionFormLayout(beside, keypadHeight, shortWindow, sideWidth ?: KEYPAD_SIDE_WIDTH)
 }
 
 /** Measures the space the form has, above the software keyboard, and lays it out for that space. */
@@ -115,13 +126,14 @@ internal fun TransactionFormScaffold(
     onNumberKeypadOpen: () -> Unit,
     onEscapeKeypad: (() -> Unit)?,
     keypad: @Composable (Modifier) -> Unit,
+    actionBar: @Composable () -> Unit,
     form: @Composable ColumnScope.() -> Unit,
 ) {
     RegisterEscapeLayer(keypadVisible && onEscapeKeypad != null) { onEscapeKeypad?.invoke() }
     ProvideNumberKeypad(separators) { numberKeypad ->
         LaunchedEffect(numberKeypad.activeId) { if (numberKeypad.activeId != null) onNumberKeypadOpen() }
         LaunchedEffect(keypadVisible) { if (keypadVisible) numberKeypad.close() }
-        TransactionFormLayoutBody(layout, keypadVisible, keypad, form)
+        TransactionFormLayoutBody(layout, keypadVisible, keypad, actionBar, form)
     }
 }
 
@@ -130,28 +142,30 @@ private fun TransactionFormLayoutBody(
     layout: TransactionFormLayout,
     keypadVisible: Boolean,
     keypad: @Composable (Modifier) -> Unit,
+    actionBar: @Composable () -> Unit,
     form: @Composable ColumnScope.() -> Unit,
 ) {
     val reduceMotion = tandemReduceMotion
     if (layout.keypadBeside) {
         Row(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxHeight()) { form() }
-            AnimatedVisibility(
-                visible = keypadVisible,
-                enter = expandHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeEnter(reduceMotion),
-                exit = shrinkHorizontally(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeExit(reduceMotion),
+            Column(
+                Modifier.fillMaxHeight().width(layout.keypadWidth).padding(vertical = TandemSpacing.large),
+                verticalArrangement = Arrangement.Bottom,
             ) {
-                Box(Modifier.fillMaxHeight().padding(vertical = TandemSpacing.large), contentAlignment = Alignment.BottomCenter) {
-                    keypad(Modifier.width(KEYPAD_SIDE_WIDTH))
-                }
-            }
-            Box(Modifier.fillMaxHeight().padding(vertical = TandemSpacing.large), contentAlignment = Alignment.BottomCenter) {
-                NumberKeypadSlot(Modifier.width(KEYPAD_SIDE_WIDTH), layout.keypadHeight)
+                AnimatedVisibility(
+                    visible = keypadVisible,
+                    enter = expandVertically(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeEnter(reduceMotion),
+                    exit = shrinkVertically(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) + tandemFadeExit(reduceMotion),
+                ) { keypad(Modifier.fillMaxWidth()) }
+                NumberKeypadSlot(Modifier.fillMaxWidth(), layout.keypadHeight)
+                actionBar()
             }
         }
     } else {
         Column(Modifier.fillMaxSize()) {
             form()
+            actionBar()
             NumberKeypadSlot()
             AnimatedVisibility(
                 visible = keypadVisible,

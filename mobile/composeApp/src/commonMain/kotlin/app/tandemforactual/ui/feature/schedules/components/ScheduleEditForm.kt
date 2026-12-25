@@ -64,6 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 internal class ScheduleFormSlots(
     val body: @Composable () -> Unit,
     val footer: @Composable (onCancel: () -> Unit) -> Unit,
+    val provide: @Composable (@Composable () -> Unit) -> Unit,
 )
 
 /** What the form needs from its screen. */
@@ -85,12 +86,9 @@ internal fun rememberScheduleFormSlots(
     val separators = budgetSeparators(state.budgetDisplaySettings?.numberFormat)
     CommitSumWhenLeaving(keypad)
     return ScheduleFormSlots(
-        body = { ProvideNumberKeypad(separators, keypad) { ScheduleFormBody(state, mobileSession, draft, options, keypad) } },
-        footer = { onCancel ->
-            ProvideNumberKeypad(separators, keypad) {
-                ScheduleFormFooter(mobileSession.isPerformingBudgetAction, actions, keypad, onCancel)
-            }
-        },
+        body = { ScheduleFormBody(state, mobileSession, draft, options, keypad) },
+        footer = { onCancel -> ScheduleFormFooter(mobileSession.isPerformingBudgetAction, actions, keypad, onCancel) },
+        provide = { content -> ProvideNumberKeypad(separators, keypad) { content() } },
     )
 }
 
@@ -136,7 +134,7 @@ internal fun ScheduleFormBody(
     budgetActionFeedbackMessage(mobileSession)
 }
 
-/** Cancel on the left and Save on the right, as in the transaction form, with the number keypad under them. */
+/** Cancel on the left and Save on the right, as in the transaction form, under the number keypad. */
 @Composable
 internal fun ScheduleFormFooter(
     saving: Boolean,
@@ -145,6 +143,7 @@ internal fun ScheduleFormFooter(
     onCancel: () -> Unit,
 ) {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        NumberKeypadSlot()
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             FormCancelButton(onCancel)
             Spacer(Modifier.weight(1f))
@@ -154,7 +153,6 @@ internal fun ScheduleFormFooter(
                 accessibilityLabel = actions.saveLabel,
             )
         }
-        NumberKeypadSlot()
     }
 }
 

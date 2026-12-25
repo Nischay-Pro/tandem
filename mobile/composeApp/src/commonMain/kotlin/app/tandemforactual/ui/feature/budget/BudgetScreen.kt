@@ -41,7 +41,6 @@ import app.tandemforactual.ui.core.state.homeLayout
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.core.state.isCategoryPinned
 import app.tandemforactual.ui.core.state.isTrackingBudget
-import app.tandemforactual.ui.core.state.presentBudgetAssignment
 import app.tandemforactual.ui.core.state.startsDateGroup
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
@@ -74,11 +73,13 @@ import app.tandemforactual.ui.feature.budget.components.budgetCreateShown
 import app.tandemforactual.ui.feature.budget.components.budgetGroupItems
 import app.tandemforactual.ui.feature.budget.components.budgetMonthsTableItems
 import app.tandemforactual.ui.feature.budget.components.budgetOverviewItems
+import app.tandemforactual.ui.feature.budget.components.holdSheetFigures
 import app.tandemforactual.ui.feature.budget.components.rememberActionDockScrolledAway
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetGroupSections
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetScreenDialogs
 import app.tandemforactual.ui.feature.budget.components.rememberHoldSheetState
+import app.tandemforactual.ui.feature.budget.grid.GridKeypadHost
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
@@ -176,19 +177,6 @@ private fun ChooseBudgetPage(navigation: AppNavigation) {
         )
     }
 }
-
-private fun holdSheetFigures(
-    liveBudgetMonth: LiveBudgetMonthSummary?,
-    readyToAssignMinor: Long,
-): HoldSheetFigures =
-    HoldSheetFigures(
-        readyToAssignMinor = readyToAssignMinor,
-        assignmentPresentation = presentBudgetAssignment(readyToAssignMinor),
-        heldForNextMonthMinor = liveBudgetMonth?.heldForNextMonthMinor?.coerceAtLeast(0) ?: 0L,
-        heldPending = liveBudgetMonth?.heldForNextMonthPending == true,
-        heldByHandMinor = liveBudgetMonth?.heldByHandMinor?.coerceAtLeast(0) ?: 0L,
-        autoHeldMinor = liveBudgetMonth?.autoHeldMinor ?: 0L,
-    )
 
 private class BudgetListMonth(
     val liveBudgetMonth: LiveBudgetMonthSummary?,
@@ -303,6 +291,35 @@ private fun BudgetSheetRequestEffect(
 
 @Composable
 private fun BudgetList(
+    context: BudgetGroupListContext,
+    month: BudgetListMonth,
+    months: BudgetMonthsView,
+    liveTransactions: List<TransactionItem>,
+    liveSchedules: List<LiveScheduleSummary>,
+    onSyncNow: () -> Unit,
+    onCopyLastMonth: () -> Unit,
+    onPlanTemplates: () -> Unit,
+    onOpenHold: () -> Unit,
+    onAutoAssign: () -> Unit,
+) {
+    GridKeypadHost(months.grid) {
+        BudgetListBody(
+            context,
+            month,
+            months,
+            liveTransactions,
+            liveSchedules,
+            onSyncNow,
+            onCopyLastMonth,
+            onPlanTemplates,
+            onOpenHold,
+            onAutoAssign,
+        )
+    }
+}
+
+@Composable
+private fun BudgetListBody(
     context: BudgetGroupListContext,
     month: BudgetListMonth,
     months: BudgetMonthsView,
