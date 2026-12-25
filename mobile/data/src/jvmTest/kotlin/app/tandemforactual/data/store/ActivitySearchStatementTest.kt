@@ -59,16 +59,54 @@ class ActivitySearchStatementTest : ActivitySearchFixtures() {
             val spec = ActivitySearchSpec(text = ActivitySearchText("cafe", payeeIds = setOf("p-cafe")), tag = "Treat")
             for ((key, older) in keys) {
                 val statement = stepStatement(BUDGET, spec, older, key, ACTIVITY_SEARCH_STEP)
-                val plan =
-                    repository.database.useReaderConnection { connection ->
-                        connection.usePrepared("EXPLAIN QUERY PLAN ${statement.sql}") { rows ->
-                            buildList {
-                                while (rows.step()) add(rows.getText(PLAN_DETAIL_COLUMN))
-                            }.joinToString("\n")
-                        }
-                    }
+                val plan = planOf(repository, statement)
                 assertFalse("TEMP B-TREE" in plan, plan)
                 assertTrue(plan.lines().filter { "budget_records" in it }.all { "USING" in it }, plan)
+            }
+        }
+
+    @Test
+    fun aGroupOfOneAmountOrPayeesIsReadThroughItsOwnIndexInEveryDirection() =
+        onBudget { repository ->
+            val hinted =
+                listOf(
+                    ActivityScanGroup(listOf(ActivityScanFilter.AbsAmount(1_200L))) to AMOUNT_INDEX,
+                    ActivityScanGroup(listOf(ActivityScanFilter.AbsAmount(0L))) to AMOUNT_INDEX,
+                    ActivityScanGroup(listOf(ActivityScanFilter.Payees(setOf("p-market")))) to PAYEE_INDEX,
+                    ActivityScanGroup(listOf(ActivityScanFilter.Payees(setOf("p-market", "p-cafe")))) to PAYEE_INDEX,
+                    ActivityScanGroup(listOf(ActivityScanFilter.NoPayee, ActivityScanFilter.Payees(setOf("p-market")))) to PAYEE_INDEX,
+                )
+            val unhinted =
+                listOf(
+                    ActivityScanGroup(listOf(ActivityScanFilter.NoPayee)),
+                    ActivityScanGroup(listOf(ActivityScanFilter.UnknownPayee(setOf("p-market")))),
+                    ActivityScanGroup(
+                        listOf(ActivityScanFilter.UnknownPayee(setOf("p-market")), ActivityScanFilter.Payees(setOf("p-cafe"))),
+                    ),
+                )
+            for (key in listOf(ActivityScanKey("2026-10-02", 3.0, "x"), ActivityScanKey(null, 3.0, "x"))) {
+                for (older in listOf(true, false)) {
+                    for ((group, index) in hinted) {
+                        val plan = planOf(repository, stepStatement(BUDGET, ActivitySearchSpec(), older, key, 4, group))
+                        assertTrue(plan.lines().count { index in it } >= 2, "$group $key older=$older $plan")
+                    }
+                    for (group in unhinted) {
+                        val plan = planOf(repository, stepStatement(BUDGET, ActivitySearchSpec(), older, key, 4, group))
+                        assertFalse(AMOUNT_INDEX in plan, "$group $key older=$older $plan")
+                    }
+                }
+            }
+        }
+
+    private suspend fun planOf(
+        repository: LocalBudgetRepository,
+        statement: StepStatement,
+    ): String =
+        repository.database.useReaderConnection { connection ->
+            connection.usePrepared("EXPLAIN QUERY PLAN ${statement.sql}") { rows ->
+                buildList {
+                    while (rows.step()) add(rows.getText(PLAN_DETAIL_COLUMN))
+                }.joinToString("\n")
             }
         }
 }

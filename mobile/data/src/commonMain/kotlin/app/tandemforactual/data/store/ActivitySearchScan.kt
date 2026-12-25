@@ -101,7 +101,7 @@ internal fun stepStatement(
     val shape = shape(dated, older)
     val parts = SqlParts(spec.labels)
     val grouped = scanGroupSql(SqlParts(spec.labels), group)
-    val scanned = "FROM budget_records WHERE $VISIBLE AND ${shape.keyset}$grouped ORDER BY ${shape.order}"
+    val scanned = "FROM budget_records${scanGroupHint(group)} WHERE $VISIBLE AND ${shape.keyset}$grouped ORDER BY ${shape.order}"
     val matched = "SELECT 'm', recordId, recordDate, sortOrder FROM (SELECT $SEARCHED_COLUMNS $scanned LIMIT ?) AS s"
     parts.keyset(budgetId, dated, key)
     scanGroupSql(parts, group)
