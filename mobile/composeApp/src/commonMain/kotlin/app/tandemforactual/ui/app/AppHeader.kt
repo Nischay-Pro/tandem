@@ -117,14 +117,7 @@ internal fun AppHeader(
     refreshingBudgets: Boolean = false,
     onOpenMenu: (() -> Unit)? = null,
 ) {
-    val headerFontScale = LocalDensity.current.fontScale
-    val budgetHeaderSlotHeight = maxOf(88.dp, 88.dp * headerFontScale)
-    val headerMinHeight =
-        if (route == AppRoute.BUDGET || route == AppRoute.BUDGET_CHOOSER) {
-            if (compactHeight && headerFontScale < 1.5f) 64.dp else budgetHeaderSlotHeight
-        } else {
-            64.dp
-        }
+    val headerMinHeight = appHeaderMinHeight(route, compactHeight)
     val headerTitle = appHeaderTitle(route, state, liveAccounts, liveBudgetMonth, activitySelectionTotalMinor)
     if (route == AppRoute.BUDGET) {
         val groupSectionKeys =

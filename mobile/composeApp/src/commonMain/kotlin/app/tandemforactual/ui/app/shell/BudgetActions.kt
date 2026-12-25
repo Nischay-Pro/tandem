@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.state.startAnotherTransaction
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
@@ -255,9 +256,10 @@ internal class BudgetActions(
                     }
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, emptyList(), after, accountChange)
                 val alreadyWritten = mobileSession.transactions.draftSaved(state.selectedBudgetId, transactionId) == true
+                val settle = SavedDraftSettle(state, mobileSession)
                 val created =
                     if (alreadyWritten) {
-                        SavedDraftSettle(state, mobileSession).settle(signedAmountText, formPayeeId(), confirmedFutureDate)
+                        settle.settle(signedAmountText, formPayeeId(), confirmedFutureDate)
                     } else {
                         writeDraft(signedAmountText, confirmedFutureDate, transactionId)
                     }
@@ -272,6 +274,9 @@ internal class BudgetActions(
                         navigation.back()
                     }
                     if (!alreadyWritten) notice?.show(state, mobileSession)
+                    settle.closingMessage?.let {
+                        mobileSession.transactions.showSaveNotice(state.selectedBudgetId, null, uiText(it), InlineMessageKind.INFO, null)
+                    }
                 }
             }
         }

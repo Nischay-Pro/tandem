@@ -4,6 +4,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.newDatabase
@@ -11,6 +12,8 @@ import app.tandemforactual.ui.core.session.seedOwnedBudget
 import app.tandemforactual.ui.core.session.signedOutSession
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.form_not_saved_yet
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -108,5 +111,7 @@ class SavedDraftCheckTest {
             composeTestRule.waitUntil { !state.newTransactionRestoredUnchecked }
 
             assertEquals(0, closed)
+            val notices = session.transactions.undoNotices
+            assertEquals(uiText(Res.string.form_not_saved_yet), notices.single().message)
         }
 }

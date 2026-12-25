@@ -30,7 +30,8 @@ private val FAILED_STATUSES =
 
 /**
  * Whether the draft saved under [id] already has its entry: a write for it in the queue that wasn't turned down, or its
- * row in the budget. Null while the budget's data can't be read yet.
+ * row in the budget. After a write was turned down the local row is only what was tried, so just Actual's copy counts.
+ * Null while the budget's data can't be read yet.
  */
 internal suspend fun TransactionController.draftSaved(
     budgetId: String,
@@ -38,7 +39,12 @@ internal suspend fun TransactionController.draftSaved(
 ): Boolean? {
     val repository = host.repository ?: return null
     val write = repository.findWrite(id)
-    return (write != null && write.status !in FAILED_STATUSES) || repository.findRecord(budgetId, TRANSACTION_RECORD, id) != null
+    val record = repository.findRecord(budgetId, TRANSACTION_RECORD, id)
+    return when {
+        write == null -> record != null
+        write.status in FAILED_STATUSES -> record?.remoteJson != null
+        else -> true
+    }
 }
 
 /** The id the draft saves under: [id] while it is free to use, or a new one when an earlier try under it was turned down. */

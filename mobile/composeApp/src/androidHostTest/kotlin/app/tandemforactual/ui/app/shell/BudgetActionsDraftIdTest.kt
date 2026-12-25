@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.markWriteRejected
 import app.tandemforactual.data.store.markWriteUncertain
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -24,6 +25,8 @@ import app.tandemforactual.ui.core.session.seedOwnedBudget
 import app.tandemforactual.ui.core.session.signedOutSession
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.SplitLine
@@ -71,6 +74,11 @@ class BudgetActionsDraftIdTest {
                 ?.recordBody()
                 ?.longValue("amount")
 
+        fun closingNotice(): UiText? {
+            val notices = session.transactions.undoNotices
+            return notices.singleOrNull()?.message
+        }
+
         suspend fun saveFromTheForm() {
             actions.createTransaction(confirmedFutureDate = null, addAnother = false)
             job.children.forEach { it.join() }
@@ -103,6 +111,8 @@ class BudgetActionsDraftIdTest {
                     }
                 val job = Job()
                 val rig = Rig(repository, session, state, job)
+                val feedback = session.feedback.budgetActionFeedbackState
+                feedback.changeRoute(AppRouteEntry(AppRoute.NEW_TRANSACTION, 1))
                 val navigation =
                     AppNavigation(
                         open = {},
@@ -110,7 +120,10 @@ class BudgetActionsDraftIdTest {
                         replaceTop = {},
                         newTransaction = {},
                         selectTab = {},
-                        back = { rig.backs += 1 },
+                        back = {
+                            rig.backs += 1
+                            feedback.changeRoute(AppRouteEntry(AppRoute.ACTIVITY, 1L + rig.backs + 1))
+                        },
                         backToList = {},
                     )
                 val scope = CoroutineScope(currentCoroutineContext() + job)
@@ -155,7 +168,7 @@ class BudgetActionsDraftIdTest {
     private fun Rig.assertClosedWith(message: StringResource) {
         assertEquals(1, backs)
         assertEquals("", state.newTransactionSubmissionId)
-        assertEquals(uiText(message), session.budgetActionMessage)
+        assertEquals(uiText(message), closingNotice())
     }
 
     @Test
@@ -196,7 +209,7 @@ class BudgetActionsDraftIdTest {
             assertEquals(0, backs)
             assertEquals("19.00", state.transactionAmount)
             assertEquals("draft-1", state.newTransactionSubmissionId)
-            assertEquals(blockedTransactionEditMessage(UNCERTAIN_STATUS), session.budgetActionMessage)
+            assertEquals(blockedTransactionEditMessage(UNCERTAIN_STATUS), session.transactionWriteMessage)
         }
 
     @Test
@@ -208,7 +221,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(0, backs)
-            assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.transactionWriteMessage)
             assertEquals(1, transactionWrites().size)
         }
 
@@ -233,7 +246,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved), closingNotice())
         }
 
     @Test
@@ -260,7 +273,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved), closingNotice())
         }
 
     @Test
@@ -272,7 +285,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(0, backs)
-            assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.transactionWriteMessage)
         }
 
     @Test
@@ -284,7 +297,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved), closingNotice())
         }
 
     @Test
@@ -299,7 +312,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved), closingNotice())
         }
 
     @Test
@@ -312,7 +325,7 @@ class BudgetActionsDraftIdTest {
             saveFromTheForm()
 
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved), closingNotice())
         }
 
     @Test
@@ -326,7 +339,7 @@ class BudgetActionsDraftIdTest {
 
             assertEquals(-1_900L, savedAmount())
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved_changed), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved_changed), closingNotice())
         }
 
     @Test
