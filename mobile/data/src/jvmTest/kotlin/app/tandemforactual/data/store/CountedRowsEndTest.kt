@@ -8,8 +8,9 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 
 class CountedRowsEndTest {
@@ -39,20 +40,20 @@ class CountedRowsEndTest {
     @Test
     fun cancellingAReadInProgressCancelsItInsteadOfEndingItQuietly() =
         withStoredBudget(records) { repository ->
-            var reading: Job? = null
             var finished = false
-            coroutineScope {
-                reading =
+            val reading =
+                coroutineScope {
                     launch(Dispatchers.Default) {
+                        val own = currentCoroutineContext().job
                         repository.findCountedTransactions("budget", emptyList()) {
-                            reading?.cancel()
+                            own.cancel()
                             true
                         }
                         finished = true
                     }
-            }
+                }
 
-            assertTrue(reading?.isCancelled == true)
+            assertTrue(reading.isCancelled)
             assertFalse(finished)
         }
 
