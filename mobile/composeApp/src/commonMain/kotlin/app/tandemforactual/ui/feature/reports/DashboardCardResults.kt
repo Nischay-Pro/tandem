@@ -19,10 +19,10 @@ import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.CardResults
+import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.core.state.rememberWaitingEdits
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.withContext
 
 /**
  * The budget every card on [pages] reads, with the budget edits waiting to sync, read once for all of them and again
@@ -62,19 +62,21 @@ internal fun <M : Any, T> rememberDashboardCards(
     budget: FormulaBudget?,
     select: (BudgetDashboardCard) -> M?,
     compute: (M, FormulaBudget, SummaryCurrencies) -> T,
-): State<Map<String, T>> {
+): State<CardResults<T>> {
     val planning = mobileSession.planning
     val currencyCode = state.budgetCurrencyCode
     val currencies =
         remember(currencyCode, planning.exchangeRates, planning.accountCurrencies) {
             SummaryCurrencies(CountingCurrency(currencyCode, planning.exchangeRates), planning.accountCurrencies)
         }
-    return produceState(emptyMap(), pages, budget, currencies, compute) {
-        val loaded = budget ?: return@produceState
-        val cards = pages.orEmpty().flatMap { it.cards }.mapNotNull { card -> select(card)?.let { card.id to it } }
-        if (cards.isEmpty()) return@produceState
-        value = withContext(Dispatchers.Default) { cards.associate { (id, meta) -> id to compute(meta, loaded, currencies) } }
-    }
+    val cards =
+        pages
+            .orEmpty()
+            .flatMap { it.cards }
+            .mapNotNull { card -> select(card)?.let { card.id to it } }
+            .toMap()
+    val queries = cards.mapValues { listOf(it.value, currencies, compute) }
+    return produceCardResults(budget, queries) { loaded, id -> compute(cards.getValue(id), loaded, currencies) }
 }
 
 /** Picks the calendar or Age of Money settings of cards of [type]. */

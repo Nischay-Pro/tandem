@@ -54,7 +54,7 @@ class SettingsSearchDestinationsTest {
                 selectedBudgetId = BUDGET
                 selectedBudgetEncrypted = encrypted
             }
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
         val entries =
             settingsIndex(SettingsSearchScope(false, true, false, true, false, encrypted))
                 .filter { it.kind == SettingsResultKind.ROW && it.route in PAGES }

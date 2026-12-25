@@ -1,10 +1,12 @@
 package app.tandemforactual.ui.core.state
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.neverEqualPolicy
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.structuralEqualityPolicy
@@ -27,18 +29,24 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.queued.WaitingActivity
 import app.tandemforactual.data.queued.WaitingEdits
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countingSources
+import app.tandemforactual.data.store.findCountedTransactions
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.budget.waitingEditsFor
+import app.tandemforactual.ui.core.session.expectedResult
+import app.tandemforactual.ui.core.session.observeCountedRows
+import kotlin.concurrent.atomics.AtomicBoolean
+import kotlin.concurrent.atomics.AtomicInt
+import kotlin.concurrent.atomics.ExperimentalAtomicApi
+import kotlin.concurrent.atomics.incrementAndFetch
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * The open budget as the counting module reads it, with the one converter and the counting choices every total uses.
@@ -77,10 +85,33 @@ internal class CountingRecordSet(
     fun sources(): CountingSources = countingSources(categories, groups, payees, accounts)
 }
 
+/** Where counting gets the transactions: a list already loaded, or the stored budget read one row at a time as it builds. */
+internal sealed interface CountingRows {
+    class Held(
+        val rows: List<SearchableBudgetTransaction>,
+    ) : CountingRows
+
+    /**
+     * The stored rows at [version]; a new version means they changed and counting reads them again. [isCurrent] turns
+     * false once [repository] is no longer the one in use, which ends a read in progress quietly.
+     */
+    class Stored(
+        val repository: LocalBudgetRepository,
+        val version: Int,
+        val isCurrent: () -> Boolean = { true },
+    ) : CountingRows
+}
+
+private fun CountingRows.sameAs(other: CountingRows): Boolean =
+    when (this) {
+        is CountingRows.Held -> other is CountingRows.Held && rows === other.rows
+        is CountingRows.Stored -> other is CountingRows.Stored && repository === other.repository && version == other.version
+    }
+
 /** Everything the open budget's counting is built from, and the day its balances are for. */
 internal class CountingInputs(
     val budgetId: String,
-    val rows: List<SearchableBudgetTransaction>,
+    val rows: CountingRows,
     val records: CountingRecordSet,
     val accountCurrencies: Map<String, String>,
     val budgetCurrency: String,
@@ -90,11 +121,24 @@ internal class CountingInputs(
     val setup: CountingSetup = ACTUAL_COUNTING,
     val deletes: WaitingEdits = WaitingEdits(),
 ) {
+    constructor(
+        budgetId: String,
+        rows: List<SearchableBudgetTransaction>,
+        records: CountingRecordSet,
+        accountCurrencies: Map<String, String>,
+        budgetCurrency: String,
+        rates: List<ExchangeRate>,
+        monthStart: MonthStart,
+        today: String,
+        setup: CountingSetup = ACTUAL_COUNTING,
+        deletes: WaitingEdits = WaitingEdits(),
+    ) : this(budgetId, CountingRows.Held(rows), records, accountCurrencies, budgetCurrency, rates, monthStart, today, setup, deletes)
+
     /** Whether [other] is built from the very same loaded lists, by identity; accounts, derived per screen, compare by value. */
     fun sameAs(other: CountingInputs?): Boolean =
         other != null &&
             budgetId == other.budgetId &&
-            rows === other.rows &&
+            rows.sameAs(other.rows) &&
             records.sameAs(other.records) &&
             accountCurrencies === other.accountCurrencies &&
             rates === other.rates &&
@@ -104,15 +148,38 @@ internal class CountingInputs(
             setup == other.setup &&
             deletes == other.deletes
 
-    fun build(): BuiltCounting {
-        val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, deletes)
-        return BuiltCounting(budgetId, counting, today, counting.balances(today), counting.forecastStart(today))
+    /** The counting, or null when stored rows were being read and their repository stopped being the one in use. */
+    suspend fun build(): BuiltCounting? {
+        val counting =
+            when (rows) {
+                is CountingRows.Held -> {
+                    appCounting(rows.rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, deletes)
+                }
+
+                is CountingRows.Stored -> {
+                    val repository = rows.repository
+                    storedAppCounting(
+                        repository,
+                        budgetId,
+                        records,
+                        accountCurrencies,
+                        budgetCurrency,
+                        rates,
+                        monthStart,
+                        setup,
+                        deletes,
+                        rows.isCurrent,
+                    ) ?: return null
+                }
+            }
+        return BuiltCounting(budgetId, budgetCurrency, counting, today, counting.balances(today), counting.forecastStart(today))
     }
 }
 
 /** A budget's counting, its balances today as Actual shows them, and where a forecast from today starts. */
 internal class BuiltCounting(
     val budgetId: String,
+    val currencyCode: String,
     val counting: AppCounting,
     val today: String,
     val todayBalances: CountedBalances,
@@ -133,44 +200,140 @@ private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
 /**
  * The one counting for the open budget, built once per change of its data off the main thread and shared by every
  * screen that counts. While a rebuild for the same budget runs, the last one stays, so nothing blinks after a save or
- * sync; only switching budgets clears it. Each build is numbered, and one that lands after a newer build is dropped.
+ * sync; switching budgets or the display currency drops it. One build runs at a time and a finished build always lands, so a
+ * sync that keeps changing the rows still shows each counting as it completes; changes made meanwhile wait as one newest
+ * build. All state lives in one worker, started by the first load, that takes its messages in order; [clear] cancels the running build and makes any
+ * result of it unwelcome, and a failed build is tried again only for new inputs or [retry]. However a build ends, cancelled from outside or by an unexpected
+ * exception included, it reports to the worker, so the next build can start and the screens show the failure.
  */
+@OptIn(ExperimentalAtomicApi::class)
 internal class AppCountingHolder(
     private val scope: CoroutineScope,
+    private val build: suspend (CountingInputs) -> BuiltCounting? = { it.build() },
 ) {
-    private val landing = Mutex()
-    private var building: CountingInputs? = null
-    private var started = 0L
-    private var landed = 0L
-    private var job: Job? = null
-    private var built by mutableStateOf<BuiltCounting?>(null)
+    private sealed interface Message {
+        class Load(
+            val inputs: CountingInputs,
+        ) : Message
 
-    fun valueFor(budgetId: String): BuiltCounting? = built?.takeIf { it.budgetId == budgetId }
+        data object Clear : Message
 
-    fun load(inputs: CountingInputs) {
-        if (inputs.sameAs(building)) return
-        building = inputs
-        val generation = ++started
-        job?.cancel()
-        job =
-            scope.launch {
-                val result = inputs.build()
-                ensureActive()
-                land(generation, result)
-            }
+        data object Retry : Message
+
+        class Done(
+            val epoch: Int,
+            val stamp: Int,
+            val inputs: CountingInputs,
+            val result: Result<BuiltCounting?>,
+        ) : Message
     }
 
-    /** Shows [result] unless a build started after [generation] has already landed. */
-    suspend fun land(
-        generation: Long,
-        result: BuiltCounting,
-    ) {
-        landing.withLock {
-            if (generation > landed) {
-                landed = generation
-                built = result
+    /** A counting with the number of clears there had been when its build started; any clear since makes it unwelcome. */
+    private class Landed(
+        val stamp: Int,
+        val value: BuiltCounting,
+    )
+
+    private val messages = Channel<Message>(Channel.UNLIMITED)
+    private val clears = AtomicInt(0)
+    private val working = AtomicBoolean(false)
+    private var built by mutableStateOf<Landed?>(null, neverEqualPolicy())
+
+    /** Why the newest build failed, until its inputs change or [retry] asks again; null while all is well. */
+    var failure by mutableStateOf<Exception?>(null)
+        private set
+
+    private var wanted: CountingInputs? = null
+    private var settled: CountingInputs? = null
+    private var running: Job? = null
+    private var epoch = 0
+
+    fun valueFor(
+        budgetId: String,
+        currencyCode: String,
+    ): BuiltCounting? =
+        built
+            ?.takeIf { it.stamp == clears.load() }
+            ?.value
+            ?.takeIf { it.budgetId == budgetId && it.currencyCode == currencyCode }
+
+    fun load(inputs: CountingInputs) {
+        messages.trySend(Message.Load(inputs))
+        if (working.compareAndSet(false, true)) {
+            scope.launch {
+                for (message in messages) handle(message)
             }
         }
+    }
+
+    /**
+     * Forgets the counting and stops the build in progress, as when a budget is closed or the app signs out. Readers see
+     * nothing from before it as soon as it returns, from any thread; the worker then cancels the build.
+     */
+    fun clear() {
+        clears.incrementAndFetch()
+        messages.trySend(Message.Clear)
+        built = null
+    }
+
+    /** Builds the newest inputs again after a failure, for a person who asked. */
+    fun retry() {
+        messages.trySend(Message.Retry)
+    }
+
+    private fun handle(message: Message) {
+        when (message) {
+            is Message.Load -> if (!message.inputs.sameAs(wanted)) wanted = message.inputs
+            Message.Clear -> forget()
+            Message.Retry -> if (failure != null) settled = null
+            is Message.Done -> if (message.epoch == epoch) land(message.stamp, message.inputs, message.result)
+        }
+        startNewest()
+    }
+
+    private fun forget() {
+        epoch++
+        running?.cancel()
+        running = null
+        wanted = null
+        settled = null
+        built = null
+        failure = null
+    }
+
+    private fun land(
+        stamp: Int,
+        inputs: CountingInputs,
+        result: Result<BuiltCounting?>,
+    ) {
+        running = null
+        val current = stamp == clears.load()
+        settled = inputs.takeIf { current }
+        result.fold(
+            { value ->
+                failure = null
+                if (value != null && current) built = Landed(stamp, value)
+            },
+            { error -> failure = error as? Exception },
+        )
+    }
+
+    private fun startNewest() {
+        val next = wanted ?: return
+        if (running != null || next === settled) return
+        val startedIn = epoch
+        val stamp = clears.load()
+        settled = null
+        failure = null
+        running =
+            scope.launch {
+                var result: Result<BuiltCounting?> = Result.failure(IllegalStateException("The counting build ended without a result"))
+                try {
+                    result = expectedResult { build(next) }
+                } finally {
+                    messages.trySend(Message.Done(startedIn, stamp, next, result))
+                }
+            }
     }
 }
 
@@ -203,6 +366,35 @@ internal fun appCounting(
         deletes,
     )
 
+/**
+ * [appCounting] reading the stored transactions of [budgetId] one row at a time, so none are held but the counted ones;
+ * null when [isCurrent] turned false meanwhile.
+ */
+internal suspend fun storedAppCounting(
+    repository: LocalBudgetRepository,
+    budgetId: String,
+    records: CountingRecordSet,
+    accountCurrencies: Map<String, String>,
+    budgetCurrency: String,
+    rates: List<ExchangeRate>,
+    monthStart: MonthStart,
+    setup: CountingSetup = ACTUAL_COUNTING,
+    deletes: WaitingEdits = WaitingEdits(),
+    isCurrent: () -> Boolean = { true },
+): AppCounting? {
+    val sources = records.sources()
+    val transactions = repository.findCountedTransactions(budgetId, sources.payees, isCurrent) ?: return null
+    val classes = setup.accountClasses(records.accounts)
+    val currencies = accountCurrencies.filterValues { it != budgetCurrency }
+    return AppCounting(
+        deletes.book(countingBook(sources, classes, currencies, transactions)),
+        CountingCurrency(budgetCurrency, rates),
+        setup.options,
+        monthStart,
+        deletes,
+    )
+}
+
 /** The open budget's shared counting and today's balances, or null until its transactions have loaded and it has been built. */
 @Composable
 internal fun rememberBuiltCounting(
@@ -219,7 +411,15 @@ internal fun rememberBuiltCounting(
             }
         }.value
     val deletes = rememberWaitingDeletes(budgetId, mobileSession)
-    val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId)
+    LaunchedEffect(budgetId, mobileSession.databaseGeneration) {
+        if (budgetId.isNotBlank()) mobileSession.observeCountedRows(budgetId)
+    }
+    val repository = mobileSession.repository
+    if (repository == null || mobileSession.countedRowsBudgetId != budgetId) return null
+    val rows =
+        CountingRows.Stored(repository, mobileSession.countedRowsVersion) {
+            mobileSession.repository === repository && mobileSession.countedRowsBudgetId == budgetId
+        }
     val inputs =
         CountingInputs(
             budgetId,
@@ -239,7 +439,7 @@ internal fun rememberBuiltCounting(
             deletes,
         )
     SideEffect { holder.load(inputs) }
-    return holder.valueFor(budgetId)
+    return holder.valueFor(budgetId, state.budgetCurrencyCode)
 }
 
 /** The open budget's shared counting, or null until its transactions have loaded and it has been built. */

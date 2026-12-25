@@ -58,7 +58,7 @@ class CategoryVisibilityTest {
 
     @Test
     fun hidingAGroupAsksFirstThenQueuesItOfflineAndLeavesTheDialog() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 0L }))
         var hidden = 0
         val screen = showGroupDialog(session) { hidden++ }
         composeTestRule.onNodeWithText("Hide group").performClick()
@@ -75,7 +75,7 @@ class CategoryVisibilityTest {
 
     @Test
     fun cancellingTheQuestionHidesNothing() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 0L }))
         showGroupDialog(session)
         composeTestRule.onNodeWithText("Hide group").performClick()
         composeTestRule.onAllNodesWithText("Cancel").onLast().performClick()
@@ -84,7 +84,7 @@ class CategoryVisibilityTest {
 
     @Test
     fun theMenuSearchOpensTheHiddenListAndDoesNotShowAnythingItself() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 0L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 0L }))
         session.categoryGroupRecords =
             listOf(
                 record("category-group", "food", "Food", """{"id":"food","name":"Food"}"""),

@@ -117,7 +117,15 @@ class CashFlowScreenTest {
             ),
         )
 
+    private fun awaitMonthsAhead() {
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText("Expected in 6 months")).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    /** The months-ahead card appears above the payments once it's worked out, so a tap before that can miss its row. */
     private fun openRent() {
+        awaitMonthsAhead()
         composeTestRule
             .onNodeWithText("Rent")
             .performScrollTo()
@@ -170,9 +178,7 @@ class CashFlowScreenTest {
     fun theMonthsAheadProjectionSwitchesHorizons() {
         showCashFlow(listOf(schedule("gym", "Gym", ActualDates.addDays(platformTodayIsoDate(), 5))))
 
-        composeTestRule.waitUntil(5_000) {
-            composeTestRule.onAllNodes(hasText("Expected in 6 months")).fetchSemanticsNodes().isNotEmpty()
-        }
+        awaitMonthsAhead()
         composeTestRule.onNodeWithText("24 months").performScrollTo().performClick()
         composeTestRule.waitForIdle()
 

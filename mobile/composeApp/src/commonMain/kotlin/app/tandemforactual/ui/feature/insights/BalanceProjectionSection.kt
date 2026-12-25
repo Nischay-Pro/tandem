@@ -8,12 +8,12 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.BalanceProjection
 import app.tandemforactual.data.planning.BalanceProjections
 import app.tandemforactual.data.planning.UnscheduledFlow
@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.isStartingBalancesCategory
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.produceLanding
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.design.charts.BandChart
@@ -56,8 +57,6 @@ import app.tandemforactual.ui.generated.resources.insights_projection_no_range
 import app.tandemforactual.ui.generated.resources.insights_projection_note
 import app.tandemforactual.ui.generated.resources.insights_projection_range
 import app.tandemforactual.ui.generated.resources.insights_projection_title
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -143,19 +142,10 @@ private fun rememberProjectionModel(
         remember(mobileSession.categoryRecords) {
             mobileSession.categoryRecords.filter { isStartingBalancesCategory(it.recordName()) }.mapTo(mutableSetOf()) { it.recordId }
         }
-    val history by produceState<List<Long>?>(null, records, ids, skipped, today, converter) {
-        value =
-            records?.let { list ->
-                withContext(Dispatchers.Default) {
-                    BalanceProjections.monthlyNets(
-                        list,
-                        ids,
-                        skipped,
-                        today,
-                        HISTORY_MONTHS,
-                    ) { id, amount -> converter.convert(id, amount) }
-                }
-            }
+    val history by produceLanding<List<SearchableBudgetTransaction>, List<Long>?>(null, records, {
+        null
+    }, state.selectedBudgetId, ids, skipped, today, converter) { list ->
+        BalanceProjections.monthlyNets(list, ids, skipped, today, HISTORY_MONTHS) { id, amount -> converter.convert(id, amount) }
     }
     val events =
         remember(schedules, accounts, today, converter) {
