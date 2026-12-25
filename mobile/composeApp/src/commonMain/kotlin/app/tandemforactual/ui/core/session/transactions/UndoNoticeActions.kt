@@ -2,8 +2,6 @@ package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
-import app.tandemforactual.ui.core.DISCARDED_BY_USER_ERROR_CODE
-import app.tandemforactual.ui.core.DISCARDED_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.format.UiText
@@ -19,7 +17,7 @@ internal fun undoNoticeActionLabel(notice: UndoNotice): UiText? {
     return notice.actionLabel ?: fallback
 }
 
-/** The write that undoing a delete reverses: the queued delete, or the unsent new transaction the delete discarded. */
+/** The queued delete that undoing it reverses. A delete that discarded a new transaction is undone by that write's id, never by looking. */
 internal fun restorableDelete(
     pendingWrites: List<OutboxOperationEntity>,
     budgetId: String,
@@ -27,7 +25,4 @@ internal fun restorableDelete(
 ): OutboxOperationEntity? {
     val writes = pendingWrites.filter { it.budgetId == budgetId && it.recordType == TRANSACTION_RECORD && it.recordId == transactionId }
     return writes.lastOrNull { it.action == LocalWriteAction.DELETE.name && it.status == QUEUED_STATUS }
-        ?: writes.lastOrNull {
-            it.action == LocalWriteAction.CREATE.name && it.status == DISCARDED_STATUS && it.lastErrorCode == DISCARDED_BY_USER_ERROR_CODE
-        }
 }

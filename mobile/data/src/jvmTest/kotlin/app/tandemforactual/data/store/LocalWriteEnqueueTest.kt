@@ -206,15 +206,15 @@ class LocalWriteEnqueueTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
-    fun queuedWritesUseOperationIdAsTheTieBreakerForPerRecordOrdering() =
+    fun aWriteWaitsForThoseOfItsRecordQueuedBeforeItWhateverTheirIds() =
         runBlocking {
             val database = newDatabase()
             try {
                 val outbox = database.outboxDao()
                 val queuedBeforeLaterBlocker =
                     outboxOperation(
-                        operationId = "op-02",
-                        idempotencyKey = "key-02",
+                        operationId = "op-12",
+                        idempotencyKey = "key-12",
                         recordId = "txn-tie",
                         status = "queued",
                         attemptCount = 0,
@@ -230,6 +230,15 @@ class LocalWriteEnqueueTest : LocalBudgetRepositoryFixtures() {
                 )
                 outbox.insert(
                     outboxOperation(
+                        operationId = "op-33",
+                        idempotencyKey = "key-33",
+                        recordId = "txn-blocked",
+                        status = "uncertain",
+                        attemptCount = 1,
+                    ),
+                )
+                outbox.insert(
+                    outboxOperation(
                         operationId = "op-22",
                         idempotencyKey = "key-22",
                         recordId = "txn-blocked",
@@ -237,18 +246,9 @@ class LocalWriteEnqueueTest : LocalBudgetRepositoryFixtures() {
                         attemptCount = 0,
                     ),
                 )
-                outbox.insert(
-                    outboxOperation(
-                        operationId = "op-11",
-                        idempotencyKey = "key-11",
-                        recordId = "txn-blocked",
-                        status = "uncertain",
-                        attemptCount = 1,
-                    ),
-                )
 
-                assertEquals("op-02", outbox.findNextQueued(BUDGET)?.operationId)
-                assertEquals(1, outbox.markSending("op-02", 200L))
+                assertEquals("op-12", outbox.findNextQueued(BUDGET)?.operationId)
+                assertEquals(1, outbox.markSending("op-12", 200L))
                 assertNull(outbox.findNextQueued(BUDGET))
             } finally {
                 database.close()

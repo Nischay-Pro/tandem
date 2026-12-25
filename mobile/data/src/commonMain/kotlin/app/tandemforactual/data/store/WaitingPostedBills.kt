@@ -56,7 +56,7 @@ internal suspend fun LocalBudgetRepository.postedBillPlans(
     if (posts.isEmpty()) return emptyMap()
     val requests =
         posts
-            .sortedWith(compareBy({ it.createdAtEpochMs }, { it.operationId }))
+            .sortedBy { it.createdAtEpochMs }
             .mapNotNull { post -> postRequest(post)?.let { post.operationId to it } }
             .distinctBy { (_, request) -> request.scheduleId to request.dueDate }
     val held = findHeldTransactionIds(budgetId, requests.map { it.second.transactionId })

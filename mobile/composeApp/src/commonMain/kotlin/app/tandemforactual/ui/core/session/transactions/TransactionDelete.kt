@@ -74,7 +74,7 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
     val deletes = deletesFor(budgetId, transactionIds)
     val group = Uuid.random().toString().takeIf { deletes.size > 1 }
     val progress = BulkProgress(this, budgetId, uiText(Res.string.session_bulk_deleting), deletes.size)
-    val discardedCreates = HashSet<String>()
+    val discardedCreates = HashMap<String, String>()
     val deleted = deleteInBatches(budgetId, deletes.keys.toList(), group, progress, discardedCreates)
     progress.finish()
     if (group != null) host.loadLocalRecords(budgetId)
@@ -98,7 +98,8 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
                 id = id,
                 message = message,
                 budgetId = budgetId,
-                transactionIds = if (group == null) deleted else discardedCreates,
+                transactionIds = if (group == null) deleted else discardedCreates.keys,
+                discardedWrites = discardedCreates,
                 deleteGroup = group,
                 applying = { id in undoing },
             )
@@ -112,7 +113,10 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
     val localRepository = host.repository ?: return
     if (undoNotices.none { it.id == notice.id } || !undoing.begin(notice.id)) return
     try {
-        val restored = notice.transactionIds.filterTo(mutableSetOf()) { restoreDeletedTransaction(localRepository, notice.budgetId, it) }
+        val restored =
+            notice.transactionIds.filterTo(mutableSetOf()) {
+                restoreDeletedTransaction(localRepository, notice.budgetId, it, notice.discardedWrites[it])
+            }
         val sent = notice.transactionIds - restored
         val left = if (sent.isEmpty()) HashSet() else undoSentDeletes(localRepository, notice.budgetId, sent).toHashSet()
         notice.deleteGroup?.let { group ->
@@ -143,14 +147,15 @@ private suspend fun restoreDeletedTransaction(
     localRepository: LocalBudgetRepository,
     budgetId: String,
     transactionId: String,
+    discardedWrite: String?,
 ): Boolean {
-    val write = restorableDelete(localRepository, budgetId, transactionId) ?: return false
+    val deleteWrite = if (discardedWrite == null) restorableDelete(localRepository, budgetId, transactionId) ?: return false else null
     return recoverExpected(
         {
-            if (write.action == LocalWriteAction.CREATE.name) {
-                localRepository.restoreDiscardedCreate(write.operationId)
+            if (discardedWrite != null) {
+                localRepository.restoreDiscardedCreate(discardedWrite)
             } else {
-                localRepository.discardWrite(write.operationId)
+                localRepository.discardWrite(checkNotNull(deleteWrite).operationId)
             }
             true
         },
@@ -169,7 +174,7 @@ internal suspend fun TransactionController.deleteTransaction(
     budgetId: String,
     transactionId: String,
     group: String? = null,
-    onDiscardedCreate: () -> Unit = {},
+    onDiscardedCreate: (String) -> Unit = {},
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_delete_transaction_wrong_account))) return false
     val localRepository = host.repository
@@ -181,9 +186,12 @@ internal suspend fun TransactionController.deleteTransaction(
         localRepository
             .readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId))
             .filter { it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
-            .maxByOrNull { it.updatedAtEpochMs }
+            .sortedBy { it.updatedAtEpochMs }
+            .lastOrNull()
     if (pendingForRecord?.action == LocalWriteAction.CREATE.name && pendingForRecord.status == QUEUED_STATUS) {
-        return discardQueuedTransactionCreate(localRepository, budgetId, pendingForRecord).also { if (it) onDiscardedCreate() }
+        val discarded = discardQueuedTransactionCreate(localRepository, budgetId, pendingForRecord)
+        if (discarded) onDiscardedCreate(pendingForRecord.operationId)
+        return discarded
     }
     if (pendingForRecord != null && pendingForRecord.status != QUEUED_STATUS) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_delete_review_first))

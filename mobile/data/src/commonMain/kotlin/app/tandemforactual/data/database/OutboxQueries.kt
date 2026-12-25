@@ -4,7 +4,7 @@ import androidx.room3.Query
 import kotlinx.coroutines.flow.Flow
 
 interface OutboxQueries {
-    @Query("SELECT * FROM sync_outbox WHERE budgetId = :budgetId ORDER BY createdAtEpochMs ASC, operationId ASC")
+    @Query("SELECT * FROM sync_outbox WHERE budgetId = :budgetId ORDER BY createdAtEpochMs ASC, rowid ASC")
     suspend fun findAllForBudget(budgetId: String): List<OutboxOperationEntity>
 
     @Query("SELECT * FROM sync_outbox WHERE operationId = :operationId")
@@ -18,11 +18,11 @@ interface OutboxQueries {
     @Query("SELECT * FROM sync_outbox WHERE idempotencyKey = :idempotencyKey")
     suspend fun findByIdempotencyKey(idempotencyKey: String): OutboxOperationEntity?
 
-    @Query("SELECT * FROM sync_outbox WHERE recordType = :recordType ORDER BY createdAtEpochMs ASC, operationId ASC")
+    @Query("SELECT * FROM sync_outbox WHERE recordType = :recordType ORDER BY createdAtEpochMs ASC, rowid ASC")
     suspend fun findByRecordType(recordType: String): List<OutboxOperationEntity>
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status = 'queued' AND serverOperationId IS NULL ORDER BY createdAtEpochMs DESC LIMIT 1",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status = 'queued' AND serverOperationId IS NULL ORDER BY createdAtEpochMs DESC, rowid DESC LIMIT 1",
     )
     suspend fun findMergeableQueuedForRecord(
         budgetId: String,
@@ -31,7 +31,7 @@ interface OutboxQueries {
     ): OutboxOperationEntity?
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs ASC LIMIT 1",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs ASC, rowid ASC LIMIT 1",
     )
     suspend fun findBlockingForRecord(
         budgetId: String,
@@ -40,7 +40,7 @@ interface OutboxQueries {
     ): OutboxOperationEntity?
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs DESC, operationId DESC LIMIT 1",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs DESC, rowid DESC LIMIT 1",
     )
     suspend fun findNewestUnresolvedForRecord(
         budgetId: String,
@@ -63,22 +63,22 @@ interface OutboxQueries {
           AND blocking.status IN ('sending', 'uncertain', 'conflict')
           AND (
             blocking.createdAtEpochMs < queued.createdAtEpochMs
-            OR (blocking.createdAtEpochMs = queued.createdAtEpochMs AND blocking.operationId < queued.operationId)
+            OR (blocking.createdAtEpochMs = queued.createdAtEpochMs AND blocking.rowid < queued.rowid)
           )
       )
-    ORDER BY queued.createdAtEpochMs ASC, queued.operationId ASC
+    ORDER BY queued.createdAtEpochMs ASC, queued.rowid ASC
     LIMIT 1
     """,
     )
     suspend fun findNextQueued(budgetId: String): OutboxOperationEntity?
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, operationId ASC",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, rowid ASC",
     )
     suspend fun findPending(budgetId: String): List<OutboxOperationEntity>
 
     @Query(
-        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, operationId ASC",
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, rowid ASC",
     )
     fun observePending(budgetId: String): Flow<List<OutboxOperationEntity>>
 }
