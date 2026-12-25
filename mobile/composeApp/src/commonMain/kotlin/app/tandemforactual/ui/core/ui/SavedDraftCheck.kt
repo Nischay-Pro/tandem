@@ -35,13 +35,14 @@ internal fun SavedDraftCheck(
             return@LaunchedEffect
         }
         val saved = mobileSession.transactions.draftSaved(state.selectedBudgetId, id) ?: return@LaunchedEffect
-        state.newTransactionRestoredUnchecked = false
         if (saved) {
+            state.newTransactionRestoredUnchecked = false
             close()
         } else {
             state.transactionReceiptPhoto = state.transactionReceiptPhoto ?: mobileSession.loadDraftPhoto(state.selectedBudgetId, id)
             val message = uiText(Res.string.form_not_saved_yet)
             mobileSession.transactions.showSaveNotice(state.selectedBudgetId, null, message, InlineMessageKind.INFO, null)
+            state.newTransactionRestoredUnchecked = false
         }
     }
 }
