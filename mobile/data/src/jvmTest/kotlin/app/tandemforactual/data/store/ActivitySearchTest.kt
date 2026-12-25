@@ -318,7 +318,7 @@ class ActivitySearchTest : ActivitySearchFixtures() {
         spec: ActivitySearchSpec,
     ): Boolean {
         if (spec.impossible) return false
-        val tags = row.notes?.let(::tagsOf).orEmpty()
+        val tags = row.notes?.let { tagsOf(it) }.orEmpty()
         if (spec.tag != null && spec.tag !in tags) return false
         val text = spec.text?.let { holds(row, it) } ?: true
         val dates = spec.dates?.let { inDates(row.recordDate.orEmpty(), it) }
