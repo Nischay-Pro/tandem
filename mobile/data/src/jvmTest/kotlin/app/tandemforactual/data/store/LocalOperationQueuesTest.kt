@@ -47,6 +47,35 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun discardingASkipWhoseResultIsUnknownKeepsTheUnskipBehindIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val skip =
+                    LocalScheduleActionOutboxItem(
+                        operationId = "schedule-skip-1",
+                        budgetId = BUDGET,
+                        scheduleId = "schedule-1",
+                        action = "skip",
+                        payloadJson = """{"expectedNextDate":"2026-11-15"}""",
+                        createdAtEpochMs = 100L,
+                    )
+                repository.enqueueScheduleAction(skip)
+                assertTrue(repository.beginScheduleAction(skip.operationId))
+                repository.markScheduleActionUncertain(skip.operationId, "operation_uncertain")
+                repository.enqueueScheduleAction(skip.copy(operationId = "schedule-unskip-1", action = "unskip"))
+
+                repository.discardWrite(skip.operationId)
+
+                assertEquals("discarded", database.outboxDao().find(skip.operationId)?.status)
+                assertEquals("queued", database.outboxDao().find("schedule-unskip-1")?.status)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun scheduleActionsQueueInOrderAndRetainIdempotency() =
         runBlocking {
             val database = newDatabase()

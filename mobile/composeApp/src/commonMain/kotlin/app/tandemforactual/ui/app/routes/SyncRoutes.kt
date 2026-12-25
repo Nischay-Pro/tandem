@@ -12,6 +12,7 @@ import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.waitsForNewerChoice
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.feature.sync.NewerScheduleChangeScreen
 import app.tandemforactual.ui.feature.sync.PendingChangesScreen
 import app.tandemforactual.ui.feature.sync.RejectedWriteScreen
 import app.tandemforactual.ui.feature.sync.ReplacedBudgetWriteScreen
+import app.tandemforactual.ui.feature.sync.ScheduleChangeReviewScreen
 import app.tandemforactual.ui.feature.sync.SyncCenterScreen
 import app.tandemforactual.ui.feature.sync.UncertainWriteScreen
 import app.tandemforactual.ui.feature.sync.selectedReplacedBudgetWrite
@@ -101,6 +103,8 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                         BudgetMutationReviewScreen(state, mobileSession, navigation, onDiscardWrite)
                     } else if (selectedWrite?.recordType == SCHEDULE_ACTION_RECORD && selectedWrite.waitsForNewerChoice()) {
                         NewerScheduleChangeScreen(selectedWrite, state, mobileSession, navigation, liveSchedules, onDiscardWrite)
+                    } else if (selectedWrite?.recordType == SCHEDULE_ACTION_RECORD && selectedWrite.status in reviewedScheduleStatuses) {
+                        ScheduleChangeReviewScreen(selectedWrite, state, mobileSession, navigation, onDiscardWrite)
                     } else if (selectedWrite?.status == REJECTED_STATUS) {
                         RejectedWriteScreen(state, mobileSession, navigation, onRetryUncertainWrite, onDiscardWrite, liveTransactions)
                     } else {
@@ -123,6 +127,8 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                 }
             },
     )
+
+private val reviewedScheduleStatuses = setOf(REJECTED_STATUS, UNCERTAIN_STATUS)
 
 @Composable
 private fun ScreenContext.ReplacedBudgetWrite(operation: OutboxOperationEntity) =
