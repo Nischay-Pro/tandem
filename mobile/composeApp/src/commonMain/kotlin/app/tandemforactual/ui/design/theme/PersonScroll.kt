@@ -27,7 +27,7 @@ internal class PersonScroll {
 
 internal val LocalPersonScroll = staticCompositionLocalOf { PersonScroll() }
 
-/** Watches every pointer without consuming any, and keeps [LocalPersonScroll] up to date for [content]. */
+/** Watches every pointer in its own window without consuming any, and keeps [LocalPersonScroll] up to date for [content]. */
 @Composable
 internal fun ProvidePersonScroll(content: @Composable () -> Unit) {
     val person = remember { PersonScroll() }
@@ -61,6 +61,7 @@ internal fun ProvidePersonScroll(content: @Composable () -> Unit) {
                     }
                 }
             },
+            propagateMinConstraints = true,
             content = { content() },
         )
     }

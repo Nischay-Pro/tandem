@@ -69,7 +69,7 @@ internal fun TandemTheme(
         val materialTypography = remember(interFamily) { tandemTypography(interFamily) }
         val materialColors = tandemMaterialColors(dark, animatedPalette)
         val flatContent: @Composable () -> Unit = {
-            CompositionLocalProvider(LocalElevationOverlay provides null) { ProvidePersonScroll(content) }
+            CompositionLocalProvider(LocalElevationOverlay provides null, content = content)
         }
         if (language == null) {
             MaterialTheme(colors = materialColors, typography = materialTypography, content = flatContent)

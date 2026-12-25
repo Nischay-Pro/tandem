@@ -21,11 +21,16 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.SHEET_CARD_BODY_TAG
+import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -73,6 +78,45 @@ class KeepFieldInViewTest {
         assertTrue(released > before)
         assertEquals(released, scroll.state.value)
     }
+
+    @Test
+    fun aSheetStaysWhereThePersonDraggedIt() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                ProvideNumberKeypad(null.numberSeparators()) {
+                    TandemTaskSheet(visible = true, onDismissRequest = {}, onDismissed = {}) {
+                        val requester = remember { BringIntoViewRequester() }
+                        var top by remember { mutableStateOf(0f) }
+                        KeepActiveFieldInView(true, 0f, null to null, { top }, requester)
+                        SheetCard {
+                            Spacer(Modifier.height(500.dp))
+                            Box(
+                                Modifier
+                                    .height(48.dp)
+                                    .bringIntoViewRequester(requester)
+                                    .onGloballyPositioned { top = it.positionInRoot().y },
+                            )
+                            Spacer(Modifier.height(1500.dp))
+                        }
+                    }
+                }
+            }
+        }
+        composeTestRule.mainClock.autoAdvance = false
+        repeat(5) { composeTestRule.mainClock.advanceTimeByFrame() }
+        composeTestRule.onNodeWithTag(SHEET_CARD_BODY_TAG).performTouchInput { swipeUp(durationMillis = 120) }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        val released = sheetScroll()
+        repeat(90) { composeTestRule.mainClock.advanceTimeByFrame() }
+        assertEquals(released, sheetScroll())
+    }
+
+    private fun sheetScroll() =
+        composeTestRule
+            .onNodeWithTag(SHEET_CARD_BODY_TAG)
+            .fetchSemanticsNode()
+            .config[SemanticsProperties.VerticalScrollAxisRange]
+            .value()
 
     private class TestScroll {
         lateinit var state: ScrollState

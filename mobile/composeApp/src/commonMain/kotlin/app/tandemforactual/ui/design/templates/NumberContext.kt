@@ -30,6 +30,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.sheets.RegisterEscapeLayer
+import app.tandemforactual.ui.design.theme.ProvidePersonScroll
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -88,7 +89,7 @@ internal fun ProvideNumberKeypad(
     content: @Composable (NumberKeypadState) -> Unit,
 ) {
     val context = remember(keypad, separators) { NumberContext(keypad, separators) }
-    CompositionLocalProvider(LocalNumberContext provides context) { content(keypad) }
+    CompositionLocalProvider(LocalNumberContext provides context) { ProvidePersonScroll { content(keypad) } }
 }
 
 /** The keypad of the nearest [ProvideNumberKeypad], opening under the fields when one is tapped. */
