@@ -90,7 +90,7 @@ class UploadPagesTest {
                 listOf(
                     "2026-12-01T10:00:00.000Z-0001-A1B2C3D4E5F60718",
                     "2026-12-01T10:00:00.000Z-00ab-A1B2C3D4E5F60718",
-                    "2026-12-01T10:00:00.000Z-00AC-A1B2C3D4E5F60718",
+                    "2026-12-01T10:00:00.000Z-00ac-A1B2C3D4E5F60718",
                 )
             stamps.forEachIndexed { index, stamp ->
                 store.db.execute(
