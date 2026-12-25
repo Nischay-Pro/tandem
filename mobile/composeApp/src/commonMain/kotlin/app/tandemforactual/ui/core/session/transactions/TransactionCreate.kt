@@ -87,7 +87,7 @@ internal suspend fun TransactionController.createTransaction(
     val target =
         validatedNewTransactionTarget(
             budgetId,
-            created.realAccount(accountId),
+            created.realId(accountId),
             realPayeeId,
             created.real(categoryId),
             isTransfer,
