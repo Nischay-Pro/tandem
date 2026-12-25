@@ -1,14 +1,20 @@
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.WithNumberKeypad
 import app.tandemforactual.ui.core.ui.goalProblemField
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -80,6 +86,36 @@ class FieldProblemTest {
         assertNull(problem.fieldId)
         assertNull(problem.message)
         composeTestRule.onAllNodesWithText(COST_PROBLEM).assertCountEquals(0)
+    }
+
+    @Test
+    fun aRefusedSaveScrollsToTheFarField() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Box(Modifier.height(300.dp)) {
+                    WithNumberKeypad(null) {
+                        problem = rememberFieldProblem()
+                        Column {
+                            ProblemField(problem, "name") { Text("Name field") }
+                            Spacer(Modifier.height(3_000.dp))
+                            FormNumberField(
+                                "cost",
+                                "Cost",
+                                NumberFieldSpec(NumberKind.WHOLE, fractionDigits = 0),
+                                cost,
+                                { cost = it },
+                                problem = problem,
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        composeTestRule.runOnIdle { problem.settle(Res.string.holding_sheet_cost_problem, "cost") }
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText(COST_PROBLEM).assertIsDisplayed()
     }
 
     @Test

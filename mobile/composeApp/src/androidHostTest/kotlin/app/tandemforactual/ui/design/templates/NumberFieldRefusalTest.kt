@@ -7,6 +7,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import app.tandemforactual.ui.WithNumberKeypad
+import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -30,10 +31,7 @@ class NumberFieldRefusalTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 WithNumberKeypad(null) {
-                    FormNumberField("year", "Birth year", NumberFieldSpec(NumberKind.WHOLE, fractionDigits = 0, integerDigits = 4), year, {
-                        year =
-                            it
-                    })
+                    FormNumberField("year", "Birth year", wholeSpec(YEAR_LENGTH), year, { year = it })
                 }
             }
         }

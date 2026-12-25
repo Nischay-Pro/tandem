@@ -274,8 +274,12 @@ private suspend fun takeBack(
     val periods = planning.jurisdictionPeriods
     val remaining = JurisdictionTimeline.withoutMove(periods, planned)
     val added = JurisdictionTimeline.addedByMove(periods, planned)
-    if (!planning.saveJurisdictionPeriods(budgetId, remaining.filter { it !in periods })) return false
-    return added.all { planning.deleteJurisdictionPeriod(budgetId, it.id) }
+    val deleted = ArrayList<JurisdictionPeriod>()
+    val done =
+        added.all { period -> planning.deleteJurisdictionPeriod(budgetId, period.id).also { if (it) deleted += period } } &&
+            planning.saveJurisdictionPeriods(budgetId, remaining.filter { it !in periods })
+    if (!done) planning.saveJurisdictionPeriods(budgetId, deleted)
+    return done
 }
 
 private const val KEY_RADIX = 36

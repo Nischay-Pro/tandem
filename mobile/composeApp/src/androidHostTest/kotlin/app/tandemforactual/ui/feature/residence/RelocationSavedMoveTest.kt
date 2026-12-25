@@ -48,7 +48,7 @@ class RelocationSavedMoveTest {
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 
-    private fun showWithMoveSaved() {
+    private fun showWithMoveSaved(edit: Boolean = false) {
         val home = JurisdictionPeriod("home", PeriodKind.RESIDENCE, Region.US, "2020-01")
         val tax = JurisdictionPeriod("tax", PeriodKind.TAX_RESIDENCE, Region.CA, LATER)
         val periods = JurisdictionTimeline.move(listOf(home), Region.CA, LATER, false, "move-1") { "away" } + tax
@@ -57,11 +57,21 @@ class RelocationSavedMoveTest {
             session.planning.saveJurisdictionPeriods(BUDGET, periods)
             withTimeout(5_000) { while (planned() == null) delay(10) }
         }
+        if (edit) state.selectedJurisdictionPeriodId = "away"
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                RelocationScreen(state, session, navigation)
+                if (edit) PeriodEditScreen(state, session, navigation) else RelocationScreen(state, session, navigation)
             }
         }
+    }
+
+    @Test
+    fun savingTheMovesResidenceUnchangedKeepsItsMarks() {
+        showWithMoveSaved(edit = true)
+        composeTestRule.onNodeWithText("Save").performClick()
+        composeTestRule.waitForIdle()
+        assertNotNull(planned())
+        assertEquals("move-1", planned()?.marks?.created)
     }
 
     private fun planned() = JurisdictionTimeline.plannedMove(session.planning.jurisdictionPeriods, "2026-01")
@@ -85,7 +95,8 @@ class RelocationSavedMoveTest {
     fun removingTheMoveOffersAnUndoThatBringsItBack() {
         showWithMoveSaved()
         composeTestRule.onNodeWithText("Remove").performClick()
-        composeTestRule.waitUntil(5_000) { planned() == null && session.transactions.undoNotice != null }
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        composeTestRule.waitUntil(5_000) { planned() == null }
         val notice = checkNotNull(session.transactions.undoNotice)
         assertEquals(uiText(Res.string.residence_move_removed, "Canada"), notice.message)
         assertNull(planned())
