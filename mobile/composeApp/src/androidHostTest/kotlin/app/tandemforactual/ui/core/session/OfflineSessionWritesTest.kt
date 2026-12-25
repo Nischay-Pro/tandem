@@ -277,7 +277,7 @@ class OfflineSessionWritesTest {
                         name = "Corner Market",
                     )
 
-                session.budgetQueue.remapCreatedIds(request, null, "real-payee", null)
+                session.budgetQueue.remapCreatedIds(request, null, null, "real-payee", null)
 
                 assertEquals(
                     "real-payee",
@@ -331,6 +331,50 @@ class OfflineSessionWritesTest {
                 assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
                 assertNull(queued.optimisticCategoryId)
                 assertFalse("subtransactions" in queued.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun theFirstSaveAfterTheNewPayeeWasCreatedGoesOutWithTheRealPayee() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = seedOwnedBudget(database, listOf(checkingAccount, foodCategory))
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Baeckerei Sommer", null))
+                val create =
+                    QueuedBudgetReorder(
+                        "budget-1",
+                        "payees",
+                        BudgetReorderKind.CREATE_PAYEE,
+                        localPayeeId,
+                        null,
+                        emptyList(),
+                        null,
+                        name = "Baeckerei Sommer",
+                    )
+                session.budgetQueue.remapCreatedIds(create, null, null, "payee-real", null)
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = localPayeeId,
+                        categoryId = "food",
+                        amountText = "-7.40",
+                        dateText = "2026-11-12",
+                        notes = "",
+                        encryptionPassword = null,
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+
+                val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                assertEquals(JsonPrimitive("payee-real"), Json.parseToJsonElement(queued.patchJson).jsonObject["payee"])
             } finally {
                 database.close()
             }

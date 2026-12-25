@@ -109,6 +109,7 @@ suspend fun LocalBudgetRepository.remapPendingPayeeReferences(
                 }
             }
         records.deleteLocalOverlay(budgetId, "payee", temporaryPayeeId)
+        rememberCreatedId(budgetId, CreatedRecordKind.PAYEE, temporaryPayeeId, actualPayeeId)
         updatedCount
     }
 }
@@ -147,6 +148,7 @@ suspend fun LocalBudgetRepository.remapPendingAccountReferences(
                 updatedCount += 1
             }
         records.deleteLocalOverlay(budgetId, "account", temporaryAccountId)
+        rememberCreatedId(budgetId, CreatedRecordKind.ACCOUNT, temporaryAccountId, actualAccountId)
         updatedCount
     }
 }
@@ -190,6 +192,7 @@ suspend fun LocalBudgetRepository.remapPendingCategoryReferences(
                 }
                 updatedCount += 1
             }
+        rememberCreatedId(budgetId, CreatedRecordKind.CATEGORY, temporaryCategoryId, actualCategoryId)
         updatedCount
     }
 }
