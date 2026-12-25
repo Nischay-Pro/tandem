@@ -80,6 +80,9 @@ class GridEditorHandoffTest {
         }
 
     private fun showEditor() {
+        grid.focusOn(groceries)
+        grid.startEditing(data, io, null)
+        grid.typeDraft("480")
         composeTestRule.setContent {
             val info =
                 object : WindowInfo {
@@ -90,11 +93,6 @@ class GridEditorHandoffTest {
                     if (shown) BudgetGridEditor(context, Modifier)
                 }
             }
-        }
-        composeTestRule.runOnIdle {
-            grid.focusOn(groceries)
-            grid.startEditing(data, io, null)
-            grid.typeDraft("480")
         }
     }
 

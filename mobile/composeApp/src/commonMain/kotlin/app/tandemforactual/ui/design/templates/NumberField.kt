@@ -22,8 +22,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -90,9 +90,9 @@ internal fun NumberField(
     DisposableEffect(id) { onDispose { keypad.unregister(id) } }
     val active = keypad.activeId == id
     val bringIntoView = remember { BringIntoViewRequester() }
-    KeepActiveFieldInView(active, keypad.top, value, bringIntoView)
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
+    KeepActiveFieldInView(active, keypad.top, value to fieldError, { top }, bringIntoView)
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
     val spoken = spokenNumber(title, shown?.plus(unit), hint)
     if (prominentTone != null && spec.kind == NumberKind.MONEY) {
@@ -295,27 +295,29 @@ internal fun numberDisplay(
     return if (number.startsWith("-")) "-$prefix${number.removePrefix("-")}" else "$prefix$number"
 }
 
+/** Keeps the field being typed into above the keypad: as it opens, as the figure or its message changes, and while the page settles. */
 @Composable
 private fun KeepActiveFieldInView(
     active: Boolean,
     keypadTop: Float,
-    value: String?,
+    shown: Pair<String?, String?>,
+    fieldTop: () -> Float,
     requester: BringIntoViewRequester,
 ) {
-    var activatedAt by remember { mutableLongStateOf(-1L) }
-    LaunchedEffect(active, keypadTop) {
+    var settlesUntil by remember { mutableLongStateOf(0L) }
+    LaunchedEffect(active, keypadTop, shown) {
         if (!active) {
-            activatedAt = -1L
+            settlesUntil = 0L
         } else {
-            val now = withFrameMillis { it }
-            if (activatedAt < 0) activatedAt = now
-            if (now - activatedAt < TandemMotion.REVEAL_MILLIS * 2) requester.bringIntoView()
+            settlesUntil = withFrameMillis { it } + TandemMotion.REVEAL_MILLIS * 2
+            requester.bringIntoView()
         }
     }
-    LaunchedEffect(value) {
+    LaunchedEffect(active) {
         if (active) {
-            withFrameNanos { }
-            requester.bringIntoView()
+            snapshotFlow { fieldTop() }.collect {
+                if (withFrameMillis { now -> now } <= settlesUntil) requester.bringIntoView()
+            }
         }
     }
 }

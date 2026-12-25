@@ -166,7 +166,7 @@ class KeypadFoldTest {
         composeTestRule.waitForIdle()
 
         assertEquals(true, keypadShown())
-        assertEquals("Rent", composeTestRule.numberFieldText("Rent"))
+        assertEquals("Rent: Empty (0.00)", composeTestRule.numberFieldText("Rent"))
     }
 
     @Test

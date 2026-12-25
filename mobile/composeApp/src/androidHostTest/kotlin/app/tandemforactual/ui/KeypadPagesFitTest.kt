@@ -49,6 +49,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.design.templates.KEYPAD_ROWS
+import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -262,8 +263,11 @@ class KeypadPagesFitTest {
         val draft = ScheduleEditDraft(values)
         show(1f) {
             ProvideNumberKeypad(DecimalSeparators('.', ',')) { shared ->
-                Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
-                    ScheduleFormBody(AppState(), session, draft, ScheduleFormOptions(emptyList(), emptyList(), emptyList()), shared)
+                Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
+                        ScheduleFormBody(AppState(), session, draft, ScheduleFormOptions(emptyList(), emptyList(), emptyList()), shared)
+                    }
+                    NumberKeypadSlot()
                 }
             }
         }

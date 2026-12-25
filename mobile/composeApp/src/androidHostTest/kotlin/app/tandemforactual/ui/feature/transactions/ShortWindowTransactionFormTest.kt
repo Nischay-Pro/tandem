@@ -272,8 +272,8 @@ class ShortWindowTransactionFormTest {
             assertTrue(key.width >= 48.dp && key.height >= 48.dp, "the $digit key is ${key.width} x ${key.height}")
         }
         composeTestRule.onNode(enterAmount).assertIsDisplayed()
-        composeTestRule.onNodeWithText("Cancel").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithContentDescription("Save transaction").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Cancel").assertIsDisplayed()
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsDisplayed()
     }
 
     @Test

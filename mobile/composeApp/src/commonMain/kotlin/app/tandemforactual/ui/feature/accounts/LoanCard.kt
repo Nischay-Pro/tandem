@@ -66,7 +66,7 @@ internal fun payoffMonth(
     months: Int,
 ): String = SpendingInsights.shiftMonth(today.take(MONTH_LENGTH), months)
 
-/** A loan's payoff from its terms, what an extra monthly payment would save, and its next year of payments */
+/** A loan's payoff from its terms, what an extra monthly payment would save, and its next year of payments. */
 @Composable
 internal fun LoanCard(
     state: AppState,

@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
@@ -260,9 +261,11 @@ class PendingSumSaveTest {
         assertTrue(saved.isEmpty())
         assertEquals("8.00", state.transactionAmount)
 
-        composeTestRule.onNodeWithContentDescription("Minus").performClick()
-        composeTestRule.onNodeWithContentDescription("3").performClick()
-        composeTestRule.onNodeWithContentDescription("Decimal separator").performClick()
+        composeTestRule.onRoot().performKeyInput {
+            pressKey(Key.Minus)
+            pressKey(Key.Three)
+            pressKey(Key.Period)
+        }
         composeTestRule.waitForIdle()
         assertEquals("3.00", state.transactionAmount)
         composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()

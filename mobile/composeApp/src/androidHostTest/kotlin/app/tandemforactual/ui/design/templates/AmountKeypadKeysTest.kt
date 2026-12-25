@@ -10,6 +10,7 @@ import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
@@ -62,7 +63,7 @@ class AmountKeypadKeysTest {
         composeTestRule.waitForIdle()
         assertEquals("12.50", state.transactionAmount)
 
-        keypad.performKeyInput {
+        composeTestRule.onRoot().performKeyInput {
             pressKey(Key.Backspace)
             pressKey(Key.Backspace)
             pressKey(Key.NumPad7)
@@ -70,7 +71,7 @@ class AmountKeypadKeysTest {
         composeTestRule.waitForIdle()
         assertEquals("1.27", state.transactionAmount)
 
-        keypad.performKeyInput { pressKey(Key.Enter) }
+        composeTestRule.onRoot().performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         assertFalse(entry.keypadVisible)
     }
