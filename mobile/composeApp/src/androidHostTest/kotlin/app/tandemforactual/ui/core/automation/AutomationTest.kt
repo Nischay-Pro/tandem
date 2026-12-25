@@ -184,7 +184,7 @@ class AutomationTest {
             assertEquals("Waiting for approval · Corner Café · Groceries", held.notificationSummary(hideAmounts = true))
             assertTrue(approveHeldTransaction(database, BUDGET, held.transactionId, NOW))
             assertEquals("lunch", notesOf(database, held.transactionId))
-            assertEquals(2, repository(database).readPendingWrites(BUDGET).size)
+            assertEquals(2, repository(database).readPendingWrites(BUDGET).count { it.status != "superseded" })
             assertFalse(approveHeldTransaction(database, BUDGET, held.transactionId, NOW))
             assertFalse(approveHeldTransaction(database, BUDGET, straight.transactionId, NOW))
             assertFalse(approveHeldTransaction(database, BUDGET, "missing", NOW))

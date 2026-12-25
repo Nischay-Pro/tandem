@@ -17,6 +17,7 @@ import app.tandemforactual.data.store.bulkGroupOf
 import app.tandemforactual.data.store.claimNextWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.formatInteger
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -215,7 +217,8 @@ class BulkTransactionEditsTest {
             val earlier = queued().single()
             assertTrue(session.transactions.applyBulkEdit(BUDGET, listOf("t1"), BulkTransactionEdit.AddTag("work")))
             val joined = queued().single()
-            assertEquals(earlier.operationId, joined.operationId)
+            assertNotEquals(earlier.operationId, joined.operationId)
+            assertEquals("superseded", repository.findWrite(earlier.operationId)?.status)
             assertEquals("first #work", joined.patch()["notes"]?.jsonPrimitive?.content)
 
             undo()
