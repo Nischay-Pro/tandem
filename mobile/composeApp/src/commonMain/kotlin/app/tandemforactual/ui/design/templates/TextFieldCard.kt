@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.field_clear
@@ -144,13 +145,22 @@ private class TextFieldParts(
     val decorationBox: @Composable (@Composable () -> Unit) -> Unit,
 )
 
+/** A search field in a cramped page has no label line, so an empty one shows its label as the placeholder. */
+@Composable
+private fun searchOptionsInCrampedPage(
+    label: String,
+    options: TextFieldOptions,
+): TextFieldOptions =
+    if (options.searchField && keyboardCrampsPage() && options.placeholder.isBlank()) options.copy(placeholder = label) else options
+
 @Composable
 private fun TextFieldCardFrame(
     label: String,
     text: String,
-    options: TextFieldOptions,
+    frameOptions: TextFieldOptions,
     field: @Composable (TextFieldParts) -> Unit,
 ) {
+    val options = searchOptionsInCrampedPage(label, frameOptions)
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }
@@ -164,6 +174,7 @@ private fun TextFieldCardFrame(
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
         focused = isFocused,
         compactEnd = options.isSecret && !options.large,
+        compactWhenCramped = options.searchField,
     ) {
         field(
             TextFieldParts(

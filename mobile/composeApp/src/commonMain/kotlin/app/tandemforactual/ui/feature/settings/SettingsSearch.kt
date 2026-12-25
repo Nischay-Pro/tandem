@@ -123,6 +123,7 @@ internal fun SettingsSearchField(
             placeholder = stringResource(Res.string.settings_search_placeholder),
             leadingIcon = Lucide.Search,
             onClear = { onQueryChange("") },
+            searchField = true,
         ),
     )
 }
