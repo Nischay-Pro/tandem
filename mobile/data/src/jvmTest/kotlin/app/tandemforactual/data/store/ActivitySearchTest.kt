@@ -152,7 +152,7 @@ class ActivitySearchTest : ActivitySearchFixtures() {
             )
             assertEquals(listOf("split/a"), found(repository, tag = "Pending"))
             assertEquals(listOf("split/a"), found(repository, text = "CAFÉ HALF"))
-            assertEquals(listOf("istanbul"), found(repository, tag = "Tax"))
+            assertEquals(listOf("istanbul", "sept-two"), found(repository, tag = "Tax"))
         }
 
     @Test
