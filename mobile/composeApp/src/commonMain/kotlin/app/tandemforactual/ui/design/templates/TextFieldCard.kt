@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.field_clear
@@ -148,9 +149,10 @@ private class TextFieldParts(
 private fun TextFieldCardFrame(
     label: String,
     text: String,
-    options: TextFieldOptions,
+    frameOptions: TextFieldOptions,
     field: @Composable (TextFieldParts) -> Unit,
 ) {
+    val options = if (keyboardCrampsPage() && frameOptions.placeholder.isBlank()) frameOptions.copy(placeholder = label) else frameOptions
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
     var isFocused by remember { mutableStateOf(false) }

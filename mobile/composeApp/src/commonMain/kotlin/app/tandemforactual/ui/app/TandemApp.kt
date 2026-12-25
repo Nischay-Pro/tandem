@@ -13,6 +13,7 @@ import app.tandemforactual.ui.app.shell.ShellEnvironment
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.platform.DeviceConnectivityMonitor
 import app.tandemforactual.ui.core.platform.LocalAppOnScreen
+import app.tandemforactual.ui.core.platform.WithoutExtractedKeyboard
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
@@ -68,44 +69,46 @@ fun TandemApp(
 ) {
     DeviceConnectivityMonitor()
     CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) {
-        AppShell(
-            ShellEnvironment(
-                deviceName,
-                database,
-                deviceCredentialStore,
-                nowEpochMillis,
-                allowInsecurePrivateNetwork,
-                onBackgroundSyncSettingsChanged,
-                onSystemAppearanceChanged,
-                onRequestNotificationPermission,
-                onOpenNotificationSettings,
-                notificationPermissionEnabled,
-                onToggleNotificationPermission,
-                onStartupComplete,
-                appResumeEvents,
-                presence,
-                networkRestoredEvents,
-                deviceAuthenticator,
-                encryptedBudgetVault,
-                currentNetwork,
-                crashReports,
-                onShareText,
-                windowHinge,
-                screenshotScript,
-                actualBudgetFiles,
-                planningKeyStore,
-                postLocalAlert,
-                backgroundBudgetKeyStore,
-                openSignInPage,
-                onAppSwitcherPrivacyChanged,
-                tabletopFold = tabletopFold,
-                onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
-                savedServerStore = savedServerStore,
-                onBudgetOwnerChanged = onBudgetOwnerChanged,
-                deviceErasure = deviceErasure,
-                onBudgetClosed = onBudgetClosed,
-            ),
-        )
+        WithoutExtractedKeyboard {
+            AppShell(
+                ShellEnvironment(
+                    deviceName,
+                    database,
+                    deviceCredentialStore,
+                    nowEpochMillis,
+                    allowInsecurePrivateNetwork,
+                    onBackgroundSyncSettingsChanged,
+                    onSystemAppearanceChanged,
+                    onRequestNotificationPermission,
+                    onOpenNotificationSettings,
+                    notificationPermissionEnabled,
+                    onToggleNotificationPermission,
+                    onStartupComplete,
+                    appResumeEvents,
+                    presence,
+                    networkRestoredEvents,
+                    deviceAuthenticator,
+                    encryptedBudgetVault,
+                    currentNetwork,
+                    crashReports,
+                    onShareText,
+                    windowHinge,
+                    screenshotScript,
+                    actualBudgetFiles,
+                    planningKeyStore,
+                    postLocalAlert,
+                    backgroundBudgetKeyStore,
+                    openSignInPage,
+                    onAppSwitcherPrivacyChanged,
+                    tabletopFold = tabletopFold,
+                    onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
+                    savedServerStore = savedServerStore,
+                    onBudgetOwnerChanged = onBudgetOwnerChanged,
+                    deviceErasure = deviceErasure,
+                    onBudgetClosed = onBudgetClosed,
+                ),
+            )
+        }
     }
 }
 

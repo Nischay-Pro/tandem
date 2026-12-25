@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.design.theme
 
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -74,3 +76,7 @@ internal fun currentWindowSizeInfo(): WindowSizeInfo {
     val density = LocalDensity.current.density
     return remember(size, density) { WindowSizeInfo(size.width / density, size.height / density) }
 }
+
+/** Whether a keyboard is up in a window too short to give it, the page and its header all room. */
+@Composable
+internal fun keyboardCrampsPage(): Boolean = currentWindowSizeInfo().compactHeight && WindowInsets.ime.getBottom(LocalDensity.current) > 0

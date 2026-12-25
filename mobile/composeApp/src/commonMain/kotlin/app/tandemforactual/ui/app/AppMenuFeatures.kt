@@ -13,7 +13,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -67,17 +66,16 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MenuFeatures(
     state: AppState,
     items: List<AppMenuItem>,
-    onSearching: (Boolean) -> Unit = {},
+    query: String,
+    onQueryChange: (String) -> Unit,
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
-    LaunchedEffect(query.isNotBlank()) { onSearching(query.isNotBlank()) }
     var editing by rememberSaveable { mutableStateOf(false) }
     val pins = decodeMenuPins(state.menuPins)
     val togglePin: (AppMenuItem) -> Unit = { state.menuPins = toggleMenuPin(state.menuPins, it.id) }
     TextFieldCard(
         stringResource(Res.string.menu_find_feature),
         query,
-        { query = it },
+        onQueryChange,
         TextFieldOptions(placeholder = stringResource(Res.string.menu_find_feature_placeholder), leadingIcon = Lucide.Search),
     )
     if (query.isNotBlank()) {

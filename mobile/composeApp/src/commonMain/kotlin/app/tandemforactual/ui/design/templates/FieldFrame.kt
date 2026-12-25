@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 @Composable
@@ -42,10 +43,12 @@ internal fun FieldFrame(
 ) {
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.medium)
-    val resolvedMinHeight = minHeight ?: if (large) 82.dp else 52.dp
+    val cramped = keyboardCrampsPage()
+    val defaultHeight = if (large) 82.dp else 52.dp
+    val resolvedMinHeight = minHeight ?: if (cramped) 44.dp else defaultHeight
     val insets = fieldFrameInsets(large, compactEnd)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        FieldLabel(label)
+        if (!cramped) FieldLabel(label)
         Row(
             modifier =
                 modifier
