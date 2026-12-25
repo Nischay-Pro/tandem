@@ -127,6 +127,7 @@ class ConflictDeleteCardTest {
                     actualVersion = actual,
                     actualDeleted = false,
                     actualChanges = changes,
+                    splitLines = null,
                     userEditedFields = emptySet(),
                     keptCategoryName = "Utilities",
                     actualCategoryName = "Unavailable",

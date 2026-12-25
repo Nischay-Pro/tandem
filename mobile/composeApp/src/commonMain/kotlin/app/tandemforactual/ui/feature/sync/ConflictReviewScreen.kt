@@ -136,6 +136,8 @@ private fun ConflictReviewContent(
     val comparisons = conflictReviewComparisons(state, names, deviceVersion, actualVersion, userEditedFields)
     val keptVersion = conflictKeptVersion(deviceVersion, actualVersion, patch)
     val actualChanges = actualChangesAgainstDelete(operation, actualVersion, names, state)
+    val keptSplit = keptVersion.takeIf { operation.action != LocalWriteAction.DELETE.name }
+    val splitLines = splitLineDifferences(keptSplit, actualVersion, names, state)
     val actualCategoryName = actualVersion?.let { conflictCategoryValue(it, names.categories) }
     ConflictReviewSummary(operation, deviceVersion, userEditedFields, actualDeleted, openConflicts, state, mobileSession)
     ConflictReviewStatus(
@@ -159,6 +161,7 @@ private fun ConflictReviewContent(
         actualVersion = actualVersion,
         actualDeleted = actualDeleted,
         actualChanges = actualChanges,
+        splitLines = splitLines,
         userEditedFields = userEditedFields,
         keptCategoryName = keptCategoryName(operation, keptVersion, deviceVersion, names, liveTransactions, mobileSession),
         actualCategoryName = actualCategoryName ?: stringResource(Res.string.sync_value_unavailable),

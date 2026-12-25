@@ -50,6 +50,7 @@ internal fun ConflictVersionChoice(
     actualVersion: JsonObject?,
     actualDeleted: Boolean,
     actualChanges: List<ConflictFieldComparison>,
+    splitLines: SplitLineDifferences?,
     userEditedFields: Set<String>?,
     keptCategoryName: String,
     actualCategoryName: String,
@@ -76,7 +77,7 @@ internal fun ConflictVersionChoice(
             } else {
                 amountOf(keptVersion)
             },
-        detail = thisDeviceDetail(operation, thisDeviceKeepable, userEditedFields, keptCategoryName),
+        detail = thisDeviceDetail(operation, thisDeviceKeepable, userEditedFields, keptCategoryName, splitLines?.thisDevice.orEmpty()),
         selected = review.keepThisDevice == true,
         enabled = keepThisDeviceEnabled,
     ) { review.keepThisDevice = true }
@@ -91,6 +92,10 @@ internal fun ConflictVersionChoice(
 
                 actualChanges.isNotEmpty() -> {
                     actualChanges.map { stringResource(Res.string.session_dot_pair, it.label, it.actualValue) }.joinToString("\n")
+                }
+
+                splitLines != null -> {
+                    splitLines.actual.joinToString("\n")
                 }
 
                 actualVersion == null -> {
@@ -129,6 +134,7 @@ private fun thisDeviceDetail(
     thisDeviceKeepable: Boolean,
     userEditedFields: Set<String>?,
     keptCategoryName: String,
+    splitLines: List<String>,
 ): String {
     val editedFields = conflictEditedFieldLabels(userEditedFields)
     val categoryLabel = stringResource(Res.string.sync_field_category)
@@ -139,6 +145,10 @@ private fun thisDeviceDetail(
 
         !thisDeviceKeepable -> {
             stringResource(Res.string.sync_conflict_cant_keep_deleted)
+        }
+
+        splitLines.isNotEmpty() -> {
+            splitLines.joinToString("\n")
         }
 
         editedFields.isNotEmpty() && categoryLabel !in editedFields -> {

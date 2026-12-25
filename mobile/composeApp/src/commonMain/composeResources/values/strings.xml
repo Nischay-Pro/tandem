@@ -6021,6 +6021,7 @@
     <string name="sync_conflict_keep_actual_detail">Discards your edit and keeps Actual’s version.</string>
     <string name="sync_conflict_keep_this_version">Keep this version</string>
     <string name="sync_conflict_last_synced_actual">Last synced Actual</string>
+    <string name="sync_conflict_line_missing">Not in this version</string>
     <string name="sync_conflict_needs_review_title">Needs review.</string>
     <string name="sync_conflict_next_up">Next up</string>
     <string name="sync_conflict_no_actual_version">No Actual version saved here. Connect to load it.</string>
