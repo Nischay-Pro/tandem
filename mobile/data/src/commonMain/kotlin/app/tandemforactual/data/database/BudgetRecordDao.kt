@@ -7,6 +7,7 @@ interface BudgetRecordDao :
     BudgetRecordWrites,
     BudgetVisibleRecordQueries,
     BudgetTransactionQueries,
+    BudgetUncategorizedQueries,
     BudgetRecordLookups,
     BudgetRecordRepairs,
     BudgetRecordReports,
