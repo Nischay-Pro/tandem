@@ -18,6 +18,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -101,6 +102,7 @@ internal fun NumberField(
 ) {
     val title = if (optional) stringResource(Res.string.templates_number_optional, label) else label
     var top by remember { mutableFloatStateOf(0f) }
+    var blockHeight by remember { mutableIntStateOf(0) }
     var left by remember { mutableFloatStateOf(0f) }
     val shown = keypad.shown(id, value)?.let { numberDisplay(it, spec, separators) }
     val client = NumberClient(spec, value, separators, onValueChange, { left }) { top }
@@ -110,7 +112,7 @@ internal fun NumberField(
     val bringIntoView = remember { BringIntoViewRequester() }
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
-    KeepActiveFieldInView(active, keypad.top, value to fieldError, { top }, bringIntoView)
+    KeepActiveFieldInView(keypad.top.takeIf { active }, value to fieldError, { top }, { blockHeight }, bringIntoView)
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
     val spoken = spokenNumber(title, shown?.plus(unit), hint)
     if (prominentTone != null && spec.kind == NumberKind.MONEY) {
@@ -127,6 +129,7 @@ internal fun NumberField(
                 .bringIntoViewRequester(bringIntoView)
                 .onGloballyPositioned {
                     top = it.positionInRoot().y
+                    blockHeight = it.size.height
                     left = it.positionInRoot().x
                 },
         )
@@ -138,6 +141,7 @@ internal fun NumberField(
             .bringIntoViewRequester(bringIntoView)
             .onGloballyPositioned {
                 top = it.positionInRoot().y
+                blockHeight = it.size.height
                 left = it.positionInRoot().x
             },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),

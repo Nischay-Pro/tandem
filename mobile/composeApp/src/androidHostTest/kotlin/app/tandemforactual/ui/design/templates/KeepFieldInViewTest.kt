@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -62,7 +63,7 @@ class KeepFieldInViewTest {
                 val state = rememberScrollState().also { scroll.state = it }
                 val requester = remember { BringIntoViewRequester() }
                 var top by remember { mutableStateOf(0f) }
-                KeepActiveFieldInView(true, 0f, null to null, { top }, requester)
+                KeepActiveFieldInView(0f, null to null, { top }, { 0 }, requester)
                 Column(Modifier.fillMaxSize().testTag("page").verticalScroll(state)) {
                     Spacer(Modifier.height(900.dp))
                     Box(
@@ -94,7 +95,7 @@ class KeepFieldInViewTest {
                     TandemTaskSheet(visible = true, onDismissRequest = {}, onDismissed = {}) {
                         val requester = remember { BringIntoViewRequester() }
                         var top by remember { mutableStateOf(0f) }
-                        KeepActiveFieldInView(true, 0f, null to null, { top }, requester)
+                        KeepActiveFieldInView(0f, null to null, { top }, { 0 }, requester)
                         SheetCard {
                             Spacer(Modifier.height(500.dp))
                             Box(
@@ -131,7 +132,7 @@ class KeepFieldInViewTest {
                 TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
                     val requester = remember { BringIntoViewRequester() }
                     var top by remember { mutableStateOf(0f) }
-                    KeepActiveFieldInView(true, 0f, null to null, { top }, requester)
+                    KeepActiveFieldInView(0f, null to null, { top }, { 0 }, requester)
                     Column(Modifier.height(windowHeight.dp).clipToBounds().verticalScroll(rememberScrollState())) {
                         Spacer(Modifier.height(400.dp))
                         Box(
@@ -150,6 +151,64 @@ class KeepFieldInViewTest {
         windowHeight = 300
         composeTestRule.waitForIdle()
         assertTrue(composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot().bottom <= 300.dp)
+    }
+
+    @Test
+    fun aMessageThatGrowsTheFieldBlockIsBroughtIntoView() {
+        var blockPx by mutableIntStateOf(48)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                val requester = remember { BringIntoViewRequester() }
+                var top by remember { mutableStateOf(0f) }
+                KeepActiveFieldInView(0f, null to null, { top }, { blockPx }, requester)
+                Column(Modifier.height(300.dp).clipToBounds().verticalScroll(rememberScrollState())) {
+                    Spacer(Modifier.height(240.dp))
+                    Box(
+                        Modifier
+                            .height(blockPx.dp)
+                            .testTag("field")
+                            .bringIntoViewRequester(requester)
+                            .onGloballyPositioned { top = it.positionInRoot().y },
+                    )
+                    Spacer(Modifier.height(1500.dp))
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        blockPx = 120
+        composeTestRule.waitForIdle()
+        assertTrue(composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot().bottom <= 300.dp)
+    }
+
+    @Test
+    fun aFieldLowOnAPageIsBroughtAboveAKeypadThatOpensUnderIt() {
+        var keypadHeight by mutableIntStateOf(0)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                val requester = remember { BringIntoViewRequester() }
+                var top by remember { mutableStateOf(0f) }
+                var keypadTop by remember { mutableStateOf(0f) }
+                KeepActiveFieldInView(keypadTop, null to null, { top }, { 48 }, requester)
+                Column(Modifier.height(640.dp)) {
+                    Column(Modifier.weight(1f).clipToBounds().verticalScroll(rememberScrollState())) {
+                        Spacer(Modifier.height(400.dp))
+                        Box(
+                            Modifier
+                                .height(48.dp)
+                                .testTag("field")
+                                .bringIntoViewRequester(requester)
+                                .onGloballyPositioned { top = it.positionInRoot().y },
+                        )
+                        Spacer(Modifier.height(1500.dp))
+                    }
+                    Box(Modifier.height(keypadHeight.dp).onGloballyPositioned { keypadTop = it.positionInRoot().y })
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+        keypadHeight = 400
+        composeTestRule.waitForIdle()
+        assertTrue(composeTestRule.onNodeWithTag("field").getUnclippedBoundsInRoot().bottom <= 240.dp)
     }
 
     private fun sheetScroll() =
