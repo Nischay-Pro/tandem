@@ -6,7 +6,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 suspend fun LocalBudgetRepository.enqueueWrite(request: LocalWriteRequest): EnqueuedLocalWrite {
     writeLock.requireWritable(request.budgetId)
     validateWriteRequest(request)
-    return database.withWriteTransaction { enqueueWriteInTransaction(request) }
+    return database.withWriteTransaction { enqueueWriteInTransaction(request, createdIdsFor(listOf(request))) }
 }
 
 suspend fun LocalBudgetRepository.enqueueWrites(requests: List<LocalWriteRequest>): List<EnqueuedLocalWrite> {
@@ -17,11 +17,16 @@ suspend fun LocalBudgetRepository.enqueueWrites(requests: List<LocalWriteRequest
         "a batch can contain only one write per record"
     }
     return database.withWriteTransaction {
-        requests.map { request -> enqueueWriteInTransaction(request) }
+        val created = createdIdsFor(requests)
+        requests.map { request -> enqueueWriteInTransaction(request, created) }
     }
 }
 
-private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(request: LocalWriteRequest): EnqueuedLocalWrite {
+private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(
+    original: LocalWriteRequest,
+    created: Map<String, String>,
+): EnqueuedLocalWrite {
+    val request = original.withCreatedIds(created)
     val replayed = replayedWrite(request)
     if (replayed != null) return replayed
     val records = database.budgetRecordDao()

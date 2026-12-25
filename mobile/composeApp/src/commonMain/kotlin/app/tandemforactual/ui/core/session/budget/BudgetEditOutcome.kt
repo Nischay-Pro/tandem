@@ -62,7 +62,7 @@ internal suspend fun BudgetEditQueue.settleAfterSend(
     createdPayeeId: String?,
     createdAccountId: String?,
 ) {
-    remapCreatedIds(request, createdCategoryId, createdPayeeId, createdAccountId)
+    remapCreatedIds(request, createdCategoryGroupId, createdCategoryId, createdPayeeId, createdAccountId)
     val resultRefreshSucceeded = refreshForOutcome(request, actionOutcome)
     // Once Actual has the edit, the stored outcome and the queue step go together, so a cancelled sender can't leave a done edit at the head.
     val created = CreatedIds(createdCategoryGroupId, createdCategoryId, createdPayeeId, createdAccountId)

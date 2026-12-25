@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.store.LocalWriteStatus
+import app.tandemforactual.data.store.createdIdsAmong
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -86,18 +87,27 @@ internal fun JsonObject.storedSplit(): List<NewSplitPart>? {
     }
 }
 
-/** Whether the entry's row already holds what [form] would save, split lines included. */
-internal fun TransactionController.draftMatches(
+/** Whether the entry's row already holds what [form] would save, split lines included and new records by their real ids. */
+internal suspend fun TransactionController.draftMatches(
     body: JsonObject,
     form: DraftForm,
 ): Boolean {
-    val takesCategory = transactionTakesCategory(form.accountId, form.payeeId, host.accountRecords, host.payeeRecords)
-    val category = form.categoryId.takeIf { form.split == null && takesCategory }
-    val lines = form.split?.map { it.copy(notes = it.notes.trim(), payeeId = it.payeeId.ownPayee(form.payeeId)) }
+    val created =
+        host.repository
+            ?.createdIdsAmong(newTransactionIds(form.accountId.orEmpty(), form.payeeId, form.categoryId, form.split))
+            .orEmpty()
+    val accountId = created.real(form.accountId)
+    val payeeId = created.real(form.payeeId)
+    val takesCategory = transactionTakesCategory(accountId, payeeId, host.accountRecords, host.payeeRecords)
+    val category = created.real(form.categoryId).takeIf { form.split == null && takesCategory }
+    val lines =
+        form.split
+            ?.withRealIds(created)
+            ?.map { it.copy(notes = it.notes.trim(), payeeId = it.payeeId.ownPayee(payeeId)) }
     return body.longValue(AMOUNT_FIELD) == form.amount &&
-        body.stringValue(ACCOUNT_FIELD) == form.accountId &&
+        body.stringValue(ACCOUNT_FIELD) == accountId &&
         body.stringValue(DATE_FIELD) == normalizeTransactionDate(form.date) &&
-        body.stringValue(PAYEE_FIELD) == form.payeeId &&
+        body.stringValue(PAYEE_FIELD) == payeeId &&
         body.stringValue(CATEGORY_FIELD) == category &&
         body.stringValue(NOTES_FIELD).orEmpty() == form.notes &&
         body.storedSplit() == lines

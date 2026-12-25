@@ -12,8 +12,12 @@ import app.tandemforactual.data.store.markWriteUncertain
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
+import app.tandemforactual.ui.core.session.budget.createBudgetPayee
+import app.tandemforactual.ui.core.session.budget.remapCreatedIds
 import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedOwnedBudget
@@ -224,6 +228,33 @@ class BudgetActionsDraftIdTest {
     fun aCommittedSplitWithTheParentsPayeeSavedAgainUnchangedSaysAlreadySaved() =
         withRig {
             commitSplitWithPayee()
+            state.transactionSplit = splitOf("30.00" to "groceries", "12.50" to "dining")
+
+            saveFromTheForm()
+
+            assertEquals(1, backs)
+            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+        }
+
+    @Test
+    fun aSplitWhoseNewPayeeGotItsRealIdMeanwhileIsTheSameEntry() =
+        withRig {
+            commitSplitWithPayee()
+            val temporaryId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Corner Bakery", null))
+            val create =
+                QueuedBudgetReorder(
+                    "budget-1",
+                    "payees",
+                    BudgetReorderKind.CREATE_PAYEE,
+                    temporaryId,
+                    null,
+                    emptyList(),
+                    null,
+                    name = "Corner Bakery",
+                )
+            session.budgetQueue.remapCreatedIds(create, null, null, "acme", null)
+            session.loadLocalRecords("budget-1")
+            state.newTransactionPayeeId = temporaryId
             state.transactionSplit = splitOf("30.00" to "groceries", "12.50" to "dining")
 
             saveFromTheForm()
