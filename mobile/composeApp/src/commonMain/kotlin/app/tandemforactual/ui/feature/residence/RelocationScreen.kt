@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -116,7 +115,6 @@ internal fun RelocationScreen(
     val destination = Region.valueOf(to)
     val moveMonth = monthId(year, month)
     val steps = JurisdictionTimeline.review(from, destination, planning.retirementProfiles.map { it.planId }.toSet())
-    val scope = rememberCoroutineScope()
     NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         PageColumn(verticalSpacing = TandemSpacing.large) {
             MoveStatus(progress.saved, destination, planned, state, mobileSession) { region, start, hadNewJob ->
@@ -149,7 +147,10 @@ internal fun RelocationScreen(
             ) {
                 if (!keypad.commit()) return@TandemActionButton
                 val startMonth = monthId(year, month) ?: return@TandemActionButton
-                progress.save(scope, from) { saveMove(planning, state.selectedBudgetId, destination, startMonth, newJob, planned) }
+                progress.save(
+                    mobileSession.sessionScope,
+                    from,
+                ) { saveMove(planning, state.selectedBudgetId, destination, startMonth, newJob, planned) }
             }
             InlineMessage(stringResource(Res.string.relocation_tax_note), InlineMessageKind.INFO)
         }
@@ -212,7 +213,10 @@ private fun MoveStatus(
     }
 }
 
-/** The move saved for a later month, with Change to fill the form from it and Remove to take it back. */
+/**
+ * The move saved for a later month, with Change to fill the form from it and Remove to take it back. Removing runs in the
+ * session: the card leaves the page with the move's first period, and the periods it ended must still be reopened.
+ */
 @Composable
 private fun PlannedMoveCard(
     planned: JurisdictionPeriod,
@@ -222,7 +226,6 @@ private fun PlannedMoveCard(
 ) {
     val planning = mobileSession.planning
     val regionName = planned.region.displayName()
-    val scope = rememberCoroutineScope()
     val withJob = JurisdictionTimeline.addedByMove(planning.jurisdictionPeriods, planned).any { it.kind == PeriodKind.EMPLOYMENT }
     SectionCard(stringResource(Res.string.residence_move_saved_title)) {
         ListRow(
@@ -241,7 +244,7 @@ private fun PlannedMoveCard(
                     stringResource(Res.string.residence_move_remove),
                     TandemActionButtonTone.NEUTRAL,
                     Modifier.weight(1f),
-                ) { scope.launch { removeMove(mobileSession, state.selectedBudgetId, planned, regionName) } }
+                ) { mobileSession.sessionScope.launch { removeMove(mobileSession, state.selectedBudgetId, planned, regionName) } }
             }
         }
     }
