@@ -44,6 +44,55 @@ private fun JsonObject.splitLines(): List<SplitLine> =
 private fun SplitLine.sameAs(other: SplitLine): Boolean =
     categoryId == other.categoryId && amount == other.amount && notes.orEmpty() == other.notes.orEmpty()
 
+/** The lines, by key, that only one version has or that differ, in the order of [mine] and then [theirs]. */
+private fun differingKeys(
+    mine: List<SplitLine>,
+    theirs: List<SplitLine>,
+): List<String> =
+    (mine + theirs).map { it.key }.distinct().filter { key ->
+        val a = mine.firstOrNull { it.key == key }
+        val b = theirs.firstOrNull { it.key == key }
+        a == null || b == null || !a.sameAs(b)
+    }
+
+/** How the lines of a split read on the cards, with amounts, names and notes hidden as the state asks. */
+private class SplitLineTexts(
+    private val names: ConflictFieldNameLookup,
+    private val state: AppState,
+    private val unavailable: String,
+    private val uncategorized: String,
+    private val missing: String,
+) {
+    private val privacy = state.conflictPrivacy
+
+    private fun category(line: SplitLine) = privacy.name(line.categoryId?.let { names.categories[it] ?: unavailable } ?: uncategorized)
+
+    @Composable
+    private fun pair(
+        first: String,
+        second: String,
+    ) = stringResource(Res.string.session_dot_pair, first, second)
+
+    @Composable
+    private fun shown(line: SplitLine): String {
+        val amountText = line.amount?.let { privacy.amount(state.formatSignedCurrency(it)) } ?: unavailable
+        val withAmount = pair(category(line), amountText)
+        return line.notes?.takeIf(String::isNotBlank)?.let { pair(withAmount, privacy.note(it)) } ?: withAmount
+    }
+
+    /** The lines of [own] named by [keys]; one only [other] has reads as missing. */
+    @Composable
+    fun side(
+        keys: List<String>,
+        own: List<SplitLine>,
+        other: List<SplitLine>,
+    ): List<String> =
+        keys.mapNotNull { key ->
+            own.firstOrNull { it.key == key }?.let { shown(it) }
+                ?: other.firstOrNull { it.key == key }?.let { pair(category(it), missing) }
+        }
+}
+
 /** The lines of a split that are not the same in both versions, or null when Actual's version isn't loaded or none differ. */
 @Composable
 internal fun splitLineDifferences(
@@ -54,40 +103,15 @@ internal fun splitLineDifferences(
 ): SplitLineDifferences? {
     val mine = thisDevice?.splitLines().orEmpty()
     val theirs = actual?.splitLines().orEmpty()
-    val unavailable = stringResource(Res.string.sync_value_unavailable)
-    val uncategorized = stringResource(Res.string.sync_value_uncategorized)
-    val missing = stringResource(Res.string.sync_conflict_line_missing)
-    val privacy = state.conflictPrivacy
-
-    fun SplitLine.category() = privacy.name(categoryId?.let { names.categories[it] ?: unavailable } ?: uncategorized)
-
-    @Composable
-    fun pair(
-        first: String,
-        second: String,
-    ) = stringResource(Res.string.session_dot_pair, first, second)
-
-    @Composable
-    fun SplitLine.shown(): String {
-        val amountText = amount?.let { privacy.amount(state.formatSignedCurrency(it)) } ?: unavailable
-        val withAmount = pair(category(), amountText)
-        return notes?.takeIf(String::isNotBlank)?.let { pair(withAmount, privacy.note(it)) } ?: withAmount
-    }
-    val differing =
-        (mine.map { it.key } + theirs.map { it.key }).distinct().filter { key ->
-            val a = mine.firstOrNull { it.key == key }
-            val b = theirs.firstOrNull { it.key == key }
-            a == null || b == null || !a.sameAs(b)
-        }
+    val texts =
+        SplitLineTexts(
+            names,
+            state,
+            unavailable = stringResource(Res.string.sync_value_unavailable),
+            uncategorized = stringResource(Res.string.sync_value_uncategorized),
+            missing = stringResource(Res.string.sync_conflict_line_missing),
+        )
+    val differing = differingKeys(mine, theirs)
     if (actual == null || differing.isEmpty()) return null
-
-    @Composable
-    fun side(
-        own: List<SplitLine>,
-        other: List<SplitLine>,
-    ) = differing.mapNotNull { key ->
-        own.firstOrNull { it.key == key }?.shown()
-            ?: other.firstOrNull { it.key == key }?.let { pair(it.category(), missing) }
-    }
-    return SplitLineDifferences(side(mine, theirs), side(theirs, mine))
+    return SplitLineDifferences(texts.side(differing, mine, theirs), texts.side(differing, theirs, mine))
 }
