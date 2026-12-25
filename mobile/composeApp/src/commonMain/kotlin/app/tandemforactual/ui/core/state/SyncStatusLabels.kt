@@ -210,14 +210,13 @@ internal fun deviceWriteStatusLabel(
 /** Short status shown under the budget name, so sync state reads at a glance without opening Sync Center. */
 internal fun headerSyncCaption(
     status: MainCloudStatus,
-    pendingWriteStatuses: Collection<String>,
+    waiting: Int,
+    needsReview: Int,
     lastSyncedAtEpochMs: Long?,
     nowEpochMs: Long,
     formatMoment: (Long, Long) -> String = ::formatMomentAtEpochMilliseconds,
-): UiText? {
-    val needsReview = pendingWriteStatuses.count { it in setOf(CONFLICT_STATUS, UNCERTAIN_STATUS, REJECTED_STATUS) }
-    val waiting = pendingWriteStatuses.count { it in setOf(QUEUED_STATUS, SENDING_STATUS) }
-    return when {
+): UiText? =
+    when {
         needsReview > 0 -> {
             pluralUiText(Res.plurals.activity_sync_needs_review, needsReview, needsReview)
         }
@@ -254,7 +253,6 @@ internal fun headerSyncCaption(
             syncedCaption(lastSyncedAtEpochMs, nowEpochMs, formatMoment)
         }
     }
-}
 
 internal val UNSYNCED_TRANSACTION_WRITE_STATUSES = setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
 

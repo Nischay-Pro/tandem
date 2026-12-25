@@ -66,6 +66,7 @@ fun mainViewController(
     onRequestNotificationPermission: (() -> Unit)? = null,
     onOpenNotificationSettings: (() -> Unit)? = null,
     onBudgetOwnerChanged: (() -> Unit)? = null,
+    onBudgetClosed: (() -> Unit)? = null,
     windowControlsInset: ((UIView) -> Double)? = null,
 ): UIViewController {
     val database =
@@ -81,6 +82,7 @@ fun mainViewController(
         onRequestNotificationPermission,
         onOpenNotificationSettings,
         onBudgetOwnerChanged,
+        onBudgetClosed,
         windowControlsInset,
     )
 }
@@ -92,6 +94,7 @@ private fun createTandemViewController(
     onRequestNotificationPermission: (() -> Unit)?,
     onOpenNotificationSettings: (() -> Unit)?,
     onBudgetOwnerChanged: (() -> Unit)?,
+    onBudgetClosed: (() -> Unit)?,
     windowControlsInset: ((UIView) -> Double)?,
 ): UIViewController {
     val syncEvents = IosSyncEventSource()
@@ -141,6 +144,7 @@ private fun createTandemViewController(
                         postLocalAlert = ::postIosLocalAlert,
                         openSignInPage = ::openSignInPageOnIos,
                         onBudgetOwnerChanged = onBudgetOwnerChanged,
+                        onBudgetClosed = onBudgetClosed,
                         deviceErasure = remember { IosDeviceErasure() },
                     )
                 }

@@ -19,6 +19,13 @@ internal data class LiveAccountSummary(
     val balanceOnDevice: Boolean = false,
 )
 
+/** The account a new transaction starts in: the one asked for, else the open account page's, else none. */
+internal fun requestedNewTransactionAccount(
+    requestedId: String?,
+    route: AppRoute?,
+    openAccountId: String,
+): String? = requestedId ?: openAccountId.takeIf { route == AppRoute.ACCOUNT_DETAIL && it.isNotBlank() }
+
 /**
  * A new transaction's account: the one asked for, else the person's default, else the last or first on-budget one;
  * never a closed one.

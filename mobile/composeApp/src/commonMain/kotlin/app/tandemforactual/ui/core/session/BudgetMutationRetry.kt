@@ -13,8 +13,6 @@ internal fun budgetMutationRetryNeedsNewKey(errorCode: String?): Boolean =
 internal fun budgetMutationCanRetry(errorCode: String?): Boolean =
     budgetMutationFailureDisposition(errorCode) in
         setOf(
-            BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
-            BudgetMutationFailureDisposition.SEND_INTERRUPTED,
             BudgetMutationFailureDisposition.OPERATION_REJECTED,
             BudgetMutationFailureDisposition.IDEMPOTENCY_KEY_REUSED,
             BudgetMutationFailureDisposition.INPUT_REJECTED,
@@ -23,6 +21,8 @@ internal fun budgetMutationCanRetry(errorCode: String?): Boolean =
 internal fun budgetMutationRequiresActualCheck(errorCode: String?): Boolean =
     budgetMutationFailureDisposition(errorCode) in
         setOf(
+            BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
+            BudgetMutationFailureDisposition.SEND_INTERRUPTED,
             BudgetMutationFailureDisposition.OPERATION_UNCERTAIN,
             BudgetMutationFailureDisposition.REVIEW,
         )
@@ -34,15 +34,13 @@ internal fun budgetMutationRequestForRetry(
     replacementOperationId: String,
 ): QueuedBudgetReorder? =
     when (budgetMutationFailureDisposition(errorCode)) {
-        BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
-        BudgetMutationFailureDisposition.SEND_INTERRUPTED,
-        -> request
-
         BudgetMutationFailureDisposition.OPERATION_REJECTED,
         BudgetMutationFailureDisposition.IDEMPOTENCY_KEY_REUSED,
         BudgetMutationFailureDisposition.INPUT_REJECTED,
         -> request.copy(operationId = replacementOperationId)
 
+        BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
+        BudgetMutationFailureDisposition.SEND_INTERRUPTED,
         BudgetMutationFailureDisposition.OPERATION_UNCERTAIN,
         BudgetMutationFailureDisposition.RESULT_UNAVAILABLE,
         BudgetMutationFailureDisposition.REVIEW,

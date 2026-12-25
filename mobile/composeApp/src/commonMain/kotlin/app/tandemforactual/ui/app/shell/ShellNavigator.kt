@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.state.TabReselectAction
 import app.tandemforactual.ui.core.state.backRequestDisposition
 import app.tandemforactual.ui.core.state.defaultNewTransactionAccount
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.requestedNewTransactionAccount
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
 import app.tandemforactual.ui.core.state.restoreTransactionDetailUnderForm
 import app.tandemforactual.ui.core.state.routeContentStateKey
@@ -72,7 +73,7 @@ internal class ShellNavigator(
             val defaultAccount =
                 defaultNewTransactionAccount(
                     shell.liveAccounts,
-                    requestedAccountId,
+                    requestedNewTransactionAccount(requestedAccountId, backStack.lastOrNull()?.route, state.selectedAccountId),
                     state.lastTransactionAccountId,
                     state.defaultTransactionAccountId.ifBlank { null },
                 )

@@ -5,8 +5,10 @@ package app.tandemforactual.ui.app.shell
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
@@ -59,6 +61,20 @@ internal fun LocalAlertEffects(
     LaunchedEffect(budgetId, synced, syncedAt, store) {
         if (!synced || store == null) return@LaunchedEffect
         turn.ifShown(mobileSession, budgetId) { announceBills(post, state, mobileSession, store) }
+    }
+}
+
+/** Clears the tray of alerts about a budget once another one (or none) is open, so a tap can't land in the wrong budget. */
+@Composable
+internal fun CancelAlertsOnBudgetSwitch(
+    budgetId: String,
+    onBudgetClosed: (() -> Unit)?,
+) {
+    val closed by rememberUpdatedState(onBudgetClosed)
+    var shown by remember { mutableStateOf(budgetId) }
+    LaunchedEffect(budgetId) {
+        if (shown.isNotBlank() && shown != budgetId) closed?.invoke()
+        shown = budgetId
     }
 }
 

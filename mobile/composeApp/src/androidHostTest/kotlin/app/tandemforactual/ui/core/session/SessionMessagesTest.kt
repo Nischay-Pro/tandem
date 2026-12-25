@@ -274,7 +274,7 @@ class SessionMessagesTest {
         )
         val recoveryActions =
             mapOf(
-                "operation_in_progress" to (true to false),
+                "operation_in_progress" to (false to true),
                 "operation_uncertain" to (false to true),
                 "operation_rejected" to (true to false),
                 "idempotency_key_reused" to (true to false),
@@ -303,10 +303,8 @@ class SessionMessagesTest {
                 operationId = "original-key",
             )
 
-        assertEquals(
-            request,
-            budgetMutationRequestForRetry(request, "operation_in_progress", "replacement-key"),
-        )
+        assertNull(budgetMutationRequestForRetry(request, "operation_in_progress", "replacement-key"))
+        assertNull(budgetMutationRequestForRetry(request, SEND_INTERRUPTED_ERROR_CODE, "replacement-key"))
         assertNull(budgetMutationRequestForRetry(request, "operation_uncertain", "replacement-key"))
         listOf("operation_rejected", "idempotency_key_reused").forEach { code ->
             val retry = budgetMutationRequestForRetry(request, code, "replacement-key")
@@ -319,9 +317,9 @@ class SessionMessagesTest {
             assertFalse(budgetMutationCanRetry(code), "$code must not offer a retry")
             assertFalse(budgetMutationRetryNeedsNewKey(code), "$code must not mint a retry key")
         }
-        assertTrue(budgetMutationCanRetry("operation_in_progress"))
+        assertFalse(budgetMutationCanRetry("operation_in_progress"))
         assertTrue(budgetMutationRequiresActualCheck("operation_uncertain"))
-        assertFalse(budgetMutationRequiresActualCheck("operation_in_progress"))
+        assertTrue(budgetMutationRequiresActualCheck("operation_in_progress"))
         assertEquals(uiText(Res.string.session_mutation_unexpected), budgetMutationFailureMessage("unexpected_409"))
     }
 
@@ -380,8 +378,8 @@ class SessionMessagesTest {
         assertTrue(budgetMutationNeedsRefresh("operation_result_unavailable"))
         assertFalse(budgetMutationNeedsRefresh("operation_uncertain"))
         assertEquals(BudgetMutationFailureDisposition.SEND_INTERRUPTED, budgetMutationFailureDisposition(SEND_INTERRUPTED_ERROR_CODE))
-        assertTrue(budgetMutationCanRetry(SEND_INTERRUPTED_ERROR_CODE))
-        assertFalse(budgetMutationRequiresActualCheck(SEND_INTERRUPTED_ERROR_CODE))
+        assertFalse(budgetMutationCanRetry(SEND_INTERRUPTED_ERROR_CODE))
+        assertTrue(budgetMutationRequiresActualCheck(SEND_INTERRUPTED_ERROR_CODE))
         assertFalse(budgetMutationRetryNeedsNewKey(SEND_INTERRUPTED_ERROR_CODE))
         assertFalse(budgetMutationNeedsRefresh(SEND_INTERRUPTED_ERROR_CODE))
         assertEquals(BudgetMutationFailureDisposition.INPUT_REJECTED, budgetMutationFailureDisposition("invalid_request"))

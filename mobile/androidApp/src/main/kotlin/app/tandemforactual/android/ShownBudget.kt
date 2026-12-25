@@ -12,3 +12,9 @@ internal fun clearShownBudget(context: Context) {
     TandemWidgets.refresh(context)
     PhoneWatch.refresh(context)
 }
+
+/** Takes the alerts of a budget that is no longer open out of the tray, leaving other notifications alone. */
+internal fun cancelBudgetAlerts(context: Context) {
+    val manager = context.applicationContext.getSystemService(NotificationManager::class.java) ?: return
+    BudgetSystemNotifications.budgetAlertIds.forEach(manager::cancel)
+}

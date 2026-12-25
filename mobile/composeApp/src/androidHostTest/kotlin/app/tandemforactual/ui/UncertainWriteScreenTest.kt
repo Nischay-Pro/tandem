@@ -13,6 +13,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sync.UncertainWriteDetailsScreen
 import app.tandemforactual.ui.feature.sync.uncertainWriteRemovalWarning
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -92,6 +93,35 @@ class UncertainWriteScreenTest {
         composeTestRule.onNodeWithText("Remove edit").assertDoesNotExist()
         assertFalse(retryRequested)
         assertFalse(removalRequested)
+    }
+
+    @Test
+    fun aChangeThatSettledSaysSoAndOffersDone() {
+        var done = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                UncertainWriteDetailsScreen(
+                    state = AppState(),
+                    operation = null,
+                    transaction = null,
+                    isChecked = false,
+                    isNotFound = false,
+                    checkError = null,
+                    isSyncing = false,
+                    onCheckStatus = {},
+                    onRetry = {},
+                    onDiscard = {},
+                    onReviewConflict = {},
+                    onReviewRejected = {},
+                    onDone = { done++ },
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Nothing to check").assertExists()
+        composeTestRule.onNodeWithText("This change is no longer waiting.").assertExists()
+        composeTestRule.onNodeWithText("Done").performClick()
+        assertEquals(1, done)
     }
 
     @Test

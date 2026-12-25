@@ -19,17 +19,19 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class WaitingEditsTest {
-    private fun move(operationId: String) =
-        QueuedBudgetReorder(
-            budgetId = "budget-1",
-            scopeId = "scope",
-            kind = BudgetReorderKind.DELETE_CATEGORY,
-            itemId = "category-1",
-            targetId = null,
-            desiredOrder = emptyList(),
-            encryptionPassword = null,
-            operationId = operationId,
-        )
+    private fun move(
+        operationId: String,
+        kind: BudgetReorderKind = BudgetReorderKind.DELETE_CATEGORY,
+    ) = QueuedBudgetReorder(
+        budgetId = "budget-1",
+        scopeId = "scope",
+        kind = kind,
+        itemId = "category-1",
+        targetId = null,
+        desiredOrder = emptyList(),
+        encryptionPassword = null,
+        operationId = operationId,
+    )
 
     private fun write(
         status: String,
@@ -125,5 +127,26 @@ class WaitingEditsTest {
 
         assertEquals(0, session.waitingEditCount("budget-1"))
         assertEquals(0, session.pendingEditCount("budget-1"))
+    }
+
+    @Test
+    fun aWaitingBudgetAmountIsCountedNextToTheTransactionsAndReviewsAreCountedApart() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.budgetQueue.budgetReorderQueueState =
+            BudgetReorderQueueState().enqueue(move("amount", BudgetReorderKind.SET_CATEGORY_AMOUNT)).enqueue(move("held"))
+        session.pendingWrites =
+            listOf(
+                write(QUEUED_STATUS),
+                write(SENDING_STATUS),
+                write(CONFLICT_STATUS, recordType = SCHEDULE_ACTION_RECORD),
+                write(UNCERTAIN_STATUS, recordType = BUDGET_MUTATION_RECORD).copy(operationId = "held"),
+                write(CONFLICT_STATUS, budgetId = "budget-2"),
+            )
+
+        assertEquals(3, session.waitingEditCount("budget-1"))
+        assertEquals(2, session.reviewEditCount("budget-1"))
+        assertEquals(1, session.reviewEditCount("budget-2"))
+        assertEquals(syncCenterWork(state, session).attentionCount, session.reviewEditCount("budget-1"))
     }
 }

@@ -11,7 +11,7 @@ and does not handle budget edits.)
 
 - **Waiting to sync** (**Waiting** on a transaction): the change is saved on this device and is sent on the next sync.
 - **Syncing** (**Sending** in history): Tandem is sending the change to Actual.
-- **Status unknown** (**Unconfirmed** on a transaction): Tandem sent the change but didn't get a final answer. It may already be in Actual. Check its status before trying again. Until then, budget figures, widgets and the watch show the amounts last synced, without a budget amount, move, hold or rollover change whose status is unknown, so it never counts twice. One marked **Needs review** is left out too. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm).
+- **Status unknown** (**Unconfirmed** on a transaction): Tandem sent the change but didn't get a final answer. It may already be in Actual. Check its status before trying again. For a budget change, choose **Check Actual**, **Discard change** or, when the check can't tell, **Send again**. Until then, budget figures, widgets and the watch show the amounts last synced, without a budget amount, move, hold or rollover change whose status is unknown, so it never counts twice. One marked **Needs review** is left out too. See [Changes Tandem couldn't confirm](offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm).
 - **Needs review**: Actual changed or removed the same record while this edit was waiting. Compare the versions and choose what to keep. See [Review a conflict](offline-sync-and-conflicts.md#review-a-conflict) for transactions, and [When another device changed the same thing](offline-sync-and-conflicts.md#when-another-device-changed-the-same-thing) for budget and schedule changes.
 - **Rejected** (**Change rejected**): the change wasn't applied, either because Actual refused it or because Tandem's own checks stopped it on this device, and the previous value stays. Open it to see why. See [Rejected changes](offline-sync-and-conflicts.md#rejected-changes).
 - **Saved** or **Sent**: Actual confirmed the change.
@@ -23,7 +23,7 @@ and does not handle budget edits.)
 
 - **Header**: under the budget name, such as **Synced just now**, **Synced 5 min ago**, **Waiting to sync · 2 changes**, **Syncing…**, **Couldn't sync**, **You’re offline** or **3 changes need review**. The cloud icon beside it turns to a crossed-out cloud as soon as this device loses its network, without waiting for a sync to fail. Tap it to open [Sync Center](sync-center.md).
 - **Transactions**: a transaction with an unsent edit shows a small chip: **Waiting**, **Syncing**, **Unconfirmed**, **Rejected** or **Needs review**. Its details show a note you can tap.
-- **Activity**: a card says how many changes are waiting to sync (tap for [Pending changes](offline-sync-and-conflicts.md#pending-changes)) or need review (tap for Sync Center).
+- **Activity**: a card says how many changes are waiting to sync, whether transactions, budget amounts, schedules, categories, payees, notes or moves, the same number the header and Pending changes show (tap for [Pending changes](offline-sync-and-conflicts.md#pending-changes)) or need review (tap for Sync Center).
 - **Budget**: a card appears when changes were **Rejected** or have **Status unknown**, with **Review** or **Check status**.
 - **App Menu**: **Needs review** appears with a count while transactions need a decision.
 - [Sync Center](sync-center.md): every status, with fixes.

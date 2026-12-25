@@ -159,6 +159,9 @@ private struct ComposeRootView: UIViewControllerRepresentable {
             onBudgetOwnerChanged: {
                 DispatchQueue.main.async { WidgetRefresh.clearShownBudget() }
             },
+            onBudgetClosed: {
+                DispatchQueue.main.async { IosBudgetNotifications.shared.clearDelivered() }
+            },
             windowControlsInset: { view in
                 KotlinDouble(value: Self.windowControlsInset(in: view))
             }

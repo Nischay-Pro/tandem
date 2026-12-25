@@ -22,6 +22,7 @@ import app.tandemforactual.ui.app.consumeSharedStatement
 import app.tandemforactual.ui.app.consumeSharedText
 import app.tandemforactual.ui.app.isBackPreviewStale
 import app.tandemforactual.ui.app.navigationRoutes
+import app.tandemforactual.ui.core.MILLIS_PER_MINUTE
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.customPaymentFormats
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -85,6 +86,7 @@ internal fun SessionQueueEffects(
         if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
     }
     LocalAlertEffects(env.postLocalAlert, state, mobileSession, appPreferencesStore)
+    CancelAlertsOnBudgetSwitch(state.selectedBudgetId, env.onBudgetClosed)
 }
 
 /** Runs deferred back presses and opens the screens that quick actions and shortcuts ask for. */
@@ -186,11 +188,16 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
     val state = ctx.state
     val route = ctx.route
     val quickDestination by QuickActionEvents.destinationRequested.collectAsState()
+    ExpirePendingDestination(quickDestination, ctx.contentLocked)
     LaunchedEffect(quickDestination, route, state.selectedBudgetId, ctx.contentLocked) {
         val budgetReady = state.selectedBudgetId.isNotBlank() && route.isTab() && !ctx.contentLocked
         if (quickDestination == null || !budgetReady) return@LaunchedEffect
         delay(TandemMotion.ROUTE_MILLIS * 2L)
         if (ctx.shell.routeTransitionInputBlocked) return@LaunchedEffect
+        if (QuickActionEvents.destinationStale(PENDING_DESTINATION_DEADLINE_MS)) {
+            QuickActionEvents.dropPendingDestination()
+            return@LaunchedEffect
+        }
         val target = quickDestinationRoute(QuickActionEvents.consumeDestination(), state) ?: return@LaunchedEffect
         state.menuOpen = false
         if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let(state::offerStatementFile)
@@ -198,20 +205,49 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
     }
 }
 
-private fun quickDestinationRoute(
+/**
+ * Forgets a destination nobody opened after a while, so one tapped with no budget open can't surface much later. The
+ * clock stops while a lock covers the app: a device prompt may leave the app and the destination has to wait for it.
+ */
+@Composable
+internal fun ExpirePendingDestination(
+    pending: QuickAction?,
+    locked: Boolean,
+    expiryMillis: Long = PENDING_DESTINATION_EXPIRY_MS,
+) {
+    LaunchedEffect(pending, locked) {
+        if (pending == null || locked) return@LaunchedEffect
+        delay(expiryMillis)
+        QuickActionEvents.dropPendingDestination()
+    }
+}
+
+private const val PENDING_DESTINATION_EXPIRY_MS = 2 * MILLIS_PER_MINUTE
+private const val PENDING_DESTINATION_DEADLINE_MS = 10 * MILLIS_PER_MINUTE
+
+private val QUICK_DESTINATION_ROUTES =
+    mapOf(
+        QuickAction.BUDGET_CHECKUP to AppRoute.DATA_HEALTH,
+        QuickAction.ACCOUNTS to AppRoute.ACCOUNTS,
+        QuickAction.REVIEW_TRANSACTIONS to AppRoute.REVIEW_TRANSACTIONS,
+        QuickAction.SUBSCRIPTIONS to AppRoute.SUBSCRIPTIONS,
+        QuickAction.READ_ONLY to AppRoute.SECURITY_PRIVACY,
+        QuickAction.RECEIPT_PHOTOS to AppRoute.RECEIPT_PHOTOS,
+        QuickAction.SYNC_CENTER to AppRoute.SYNC_CENTER,
+        QuickAction.BUDGET to AppRoute.BUDGET,
+        QuickAction.ACTIVITY to AppRoute.ACTIVITY,
+        QuickAction.BANK_CONNECTIONS to AppRoute.BANK_CONNECTIONS,
+        QuickAction.CHANGE_HISTORY to AppRoute.CHANGE_HISTORY,
+    )
+
+internal fun quickDestinationRoute(
     action: QuickAction?,
     state: AppState,
 ): AppRoute? =
     when (action) {
-        QuickAction.BUDGET_CHECKUP -> AppRoute.DATA_HEALTH
-        QuickAction.ACCOUNTS -> AppRoute.ACCOUNTS
-        QuickAction.REVIEW_TRANSACTIONS -> AppRoute.REVIEW_TRANSACTIONS
         QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
         QuickAction.BILL -> billTarget(state)
-        QuickAction.SUBSCRIPTIONS -> AppRoute.SUBSCRIPTIONS
-        QuickAction.READ_ONLY -> AppRoute.SECURITY_PRIVACY
-        QuickAction.RECEIPT_PHOTOS -> AppRoute.RECEIPT_PHOTOS
-        else -> null
+        else -> QUICK_DESTINATION_ROUTES[action]
     }
 
 /** Opens Schedules with the bill a widget row named, ready to post or skip. */

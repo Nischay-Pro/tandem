@@ -42,6 +42,12 @@ Tandem checks schedules and new transactions once your budget has synced.
 
 The other switches are dimmed until you turn background sync on. An alert that was already on can still be turned off. If your device stops Tandem from running in the background, a note says so, with a button to open the system settings: battery use set to **Restricted** on Android, or **Background App Refresh** turned off on iPhone and iPad.
 
+### Where an alert opens
+
+Tapping an alert opens the matching screen, also when Tandem was closed or locked: it waits behind the app lock. Sync, review and rejected-edit alerts open Sync Center. Bank sync failures open Bank connections. Upcoming schedules open Schedules. Card payments open Accounts. Overspending opens the Budget. Large transactions open Activity. Changes from other devices open Change history. New transactions to categorize open Review transactions. The screen shown is the open budget's.
+
+When you switch to another budget, the alerts about the first one leave your notification tray, so a tap never opens the wrong budget.
+
 ### Sync and safety
 
 - **Sync reminders**: when background sync fails. If a newer Actual made the budget's encryption key in a way this version of Tandem can't read, the reminder says **Update Tandem**.

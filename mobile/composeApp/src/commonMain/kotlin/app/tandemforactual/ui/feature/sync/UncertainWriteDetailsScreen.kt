@@ -32,10 +32,10 @@ import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
-import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -75,10 +75,21 @@ import app.tandemforactual.ui.generated.resources.sync_uncertain_message_rejecte
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending_now
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_unknown
+import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_message
 import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_title
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun SettledChangeCard(onDone: () -> Unit) {
+    EmptyStateCard(
+        stringResource(Res.string.sync_uncertain_nothing_title),
+        stringResource(Res.string.sync_uncertain_nothing_message),
+        actionLabel = stringResource(Res.string.sync_done),
+        onAction = onDone,
+    )
+}
 
 @Composable
 internal fun UncertainWriteDetailsScreen(
@@ -110,7 +121,7 @@ internal fun UncertainWriteDetailsScreen(
             )
     PageColumn {
         if (operation == null) {
-            Heading(stringResource(Res.string.sync_uncertain_nothing_title))
+            SettledChangeCard(onDone)
         } else {
             val heading = uncertainWriteHeading(operation.status, checkErrorForOperation, isNotFound, isChecked, isSyncing)
             val message = uncertainWriteMessage(operation.status, checkErrorForOperation, isNotFound, isChecked, isSyncing)

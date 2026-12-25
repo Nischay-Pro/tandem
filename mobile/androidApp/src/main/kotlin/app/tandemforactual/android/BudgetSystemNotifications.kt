@@ -13,6 +13,7 @@ import androidx.core.net.toUri
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.QuickAction
+import app.tandemforactual.ui.app.target
 import app.tandemforactual.ui.core.session.ReadOnlyAlert
 
 private const val CHANNEL_ID = "tandem-budget-alerts"
@@ -42,6 +43,7 @@ internal object BudgetSystemNotifications {
             SYNC_FAILURE_ID,
             context.getString(R.string.notification_sync_failed_title),
             context.getString(R.string.notification_sync_failed),
+            AlertKind.SYNC_FAILURE.target.link,
         )
     }
 
@@ -51,6 +53,7 @@ internal object BudgetSystemNotifications {
             SYNC_FAILURE_ID,
             context.getString(R.string.notification_update_required_title),
             context.getString(R.string.notification_update_required),
+            AlertKind.SYNC_FAILURE.target.link,
         )
     }
 
@@ -60,6 +63,7 @@ internal object BudgetSystemNotifications {
             SYNC_FAILURE_ID,
             context.getString(R.string.notification_bank_sync_failed_title),
             context.getString(R.string.notification_bank_sync_failed),
+            AlertKind.BANK_SYNC_FAILURE.target.link,
         )
     }
 
@@ -82,6 +86,7 @@ internal object BudgetSystemNotifications {
             CONFLICT_ID,
             context.getString(R.string.notification_conflicts_title),
             context.resources.getQuantityString(R.plurals.notification_conflicts, count, count),
+            AlertKind.NEEDS_REVIEW.target.link,
         )
     }
 
@@ -95,6 +100,7 @@ internal object BudgetSystemNotifications {
             REJECTED_ID,
             context.getString(R.string.notification_rejected_title),
             context.resources.getQuantityString(R.plurals.notification_rejected, count, count),
+            AlertKind.REJECTED_EDIT.target.link,
         )
     }
 
@@ -103,7 +109,8 @@ internal object BudgetSystemNotifications {
         message: String?,
     ) {
         if (message == null) return
-        show(context, OVERSPENDING_ID, context.getString(R.string.notification_over_budget_title), message)
+        val title = context.getString(R.string.notification_over_budget_title)
+        show(context, OVERSPENDING_ID, title, message, AlertKind.OVERSPENDING.target.link)
     }
 
     /** The one read-only notice, updated in place; tapping it opens the read-only setting. */
@@ -114,19 +121,16 @@ internal object BudgetSystemNotifications {
         show(context, READ_ONLY_ID, alert.title, alert.message, QuickAction.READ_ONLY.link)
     }
 
+    /** The notification ids of every budget alert, so one budget's can leave the tray when another is opened. */
+    val budgetAlertIds: List<Int> =
+        (SYNC_FAILURE_ID..OVERSPENDING_ID).toList() + AlertKind.entries.map { LOCAL_ALERT_BASE_ID + it.ordinal }
+
     /** Posts a policy-checked alert; each kind replaces its own earlier notification. */
     fun post(
         context: Context,
         alert: LocalAlert,
     ) {
-        val link =
-            when (alert.kind) {
-                AlertKind.UNCATEGORIZED -> QuickAction.REVIEW_TRANSACTIONS.link
-                AlertKind.PRICE_RISE -> QuickAction.SUBSCRIPTIONS.link
-                AlertKind.RECEIPT_PHOTOS -> QuickAction.RECEIPT_PHOTOS.link
-                else -> null
-            }
-        show(context, LOCAL_ALERT_BASE_ID + alert.kind.ordinal, alert.title, alert.message, link)
+        show(context, LOCAL_ALERT_BASE_ID + alert.kind.ordinal, alert.title, alert.message, alert.kind.target.link)
     }
 }
 

@@ -57,4 +57,6 @@ internal class ShellEnvironment(
     /** Clears notifications, widgets, the watch and search once the open budget's owner is no longer signed in. */
     val onBudgetOwnerChanged: (() -> Unit)? = null,
     val deviceErasure: DeviceErasure? = null,
+    /** Takes the alerts of a budget that is no longer open out of the notification tray. */
+    val onBudgetClosed: (() -> Unit)? = null,
 )
