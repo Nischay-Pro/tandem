@@ -53,20 +53,28 @@ class ActualBudgetKey private constructor(
 
     /**
      * Decrypts the file at [path], a downloaded budget file whose tag is in [meta], into the file at [target]. The
-     * ciphertext and the plaintext are both held in memory at once, so this needs about twice the file's size.
+     * crypto provider may buffer the ciphertext until its tag is checked, so about three times the file's size is
+     * needed in memory at once (a desktop JDK needs two; the safe side is assumed for Android's provider). A file
+     * that can't fit in [available] is refused before anything is allocated, and one that doesn't decrypt, such as an
+     * empty or cut-off one, is a [BrokenDownloadException].
      */
     fun decryptFile(
         path: String,
         target: String,
         meta: JsonObject,
+        available: Long = memoryForBudgetFiles(),
     ) {
         val tag = Base64.decode(meta.text("authTag"))
         val iv = Base64.decode(meta.text("iv"))
-        val size = checkNotNull(SystemFileSystem.metadataOrNull(Path(path))) { "The downloaded budget file is missing." }.size.toInt()
+        val length = checkNotNull(SystemFileSystem.metadataOrNull(Path(path))) { "The downloaded budget file is missing." }.size
+        if (length * CIPHER_COPIES + tag.size + HEAP_SLACK_BYTES > available) {
+            throw NotEnoughMemoryException("This encrypted budget is too large to open on this device.")
+        }
+        val size = length.toInt()
         val sealed = ByteArray(size + tag.size)
         SystemFileSystem.source(Path(path)).buffered().use { it.readTo(sealed, 0, size) }
         tag.copyInto(sealed, size)
-        val plain = cipher.decryptWithIvBlocking(iv, sealed)
+        val plain = cipherFailureAsBrokenDownload { cipher.decryptWithIvBlocking(iv, sealed) }
         SystemFileSystem.sink(Path(target)).buffered().use { it.write(plain) }
     }
 
@@ -74,6 +82,8 @@ class ActualBudgetKey private constructor(
     internal fun opens(test: EncryptedData): Boolean = runCatching { decrypt(test) }.isSuccess
 
     companion object {
+        private const val HEAP_SLACK_BYTES = 8L shl 20
+        private const val CIPHER_COPIES = 3
         internal const val IV_BYTES = 12
         internal const val TAG_BYTES = 16
 

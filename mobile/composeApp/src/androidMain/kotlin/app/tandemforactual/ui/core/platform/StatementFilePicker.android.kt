@@ -12,7 +12,6 @@ import androidx.compose.ui.platform.LocalContext
 import app.tandemforactual.ui.core.BINARY_MIME_TYPE
 import app.tandemforactual.ui.core.DEFAULT_STATEMENT_FILE_NAME
 import app.tandemforactual.ui.core.INTUIT_QFX_MIME_TYPE
-import app.tandemforactual.ui.core.MAX_BINARY_FILE_BYTES
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
 import app.tandemforactual.ui.core.OFX_MIME_TYPE
 import app.tandemforactual.ui.core.QFX_MIME_TYPE
@@ -29,10 +28,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal actual fun rememberStatementFilePicker(
-    binary: Boolean,
-    onPicked: (PickedStatementFile) -> Unit,
-): () -> Unit {
+internal actual fun rememberStatementFilePicker(onPicked: (PickedStatementFile) -> Unit): () -> Unit {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val onPickedState = rememberUpdatedState(onPicked)
@@ -41,12 +37,12 @@ internal actual fun rememberStatementFilePicker(
             if (uri != null) {
                 val resolver = context.contentResolver
                 scope.launch {
-                    val file = withContext(Dispatchers.IO) { readStatementFile(resolver, uri, binary) }
+                    val file = withContext(Dispatchers.IO) { readStatementFile(resolver, uri) }
                     withContext(Dispatchers.Main) { onPickedState.value(file) }
                 }
             }
         }
-    return remember(launcher, binary) { { launcher.launch(pickableMimeTypes(binary)) } }
+    return remember(launcher) { { launcher.launch(pickableMimeTypes(binary = false)) } }
 }
 
 /** File apps report a backup's type differently, so a [binary] pick offers every file and its content decides. */
@@ -60,15 +56,13 @@ internal fun pickableMimeTypes(binary: Boolean): Array<String> =
 internal fun readStatementFile(
     resolver: android.content.ContentResolver,
     uri: android.net.Uri,
-    binary: Boolean = false,
 ): PickedStatementFile {
     val name = resolver.displayName(uri) ?: DEFAULT_STATEMENT_FILE_NAME
     return try {
-        val limit = if (binary) MAX_BINARY_FILE_BYTES else MAX_STATEMENT_IMPORT_BYTES
         val bytes =
-            resolver.openInputStream(uri)?.use { it.readBoundedStatementBytes(limit) }
+            resolver.openInputStream(uri)?.use { it.readBoundedStatementBytes(MAX_STATEMENT_IMPORT_BYTES) }
                 ?: return PickedStatementFile(name, null, uiText(Res.string.accounts_import_file_unreadable))
-        if (binary) PickedStatementFile(name, null, bytes = bytes) else PickedStatementFile(name, decodeStatementBytes(bytes))
+        PickedStatementFile(name, decodeStatementBytes(bytes))
     } catch (_: StatementFileTooLargeException) {
         PickedStatementFile(name, null, uiText(Res.string.accounts_import_too_large))
     } catch (error: CancellationException) {

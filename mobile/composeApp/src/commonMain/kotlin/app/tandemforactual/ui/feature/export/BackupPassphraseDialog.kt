@@ -18,6 +18,7 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_open_again
 import app.tandemforactual.ui.generated.resources.backup_open_encrypted_detail
 import app.tandemforactual.ui.generated.resources.backup_open_title
 import app.tandemforactual.ui.generated.resources.backup_passphrase
@@ -30,6 +31,7 @@ internal fun BackupPassphraseDialog(
     visible: Boolean,
     error: UiText?,
     opening: Boolean,
+    again: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit,
 ) {
@@ -49,6 +51,7 @@ internal fun BackupPassphraseDialog(
             },
         ) {
             BodyText(stringResource(Res.string.backup_open_encrypted_detail))
+            if (again) BodyText(stringResource(Res.string.backup_open_again))
             TextFieldCard(
                 stringResource(Res.string.backup_passphrase),
                 passphrase,

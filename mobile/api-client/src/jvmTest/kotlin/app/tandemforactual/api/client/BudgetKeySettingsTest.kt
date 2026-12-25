@@ -1,7 +1,6 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.database.ActualBudgetFiles
-import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.OpenedBackup
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -56,7 +55,7 @@ class BudgetKeySettingsTest {
                 assertEquals(1, server.downloads.get(), "the saved copy opens without another download")
 
                 val file = reopened.budgetBackup("locked", "secret", "Locked", null, null)
-                val backup = BackupArchive.open(file, null) as OpenedBackup.Contents
+                val backup = openBackupBytes(file, null) as OpenedBackup.Contents
                 val restored = reopened.restoreBudgetAsNew(backup.database!!, null, "Restored", "secret")
                 val registered = Json.parseToJsonElement(server.createdKeys.single()).jsonObject
                 assertEquals(JsonPrimitive(server.keyTest), registered["testContent"], "the key keeps the settings it was made with")

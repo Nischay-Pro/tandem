@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.export
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,8 +14,11 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.restoreBudgetAsNew
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.BackupFileProblem
+import app.tandemforactual.data.planning.BackupIntake
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.data.planning.PickedBackup
+import app.tandemforactual.data.planning.UnpackedDatabase
 import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
 import app.tandemforactual.ui.core.BINARY_MIME_TYPE
 import app.tandemforactual.ui.core.BUDGET_PASSWORD_INCORRECT_ERROR_CODE
@@ -29,10 +33,12 @@ import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
-import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
+import app.tandemforactual.ui.core.platform.CopyingBackup
+import app.tandemforactual.ui.core.platform.rememberBackupFilePicker
 import app.tandemforactual.ui.core.session.AutomaticBackups
 import app.tandemforactual.ui.core.session.BackupProblem
 import app.tandemforactual.ui.core.session.BackupProblemException
+import app.tandemforactual.ui.core.session.HeldBackup
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.recoverExpected
@@ -48,6 +54,7 @@ import app.tandemforactual.ui.generated.resources.backup_failed
 import app.tandemforactual.ui.generated.resources.backup_file_unreadable
 import app.tandemforactual.ui.generated.resources.backup_needs_passphrase
 import app.tandemforactual.ui.generated.resources.backup_not_a_backup
+import app.tandemforactual.ui.generated.resources.backup_not_enough_storage
 import app.tandemforactual.ui.generated.resources.backup_nothing_restored
 import app.tandemforactual.ui.generated.resources.backup_passphrase_unreadable
 import app.tandemforactual.ui.generated.resources.backup_restore_extras_message
@@ -63,6 +70,7 @@ import app.tandemforactual.ui.generated.resources.backup_restored_name
 import app.tandemforactual.ui.generated.resources.backup_restored_without_extras
 import app.tandemforactual.ui.generated.resources.backup_server_unreachable
 import app.tandemforactual.ui.generated.resources.backup_signed_out
+import app.tandemforactual.ui.generated.resources.backup_too_large
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
@@ -76,7 +84,7 @@ import kotlinx.coroutines.withContext
 
 /** Restores a backup's budget under a name with its budget password, saying when its upload starts. */
 internal typealias RestoreBackup =
-    suspend (backup: OpenedBackup.Contents, name: String, password: String?, onUpload: () -> Unit) -> RestoredBudget
+    suspend (backup: OpenedBackup.Contents, databasePath: String, name: String, password: String?, onUpload: () -> Unit) -> RestoredBudget
 
 /** Where a backup is restored to. */
 internal enum class RestoreTarget {
@@ -95,14 +103,27 @@ internal class BackupFlow(
     private val encryption: BackupEncryption,
     private val share: (String, String, ByteArray) -> Unit,
     private val report: (Pair<UiText, InlineMessageKind>) -> Unit,
-    private val restoreBudget: RestoreBackup = { backup, name, password, onUpload ->
-        session.apiClient.restoreBudgetAsNew(checkNotNull(backup.database), backup.metadataJson, name, password, onUpload).also {
+    internal val scratchDirectory: () -> String = { session.apiClient.budgetFiles?.scratchDirectory ?: BackupIntake.temporaryDirectory },
+    private val restoreBudget: RestoreBackup = { backup, databasePath, name, password, onUpload ->
+        session.apiClient.restoreBudgetAsNew(databasePath, backup.metadataJson, name, password, onUpload).also {
             session.loadBudgets()
         }
     },
-    private val openArchive: suspend (ByteArray, String?) -> OpenedBackup = { bytes, passphrase ->
-        withContext(Dispatchers.Default) { BackupArchive.open(bytes, passphrase) }
+    private val openArchive: suspend (String, String?) -> OpenedBackup = { path, passphrase ->
+        withContext(Dispatchers.Default) { BackupArchive.openFile(path, passphrase, scratchDirectory()) }
     },
+    private val unpackDatabase: suspend (
+        OpenedBackup.Contents,
+        String?,
+        (String) -> Unit,
+    ) -> UnpackedDatabase = { backup, passphrase, made ->
+        withContext(Dispatchers.Default) {
+            BackupArchive.unpackDatabase(checkNotNull(backup.backupPath), passphrase, scratchDirectory(), backup.databaseSize).also {
+                if (it is UnpackedDatabase.Ready) made(it.path)
+            }
+        }
+    },
+    private val held: HeldBackup = session.pickedBackup,
     private val build: suspend (passphrase: String?) -> ByteArray = { buildBackup(session, state, platformTodayIsoDate(), it) },
 ) {
     internal var openBudget: (BudgetCatalogItem) -> Unit = {}
@@ -130,7 +151,11 @@ internal class BackupFlow(
         private set
     var opening by mutableStateOf(false)
         private set
-    private var picked: ByteArray? = null
+
+    /** Set when a kept file is opened again after the app lock, so its passphrase is asked for again. */
+    var passphraseAgain by mutableStateOf(false)
+        private set
+    var copying by mutableStateOf<CopyingBackup?>(null)
     internal var pick: () -> Unit = {}
 
     /** Makes a backup and hands it to the share sheet; an encrypted budget gets a passphrase first if it has none. */
@@ -156,60 +181,76 @@ internal class BackupFlow(
         }
     }
 
-    fun startRestore() = pick()
+    /** Opens again a file kept from before the app lock took the screen away; it asks for its passphrase again if it needs one. */
+    fun resume() {
+        val file = held.path
+        if (file != null && !opening && pendingRestore == null) {
+            passphraseAgain = true
+            open(file, null)
+        }
+    }
 
-    fun onPicked(bytes: ByteArray?) {
-        if (opening) return
-        picked = bytes
-        openedWithPassphrase = false
-        if (bytes == null) {
-            report(uiText(Res.string.backup_file_unreadable) to InlineMessageKind.ERROR)
+    fun onPicked(picked: PickedBackup) {
+        if (picked == PickedBackup.Cancelled) return
+        copying = null
+        if (opening) {
+            if (picked is PickedBackup.Copied) BackupArchive.discard(picked.path)
             return
         }
-        open(bytes, null) { opened ->
-            if (opened == OpenedBackup.NeedsPassphrase) {
-                error = null
-                askingPassphrase = true
-            } else {
-                opened(opened)
-            }
+        held.forget()
+        openedWithPassphrase = false
+        passphraseAgain = false
+        if (picked is PickedBackup.Copied) {
+            held.path = picked.path
+            open(picked.path, null)
+        } else {
+            report(backupProblemText(picked) to InlineMessageKind.ERROR)
         }
     }
 
     fun submit(passphrase: String) {
-        val bytes = picked ?: return
+        val file = held.path ?: return
         if (opening) return
-        open(bytes, passphrase) { opened ->
-            when {
-                !askingPassphrase -> {}
-
-                opened == OpenedBackup.WrongPassphrase -> {
-                    error = uiText(Res.string.backup_wrong_passphrase)
-                }
-
-                else -> {
-                    dismiss()
-                    openedWithPassphrase = true
-                    opened(opened)
-                }
-            }
-        }
+        open(file, passphrase)
     }
 
     /** Opens the file away from the main thread, since unsealing and unzipping a large backup takes a while. */
     private fun open(
-        bytes: ByteArray,
+        path: String,
         passphrase: String?,
-        then: (OpenedBackup) -> Unit,
     ) {
         opening = true
         scope.launch {
             try {
-                then(openArchive(bytes, passphrase))
+                val opened = openArchive(path, passphrase)
+                when {
+                    passphrase == null && opened == OpenedBackup.NeedsPassphrase -> {
+                        error = null
+                        askingPassphrase = true
+                    }
+
+                    passphrase == null -> {
+                        opened(opened)
+                    }
+
+                    !askingPassphrase -> {}
+
+                    opened == OpenedBackup.WrongPassphrase -> {
+                        error = uiText(Res.string.backup_wrong_passphrase)
+                    }
+
+                    else -> {
+                        askingPassphrase = false
+                        error = null
+                        held.passphrase = passphrase
+                        openedWithPassphrase = true
+                        opened(opened)
+                    }
+                }
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                picked = null
+                held.forget()
                 askingPassphrase = false
                 report(uiText(Res.string.backup_damaged) to InlineMessageKind.ERROR)
             } finally {
@@ -220,24 +261,25 @@ internal class BackupFlow(
 
     fun dismiss() {
         askingPassphrase = false
+        passphraseAgain = false
         error = null
-        picked = null
+        held.forget()
     }
 
     private fun opened(opened: OpenedBackup) {
-        picked = null
         val contents = opened as? OpenedBackup.Contents
+        if (contents?.hasDatabase != true) held.forget()
         when {
             contents == null -> {
                 report(backupRejection(opened) to InlineMessageKind.ERROR)
             }
 
-            contents.database == null && contents.extras.isEmpty() -> {
+            !contents.hasDatabase && contents.extras.isEmpty() -> {
                 report(describeBackup(contents, state.selectedBudgetId) to InlineMessageKind.INFO)
             }
 
             else -> {
-                restoreTarget = if (contents.database != null) RestoreTarget.NEW_BUDGET else RestoreTarget.EXTRAS_ONLY
+                restoreTarget = if (contents.hasDatabase) RestoreTarget.NEW_BUDGET else RestoreTarget.EXTRAS_ONLY
                 restoreError = null
                 needsBudgetPassword = false
                 pendingRestore = contents
@@ -248,6 +290,7 @@ internal class BackupFlow(
     fun cancelRestore() {
         if (uploading) return
         restoreJob?.cancel()
+        held.forget()
         pendingRestore = null
         restoreError = null
         needsBudgetPassword = false
@@ -261,9 +304,10 @@ internal class BackupFlow(
             restoreError = uiText(Res.string.read_only_change_not_saved)
             return
         }
-        if (restoreTarget == RestoreTarget.EXTRAS_ONLY || backup.database == null) {
+        if (restoreTarget == RestoreTarget.EXTRAS_ONLY || !backup.hasDatabase) {
             val targetBudgetId = state.selectedBudgetId
             pendingRestore = null
+            held.forget()
             scope.launch {
                 val count = session.restoredExtras(targetBudgetId, backup)
                 if (count > 0 || backup.extras.isEmpty()) state.restorePlanningInputs(targetBudgetId, backup.planningInputs)
@@ -284,6 +328,7 @@ internal class BackupFlow(
                 try {
                     val restored = restoreAsNewBudget(backup, budgetPassword) ?: return@launch
                     pendingRestore = null
+                    held.forget()
                     needsBudgetPassword = false
                     val extrasRestored = session.restoreExtrasInto(restored.budgetId, backup)
                     if (extrasRestored) state.restorePlanningInputs(restored.budgetId, backup.planningInputs)
@@ -302,12 +347,24 @@ internal class BackupFlow(
             }
     }
 
+    /** The unpacked database is deleted whatever happens, also when the restore is cancelled and its path never arrives. */
     private suspend fun restoreAsNewBudget(
         backup: OpenedBackup.Contents,
         budgetPassword: String,
-    ): RestoredBudget? =
-        try {
-            restoreBudget(backup, restoredName(backup).load(maskNames = false), budgetPassword.ifEmpty { null }) { uploading = true }
+    ): RestoredBudget? {
+        var unpackedPath: String? = null
+        return try {
+            when (val unpacked = unpackDatabase(backup, held.passphrase) { unpackedPath = it }) {
+                is UnpackedDatabase.Ready -> {
+                    val name = restoredName(backup).load(maskNames = false)
+                    restoreBudget(backup, unpacked.path, name, budgetPassword.ifEmpty { null }) { uploading = true }
+                }
+
+                is UnpackedDatabase.Failed -> {
+                    restoreError = backupProblemText(unpacked.problem)
+                    null
+                }
+            }
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: TandemApiException) {
@@ -317,11 +374,14 @@ internal class BackupFlow(
         } catch (_: Exception) {
             restoreError = restoreFailure(null)
             null
+        } finally {
+            BackupArchive.discard(unpackedPath)
         }
+    }
 
     /** What restoring [backup] to [restoreTarget] will change, shown beside the button that does it. */
     fun restoreMessage(backup: OpenedBackup.Contents): UiText =
-        if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.database != null) {
+        if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.hasDatabase) {
             uiText(Res.string.backup_restore_new_message, restoredName(backup), state.selectedBudget)
         } else {
             uiText(Res.string.backup_restore_extras_message, state.selectedBudget)
@@ -339,10 +399,21 @@ internal fun restoredName(backup: OpenedBackup.Contents): UiText =
         backup.budgetName?.takeIf { it.isNotBlank() } ?: uiText(Res.string.backup_default_budget_name),
     )
 
-private fun backupRejection(opened: OpenedBackup): UiText =
-    when ((opened as? OpenedBackup.Rejected)?.problem) {
+private fun backupRejection(opened: OpenedBackup): UiText = backupProblemText((opened as? OpenedBackup.Rejected)?.problem)
+
+private fun backupProblemText(problem: BackupFileProblem?): UiText =
+    when (problem) {
         BackupFileProblem.DAMAGED -> uiText(Res.string.backup_damaged)
+        BackupFileProblem.TOO_LARGE -> uiText(Res.string.backup_too_large)
+        BackupFileProblem.NOT_ENOUGH_STORAGE -> uiText(Res.string.backup_not_enough_storage)
         else -> uiText(Res.string.backup_not_a_backup)
+    }
+
+private fun backupProblemText(picked: PickedBackup): UiText =
+    when (picked) {
+        PickedBackup.TooLarge -> uiText(Res.string.backup_too_large)
+        PickedBackup.NotEnoughStorage -> uiText(Res.string.backup_not_enough_storage)
+        else -> uiText(Res.string.backup_file_unreadable)
     }
 
 private fun restoreFailure(code: String?): UiText =
@@ -440,6 +511,9 @@ internal fun rememberBackupFlow(
     val scope = rememberCoroutineScope()
     val flow = remember(state, session, encryption) { BackupFlow(state, session, scope, encryption, share, report) }
     flow.openBudget = openBudget
-    flow.pick = rememberStatementFilePicker(binary = true) { file -> flow.onPicked(file.bytes) }
+    LaunchedEffect(flow) { flow.resume() }
+    val heldPath = session.pickedBackup.path
+    LaunchedEffect(heldPath) { if (heldPath == null && flow.pendingRestore?.hasDatabase == true) flow.cancelRestore() }
+    flow.pick = rememberBackupFilePicker(flow.scratchDirectory, { flow.copying = it }) { picked -> flow.onPicked(picked) }
     return flow
 }

@@ -843,6 +843,9 @@
     <string name="backup_check_holds_made_from">This backup opens correctly. It holds %1$s, made on %2$s from %3$s.</string>
     <string name="backup_check_nothing">nothing Tandem can restore</string>
     <string name="backup_choose_folder">Choose a folder</string>
+    <string name="backup_copying">Copying the backup</string>
+    <string name="backup_copying_cancel">Cancel</string>
+    <string name="backup_copying_progress">%1$s of %2$s</string>
     <string name="backup_damaged">This backup is damaged and can’t be opened.</string>
     <string name="backup_default_budget_name">Budget</string>
     <string name="backup_encrypt">Encrypt backups</string>
@@ -878,8 +881,10 @@
     <string name="backup_none_yet">No backup yet</string>
     <string name="backup_not_a_backup">That file isn’t a Tandem backup.</string>
     <string name="backup_not_encrypted">Not encrypted</string>
+    <string name="backup_not_enough_storage">There isn’t enough free storage to open this backup.</string>
     <string name="backup_nothing_restored">Nothing was restored. Open the budget and try again.</string>
     <string name="backup_now">Back up now</string>
+    <string name="backup_open_again">The app was locked. Enter the passphrase again to open this backup.</string>
     <string name="backup_open_encrypted_detail">This backup is encrypted. Enter the passphrase it was made with.</string>
     <string name="backup_open_title">Open backup</string>
     <string name="backup_passphrase">Backup passphrase</string>
@@ -929,6 +934,7 @@
     <string name="backup_stop_encrypting_keep">Keep encrypting</string>
     <string name="backup_stop_encrypting_message">New backups can be opened by anyone who has the file. Backups you’ve already made stay encrypted.</string>
     <string name="backup_stop_encrypting_title">Stop encrypting backups?</string>
+    <string name="backup_too_large">This backup is too large to open on this device.</string>
     <string name="backup_webdav_check_and_save">Check and save</string>
     <string name="backup_webdav_create_folder_failed">Couldn’t create the backup folder.</string>
     <string name="backup_webdav_delete_failed">Couldn’t delete an old backup.</string>
@@ -4905,6 +4911,7 @@
     <string name="session_api_key_bank_permission">This API key can’t use shared bank connections. Make one with that permission in Actual.</string>
     <string name="session_api_key_budget_access">This API key doesn’t include this budget. Make one for it in Actual.</string>
     <string name="session_api_key_not_allowed">API keys can’t do this. Sign in with your password or OpenID.</string>
+    <string name="session_api_not_enough_memory">This encrypted budget is too large to open on this device.</string>
     <string name="session_api_not_found">This item is no longer available. Refresh the budget.</string>
     <string name="session_api_not_found_sync">This budget is no longer available. Choose another budget.</string>
     <string name="session_api_operation_in_progress">Still processing this change. Wait a moment.</string>

@@ -4,7 +4,6 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
-import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.OpenedBackup
 import java.io.File
 import kotlin.io.path.createTempFile
@@ -14,6 +13,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
@@ -34,7 +34,7 @@ class BudgetRestoreTest {
         password: String?,
     ): OpenedBackup.Contents {
         val file = budgetBackup(budgetId, password, "Household", null, null)
-        return BackupArchive.open(file, null) as OpenedBackup.Contents
+        return openBackupBytes(file, null) as OpenedBackup.Contents
     }
 
     private suspend fun TandemApiClient.payees(
@@ -124,6 +124,31 @@ class BudgetRestoreTest {
         }
 
     @Test
+    fun theDatabaseFileIsMovedIntoTheDeviceAndAWrongPasswordLeavesNothingInTheScratchFolder(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val files = SealingBudgetFiles()
+            val client = signedIn(server, files)
+            client.createBudgetPayee("locked", "Sealed payee", "secret")
+            val backup = client.backupOf("locked", "secret")
+
+            fun database() = File(files.scratchDirectory, "unpacked-${Uuid.random()}.sqlite").also { it.writeBytes(backup.database!!) }
+            val wrong = database()
+
+            assertEquals(
+                "budget_password_incorrect",
+                assertFailsWith<TandemApiException> { client.restoreBudgetAsNew(wrong.path, null, "Locked", "nope") }.errorCode,
+            )
+            assertFalse(wrong.exists())
+            assertEquals(emptyList(), File(files.scratchDirectory).list()?.toList())
+
+            val right = database()
+            assertTrue(client.restoreBudgetAsNew(right.path, null, "Locked", "secret").encrypted)
+            assertFalse(right.exists())
+            assertEquals(emptyList(), File(files.scratchDirectory).list()?.toList())
+        }
+
+    @Test
     fun aFailedRestoreLeavesTheServerAndTheDeviceAsTheyWere(): Unit =
         runBlocking {
             val server = FakeActualServer()
@@ -141,9 +166,10 @@ class BudgetRestoreTest {
                 }.errorCode,
             )
 
-            assertTrue(server.uploaded.isEmpty())
-            assertTrue("Kept" in client.payees("group"))
-            assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("restore-") })
+            assertTrue(server.uploaded.isEmpty(), "uploaded ${server.uploaded.keys}")
+            assertTrue("Kept" in client.payees("group"), "payees ${client.payees("group")}")
+            val left = files.directory.list()?.toList()
+            assertTrue(left.orEmpty().none { it.startsWith("restore-") }, "left in the budget folder: $left")
             assertEquals(
                 "not_supported",
                 assertFailsWith<TandemApiException> {
