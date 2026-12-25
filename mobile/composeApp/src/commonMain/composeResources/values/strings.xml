@@ -6866,7 +6866,8 @@
     <string name="tools_added_short">Added</string>
     <string name="tools_detail">Add what helps. You can change Home whenever you like.</string>
     <string name="tools_title">Suggested for you</string>
-    <string name="transaction_already_saved">Already saved. Open it in Activity to change it.</string>
+    <string name="transaction_already_saved">Already saved.</string>
+    <string name="transaction_already_saved_waiting">Already saved on this device. Waiting to reach Actual.</string>
     <string name="transaction_category_required">Choose a category to save this transaction.</string>
     <string name="transaction_date_today">Today</string>
     <string name="transaction_date_undated">Undated</string>
@@ -6893,6 +6894,7 @@
     <string name="transaction_row_has_receipt">Has a receipt photo</string>
     <string name="transaction_row_select">Select</string>
     <string name="transaction_save_add_another">Save and add another</string>
+    <string name="transaction_saved_earlier_differs">This entry was saved earlier with other details. Open it in Activity to change it.</string>
     <string name="transaction_sync_conflict_detail">This transaction also changed in Actual. Choose which version to keep.</string>
     <string name="transaction_sync_queued_detail">Your edit is saved on this device and will be sent on the next sync.</string>
     <string name="transaction_sync_rejected_detail">Actual didn’t accept this edit. See what happened.</string>

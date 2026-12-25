@@ -1,0 +1,207 @@
+package app.tandemforactual.ui.app.shell
+
+import androidx.compose.ui.hapticfeedback.HapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.claimNextWrite
+import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.markWriteCommitted
+import app.tandemforactual.data.store.markWriteRejected
+import app.tandemforactual.data.store.markWriteUncertain
+import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.cachedRecord
+import app.tandemforactual.ui.core.session.newDatabase
+import app.tandemforactual.ui.core.session.seedOwnedBudget
+import app.tandemforactual.ui.core.session.signedOutSession
+import app.tandemforactual.ui.core.session.transactions.createTransaction
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.design.feedback.TandemHaptics
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transaction_already_saved
+import app.tandemforactual.ui.generated.resources.transaction_already_saved_waiting
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.runBlocking
+import org.jetbrains.compose.resources.StringResource
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BudgetActionsDraftIdTest {
+    private object NoHaptics : HapticFeedback {
+        override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
+    }
+
+    private class Rig(
+        val repository: LocalBudgetRepository,
+        val session: TandemMobileSession,
+        val state: AppState,
+        val job: Job,
+    ) {
+        var backs = 0
+        lateinit var actions: BudgetActions
+
+        suspend fun transactionWrites() = repository.budgetWrites("budget-1").filter { it.recordType == "transaction" }
+
+        suspend fun savedAmount() =
+            repository
+                .findRecord("budget-1", "transaction", "draft-1")
+                ?.recordBody()
+                ?.longValue("amount")
+
+        suspend fun saveFromTheForm() {
+            actions.createTransaction(confirmedFutureDate = null, addAnother = false)
+            job.children.forEach { it.join() }
+        }
+    }
+
+    private val records =
+        listOf(
+            cachedRecord("account", "checking", "r1", """{"id":"checking","name":"Everyday Checking","offbudget":false}"""),
+            cachedRecord("category", "groceries", "r2", """{"id":"groceries","name":"Groceries"}"""),
+        )
+
+    private fun withRig(block: suspend Rig.() -> Unit) =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = seedOwnedBudget(database, records)
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+                val state =
+                    AppState().apply {
+                        selectedBudgetId = "budget-1"
+                        newTransactionAccountId = "checking"
+                        newTransactionCategoryId = "groceries"
+                        transactionDate = "2026-11-12"
+                        transactionAmount = "42.50"
+                        newTransactionSubmissionId = "draft-1"
+                    }
+                val job = Job()
+                val rig = Rig(repository, session, state, job)
+                val navigation =
+                    AppNavigation(
+                        open = {},
+                        reset = {},
+                        replaceTop = {},
+                        newTransaction = {},
+                        selectTab = {},
+                        back = { rig.backs += 1 },
+                        backToList = {},
+                    )
+                val scope = CoroutineScope(currentCoroutineContext() + job)
+                rig.actions = BudgetActions(state, session, navigation, scope, TandemHaptics(NoHaptics, true))
+                rig.block()
+                job.cancel()
+            } finally {
+                database.close()
+            }
+        }
+
+    private suspend fun Rig.writeDraftOnce() =
+        assertTrue(
+            session.transactions.createTransaction(
+                budgetId = "budget-1",
+                accountId = "checking",
+                payeeId = null,
+                categoryId = "groceries",
+                amountText = "-42.50",
+                dateText = "2026-11-12",
+                notes = "",
+                encryptionPassword = null,
+                transactionId = "draft-1",
+                operationId = "draft-1",
+            ),
+        )
+
+    private fun Rig.assertClosedWith(message: StringResource) {
+        assertEquals(1, backs)
+        assertEquals("", state.newTransactionSubmissionId)
+        assertEquals(uiText(message), session.budgetActionMessage)
+    }
+
+    @Test
+    fun aDraftSavedAgainWithTheSameDetailsClosesWithoutAnotherWrite() =
+        withRig {
+            writeDraftOnce()
+
+            saveFromTheForm()
+
+            assertEquals(1, transactionWrites().size)
+            assertClosedWith(Res.string.transaction_already_saved_waiting)
+        }
+
+    @Test
+    fun aQueuedEntryTakesTheCorrectionAsAnEditAndStaysOne() =
+        withRig {
+            writeDraftOnce()
+            state.transactionAmount = "19.00"
+
+            saveFromTheForm()
+
+            assertEquals(-1_900L, savedAmount())
+            assertEquals(1, transactionWrites().size)
+            assertClosedWith(Res.string.transaction_already_saved_waiting)
+        }
+
+    @Test
+    fun anUncertainEntryTakesTheCorrectionAsAnEditBehindIt() =
+        withRig {
+            writeDraftOnce()
+            repository.claimNextWrite("budget-1")
+            repository.markWriteUncertain("draft-1", "network-error")
+            state.transactionAmount = "19.00"
+
+            saveFromTheForm()
+
+            assertEquals(-1_900L, savedAmount())
+            assertClosedWith(Res.string.transaction_already_saved_waiting)
+        }
+
+    @Test
+    fun aCommittedEntryTakesTheCorrectionAsAnEdit() =
+        withRig {
+            writeDraftOnce()
+            repository.claimNextWrite("budget-1")
+            val body =
+                """{"id":"draft-1","account":"checking","amount":-4250,"date":"2026-11-12",""" +
+                    """"payee":null,"category":"groceries","notes":""}"""
+            repository.markWriteCommitted("draft-1", cachedRecord("transaction", "draft-1", "r9", body))
+            session.loadLocalRecords("budget-1")
+            state.transactionAmount = "19.00"
+
+            saveFromTheForm()
+
+            assertEquals(-1_900L, savedAmount())
+            assertEquals(1, backs)
+            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+        }
+
+    @Test
+    fun aWriteTheServerTurnedDownLetsTheSameSaveWriteASecondEntryUnderANewId() =
+        withRig {
+            writeDraftOnce()
+            repository.claimNextWrite("budget-1")
+            repository.markWriteRejected("draft-1", INVALID_REQUEST_ERROR_CODE)
+            state.transactionAmount = "19.00"
+
+            saveFromTheForm()
+
+            val writes = transactionWrites()
+            assertEquals(2, writes.size)
+            assertEquals(1, writes.count { it.operationId == "draft-1" })
+            assertNotEquals("draft-1", writes.single { it.operationId != "draft-1" }.operationId)
+            assertEquals(1, backs)
+        }
+}

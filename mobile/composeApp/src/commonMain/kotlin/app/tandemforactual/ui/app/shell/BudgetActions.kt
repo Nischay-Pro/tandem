@@ -23,11 +23,9 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.state.startAnotherTransaction
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
-import app.tandemforactual.ui.generated.resources.transaction_already_saved
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -257,7 +255,12 @@ internal class BudgetActions(
                     }
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, emptyList(), after, accountChange)
                 val alreadyWritten = mobileSession.transactions.draftSaved(state.selectedBudgetId, transactionId) == true
-                val created = alreadyWritten || writeDraft(signedAmountText, confirmedFutureDate, transactionId)
+                val created =
+                    if (alreadyWritten) {
+                        SavedDraftSettle(state, mobileSession).settle(signedAmountText, formPayeeId(), confirmedFutureDate)
+                    } else {
+                        writeDraft(signedAmountText, confirmedFutureDate, transactionId)
+                    }
                 haptics.performResult(created)
                 if (created) {
                     receiptPhoto?.let { mobileSession.saveReceiptPhoto(state.selectedBudgetId, listOf(transactionId), it) }
@@ -268,11 +271,7 @@ internal class BudgetActions(
                         restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
                         navigation.back()
                     }
-                    if (alreadyWritten) {
-                        mobileSession.feedback.setBudgetActionMessage(uiText(Res.string.transaction_already_saved), InlineMessageKind.INFO)
-                    } else {
-                        notice?.show(state, mobileSession)
-                    }
+                    if (!alreadyWritten) notice?.show(state, mobileSession)
                 }
             }
         }
