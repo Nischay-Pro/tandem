@@ -20,6 +20,9 @@ enum class ShortMonths {
         /** The key a budget's schedule records carry on their date, which is Tandem's own and never sent to Actual. */
         const val MARK = "tandemShortMonths"
 
+        /** The rule a schedule's date JSON text was marked with; skip when it isn't marked or isn't JSON. */
+        fun markedInJson(dateJson: String): ShortMonths = markedIn(runCatching { Json.parseToJsonElement(dateJson) }.getOrNull())
+
         /** The rule a schedule record's date was marked with by the budget it came from; unmarked dates skip. */
         fun markedIn(date: JsonElement?): ShortMonths =
             if ((date as? JsonObject)?.get(MARK)?.let { (it as? JsonPrimitive)?.contentOrNull } == LAST_DAY.name) LAST_DAY else SKIP
@@ -34,8 +37,9 @@ internal fun ShortMonths.markingRule(rule: JsonObject): JsonObject {
     val conditions = rule["conditions"] as? JsonArray ?: return rule
     val marked =
         conditions.map { condition ->
-            val value = (condition as? JsonObject)?.takeIf { it["field"] == JsonPrimitive("date") }?.get("value")
-            if (value == null) condition else JsonObject((condition as JsonObject) + ("value" to marking(value)))
+            val date = (condition as? JsonObject)?.takeIf { it["field"] == JsonPrimitive("date") }
+            val value = date?.get("value")
+            if (date == null || value == null) condition else JsonObject(date + ("value" to marking(value)))
         }
     return JsonObject(rule + ("conditions" to JsonArray(marked)))
 }

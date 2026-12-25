@@ -26,8 +26,8 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.scheduleRepeatLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.rememberShortMonths
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
-import app.tandemforactual.ui.core.session.shortMonths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -146,6 +146,7 @@ private fun DiscoveredScheduleList(
     names: (DiscoveredSchedule) -> Pair<String, String>,
 ) {
     val today = rememberTodayIsoDate()
+    val shortMonths = rememberShortMonths(mobileSession, state.selectedBudgetId)
     val scope = rememberCoroutineScope()
     InlineMessage(stringResource(Res.string.schedules_discovery_intro), InlineMessageKind.INFO)
     results.withIndex().filter { it.index !in discovery.added }.forEachIndexed { row, (index, found) ->
@@ -154,7 +155,7 @@ private fun DiscoveredScheduleList(
         val (shownPayee, shownAccount) = names(found)
         val payee = maskedName(shownPayee)
         val account = maskedName(shownAccount)
-        val next = upcomingScheduleDates(mobileSession.shortMonths().markDate(found.dateJson), today, 1).firstOrNull()
+        val next = upcomingScheduleDates(shortMonths.markDate(found.dateJson), today, 1).firstOrNull()
         val amount = state.maskedCurrency(found.amountMinor)
         val amountLabel = if (found.exactAmount) amount else stringResource(Res.string.schedule_discovery_approx_amount, amount)
         ListRow(

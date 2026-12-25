@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.store.budgetErasures
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 
 /** Opens the device's copy of a budget, downloading it from Actual the first time unless [download] is false. */
@@ -59,6 +60,8 @@ private suspend fun TandemApiClient.openBudget(
             }
         budget.writeLock = writeLock
         openBudgets[budgetId] = budget
+        budget.ruleChanged = { rule -> budgetRules.update { it + (budgetId to rule) } }
+        budgetRules.update { it + (budgetId to budget.db.shortMonths) }
         openBudgetsChanged()
         budget
     }

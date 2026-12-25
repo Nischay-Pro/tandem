@@ -16,6 +16,7 @@ internal fun ActualDirectBudget.followRelease() {
         db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES (?, ?)", RELEASE_PREF, reported.firstVersion)
     }
     db.shortMonths = (reported ?: remembered?.let(ActualRelease::of))?.shortMonths
+    ruleChanged(db.shortMonths)
 }
 
 /** Reads the server's release once if it isn't known yet, then follows it. */

@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.state
 
 import app.tandemforactual.data.actual.CUSTOM_UPCOMING_LENGTH_FIELD
 import app.tandemforactual.data.actual.RULE_UNREADABLE_FIELD
+import app.tandemforactual.data.actual.ShortMonths
+import app.tandemforactual.data.actual.markDate
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -76,13 +78,14 @@ internal fun allScheduleSummaries(
         scheduleRecords
             .mapNotNull { record -> baseScheduleSummary(record, payees, accounts, unnamed) }
             .associateBy(LiveScheduleSummary::id)
+    val rule = budgetShortMonths(baseSchedules.values)
     val projectedSchedules = baseSchedules.toMutableMap()
     pendingActions
         .filter {
             it.action == CREATE_ACTION && it.status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS) &&
                 it.recordId !in baseSchedules
         }.forEach { action ->
-            queuedScheduleSummary(action, payees, accounts, unnamed)?.let { projectedSchedules[action.recordId] = it }
+            queuedScheduleSummary(action, payees, accounts, unnamed, rule)?.let { projectedSchedules[action.recordId] = it }
         }
     pendingActions
         .filter { it.action == EDIT_ACTION && it.recordId in projectedSchedules && !it.waitsForNewerChoice() }
@@ -93,7 +96,7 @@ internal fun allScheduleSummaries(
                     Json.parseToJsonElement(action.patchJson).jsonObject[FIELDS_FIELD]?.jsonObject
                 }.getOrNull() ?: return@forEach
             val previous = projectedSchedules[action.recordId] ?: return@forEach
-            projectedSchedules[action.recordId] = previous.withQueuedEdit(fields, accounts)
+            projectedSchedules[action.recordId] = previous.withQueuedEdit(fields, accounts, rule)
         }
     val locallyDeletedScheduleIds = locallyDeletedScheduleIds(pendingActions)
     return projectedSchedules.values
@@ -106,6 +109,10 @@ internal fun allScheduleSummaries(
         }.withQueuedCompletion(pendingActions)
         .sortedBy(LiveScheduleSummary::nextDate)
 }
+
+/** The rule of the budget the [schedules] come from, known from any of their dates it marked; skipping when none is. */
+private fun budgetShortMonths(schedules: Collection<LiveScheduleSummary>): ShortMonths =
+    schedules.map { ShortMonths.markedInJson(it.dateValueJson) }.firstOrNull { it == ShortMonths.LAST_DAY } ?: ShortMonths.SKIP
 
 private fun List<LiveScheduleSummary>.withQueuedCompletion(pendingActions: List<OutboxOperationEntity>): List<LiveScheduleSummary> {
     val queued = pendingActions.lastOnTheWay(COMPLETE_ACTION, RESTART_ACTION)
@@ -174,6 +181,7 @@ private fun baseScheduleSummary(
 internal fun LiveScheduleSummary.withQueuedEdit(
     fields: JsonObject,
     accounts: Map<String, String>,
+    shortMonths: ShortMonths = ShortMonths.markedInJson(dateValueJson),
 ): LiveScheduleSummary {
     val dateValue = fields[DATE_FIELD] ?: JsonPrimitive(nextDate)
     val dateObject = dateValue as? JsonObject
@@ -184,7 +192,7 @@ internal fun LiveScheduleSummary.withQueuedEdit(
     return copy(
         name = fields.stringValue(NAME_FIELD) ?: name,
         nextDate = editedNextDate,
-        dateValueJson = dateValue.toString(),
+        dateValueJson = shortMonths.markDate(dateValue.toString()),
         accountId = editedAccountId,
         accountName = editedAccountId?.let { accounts[it] ?: it },
         payeeId = fields.stringValue(PAYEE_ID_FIELD) ?: payeeId,

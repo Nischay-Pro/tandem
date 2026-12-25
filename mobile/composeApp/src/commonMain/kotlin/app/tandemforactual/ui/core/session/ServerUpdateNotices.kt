@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.api.client.readServerVersions
 import app.tandemforactual.data.actual.ActualRelease
-import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 
 /** The first version of each Actual release Tandem supports, oldest first. */
@@ -143,9 +142,6 @@ internal fun newerActual(
 /** Whether Tandem no longer supports the server's Actual release, which makes the budget read-only. */
 internal fun actualUnsupported(versions: ServerVersions?): Boolean =
     serverUpdateNotices(versions, null).any { it is ServerUpdateNotice.Actual }
-
-/** What this session's server does in a month too short for a date, from the Actual version it reported. */
-internal fun TandemMobileSession.shortMonths(): ShortMonths = ActualRelease.of(serverVersions?.actual).shortMonths
 
 /** Reads the server's versions, keeping the last known ones from the same server while it can't say. */
 internal suspend fun TandemMobileSession.refreshServerVersions() {

@@ -13,6 +13,7 @@ import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.MessageArrivals
+import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.actual.loggedAfter
@@ -110,6 +111,9 @@ class ActualDirectBudget private constructor(
     internal val reader = ActualBudgetReader(db) { server.knownRelease }
     internal val writer = ActualWriter(store, clock, now, newId)
     internal val operations = ActualTransactionOperations(writer)
+
+    /** Told whenever this budget's short-month rule is set, so the screens follow it without waiting for the budget's lock. */
+    internal var ruleChanged: (ShortMonths?) -> Unit = {}
     private val editLog = ActualBudgetEditLog(writer)
 
     /** Syncs with Actual, letting reads and edits use the budget while it waits on the server. */

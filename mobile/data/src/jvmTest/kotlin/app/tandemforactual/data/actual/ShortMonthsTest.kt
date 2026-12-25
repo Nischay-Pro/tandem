@@ -432,4 +432,44 @@ class ShortMonthsTest {
         assertEquals(false, written.contains(ShortMonths.MARK))
         assertEquals(true, written.contains("frequency"))
     }
+
+    @Test
+    fun aMarkIsReadFromTheJsonTextOfADate() {
+        val plain = monthly("2026-01-31", day(31))
+        assertEquals(ShortMonths.LAST_DAY, ShortMonths.markedInJson(ShortMonths.LAST_DAY.markDate(plain)))
+        assertEquals(ShortMonths.SKIP, ShortMonths.markedInJson(plain))
+        assertEquals(ShortMonths.SKIP, ShortMonths.markedInJson("not json"))
+    }
+
+    @Test
+    fun endingOnADateKeepsTheEndDayLikeActual() {
+        fun dates(config: String): List<String> {
+            val value = Json.parseToJsonElement(config)
+            val found = mutableListOf<String>()
+            var next = ActualRecurrence.nextDateFrom(value, Day.parse("2026-12-01"), ShortMonths.SKIP)
+            while (next != null && found.size < 8) {
+                found += next.toString()
+                next = ActualRecurrence.nextDateAfter(value, next, ShortMonths.SKIP)
+            }
+            return found
+        }
+
+        fun ending(
+            frequency: String,
+            start: String,
+            end: String,
+            skipWeekend: Boolean = false,
+        ) = """{"frequency":"$frequency","start":"$start","patterns":[],"interval":1,"skipWeekend":$skipWeekend,""" +
+            """"weekendSolveMode":"after","endMode":"on_date","endDate":"$end"}"""
+        assertEquals(listOf("2027-01-15", "2027-02-15", "2027-03-15"), dates(ending("monthly", "2027-01-15", "2027-03-15")))
+        assertEquals(
+            listOf("2027-01-04", "2027-01-11", "2027-01-18", "2027-01-25"),
+            dates(ending("weekly", "2027-01-04", "2027-01-25")),
+        )
+        assertEquals(
+            listOf("2027-01-04", "2027-01-05", "2027-01-06", "2027-01-07"),
+            dates(ending("daily", "2027-01-04", "2027-01-07")),
+        )
+        assertEquals(listOf("2027-01-11", "2027-02-09", "2027-03-09"), dates(ending("monthly", "2027-01-09", "2027-03-09", true)))
+    }
 }

@@ -63,6 +63,6 @@ internal class EngineRule(
                 sort(rules.filter { it.stage == "post" })
         }
 
-        fun conditionsOnly(json: JsonObject): EngineRule = parse(JsonObject(json + ("actions" to JsonArray(emptyList()))))
+        fun conditionsOnly(json: JsonObject): EngineRule = parse(JsonObject(json + ("actions" to JsonArray(emptyList()))), null)
     }
 }

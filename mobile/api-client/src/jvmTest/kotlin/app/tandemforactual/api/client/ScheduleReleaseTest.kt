@@ -2,11 +2,13 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ShortMonths
+import app.tandemforactual.data.actual.create
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonArray
@@ -75,6 +77,23 @@ class ScheduleReleaseTest {
             assertNull(budget.remembered())
             assertEquals(ActualRelease.newest, phone.requireServer().knownRelease)
             assertEquals(ActualRelease.newest, phone.requireServer().actualRelease())
+            phone.close()
+        }
+
+    @Test
+    fun theScreensFollowTheOpenBudgetsRuleWithoutWaitingForItsLock(): Unit =
+        runBlocking {
+            val server = FakeActualServer().apply { actualVersion = "27.1.0" }
+            val phone = signedIn(server)
+            assertNull(phone.shortMonthsByBudget.value["group"])
+            val budget = phone.budget("group")
+            assertEquals(mapOf<String, ShortMonths?>("group" to null), phone.shortMonthsByBudget.value)
+            val seen = async(Dispatchers.Default) { phone.shortMonthsByBudget.first { it["group"] == ShortMonths.LAST_DAY } }
+            budget.refreshProjection(TODAY)
+            assertEquals(ShortMonths.LAST_DAY, seen.await()["group"])
+            budget.locked {
+                assertEquals(ShortMonths.LAST_DAY, phone.shortMonthsByBudget.value["group"])
+            }
             phone.close()
         }
 

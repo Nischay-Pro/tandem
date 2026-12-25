@@ -2,6 +2,7 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualRecurrence
 import app.tandemforactual.data.actual.Day
+import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.queued.parseObject
 import app.tandemforactual.data.queued.text
@@ -84,5 +85,7 @@ private fun JsonObject.movedTo(date: String?): JsonObject? = date?.let { JsonObj
 
 private fun JsonObject.completed(value: Boolean): JsonObject = JsonObject(this + (COMPLETED_FIELD to JsonPrimitive(value)))
 
-private fun JsonObject.following(date: String): String? =
-    ActualRecurrence.nextDateAfter(this["date"], Day.parse(date))?.takeIf { it > Day.parse(date) }?.toString()
+private fun JsonObject.following(date: String): String? {
+    val after = Day.parse(date)
+    return ActualRecurrence.nextDateAfter(this["date"], after, ShortMonths.markedIn(this["date"]))?.takeIf { it > after }?.toString()
+}
