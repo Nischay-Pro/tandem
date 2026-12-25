@@ -4401,6 +4401,10 @@
     <string name="rules_if">If</string>
     <string name="rules_keep_payee">Keep payee</string>
     <string name="rules_keep_rule">Keep rule</string>
+    <string name="rules_learn_categories">Learn categories from payees</string>
+    <string name="rules_learn_categories_detail">Make a rule once a payee’s latest entries share a category.</string>
+    <string name="rules_learn_categories_loading">Checking Actual…</string>
+    <string name="rules_learn_categories_offline">Needs a connection to Actual.</string>
     <string name="rules_list_comma">%1$s, %2$s</string>
     <string name="rules_list_or">%1$s or %2$s</string>
     <string name="rules_merge">Merge</string>
@@ -4451,6 +4455,7 @@
         <item quantity="other">%1$s of %2$s payees</item>
     </plurals>
     <string name="rules_payee_filter">Payee: %1$s</string>
+    <string name="rules_payee_learns">Learn this payee’s category</string>
     <string name="rules_payee_name_taken">%1$s is already a payee.</string>
     <string name="rules_payee_name_taken_merge">%1$s is already a payee. Saving merges this payee into it.</string>
     <string name="rules_payees_need_rule">Payees that need a rule</string>
@@ -5177,6 +5182,7 @@
     <string name="session_fx_subject_server">Your exchange-rate server</string>
     <string name="session_fx_unknown_currency">%1$s has no rates for one of your currencies.</string>
     <string name="session_fx_unreachable">Couldn’t reach %1$s. Rates stay as they were.</string>
+    <string name="session_learning_save_failed">Couldn’t save category learning. Try again.</string>
     <string name="session_list_and">%1$s and %2$s</string>
     <string name="session_list_comma">%1$s, %2$s</string>
     <string name="session_local_server_invalid">Enter a local address like http://192.168.1.10:19753.</string>

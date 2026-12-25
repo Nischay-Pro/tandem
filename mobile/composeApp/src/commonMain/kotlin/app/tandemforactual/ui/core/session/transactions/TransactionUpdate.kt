@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.syncedPartIds
+import app.tandemforactual.data.store.teachingCategories
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INCOME
@@ -91,6 +92,7 @@ internal suspend fun TransactionController.updateTransaction(
     updateDetails: Boolean = false,
     confirmedFutureDate: String? = null,
     removeSplit: Boolean = false,
+    learnCategories: Boolean = false,
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_edit_transaction_wrong_account))) return false
     val enteredAmount = parseEditedTransactionAmount(amountText, displaySettings) ?: return false
@@ -125,7 +127,7 @@ internal suspend fun TransactionController.updateTransaction(
     val details = editDetails(updateDetails, requestedAccountId, requestedPayeeId, requestedCategoryId, dateValidation?.date)
     val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
     if (patch.isEmpty()) return resolveNoOpTransactionEdit(localRepository, budgetId, editBase)
-    return saveTransactionEdit(localRepository, budgetId, transactionId, editBase, patch, removeSplit)
+    return saveTransactionEdit(localRepository, budgetId, transactionId, editBase, patch, removeSplit, learnCategories)
 }
 
 private class TransactionEditBase(
@@ -309,6 +311,7 @@ private suspend fun TransactionController.saveTransactionEdit(
     editBase: TransactionEditBase,
     patch: JsonObject,
     removeSplit: Boolean,
+    learnCategories: Boolean,
 ): Boolean =
     savingTransaction(
         {
@@ -334,7 +337,7 @@ private suspend fun TransactionController.saveTransactionEdit(
                         optimisticJson = optimistic.toString(),
                         createdAtEpochMs = host.nowEpochMillis(),
                         optimisticProjection = optimistic.toProjection(),
-                    ),
+                    ).let { if (learnCategories) it.teachingCategories() else it },
                 )
                 host.reportTransactionWriteMessage(null)
                 host.loadLocalRecords(budgetId)

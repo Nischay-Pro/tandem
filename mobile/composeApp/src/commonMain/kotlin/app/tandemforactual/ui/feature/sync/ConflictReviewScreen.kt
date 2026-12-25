@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.parseLocalWriteConflictDetails
+import app.tandemforactual.data.store.withoutTeachMark
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
@@ -128,7 +129,7 @@ private fun ConflictReviewContent(
     val reviewRevisionChanged = conflictReviewRevisionChanged(review.reviewedRevision, latestRevision)
     val canResolveReviewedVersion = canResolveReviewedConflict(review.reviewedRevision, latestRevision)
     val deviceVersion = operation.optimisticJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-    val patch = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject }.getOrNull()
+    val patch = runCatching { Json.parseToJsonElement(operation.patchJson).jsonObject.withoutTeachMark() }.getOrNull()
     val userEditedFields = patch?.keys
     val actualDeleted = record?.remoteDeleted == true
     val actualVersion = actualConflictVersion(record)

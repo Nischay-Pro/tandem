@@ -104,6 +104,7 @@ internal class SavedDraftSettle(
             date = state.transactionDate,
             updateDetails = true,
             confirmedFutureDate = confirmedFutureDate,
+            learnCategories = true,
         )
 
     private fun refuse(message: StringResource): Boolean {

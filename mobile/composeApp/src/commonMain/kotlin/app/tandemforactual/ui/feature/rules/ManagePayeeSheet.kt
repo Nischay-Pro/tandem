@@ -318,6 +318,7 @@ private fun ManagePayeeMenu(
     SurfaceCard {
         WhereUsedRow { payee.mode = "usage" }
     }
+    PayeeLearning(selectedPayee.first, state, mobileSession)
     SurfaceCard {
         ListRow(
             stringResource(Res.string.rules_default_category),

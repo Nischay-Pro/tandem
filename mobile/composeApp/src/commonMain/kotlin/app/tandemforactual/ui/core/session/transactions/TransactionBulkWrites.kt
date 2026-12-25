@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.syncedPartIds
 import app.tandemforactual.data.store.waitingPostedBillIds
+import app.tandemforactual.data.store.withoutTeachMark
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -251,7 +252,7 @@ internal fun BulkSelection.bulkRequest(
         action = action,
         baseRevision = revision,
         baseSnapshotJson = baseJson,
-        patchJson = patch.toString(),
+        patchJson = patch.withoutTeachMark().toString(),
         optimisticJson = optimistic?.toString(),
         createdAtEpochMs = now,
         optimisticProjection = optimistic?.toProjection(),

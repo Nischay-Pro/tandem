@@ -39,6 +39,7 @@ class ActualTransactionOperations(
     private val checks = TransactionChecks(writer.db)
     private val edits = TransactionEdits(writer, transactions, checks)
     private val ids = TandemTransactionIds(writer.db)
+    private val learning = CategoryLearning(writer)
 
     init {
         db.execute(
@@ -67,7 +68,9 @@ class ActualTransactionOperations(
         patch: JsonObject,
         baseSnapshot: JsonObject?,
         group: String? = null,
-    ): OperationOutcome = find(operationId) ?: writer.inGroup(group) { submitNow(operationId, transactionId, action, patch, baseSnapshot) }
+        learnCategories: Boolean = false,
+    ): OperationOutcome =
+        find(operationId) ?: writer.inGroup(group) { submitNow(operationId, transactionId, action, patch, baseSnapshot, learnCategories) }
 
     private fun submitNow(
         operationId: String,
@@ -75,16 +78,19 @@ class ActualTransactionOperations(
         action: String,
         sent: JsonObject,
         baseSnapshot: JsonObject?,
+        learnCategories: Boolean,
     ): OperationOutcome =
         writer.batch {
             val patch = MovedCategories(db).resolve(sent)
             val result = OperationResult(operationId, transactionId)
+            val before = if (learnCategories) learning.categoriesBefore(ids.rowId(transactionId)) else emptyMap()
             val outcome =
                 when (action) {
                     "create" -> create(result, patch)
                     "update", "delete" -> change(result, action, patch, baseSnapshot ?: invalidRequest("baseSnapshot is required"))
                     else -> invalidRequest("Unsupported action $action")
                 }
+            if (learnCategories && outcome.status == OperationStatus.COMMITTED) learnFrom(transactionId, sent, before)
             db.execute(
                 "INSERT INTO tandem_operations " +
                     "(operation_id, transaction_id, status, error_code, conflict_type, conflicting_fields) VALUES (?, ?, ?, ?, ?, ?)",
@@ -97,6 +103,16 @@ class ActualTransactionOperations(
             )
             outcome
         }
+
+    /** The entries a form save gave a category, as the ones Actual learns from. */
+    private fun learnFrom(
+        transactionId: String,
+        sent: JsonObject,
+        before: Map<String, String?>,
+    ) {
+        val row = reader.transaction(transactionId)?.value("id") as String? ?: return
+        learning.learnFromSave(row, sent, before)
+    }
 
     private fun create(
         result: OperationResult,
@@ -220,6 +236,9 @@ internal class OperationResult(
 
     fun rejected(errorCode: String) = OperationOutcome(operationId, transactionId, OperationStatus.REJECTED, errorCode = errorCode)
 }
+
+/** A patch field that marks a save from the entry form, whose category Actual learns from; it is not sent on as a field. */
+const val TEACHES_CATEGORIES = "teaches_categories"
 
 /** A create field that lets the budget's rules replace the category the transaction was added with. */
 const val RULES_SET_CATEGORY = "rules_set_category"

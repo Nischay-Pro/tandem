@@ -11,6 +11,7 @@ import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.ActualWriter
 import app.tandemforactual.data.actual.OperationStatus
 import app.tandemforactual.data.actual.RULES_SET_CATEGORY
+import app.tandemforactual.data.actual.TEACHES_CATEGORIES
 import app.tandemforactual.data.actual.createAccount
 import app.tandemforactual.data.actual.createPayee
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -123,8 +124,16 @@ class UnsentTransactionEditTest {
 
         fun apply(write: OutboxOperationEntity): JsonObject {
             assertEquals("CREATE", write.action)
+            val sent = write.patchJson.toJson()
             val outcome =
-                ActualTransactionOperations(writer).submit(write.operationId, write.recordId, "create", write.patchJson.toJson(), null)
+                ActualTransactionOperations(writer).submit(
+                    write.operationId,
+                    write.recordId,
+                    "create",
+                    JsonObject(sent - TEACHES_CATEGORIES),
+                    null,
+                    learnCategories = TEACHES_CATEGORIES in sent,
+                )
             assertEquals(OperationStatus.COMMITTED, outcome.status, outcome.toString())
             return transaction(write.recordId)
         }
