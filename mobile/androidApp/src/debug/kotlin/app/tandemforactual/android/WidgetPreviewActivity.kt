@@ -195,7 +195,7 @@ class WidgetPreviewActivity : Activity() {
         amountMinor: Long,
     ): DueSchedule {
         val date = today.plusDays(inDays).toString()
-        return DueSchedule("$id:$date", id, name, date, amountMinor)
+        return DueSchedule("$id:$date", id, name, date, amountMinor, rangeMinor = null, approximate = false)
     }
 
     private companion object {

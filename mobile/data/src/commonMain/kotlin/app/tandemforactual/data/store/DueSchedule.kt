@@ -23,9 +23,9 @@ data class DueSchedule(
     val date: String,
     val amountMinor: Long?,
     /** Both ends, as Actual keeps them, when the schedule's amount is a range. */
-    val rangeMinor: Pair<Long, Long>? = null,
+    val rangeMinor: Pair<Long, Long>?,
     /** The schedule's amount is only roughly what will be paid. */
-    val approximate: Boolean = false,
+    val approximate: Boolean,
 )
 
 /** Open schedules whose next payment falls from [from] through [through], soonest first. */
