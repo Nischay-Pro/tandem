@@ -49,7 +49,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.EU_FLAG_REGION
 import app.tandemforactual.ui.core.FLAG_TEST_TAG
 import app.tandemforactual.ui.core.format.flagEmoji
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -132,14 +131,14 @@ internal fun <T> PillGrid(
     flag: (T) -> String? = { null },
 ) {
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
-    val flagged = options.any { flagEmoji(flag(it.first).orEmpty()).isNotEmpty() }
-    val flagWidth = if (flagged) measurer.measure(flagEmoji(EU_FLAG_REGION), style).size.width else 0
+    val style = LocalTextStyle.current.merge(TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold))
+    val flags = options.map { flagEmoji(flag(it.first).orEmpty()) }.filter { it.isNotEmpty() }
+    val flagWidth = flags.maxOfOrNull { measurer.measure(it, style).size.width } ?: 0
     val longestWord =
         options.maxOfOrNull { (_, label) -> label.split(' ').maxOf { measurer.measure(it, style, softWrap = false).size.width } } ?: 0
-    val flagRoom = if (flagged) TandemSpacing.extraSmall else 0.dp
+    val flagRoom = if (flags.isNotEmpty()) TandemSpacing.extraSmall else 0.dp
     val wordWidth = with(LocalDensity.current) { (longestWord + flagWidth).toDp() }
-    val cell = maxOf(PILL_GRID_MIN_CELL, wordWidth + TandemSpacing.extraSmall * 2 + flagRoom)
+    val cell = maxOf(PILL_GRID_MIN_CELL, wordWidth + TandemSpacing.extraSmall * 2 + flagRoom + PILL_GRID_ROUNDING)
     BoxWithConstraints(modifier) {
         val gap = TandemSpacing.small
         val fit = ((maxWidth + gap) / (cell + gap)).toInt().coerceAtLeast(1)
@@ -161,6 +160,9 @@ internal fun <T> PillGrid(
 }
 
 private val PILL_GRID_MIN_CELL = 52.dp
+
+/** Room for the widths a row of pills rounds to whole pixels. */
+private val PILL_GRID_ROUNDING = 1.dp
 private val SELECTED_OUTLINE_WIDTH = 1.5.dp
 
 /** Pills where several can be on at once, wrapping onto more rows so every choice and its state stays in view. */

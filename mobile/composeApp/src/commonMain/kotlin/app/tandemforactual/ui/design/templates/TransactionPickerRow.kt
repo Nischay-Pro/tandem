@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.hidesDecorativeIcons
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.templates_picker_description
@@ -94,15 +95,17 @@ internal fun TransactionPickerRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        Box(
-            Modifier
-                .size(36.dp)
-                .clip(RoundedCornerShape(TandemShapes.control))
-                .background(if (wrong) tintWash(palette.negative) else palette.raised),
-            contentAlignment = Alignment.Center,
-        ) {
-            val tint = if (wrong) palette.negative else palette.accent
-            Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tint)
+        if (!hidesDecorativeIcons() || wrong) {
+            Box(
+                Modifier
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(TandemShapes.control))
+                    .background(if (wrong) tintWash(palette.negative) else palette.raised),
+                contentAlignment = Alignment.Center,
+            ) {
+                val tint = if (wrong) palette.negative else palette.accent
+                Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tint)
+            }
         }
         Column(Modifier.weight(1f)) {
             if (label != null && value.isNotBlank()) {

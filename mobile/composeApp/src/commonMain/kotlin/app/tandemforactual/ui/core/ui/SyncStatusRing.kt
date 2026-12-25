@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isNarrowWindow
 import app.tandemforactual.ui.design.theme.rememberBreathingEmphasis
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -47,7 +48,7 @@ internal fun SyncStatusRing(
     ) {
         Box(
             Modifier
-                .size(104.dp)
+                .size(if (isNarrowWindow()) RING_NARROW_SIZE else RING_SIZE)
                 .graphicsLayer {
                     scaleX = RING_RESTING_SCALE + RING_BREATH_SCALE * emphasis
                     scaleY = RING_RESTING_SCALE + RING_BREATH_SCALE * emphasis
@@ -56,11 +57,20 @@ internal fun SyncStatusRing(
                 .border(2.dp, ringColor.copy(alpha = 0.35f + 0.4f * (1f - emphasis)), CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(40.dp), tint = ringColor)
+            Icon(
+                icon,
+                contentDescription = null,
+                modifier = Modifier.size(if (isNarrowWindow()) RING_NARROW_ICON else RING_ICON),
+                tint = ringColor,
+            )
         }
         caption?.let { Text(it, color = palette.muted, fontSize = TandemTypography.compactBody) }
     }
 }
 
+private val RING_SIZE = 104.dp
+private val RING_ICON = 40.dp
+private val RING_NARROW_SIZE = 64.dp
+private val RING_NARROW_ICON = 28.dp
 private const val RING_RESTING_SCALE = 0.94f
 private const val RING_BREATH_SCALE = 0.06f

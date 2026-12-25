@@ -88,13 +88,19 @@ internal fun BudgetActionDock(
     }
 }
 
+/** Whether the create buttons show on the Budget screen: in a live budget, and not while reordering. */
+internal fun budgetCreateShown(
+    isLiveBudget: Boolean,
+    reorder: BudgetReorderState,
+): Boolean = shouldShowBudgetCreateAction(isLiveBudget, reorder.selectedGroupOrderId != null || reorder.selectedCategoryOrderId != null)
+
 /** Floating actions, hidden while reordering or after scrolling down the list. */
 @Composable
 internal fun BudgetScreenDock(
     state: AppState,
     navigation: AppNavigation,
-    reorder: BudgetReorderState,
-    isLiveBudget: Boolean,
+    showCreateActions: Boolean,
+    actionDockScrolledAway: Boolean,
     modifier: Modifier,
     onAddGroup: () -> Unit,
 ) {
@@ -109,12 +115,6 @@ internal fun BudgetScreenDock(
             }
         }
     val compactHeight = currentWindowSizeInfo().compactHeight
-    val showCreateActions =
-        shouldShowBudgetCreateAction(
-            isLiveBudget,
-            reorder.selectedGroupOrderId != null || reorder.selectedCategoryOrderId != null,
-        )
-    val actionDockScrolledAway = rememberActionDockScrolledAway(routeListState)
     BudgetActionDock(
         visible = showCreateActions && !actionDockScrolledAway,
         readOnlyMode = state.readOnlyMode,
@@ -127,7 +127,7 @@ internal fun BudgetScreenDock(
 }
 
 @Composable
-private fun rememberActionDockScrolledAway(routeListState: LazyListState?): Boolean {
+internal fun rememberActionDockScrolledAway(routeListState: LazyListState?): Boolean {
     var actionDockScrolledAway by remember { mutableStateOf(false) }
     val dockThresholdPx = with(LocalDensity.current) { 48.dp.toPx() }
     LaunchedEffect(routeListState, dockThresholdPx) {

@@ -42,6 +42,10 @@ class NarrowWindowSweepTest {
     @Config(qualifiers = WindowPresets.VERY_NARROW)
     fun veryNarrowWindow() = sweep()
 
+    @Test
+    @Config(qualifiers = WindowPresets.VERY_NARROW)
+    fun veryNarrowWindowKeepsEveryWordWhole() = composeTestRule.sweepRoutes(strictText = true)
+
     private fun sweep() = composeTestRule.sweepRoutes(checkWindow = ::assertSinglePane)
 
     private fun assertSinglePane(window: WindowSizeInfo) {

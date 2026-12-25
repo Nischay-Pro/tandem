@@ -38,7 +38,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.isLargeText
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_assets_amount
@@ -215,7 +215,7 @@ private fun TableAmountPair(
                     modifier = box,
                     color = palette.negative,
                     fontSize = TandemTypography.caption,
-                    textAlign = if (isLargeText()) TextAlign.Start else TextAlign.End,
+                    textAlign = if (isTightWidth()) TextAlign.Start else TextAlign.End,
                 )
             },
         ),

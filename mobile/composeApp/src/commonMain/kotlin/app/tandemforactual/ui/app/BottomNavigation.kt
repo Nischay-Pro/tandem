@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -84,7 +85,7 @@ internal fun BottomNavigation(
     ) {
         val availableWidth = maxWidth
         val tabWidth = (availableWidth - gap * (items.size - 1)) / items.size
-        val labelStyle = LocalTextStyle.current.merge(TextStyle(fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold))
+        val labelStyle = LocalTextStyle.current.merge(TextStyle(fontSize = navigationLabelSize(), fontWeight = FontWeight.SemiBold))
         val labelWidth = widestLabel(items.map { it.second }, labelStyle)
         val singleRow = tabWidth >= MIN_TOUCH_TARGET && labelWidth <= tabWidth
         // Reflow the destinations so long translations and scaled labels stay visible.
@@ -109,6 +110,16 @@ internal fun BottomNavigation(
 }
 
 private const val LARGE_LABEL_FONT_SCALE = 1.5f
+
+/** Tab labels grow with the text size only this far, so the bar stays one row; the glyphs above them keep their size. */
+private const val NAVIGATION_LABEL_MAX_FONT_SCALE = 1.1f
+
+@Composable
+private fun navigationLabelSize(): TextUnit {
+    val fontScale = LocalDensity.current.fontScale
+    return TandemTypography.label * (NAVIGATION_LABEL_MAX_FONT_SCALE / fontScale).coerceAtMost(1f)
+}
+
 private const val WIDE_COLUMNS = 3
 
 @Composable
@@ -254,7 +265,7 @@ private fun BottomNavigationLabel(
         style =
             LocalTextStyle.current.merge(
                 TextStyle(
-                    fontSize = TandemTypography.label,
+                    fontSize = navigationLabelSize(),
                     fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                     textAlign = TextAlign.Center,
                 ),
