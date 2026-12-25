@@ -90,10 +90,11 @@ Tandem checks Actual's latest version before you choose. While it can't, the car
 
 Choices aren't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
-**Check:** the item leaves the review list only after Actual confirms the
-resolution through direct sync. If the device goes offline, the choice cannot be
-completed. Reconnect and try again. If the status is unknown, check the edit
-status before trying again or removing the edit. See
+**Check:** you can decide a transaction conflict while the device is offline.
+Tandem uses the version you reviewed, shows **Saved. Tandem sends it when you’re
+back online.**, and sends your choice once you reconnect. If Actual changed the
+transaction in the meantime, Tandem asks again. If the status is unknown, check
+the edit status before trying again or removing the edit. See
 [Sync status](sync-status.md).
 
 ## When another device changed the same thing

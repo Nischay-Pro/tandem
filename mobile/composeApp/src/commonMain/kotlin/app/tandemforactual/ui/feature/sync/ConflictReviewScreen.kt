@@ -135,6 +135,7 @@ private fun ConflictReviewContent(
     val names = conflictNameLookup(mobileSession)
     val comparisons = conflictReviewComparisons(state, names, deviceVersion, actualVersion, userEditedFields)
     val keptVersion = conflictKeptVersion(deviceVersion, actualVersion, patch)
+    val actualChanges = actualChangesAgainstDelete(operation, actualVersion, names, state)
     val actualCategoryName = actualVersion?.let { conflictCategoryValue(it, names.categories) }
     ConflictReviewSummary(operation, deviceVersion, userEditedFields, actualDeleted, openConflicts, state, mobileSession)
     ConflictReviewStatus(
@@ -157,6 +158,7 @@ private fun ConflictReviewContent(
         keptVersion = keptVersion,
         actualVersion = actualVersion,
         actualDeleted = actualDeleted,
+        actualChanges = actualChanges,
         userEditedFields = userEditedFields,
         keptCategoryName = keptCategoryName(operation, keptVersion, deviceVersion, names, liveTransactions, mobileSession),
         actualCategoryName = actualCategoryName ?: stringResource(Res.string.sync_value_unavailable),
@@ -170,6 +172,30 @@ private fun ConflictReviewContent(
         ConflictComparisonToggle(operation.operationId, comparisons, actualLabel)
     }
     ConflictResolveActions(operation, review, keepThisDeviceEnabled, keepActualEnabled, mobileSession, onResolveConflict)
+}
+
+/** What Actual changed since this device last synced, when this device deletes the transaction. */
+@Composable
+internal fun actualChangesAgainstDelete(
+    operation: OutboxOperationEntity,
+    actualVersion: JsonObject?,
+    names: ConflictFieldNameLookup,
+    state: AppState,
+): List<ConflictFieldComparison> {
+    val base = operation.baseSnapshotJson?.takeIf { operation.action == LocalWriteAction.DELETE.name }
+    val synced = base?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    return if (synced != null && actualVersion != null) {
+        conflictFieldComparisons(
+            edited = synced,
+            actual = actualVersion,
+            names = names,
+            formatAmount = { amount -> state.formatSignedCurrency(amount) },
+            formatDate = ::formatLiveDate,
+            privacy = state.conflictPrivacy,
+        )
+    } else {
+        emptyList()
+    }
 }
 
 @Composable

@@ -5051,6 +5051,7 @@
     <string name="session_conflict_no_latest">The latest transaction is missing. Your edit stays here. Sync, then try again.</string>
     <string name="session_conflict_no_longer_needs_review">No review needed now. Sync to refresh its status.</string>
     <string name="session_conflict_no_longer_needs_review_check">No review needed now. Sync to check its status.</string>
+    <string name="session_conflict_queued">Saved. Tandem sends it when you’re back online.</string>
     <string name="session_conflict_save_failed">Couldn’t save this choice. Your edit stays here. Try again.</string>
     <string name="session_conflict_split_child">Actual manages this part through the full transaction. Update it in Actual. Your edit stays here.</string>
     <string name="session_conflict_storage_unavailable">Budget data isn’t available. Restart the app.</string>

@@ -328,6 +328,31 @@ class BudgetSyncWriteTest : BudgetSyncCoordinatorFixtures() {
         }
 
     @Test
+    fun aDeleteMeetingARowActualAlreadyDeletedIsCommittedWithoutAReview() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val remote = FakeBudgetSyncRemote(snapshot(records = listOf(transaction())))
+                val coordinator = BudgetSyncCoordinator(repository, remote)
+                coordinator.synchronize(BUDGET, sendQueuedWrites = false)
+                val delete = updateRequest(action = LocalWriteAction.DELETE, patch = "{}", optimistic = null)
+                repository.enqueueWrite(delete)
+                remote.submitHandler = { operation -> operationResult(operation.operationId, RemoteOperationStatus.CONFLICT) }
+                remote.transactionHandler = { _, _, _ -> null }
+
+                val summary = coordinator.synchronize(BUDGET)
+
+                assertEquals(0, summary.writesConflicted)
+                assertEquals(1, summary.writesCommitted)
+                assertEquals("committed", database.outboxDao().find(delete.operationId)?.status)
+                assertTrue(repository.findRecord(BUDGET, "transaction", TXN)?.remoteDeleted == true)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun pendingPostIsPolledAndConflictWithoutRemoteRecordKeepsTheDraft() =
         runBlocking {
             val database = newDatabase()

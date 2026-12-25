@@ -35,6 +35,37 @@ class LocalTransferOverlaysTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun aDeleteKeptAgainstANewerVersionOfATransferHidesAndDeletesBothSides() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", transferPair())
+                repository.enqueueWrite(delete("op-del", OUT_ID, OUT_JSON))
+                repository.claimNextWrite(BUDGET)
+                val newer = OUT_JSON.replace("""{"id":"transfer-out",""", """{"id":"transfer-out","notes":"Umbuchung Rücklage",""")
+                repository.markWriteConflict(
+                    "op-del",
+                    "delete-versus-edit",
+                    transaction(recordId = OUT_ID, revision = "revision-2", bodyJson = newer, amountMinor = -1000L),
+                )
+
+                repository.enqueueWrite(
+                    delete("op-keep", OUT_ID, newer).copy(baseRevision = "revision-2", supersedesConflictOperationId = "op-del"),
+                )
+
+                assertEquals(emptyMap(), repository.observeAccountBalances(BUDGET).first())
+                assertTrue(assertNotNull(database.budgetRecordDao().find(BUDGET, "transaction", IN_ID)).localDeleted)
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteCommitted("op-keep", null)
+                assertTrue(assertNotNull(database.budgetRecordDao().find(BUDGET, "transaction", IN_ID)).remoteDeleted)
+                assertEquals(0L, repository.readAccountBalance(BUDGET, "savings"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aCommittedTransferDeleteRecordsTheOtherSideAsDeleted() =
         runBlocking {
             val database = newDatabase()

@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_conflict_already_removed
 import app.tandemforactual.ui.generated.resources.sync_conflict_cant_keep_deleted
 import app.tandemforactual.ui.generated.resources.sync_conflict_category_value
@@ -48,6 +49,7 @@ internal fun ConflictVersionChoice(
     keptVersion: JsonObject?,
     actualVersion: JsonObject?,
     actualDeleted: Boolean,
+    actualChanges: List<ConflictFieldComparison>,
     userEditedFields: Set<String>?,
     keptCategoryName: String,
     actualCategoryName: String,
@@ -83,9 +85,21 @@ internal fun ConflictVersionChoice(
         amount = if (actualDeleted) stringResource(Res.string.sync_value_deleted) else amountOf(actualVersion),
         detail =
             when {
-                actualDeleted -> stringResource(Res.string.sync_conflict_already_removed)
-                actualVersion == null -> stringResource(Res.string.sync_conflict_not_loaded)
-                else -> stringResource(Res.string.sync_conflict_category_value, maskedName(actualCategoryName))
+                actualDeleted -> {
+                    stringResource(Res.string.sync_conflict_already_removed)
+                }
+
+                actualChanges.isNotEmpty() -> {
+                    actualChanges.map { stringResource(Res.string.session_dot_pair, it.label, it.actualValue) }.joinToString("\n")
+                }
+
+                actualVersion == null -> {
+                    stringResource(Res.string.sync_conflict_not_loaded)
+                }
+
+                else -> {
+                    stringResource(Res.string.sync_conflict_category_value, maskedName(actualCategoryName))
+                }
             },
         selected = review.keepThisDevice == false,
         enabled = keepActualEnabled,

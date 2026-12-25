@@ -9,6 +9,34 @@ import kotlinx.coroutines.runBlocking
 
 class BudgetSyncUncertainWriteTest : BudgetSyncCoordinatorFixtures() {
     @Test
+    fun anUncertainDeleteFoundConflictingWithARowActualAlreadyDeletedIsCommitted() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val remote = FakeBudgetSyncRemote(snapshot(records = listOf(transaction())))
+                val coordinator = BudgetSyncCoordinator(repository, remote)
+                coordinator.synchronize(BUDGET, sendQueuedWrites = false)
+                val delete = updateRequest(action = LocalWriteAction.DELETE, patch = "{}", optimistic = null)
+                repository.enqueueWrite(delete)
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteUncertain(delete.operationId, "network-error")
+                remote.operationHandler = { operationId -> operationResult(operationId, RemoteOperationStatus.CONFLICT) }
+                remote.transactionHandler = { _, _, _ -> null }
+
+                val result =
+                    coordinator.synchronize(BUDGET, sendQueuedWrites = false, reconcileUncertainOperationId = delete.operationId)
+
+                assertEquals(1, result.writesCommitted)
+                assertEquals(0, result.writesConflicted)
+                assertEquals("committed", database.outboxDao().find(delete.operationId)?.status)
+                assertTrue(repository.findRecord(BUDGET, "transaction", TXN)?.remoteDeleted == true)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun statusOnlyCheckReconcilesOneUncertainWriteWithoutSendingQueuedWrites() =
         runBlocking {
             val database = newDatabase()
