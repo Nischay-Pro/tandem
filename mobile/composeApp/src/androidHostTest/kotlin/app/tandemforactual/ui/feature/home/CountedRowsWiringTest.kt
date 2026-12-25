@@ -70,7 +70,7 @@ class CountedRowsWiringTest {
 
         runBlocking { repository.enqueueWrite(create("household", "t2", -12_500)) }
         awaitFigure("after adding offline", "household", -90_200)
-        runBlocking { repository.enqueueWrite(update("household", "t2", -15_000)) }
+        runBlocking { repository.enqueueWrite(editOfUnsent("household", "t2", -15_000)) }
         awaitFigure("after editing offline", "household", -92_700)
         runBlocking { repository.enqueueWrite(delete("household", "household-txn", -77_700)) }
         awaitFigure("after deleting offline", "household", -15_000)
@@ -179,23 +179,15 @@ class CountedRowsWiringTest {
         optimisticProjection = projection(budgetId, amount),
     )
 
-    private fun update(
+    /** An entry Actual doesn't have yet is edited by queueing its create again with the new values. */
+    private fun editOfUnsent(
         budgetId: String,
         id: String,
         amount: Long,
-    ) = LocalWriteRequest(
-        operationId = "update-$id",
-        idempotencyKey = "key-update-$id",
-        budgetId = budgetId,
-        recordType = "transaction",
-        recordId = id,
-        action = LocalWriteAction.UPDATE,
-        baseRevision = null,
-        baseSnapshotJson = null,
-        patchJson = """{"amount":$amount}""",
-        optimisticJson = body(budgetId, id, amount),
+    ) = create(budgetId, id, amount).copy(
+        operationId = "edit-$id",
+        idempotencyKey = "key-edit-$id",
         createdAtEpochMs = 3_000L,
-        optimisticProjection = projection(budgetId, amount),
     )
 
     private fun delete(
