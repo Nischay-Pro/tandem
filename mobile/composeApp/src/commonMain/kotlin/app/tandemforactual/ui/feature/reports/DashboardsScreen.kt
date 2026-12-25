@@ -50,6 +50,7 @@ import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.state.produceLanding
 import app.tandemforactual.ui.core.state.waitingEditsFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -74,8 +75,6 @@ import app.tandemforactual.ui.generated.resources.reports_formula_add
 import app.tandemforactual.ui.generated.resources.setup_open
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -250,15 +249,11 @@ private fun rememberFormulaResults(
     displaySettings: BudgetDisplaySettings?,
     budget: FormulaBudget?,
 ): State<Map<String, FormulaCardResult>> =
-    produceState(emptyMap(), pages, displaySettings, budget) {
-        val loaded = budget ?: return@produceState
-        val cards = pages.orEmpty().flatMap { it.cards }.filter { it.formula != null }
-        if (cards.isEmpty()) return@produceState
+    produceLanding(emptyMap<String, FormulaCardResult>(), budget, { emptyMap() }, pages, displaySettings) { loaded ->
         val format = formulaNumberFormat(displaySettings)
-        value =
-            withContext(Dispatchers.Default) {
-                cards.associate { card -> card.id to evaluateFormulaCard(checkNotNull(card.formula), loaded, format) }
-            }
+        pages.orEmpty().flatMap { it.cards }.filter { it.formula != null }.associate { card ->
+            card.id to evaluateFormulaCard(checkNotNull(card.formula), loaded, format)
+        }
     }
 
 /** The Tandem report that shows what a dashboard card charts, or null when there isn't one. */

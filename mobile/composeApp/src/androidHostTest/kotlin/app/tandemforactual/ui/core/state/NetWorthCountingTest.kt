@@ -5,12 +5,6 @@ import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.MonthStart
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.test.StandardTestDispatcher
-import kotlinx.coroutines.test.TestCoroutineScheduler
 
 class NetWorthCountingTest {
     private val calendar = MonthStart(1, previousWorkingDay = false)
@@ -98,20 +92,5 @@ class NetWorthCountingTest {
         val whole = rows + ("bank" to rows.getValue("bank") - 300)
         assertEquals(built.accountsTotal(rows.keys).totalMinor - 300, built.groupTotal(whole).totalMinor)
         assertEquals(0, built.groupTotal(emptyMap()).totalMinor)
-    }
-
-    @Test
-    fun aBuildThatFinishesAfterANewerOneLandedIsDropped() {
-        val holder = AppCountingHolder(CoroutineScope(StandardTestDispatcher(TestCoroutineScheduler())))
-
-        fun built(today: String) = CountingInputs("home", rows, records, emptyMap(), "USD", emptyList(), calendar, today).build()
-
-        val newer = built("2026-12-03")
-        runBlocking {
-            holder.land(2, newer)
-            holder.land(1, built("2026-11-01"))
-        }
-        assertSame(newer, holder.valueFor("home"))
-        assertNull(holder.valueFor("work"))
     }
 }

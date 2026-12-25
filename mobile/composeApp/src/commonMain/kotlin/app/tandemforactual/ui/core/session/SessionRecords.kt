@@ -92,6 +92,7 @@ internal fun TandemMobileSession.clearCachedBudgetRecords() {
 
 /** Forgets every record list of the budget they were loaded for, so nothing of it shows under another budget. */
 internal fun TandemMobileSession.clearBudgetRecordLists() {
+    counting.clear()
     recordsBudgetId = ""
     localSyncState = null
     budgetDisplaySettings = null

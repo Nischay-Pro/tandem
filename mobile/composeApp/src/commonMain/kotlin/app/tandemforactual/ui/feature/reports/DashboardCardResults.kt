@@ -19,10 +19,9 @@ import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.produceLanding
 import app.tandemforactual.ui.core.state.rememberWaitingEdits
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.conflate
-import kotlinx.coroutines.withContext
 
 /**
  * The budget every card on [pages] reads, with the budget edits waiting to sync, read once for all of them and again
@@ -69,11 +68,9 @@ internal fun <M : Any, T> rememberDashboardCards(
         remember(currencyCode, planning.exchangeRates, planning.accountCurrencies) {
             SummaryCurrencies(CountingCurrency(currencyCode, planning.exchangeRates), planning.accountCurrencies)
         }
-    return produceState(emptyMap(), pages, budget, currencies, compute) {
-        val loaded = budget ?: return@produceState
+    return produceLanding(emptyMap<String, T>(), budget, { emptyMap() }, pages, currencies, compute) { loaded ->
         val cards = pages.orEmpty().flatMap { it.cards }.mapNotNull { card -> select(card)?.let { card.id to it } }
-        if (cards.isEmpty()) return@produceState
-        value = withContext(Dispatchers.Default) { cards.associate { (id, meta) -> id to compute(meta, loaded, currencies) } }
+        cards.associate { (id, meta) -> id to compute(meta, loaded, currencies) }
     }
 }
 

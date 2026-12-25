@@ -33,12 +33,10 @@ import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.budget.waitingEditsFor
+import app.tandemforactual.ui.core.session.expectedResult
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 
 /**
  * The open budget as the counting module reads it, with the one converter and the counting choices every total uses.
@@ -106,13 +104,14 @@ internal class CountingInputs(
 
     fun build(): BuiltCounting {
         val counting = appCounting(rows, records, accountCurrencies, budgetCurrency, rates, monthStart, setup, deletes)
-        return BuiltCounting(budgetId, counting, today, counting.balances(today), counting.forecastStart(today))
+        return BuiltCounting(budgetId, budgetCurrency, counting, today, counting.balances(today), counting.forecastStart(today))
     }
 }
 
 /** A budget's counting, its balances today as Actual shows them, and where a forecast from today starts. */
 internal class BuiltCounting(
     val budgetId: String,
+    val currencyCode: String,
     val counting: AppCounting,
     val today: String,
     val todayBalances: CountedBalances,
@@ -133,44 +132,44 @@ private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
 /**
  * The one counting for the open budget, built once per change of its data off the main thread and shared by every
  * screen that counts. While a rebuild for the same budget runs, the last one stays, so nothing blinks after a save or
- * sync; only switching budgets clears it. Each build is numbered, and one that lands after a newer build is dropped.
+ * sync; switching budgets or the display currency drops it. One build runs at a time and a finished build always lands, so a sync that
+ * keeps changing the rows still shows each counting as it completes; changes made meanwhile wait as one newest build.
  */
 internal class AppCountingHolder(
-    private val scope: CoroutineScope,
+    scope: CoroutineScope,
+    private val build: (CountingInputs) -> BuiltCounting = CountingInputs::build,
 ) {
-    private val landing = Mutex()
+    private val waiting = Channel<CountingInputs>(Channel.CONFLATED)
     private var building: CountingInputs? = null
-    private var started = 0L
-    private var landed = 0L
-    private var job: Job? = null
+    private var cleared = 0
     private var built by mutableStateOf<BuiltCounting?>(null)
 
-    fun valueFor(budgetId: String): BuiltCounting? = built?.takeIf { it.budgetId == budgetId }
+    init {
+        scope.launch {
+            for (inputs in waiting) {
+                val epoch = cleared
+                expectedResult { build(inputs) }.fold({ if (cleared == epoch) built = it }, { if (building === inputs) building = null })
+            }
+        }
+    }
+
+    fun valueFor(
+        budgetId: String,
+        currencyCode: String,
+    ): BuiltCounting? = built?.takeIf { it.budgetId == budgetId && it.currencyCode == currencyCode }
 
     fun load(inputs: CountingInputs) {
         if (inputs.sameAs(building)) return
         building = inputs
-        val generation = ++started
-        job?.cancel()
-        job =
-            scope.launch {
-                val result = inputs.build()
-                ensureActive()
-                land(generation, result)
-            }
+        waiting.trySend(inputs)
     }
 
-    /** Shows [result] unless a build started after [generation] has already landed. */
-    suspend fun land(
-        generation: Long,
-        result: BuiltCounting,
-    ) {
-        landing.withLock {
-            if (generation > landed) {
-                landed = generation
-                built = result
-            }
-        }
+    /** Forgets the counting and any build still waiting, as when a budget is closed or the app signs out. */
+    fun clear() {
+        cleared++
+        building = null
+        built = null
+        waiting.tryReceive()
     }
 }
 
@@ -219,7 +218,7 @@ internal fun rememberBuiltCounting(
             }
         }.value
     val deletes = rememberWaitingDeletes(budgetId, mobileSession)
-    val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId)
+    val rows = rememberBudgetTransactions(state, mobileSession) ?: return holder.valueFor(budgetId, state.budgetCurrencyCode)
     val inputs =
         CountingInputs(
             budgetId,
@@ -239,7 +238,7 @@ internal fun rememberBuiltCounting(
             deletes,
         )
     SideEffect { holder.load(inputs) }
-    return holder.valueFor(budgetId)
+    return holder.valueFor(budgetId, state.budgetCurrencyCode)
 }
 
 /** The open budget's shared counting, or null until its transactions have loaded and it has been built. */

@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
@@ -27,6 +26,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.produceLanding
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.NoteText
@@ -39,8 +39,6 @@ import app.tandemforactual.ui.generated.resources.money_flow_card_spent
 import app.tandemforactual.ui.generated.resources.money_flow_card_transfers_left_out
 import app.tandemforactual.ui.generated.resources.money_flow_card_unsupported
 import app.tandemforactual.ui.generated.resources.reports_no_period_data
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /** A Sankey card from Actual's dashboards, drawn with the same chart as Money flow and the card's own settings. */
@@ -130,14 +128,10 @@ internal fun rememberSankeyCards(
     budget: FormulaBudget?,
 ): State<Map<String, SankeyCard>> {
     val release = ActualRelease.of(mobileSession.serverVersions?.actual)
-    return produceState(emptyMap(), pages, budget, release) {
-        val loaded = budget ?: return@produceState
-        val cards = pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }
-        if (cards.isEmpty()) return@produceState
-        value =
-            withContext(Dispatchers.Default) {
-                cards.associate { card -> card.id to sankeyCard(checkNotNull(card.sankey), loaded, CARD_MAX_NODES, release) }
-            }
+    return produceLanding(emptyMap<String, SankeyCard>(), budget, { emptyMap() }, pages, release) { loaded ->
+        pages.orEmpty().flatMap { it.cards }.filter { it.sankey != null }.associate { card ->
+            card.id to sankeyCard(checkNotNull(card.sankey), loaded, CARD_MAX_NODES, release)
+        }
     }
 }
 
