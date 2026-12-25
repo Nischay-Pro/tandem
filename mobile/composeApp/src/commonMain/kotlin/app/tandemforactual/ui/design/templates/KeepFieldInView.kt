@@ -10,6 +10,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
+import androidx.compose.ui.platform.LocalWindowInfo
 import app.tandemforactual.ui.design.rows.LocalRowJumpScroll
 import app.tandemforactual.ui.design.theme.TandemMotion
 import kotlin.coroutines.cancellation.CancellationException
@@ -51,7 +52,7 @@ private class FieldFollow(
     }
 }
 
-/** Keeps the field being typed into above the keypad: as it opens, as the figure or its message changes, and while the page settles. */
+/** Keeps the field being typed into above the keypad: as it opens, as the figure, its message or the window changes, and while the page settles. */
 @Composable
 internal fun KeepActiveFieldInView(
     active: Boolean,
@@ -62,7 +63,8 @@ internal fun KeepActiveFieldInView(
 ) {
     val scroll = LocalRowJumpScroll.current?.scroll
     val follow = remember(requester, scroll) { FieldFollow(requester) { scroll?.isScrollInProgress == true } }
-    LaunchedEffect(active, shown) {
+    val window = LocalWindowInfo.current.containerSize
+    LaunchedEffect(active, shown, window) {
         if (!active) {
             follow.hardEnd = 0L
             follow.settlesUntil = 0L
