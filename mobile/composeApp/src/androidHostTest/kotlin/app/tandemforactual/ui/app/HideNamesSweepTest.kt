@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
@@ -117,6 +118,9 @@ class HideNamesSweepTest {
         return SWEPT_ROUTES.flatMap { route ->
             composeTestRule.runOnIdle { shown.value = route }
             composeTestRule.waitForIdle()
+            if (route == AppRoute.TAGS) {
+                composeTestRule.waitUntil(10_000) { composeTestRule.onAllNodesWithText("1 tag").fetchSemanticsNodes().isNotEmpty() }
+            }
             visibleText().filter { text -> NAMES.any { it in text } }.map { "${route.name}: $it" }
         }
     }
@@ -160,6 +164,7 @@ class HideNamesSweepTest {
                 AppRoute.CATEGORY_GROUP,
                 AppRoute.CATEGORY_DETAIL,
                 AppRoute.SCHEDULES,
+                AppRoute.TAGS,
                 AppRoute.ACCOUNTS,
                 AppRoute.ACCOUNT_DETAIL,
                 AppRoute.ACCOUNT_OPTIONS,
