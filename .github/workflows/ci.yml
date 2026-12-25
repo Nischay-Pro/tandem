@@ -455,7 +455,7 @@ jobs:
       - name: Compile and test Compose Android host targets
         working-directory: mobile
         run: >-
-          ./gradlew
+          ../scripts/end-hanging-tests.sh 30 ./gradlew
           :composeApp:compileAndroidMain
           :composeApp:testAndroidHostTest
           :composeApp:ktlintCheck
