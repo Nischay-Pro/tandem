@@ -38,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.session_conflict_kept_previous
 import app.tandemforactual.ui.generated.resources.session_conflict_latest_unreadable
 import app.tandemforactual.ui.generated.resources.session_conflict_no_latest
 import app.tandemforactual.ui.generated.resources.session_conflict_no_longer_needs_review_check
+import app.tandemforactual.ui.generated.resources.session_conflict_queued
 import app.tandemforactual.ui.generated.resources.session_conflict_save_failed
 import app.tandemforactual.ui.generated.resources.session_conflict_split_child
 import app.tandemforactual.ui.generated.resources.session_conflict_unconfirmed
@@ -157,9 +158,9 @@ internal class TransactionConflictResolution(
         reviewedRevision: String,
     ): ConflictReview {
         val waiting = store.readPendingWrites(budgetId).isConflict(operationId)
-        val confirmed = waiting && sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
+        if (waiting) sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)
         val confirmedOperation =
-            if (confirmed) {
+            if (waiting) {
                 store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }?.takeIf { it.status == CONFLICT_STATUS }
             } else {
                 null
@@ -168,7 +169,6 @@ internal class TransactionConflictResolution(
         val revision = current?.let(::conflictReviewRevision)
         return when {
             !waiting -> ConflictReview.Settled(uiText(Res.string.session_conflict_no_longer_needs_review_check))
-            !confirmed -> ConflictReview.Settled(uiText(Res.string.session_conflict_unconfirmed))
             confirmedOperation == null -> ConflictReview.Settled(uiText(Res.string.session_conflict_confirmed_no_review))
             current == null || revision == null || revision != reviewedRevision -> ConflictReview.Settled(changedAgain())
             revision.isBlank() -> ConflictReview.Settled(changedAgain())
@@ -207,12 +207,12 @@ internal class TransactionConflictResolution(
             else -> {
                 val replacementId = newOperationId()
                 val action = replacementAction(operation)
-                val rebased = patch?.let { JsonObject(base + it) }
+                val rebased = patch?.takeIf { action == LocalWriteAction.UPDATE }?.let { JsonObject(base + it) }
                 store.enqueueWrite(
                     replacementWriteRequest(replacementId, budgetId, operationId, operation, action, revision, baseJson, patch, rebased),
                 )
-                val summary = sync.synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
-                conflictResolutionOutcome(store.findWrite(replacementId), action, summary)
+                sync.synchronize(budgetId, encryptionPassword, retryQueuedBudgetMutations = false)
+                conflictResolutionOutcome(store.findWrite(replacementId), action)
             }
         }
     }
@@ -263,7 +263,6 @@ internal class TransactionConflictResolution(
     private fun conflictResolutionOutcome(
         resolvedWrite: OutboxOperationEntity?,
         action: LocalWriteAction,
-        summary: BudgetSyncSummary?,
     ): ConflictResolutionOutcome =
         when (resolvedWrite?.status) {
             COMMITTED_STATUS -> {
@@ -277,7 +276,7 @@ internal class TransactionConflictResolution(
             }
 
             QUEUED_STATUS -> {
-                ConflictResolutionOutcome(uiText(Res.string.session_conflict_unconfirmed), saved = false)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_queued), saved = true)
             }
 
             CONFLICT_STATUS -> {
@@ -299,13 +298,7 @@ internal class TransactionConflictResolution(
             }
 
             else -> {
-                val message =
-                    if (summary == null) {
-                        uiText(Res.string.session_conflict_unconfirmed)
-                    } else {
-                        uiText(Res.string.session_conflict_unconfirmed)
-                    }
-                ConflictResolutionOutcome(message, saved = false)
+                ConflictResolutionOutcome(uiText(Res.string.session_conflict_unconfirmed), saved = false)
             }
         }
 }

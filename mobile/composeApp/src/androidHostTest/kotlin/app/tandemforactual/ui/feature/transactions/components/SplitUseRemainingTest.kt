@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +22,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -140,5 +143,27 @@ class SplitUseRemainingTest {
         composeTestRule.onNodeWithText("Use remaining", substring = true).performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.waitForIdle()
         assertEquals(listOf(state.formatAmount(4_000), state.formatAmount(1_000)), amounts(state))
+    }
+
+    @Test
+    fun hiddenAmountsStayOutOfTheButtonTheStatusAndTheirSpokenText() {
+        val state = state("30.00").apply { privacyModeEnabled = true }
+        show(state, 5_000)
+        composeTestRule.pressNumber("Amount for Part 1", "")
+        composeTestRule.onNodeWithText("Some left to assign").assertExists()
+        val shownLeftover = hasText("20.00", substring = true) or hasContentDescription("20.00", substring = true)
+        assertTrue(composeTestRule.onAllNodes(shownLeftover).fetchSemanticsNodes().isEmpty())
+        composeTestRule.onNodeWithText("Use remaining").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(listOf(state.formatAmount(5_000)), amounts(state))
+    }
+
+    @Test
+    fun hiddenAmountsMaskAnOverAssignedSplit() {
+        val state = state("60.00").apply { privacyModeEnabled = true }
+        show(state, 5_000)
+        composeTestRule.onNodeWithText("More than the total").assertExists()
+        val shownOver = hasText("10.00", substring = true) or hasContentDescription("10.00", substring = true)
+        assertTrue(composeTestRule.onAllNodes(shownOver).fetchSemanticsNodes().isEmpty())
     }
 }

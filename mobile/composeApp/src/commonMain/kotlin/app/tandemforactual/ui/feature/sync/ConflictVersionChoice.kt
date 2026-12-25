@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_conflict_already_removed
 import app.tandemforactual.ui.generated.resources.sync_conflict_cant_keep_deleted
 import app.tandemforactual.ui.generated.resources.sync_conflict_category_value
@@ -48,6 +49,8 @@ internal fun ConflictVersionChoice(
     keptVersion: JsonObject?,
     actualVersion: JsonObject?,
     actualDeleted: Boolean,
+    actualChanges: List<ConflictFieldComparison>,
+    splitLines: SplitLineDifferences?,
     userEditedFields: Set<String>?,
     keptCategoryName: String,
     actualCategoryName: String,
@@ -74,7 +77,7 @@ internal fun ConflictVersionChoice(
             } else {
                 amountOf(keptVersion)
             },
-        detail = thisDeviceDetail(operation, thisDeviceKeepable, userEditedFields, keptCategoryName),
+        detail = thisDeviceDetail(operation, thisDeviceKeepable, userEditedFields, keptCategoryName, splitLines?.thisDevice.orEmpty()),
         selected = review.keepThisDevice == true,
         enabled = keepThisDeviceEnabled,
     ) { review.keepThisDevice = true }
@@ -83,9 +86,25 @@ internal fun ConflictVersionChoice(
         amount = if (actualDeleted) stringResource(Res.string.sync_value_deleted) else amountOf(actualVersion),
         detail =
             when {
-                actualDeleted -> stringResource(Res.string.sync_conflict_already_removed)
-                actualVersion == null -> stringResource(Res.string.sync_conflict_not_loaded)
-                else -> stringResource(Res.string.sync_conflict_category_value, maskedName(actualCategoryName))
+                actualDeleted -> {
+                    stringResource(Res.string.sync_conflict_already_removed)
+                }
+
+                actualChanges.isNotEmpty() -> {
+                    actualChanges.map { stringResource(Res.string.session_dot_pair, it.label, it.actualValue) }.joinToString("\n")
+                }
+
+                splitLines != null -> {
+                    splitLines.actual.joinToString("\n")
+                }
+
+                actualVersion == null -> {
+                    stringResource(Res.string.sync_conflict_not_loaded)
+                }
+
+                else -> {
+                    stringResource(Res.string.sync_conflict_category_value, maskedName(actualCategoryName))
+                }
             },
         selected = review.keepThisDevice == false,
         enabled = keepActualEnabled,
@@ -115,6 +134,7 @@ private fun thisDeviceDetail(
     thisDeviceKeepable: Boolean,
     userEditedFields: Set<String>?,
     keptCategoryName: String,
+    splitLines: List<String>,
 ): String {
     val editedFields = conflictEditedFieldLabels(userEditedFields)
     val categoryLabel = stringResource(Res.string.sync_field_category)
@@ -125,6 +145,10 @@ private fun thisDeviceDetail(
 
         !thisDeviceKeepable -> {
             stringResource(Res.string.sync_conflict_cant_keep_deleted)
+        }
+
+        splitLines.isNotEmpty() -> {
+            splitLines.joinToString("\n")
         }
 
         editedFields.isNotEmpty() && categoryLabel !in editedFields -> {

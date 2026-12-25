@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.named
@@ -22,16 +23,19 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetMonthBody
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
-import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.PillGrid
-import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.SheetSecondary
@@ -226,13 +230,21 @@ private fun ToBudgetLeft(
     state: AppState,
     leftMinor: Long,
 ) {
-    val palette = tandemPalette
-    Text(
-        stringResource(Res.string.budget_to_budget_left, state.maskedCurrency(leftMinor)),
-        color = if (leftMinor < 0L) palette.negative else palette.muted,
-        fontSize = TandemTypography.caption,
-        fontWeight = FontWeight.SemiBold,
-        style = tabularTextStyle,
+    ListRow(
+        stringResource(Res.string.budget_to_budget_left),
+        leading = RowLeading.None,
+        options = ListRowOptions(dense = true, showChevron = false),
+        trailingContent = {
+            PrivacyAmountText(
+                state.formatCurrency(leftMinor),
+                privacyModeEnabled = state.privacyModeEnabled,
+                color = if (leftMinor < 0L) tandemPalette.negative else tandemPalette.text,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.End,
+                fractionDigits = state.currencyFractionDigitsForDisplay,
+            )
+        },
     )
 }
 

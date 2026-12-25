@@ -1595,7 +1595,7 @@
     <string name="budget_this_month">This month</string>
     <string name="budget_title_amount">%1$s amount</string>
     <string name="budget_to_budget">To budget</string>
-    <string name="budget_to_budget_left">To budget left: %1$s</string>
+    <string name="budget_to_budget_left">To budget left</string>
     <string name="budget_today_progress">Today, %1$d% through the month</string>
     <string name="budget_tracking_spending">Spending</string>
     <string name="budget_try_again">Try again</string>
@@ -5058,6 +5058,7 @@
     <string name="session_conflict_no_latest">The latest transaction is missing. Your edit stays here. Sync, then try again.</string>
     <string name="session_conflict_no_longer_needs_review">No review needed now. Sync to refresh its status.</string>
     <string name="session_conflict_no_longer_needs_review_check">No review needed now. Sync to check its status.</string>
+    <string name="session_conflict_queued">Saved. Tandem sends it when you’re back online.</string>
     <string name="session_conflict_save_failed">Couldn’t save this choice. Your edit stays here. Try again.</string>
     <string name="session_conflict_split_child">Actual manages this part through the full transaction. Update it in Actual. Your edit stays here.</string>
     <string name="session_conflict_storage_unavailable">Budget data isn’t available. Restart the app.</string>
@@ -6027,6 +6028,7 @@
     <string name="sync_conflict_keep_actual_detail">Discards your edit and keeps Actual’s version.</string>
     <string name="sync_conflict_keep_this_version">Keep this version</string>
     <string name="sync_conflict_last_synced_actual">Last synced Actual</string>
+    <string name="sync_conflict_line_missing">Not in this version</string>
     <string name="sync_conflict_needs_review_title">Needs review.</string>
     <string name="sync_conflict_next_up">Next up</string>
     <string name="sync_conflict_no_actual_version">No Actual version saved here. Connect to load it.</string>
@@ -7019,12 +7021,15 @@
     </plurals>
     <string name="transactions_split_incomplete">Complete each part before saving</string>
     <string name="transactions_split_left">%1$s left to assign</string>
+    <string name="transactions_split_left_hidden">Some left to assign</string>
     <string name="transactions_split_left_to_split">Left to split</string>
     <string name="transactions_split_over">%1$s more than the total</string>
+    <string name="transactions_split_over_hidden">More than the total</string>
     <string name="transactions_split_part_number">Part %1$d</string>
     <string name="transactions_split_remove">Remove %1$s</string>
     <string name="transactions_split_transaction">Split transaction</string>
     <string name="transactions_split_use_remaining">Use remaining: %1$s</string>
+    <string name="transactions_split_use_remaining_hidden">Use remaining</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
     <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>

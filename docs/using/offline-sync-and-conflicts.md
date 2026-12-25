@@ -77,7 +77,8 @@ Open conflicts from **Needs review** or **Resolve conflicts** in [Sync Center](s
 3. Tap **What changed?** to compare each field side by side: **This device** and **Actual**.
 4. Choose a card:
    - **This device**: your edit, with the fields you changed. If Actual deleted the transaction, this card says **Can't be kept because Actual deleted this transaction** and can't be chosen. If your edit was a delete, it says **Remove this transaction from Actual**.
-   - **Actual**: the version in Actual, or **Already removed in Actual**.
+   - **Actual**: the version in Actual, or **Already removed in Actual**. If this device deletes a transaction Actual changed, the card lists what Actual changed.
+   - For a split, each card lists the lines that differ, with their category, amount and note. A line the other version doesn't have reads **Not in this version**. Hide amounts and Hide names apply to these lines.
 5. Tap **Keep this version** (or **Delete transaction** when keeping your delete) and confirm:
    - Keeping your edit asks **Replace Actual's version?** Your edit overwrites the version in Actual, including any change someone else made there. Tap **Replace**.
    - Keeping your delete asks **Delete transaction?** It's removed from Actual for everyone on this budget. Tap **Delete transaction**.
@@ -90,10 +91,11 @@ Tandem checks Actual's latest version before you choose. While it can't, the car
 
 Choices aren't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
-**Check:** the item leaves the review list only after Actual confirms the
-resolution through direct sync. If the device goes offline, the choice cannot be
-completed. Reconnect and try again. If the status is unknown, check the edit
-status before trying again or removing the edit. See
+**Check:** you can decide a transaction conflict while the device is offline.
+Tandem uses the version you reviewed, shows **Saved. Tandem sends it when you’re
+back online.**, and sends your choice once you reconnect. If Actual changed the
+transaction in the meantime, Tandem asks again. If the status is unknown, check
+the edit status before trying again or removing the edit. See
 [Sync status](sync-status.md).
 
 ## When another device changed the same thing
