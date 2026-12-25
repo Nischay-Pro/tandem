@@ -47,7 +47,7 @@ private val unnamedTitles =
 private val renames = setOf(BudgetReorderKind.RENAME_PAYEE, BudgetReorderKind.RENAME_ACCOUNT)
 
 @Composable
-private fun unnamedChangeTitle(
+internal fun unnamedChangeTitle(
     mutation: QueuedBudgetReorder,
     itemName: String,
     mobileSession: TandemMobileSession,
