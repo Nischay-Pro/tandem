@@ -175,7 +175,7 @@ class BudgetActionsDraftIdTest {
 
             assertEquals(-1_900L, savedAmount())
             assertEquals(1, transactionWrites().size)
-            assertClosedWith(Res.string.transaction_already_saved_waiting)
+            assertClosedWith(Res.string.transaction_already_saved_changed)
         }
 
     @Test
