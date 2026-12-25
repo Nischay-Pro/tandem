@@ -41,31 +41,43 @@ class JurisdictionTimelineTest {
         assertEquals(listOf(dual to usTax), JurisdictionTimeline.overlaps(periods + dual + usTax))
     }
 
+    private var next = 0
+
+    private fun move(
+        periods: List<JurisdictionPeriod>,
+        to: Region,
+        month: String,
+        newJob: Boolean,
+        id: String,
+    ) = JurisdictionTimeline.move(periods, to, month, newJob, id) { "n${next++}" }
+
+    private fun apply(
+        periods: List<JurisdictionPeriod>,
+        changes: List<JurisdictionPeriod>,
+    ) = periods.filter { old -> changes.none { it.id == old.id } } + changes
+
     @Test
     fun movesWithoutTouchingTaxResidence() {
-        var next = 0
         val tax = JurisdictionPeriod("t", PeriodKind.TAX_RESIDENCE, Region.US, "2023-07")
-        val moved = JurisdictionTimeline.move(listOf(india, us, job, tax), Region.CA, "2026-12", newJob = true) { "n${next++}" }
+        val moved = move(listOf(india, us, job, tax), Region.CA, "2026-12", newJob = true, id = "m1")
         assertEquals(
             listOf(
-                us.copy(through = "2026-11"),
-                JurisdictionPeriod("n0", PeriodKind.RESIDENCE, Region.CA, "2026-12"),
-                job.copy(through = "2026-11"),
-                JurisdictionPeriod("n1", PeriodKind.EMPLOYMENT, Region.CA, "2026-12"),
+                us.copy(through = "2026-11", marks = MoveMarks(ended = "m1")),
+                JurisdictionPeriod("n0", PeriodKind.RESIDENCE, Region.CA, "2026-12", marks = MoveMarks(created = "m1")),
+                job.copy(through = "2026-11", marks = MoveMarks(ended = "m1")),
+                JurisdictionPeriod("n1", PeriodKind.EMPLOYMENT, Region.CA, "2026-12", marks = MoveMarks(created = "m1")),
             ),
             moved,
         )
-        assertEquals(
-            listOf(us.copy(through = "2023-07")),
-            JurisdictionTimeline.move(listOf(us), Region.CA, "2023-07", false) { "z" }.take(1),
-        )
-        assertEquals(emptyList(), JurisdictionTimeline.move(listOf(us), Region.US, "2026-12", false) { "z" })
+        assertEquals("2023-07", move(listOf(us), Region.CA, "2023-07", false, "m").first().through)
+        assertEquals(emptyList(), move(listOf(us), Region.US, "2026-12", false, "m"))
     }
+
+    private fun savedMove() = apply(listOf(us, job), move(listOf(us, job), Region.CA, "2028-07", newJob = true, id = "m1"))
 
     @Test
     fun aSavedMoveCanBeFoundAndTakenBack() {
-        var next = 0
-        val periods = JurisdictionTimeline.move(listOf(us, job), Region.CA, "2028-07", newJob = true) { "n${next++}" }
+        val periods = savedMove()
         val planned = JurisdictionTimeline.plannedMove(periods, "2026-12")
         assertEquals(Region.CA, planned?.region)
         assertEquals("2028-07", planned?.from)
@@ -75,6 +87,55 @@ class JurisdictionTimelineTest {
         val added = JurisdictionTimeline.addedByMove(periods, requireNotNull(planned))
         assertEquals(listOf(PeriodKind.RESIDENCE, PeriodKind.EMPLOYMENT), added.map { it.kind })
         assertEquals(listOf(us, job), JurisdictionTimeline.withoutMove(periods, planned))
+    }
+
+    @Test
+    fun takingBackLeavesWhatTheMoveNeverMade() {
+        val handTax = JurisdictionPeriod("tax", PeriodKind.TAX_RESIDENCE, Region.CA, "2028-07")
+        val handJob = JurisdictionPeriod("h", PeriodKind.EMPLOYMENT, Region.US, "2020-01", "2027-12")
+        val handHome = JurisdictionPeriod("hh", PeriodKind.RESIDENCE, Region.CA, "2028-07", "2030-01")
+        val periods = savedMove() + handTax + handJob + handHome
+        val planned = requireNotNull(JurisdictionTimeline.plannedMove(periods, "2026-12"))
+        val left = JurisdictionTimeline.withoutMove(periods, planned)
+        assertEquals(listOf(us, job, handTax, handJob, handHome), left)
+    }
+
+    @Test
+    fun twoMovesInARowAreTakenBackOneAtATime() {
+        val first = savedMove()
+        val both = apply(first, move(first, Region.UK, "2030-01", newJob = false, id = "m2"))
+        val second = requireNotNull(JurisdictionTimeline.plannedMove(both, "2026-12"))
+        assertEquals(Region.UK, second.region)
+        val afterSecond = JurisdictionTimeline.withoutMove(both, second)
+        assertEquals(first.toSet(), afterSecond.toSet())
+        assertEquals(Region.CA, JurisdictionTimeline.plannedMove(afterSecond, "2026-12")?.region)
+    }
+
+    @Test
+    fun aPeriodEditedByHandLosesItsMarkAndStays() {
+        val periods = savedMove()
+        val residence = periods.first { it.marks.created == "m1" && it.kind == PeriodKind.RESIDENCE }
+        val edited = periods.map { if (it.id == residence.id) JurisdictionPeriod(it.id, it.kind, it.region, it.from, "2031-01") else it }
+        assertNull(JurisdictionTimeline.plannedMove(edited, "2026-12"))
+        val employment = edited.first { it.kind == PeriodKind.EMPLOYMENT && it.marks.created == "m1" }
+        assertEquals(listOf(employment.id), JurisdictionTimeline.addedByMove(edited, employment).map { it.id })
+    }
+
+    @Test
+    fun entriesFromAnotherDeviceWithoutMarksAreNeverTouched() {
+        val fromOtherDevice = JurisdictionPeriod.fromJson("x", JurisdictionPeriod("x", PeriodKind.RESIDENCE, Region.CA, "2028-07").toJson())
+        val periods = listOf(us.copy(through = "2028-06"), requireNotNull(fromOtherDevice))
+        assertNull(JurisdictionTimeline.plannedMove(periods, "2026-12"))
+        val stray = periods.last()
+        assertEquals(emptyList(), JurisdictionTimeline.addedByMove(periods, stray))
+        assertEquals(periods, JurisdictionTimeline.withoutMove(periods, stray))
+        assertEquals(periods, JurisdictionTimeline.withoutMove(periods, stray.copy(marks = MoveMarks(created = "other"))))
+    }
+
+    @Test
+    fun theMarksSurviveTheStoredFormat() {
+        val moved = savedMove()
+        assertEquals(moved, moved.map { JurisdictionPeriod.fromJson(it.id, it.toJson()) })
     }
 
     @Test

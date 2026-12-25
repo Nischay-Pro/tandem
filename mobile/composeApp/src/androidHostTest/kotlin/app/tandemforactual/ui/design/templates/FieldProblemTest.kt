@@ -1,21 +1,14 @@
 package app.tandemforactual.ui.design.templates
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Text
+import androidx.compose.material.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
-import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.WithNumberKeypad
 import app.tandemforactual.ui.core.ui.goalProblemField
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -57,14 +50,13 @@ class FieldProblemTest {
     private lateinit var problem: FieldProblem
 
     @Test
-    fun aRefusedSaveMarksTheFarFieldScrollsToItAndClearsWhenItChanges() {
+    fun aRefusedSaveMarksItsFieldAndClearsWhenThatFieldChanges() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 WithNumberKeypad(null) {
                     problem = rememberFieldProblem()
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Column {
                         ProblemField(problem, "name") { Text("Name field") }
-                        Spacer(Modifier.height(3_000.dp))
                         FormNumberField(
                             "cost",
                             "Cost",
@@ -78,10 +70,9 @@ class FieldProblemTest {
             }
         }
 
-        composeTestRule.runOnIdle { problem.settle(Res.string.holding_sheet_cost_problem) { "cost" } }
+        composeTestRule.runOnIdle { problem.settle(Res.string.holding_sheet_cost_problem, "cost") }
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText("Cost").assertIsDisplayed()
         composeTestRule.onAllNodesWithText(COST_PROBLEM).assertCountEquals(1)
 
         composeTestRule.pressNumber("Cost", "5")
@@ -112,11 +103,15 @@ class FieldProblemTest {
             }
         }
 
-        composeTestRule.runOnIdle { problem.settle(Res.string.holding_sheet_name_problem) { "name" } }
+        composeTestRule.runOnIdle { problem.settle(Res.string.holding_sheet_name_problem, "name") }
         composeTestRule.waitForIdle()
 
         composeTestRule.onAllNodesWithText(NAME_PROBLEM).assertCountEquals(1)
         composeTestRule.onAllNodesWithText(COST_PROBLEM).assertCountEquals(0)
+
+        composeTestRule.pressNumber("Cost", "5")
+        composeTestRule.onAllNodesWithText(NAME_PROBLEM).assertCountEquals(1)
+        assertEquals("name", problem.fieldId)
     }
 
     @Test

@@ -150,7 +150,7 @@ internal fun RetirementTargetsSheet(
                         onClick = {
                             if (!keypad.commit()) return@SheetActions
                             val typed = typedTargets(targets, draft.rate, draft.salary, salaryCurrency)
-                            problem.settle(Res.string.retirement_targets_error.takeIf { typed == null }) { draft.faultyField() }
+                            problem.settle(Res.string.retirement_targets_error.takeIf { typed == null }, draft.faultyField())
                             typed?.let(onSave)
                         },
                         enabled = saving.enabled,

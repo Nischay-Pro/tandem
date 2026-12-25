@@ -170,7 +170,8 @@ internal fun DepositTermsSheet(
                         val id = terms?.id ?: Uuid.random().toString()
                         val result = with(draft) { depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn) }
                         error = null
-                        problem.settle((result.exceptionOrNull() as? DepositTermsProblem)?.text, ::depositProblemField)
+                        val refused = (result.exceptionOrNull() as? DepositTermsProblem)?.text
+                        problem.settle(refused, refused?.let(::depositProblemField))
                         result.getOrNull()?.let(save)
                     }
                 },
@@ -208,13 +209,13 @@ private fun DepositFields(
         { onChange(draft.copy(contribution = it.orEmpty())) },
         problem = problem,
     )
-    ProblemField(problem, DEPOSIT_MATURES) {
+    ProblemField(problem, DEPOSIT_MATURES) { edited ->
         DateField(
             stringResource(Res.string.accounts_deposit_matures_on),
             draft.maturesOn.ifBlank { null },
             stringResource(Res.string.accounts_deposit_no_maturity),
         ) {
-            problem.clear()
+            edited()
             onChange(draft.copy(maturesOn = it.orEmpty()))
         }
     }

@@ -112,11 +112,10 @@ internal fun NumberField(
     BringIntoViewWhileOpening(keypad, active, bringIntoView)
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
-    val refusal = keypad.message
-    LaunchedEffect(refusal, active) {
-        if (active && refusal != null) {
+    LaunchedEffect(keypad.refusals, active) {
+        if (active && keypad.message != null) {
             delay(KEYPAD_REFUSAL_SHOWN_MILLIS)
-            if (keypad.message == refusal) keypad.message = null
+            keypad.message = null
         }
     }
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }

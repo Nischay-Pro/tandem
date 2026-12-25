@@ -58,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.residence_move_add_current
 import app.tandemforactual.ui.generated.resources.residence_move_change
 import app.tandemforactual.ui.generated.resources.residence_move_from
 import app.tandemforactual.ui.generated.resources.residence_move_remove
+import app.tandemforactual.ui.generated.resources.residence_move_remove_failed
 import app.tandemforactual.ui.generated.resources.residence_move_removed
 import app.tandemforactual.ui.generated.resources.residence_move_saved
 import app.tandemforactual.ui.generated.resources.residence_move_saved_title
@@ -254,11 +255,14 @@ private suspend fun removeMove(
 ) {
     val planning = mobileSession.planning
     val before = planning.jurisdictionPeriods
+    val kept = JurisdictionTimeline.withoutMove(before, planned)
+    val touched = before.filter { it !in kept }
     mobileSession.deletePlanningWithUndo(
         budgetId,
         uiText(Res.string.residence_move_removed, regionName),
+        failure = uiText(Res.string.residence_move_remove_failed),
         delete = { takeBack(planning, budgetId, planned) },
-        restore = { planning.saveJurisdictionPeriods(budgetId, before) },
+        restore = { planning.saveJurisdictionPeriods(budgetId, touched) },
     )
 }
 
@@ -274,6 +278,10 @@ private suspend fun takeBack(
     return added.all { planning.deleteJurisdictionPeriod(budgetId, it.id) }
 }
 
+private const val KEY_RADIX = 36
+
+private fun newKey() = "period-${Random.nextLong().toULong().toString(KEY_RADIX)}"
+
 private suspend fun saveMove(
     planning: CoveragePlanning,
     budgetId: String,
@@ -285,9 +293,7 @@ private suspend fun saveMove(
     val before = planned?.let { JurisdictionTimeline.withoutMove(planning.jurisdictionPeriods, it) } ?: planning.jurisdictionPeriods
     if (planned != null && !takeBack(planning, budgetId, planned)) return false
     val changes =
-        JurisdictionTimeline.move(before, destination, moveMonth, newJob) {
-            "period-${Random.nextLong().toULong().toString(36)}"
-        }
+        JurisdictionTimeline.move(before, destination, moveMonth, newJob, newKey()) { newKey() }
     if (!planning.saveJurisdictionPeriods(budgetId, changes)) return false
     planning.addRegion(budgetId, destination)
     return true

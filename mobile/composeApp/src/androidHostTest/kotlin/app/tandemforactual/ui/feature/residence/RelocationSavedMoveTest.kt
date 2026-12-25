@@ -19,8 +19,10 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.residence_move_removed
+import app.tandemforactual.ui.numberFieldText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -48,7 +50,8 @@ class RelocationSavedMoveTest {
 
     private fun showWithMoveSaved() {
         val home = JurisdictionPeriod("home", PeriodKind.RESIDENCE, Region.US, "2020-01")
-        val periods = JurisdictionTimeline.move(listOf(home), Region.CA, LATER, false) { "away" }
+        val tax = JurisdictionPeriod("tax", PeriodKind.TAX_RESIDENCE, Region.CA, LATER)
+        val periods = JurisdictionTimeline.move(listOf(home), Region.CA, LATER, false, "move-1") { "away" } + tax
         with(session.planning) { observing.observe(BUDGET) }
         runBlocking {
             session.planning.saveJurisdictionPeriods(BUDGET, periods)
@@ -72,10 +75,10 @@ class RelocationSavedMoveTest {
     fun theSavedMoveIsShownAndChangeFillsTheForm() {
         showWithMoveSaved()
         composeTestRule.onNodeWithText("Saved move").assertExists()
-        val shown = nodes(LATER_YEAR, substring = true)
+        assertFalse(LATER_YEAR in composeTestRule.numberFieldText("Year"))
         composeTestRule.onNodeWithText("Change").performClick()
         composeTestRule.waitForIdle()
-        assertTrue(nodes(LATER_YEAR, substring = true) > shown)
+        assertTrue(LATER_YEAR in composeTestRule.numberFieldText("Year"))
     }
 
     @Test
@@ -86,10 +89,19 @@ class RelocationSavedMoveTest {
         val notice = checkNotNull(session.transactions.undoNotice)
         assertEquals(uiText(Res.string.residence_move_removed, "Canada"), notice.message)
         assertNull(planned())
+        val left = session.planning.jurisdictionPeriods.associateBy { it.id }
+        assertEquals(setOf("home", "tax"), left.keys)
+        assertNull(left.getValue("home").through)
 
         runBlocking { checkNotNull(notice.undo).invoke() }
         composeTestRule.waitUntil(5_000) { planned() != null }
         assertNotNull(planned())
+        assertEquals(
+            "2099-02",
+            session.planning.jurisdictionPeriods
+                .first { it.id == "home" }
+                .through,
+        )
     }
 
     @Test

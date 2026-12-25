@@ -156,7 +156,7 @@ internal fun FormNumberField(
         value,
         {
             onValueChange(it)
-            marked?.clear()
+            marked?.clearIf(id)
         },
         context.separators,
         if (marked != null) modifier.bringIntoViewRequester(marked.inView) else modifier,

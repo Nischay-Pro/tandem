@@ -43,7 +43,7 @@ class NumberFieldRefusalTest {
         assertEquals("1985", year)
         composeTestRule.onAllNodesWithText("That number is too large.").assertCountEquals(1)
 
-        composeTestRule.mainClock.advanceTimeBy(3_500)
+        composeTestRule.mainClock.advanceTimeBy(5_500)
         composeTestRule.waitForIdle()
 
         composeTestRule.onAllNodesWithText("That number is too large.").assertCountEquals(0)

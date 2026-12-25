@@ -123,19 +123,44 @@ private fun agesProblem(
         else -> null
     }
 
-/** The field a [problem] from [outlookOrProblem] is about. */
-internal fun outlookProblemField(problem: StringResource): String =
-    when (problem) {
-        Res.string.retirement_outlook_error_age_passed -> OUTLOOK_RETIRE_AT
-        Res.string.retirement_outlook_error_ages -> OUTLOOK_PLAN_TO
-        Res.string.retirement_outlook_error_spending -> OUTLOOK_SPENDING
-        else -> OUTLOOK_RETURN
-    }
-
 private const val OUTLOOK_RETIRE_AT = "outlook.retireAt"
 private const val OUTLOOK_PLAN_TO = "outlook.planTo"
 private const val OUTLOOK_SPENDING = "outlook.spending"
+private const val OUTLOOK_CONTRIBUTION = "outlook.contribution"
 private const val OUTLOOK_RETURN = "outlook.return"
+private const val OUTLOOK_VOLATILITY = "outlook.volatility"
+private const val OUTLOOK_INFLATION = "outlook.inflation"
+
+/** The field a [problem] from [outlookOrProblem] is about, down to which rate or amount is wrong. */
+internal fun outlookProblemField(
+    problem: StringResource,
+    fields: OutlookFields,
+): String =
+    when (problem) {
+        Res.string.retirement_outlook_error_age_passed -> {
+            OUTLOOK_RETIRE_AT
+        }
+
+        Res.string.retirement_outlook_error_ages -> {
+            if (fields.retirementAge?.toIntOrNull() == null) OUTLOOK_RETIRE_AT else OUTLOOK_PLAN_TO
+        }
+
+        Res.string.retirement_outlook_error_spending -> {
+            if (fields.spending.toHundredths()?.let { it > 0 } ==
+                true
+            ) {
+                OUTLOOK_CONTRIBUTION
+            } else {
+                OUTLOOK_SPENDING
+            }
+        }
+
+        else -> {
+            listOf(OUTLOOK_RETURN to fields.returnRate, OUTLOOK_VOLATILITY to fields.volatility, OUTLOOK_INFLATION to fields.inflation)
+                .firstOrNull { it.second.toRateBasisPoints() == null }
+                ?.first ?: OUTLOOK_RETURN
+        }
+    }
 
 /** The assumptions [fields] describe, or the first thing to fix. */
 internal fun outlookOrProblem(fields: OutlookFields): Pair<RetirementOutlook?, StringResource?> {
@@ -190,7 +215,7 @@ internal fun RetirementOutlookSheet(
                         onClick = {
                             if (!keypad.commit()) return@SheetActions
                             val (saved, refused) = outlookOrProblem(fields)
-                            problem.settle(refused, ::outlookProblemField)
+                            problem.settle(refused, refused?.let { outlookProblemField(it, fields) })
                             saved?.let(onSave)
                         },
                         enabled = saving.enabled,
@@ -250,7 +275,7 @@ private fun OutlookAssumptionFields(
     problem: FieldProblem,
 ) {
     FormNumberField(
-        "outlook.contribution",
+        OUTLOOK_CONTRIBUTION,
         stringResource(Res.string.retirement_outlook_contribution),
         budgetMoneySpec(settings),
         fields.contribution,
@@ -266,7 +291,7 @@ private fun OutlookAssumptionFields(
         problem = problem,
     )
     FormNumberField(
-        "outlook.volatility",
+        OUTLOOK_VOLATILITY,
         stringResource(Res.string.retirement_outlook_volatility),
         percentSpec(),
         fields.volatility,
@@ -274,7 +299,7 @@ private fun OutlookAssumptionFields(
         problem = problem,
     )
     FormNumberField(
-        "outlook.inflation",
+        OUTLOOK_INFLATION,
         stringResource(Res.string.retirement_outlook_inflation),
         percentSpec(),
         fields.inflation,

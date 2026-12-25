@@ -198,7 +198,8 @@ internal fun HoldingSheet(
                         if (!keypad.commit()) return@HoldingSheetActions
                         val result = holdingFrom(holding, accountId, accountCurrency, draft, today)
                         error = null
-                        problem.settle((result.exceptionOrNull() as? HoldingProblem)?.text, ::holdingProblemField)
+                        val refused = (result.exceptionOrNull() as? HoldingProblem)?.text
+                        problem.settle(refused, refused?.let(::holdingProblemField))
                         result.getOrNull()?.let(save)
                     }
                 },
@@ -253,12 +254,12 @@ private fun HoldingFields(
     problem: FieldProblem,
     onChange: (HoldingDraft) -> Unit,
 ) {
-    ProblemField(problem, HOLDING_NAME) {
+    ProblemField(problem, HOLDING_NAME) { edited ->
         TextFieldCard(
             stringResource(Res.string.holding_sheet_name),
             draft.name,
             {
-                problem.clear()
+                edited()
                 onChange(draft.copy(name = it.take(NAME_LIMIT)))
             },
             TextFieldOptions(keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)),
@@ -288,12 +289,12 @@ private fun HoldingFields(
         { onChange(draft.copy(price = it.orEmpty())) },
         problem = problem,
     )
-    ProblemField(problem, HOLDING_CURRENCY) {
+    ProblemField(problem, HOLDING_CURRENCY) { edited ->
         TextFieldCard(
             stringResource(Res.string.holding_sheet_currency),
             draft.currency,
             {
-                problem.clear()
+                edited()
                 onChange(draft.copy(currency = it.take(CURRENCY_CODE_LENGTH).uppercase()))
             },
             TextFieldOptions(

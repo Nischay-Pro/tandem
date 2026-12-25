@@ -33,19 +33,22 @@ internal class FieldProblem {
     var attempts by mutableIntStateOf(0)
         private set
 
-    /** Marks the field [problem] belongs to by [fieldOf], or clears everything when there is none. */
+    /** Marks [field] with [problem], or clears everything when there is none. */
     fun settle(
         problem: StringResource?,
-        fieldOf: (StringResource) -> String,
+        field: String?,
     ) {
-        fieldId = problem?.let(fieldOf)
+        fieldId = problem?.let { field }
         message = problem
         attempts++
     }
 
-    fun clear() {
-        fieldId = null
-        message = null
+    /** Clears the problem when it is [field]'s own; editing another field leaves it standing. */
+    fun clearIf(field: String) {
+        if (fieldId == field) {
+            fieldId = null
+            message = null
+        }
     }
 }
 
@@ -64,11 +67,11 @@ internal fun rememberFieldProblem(key: Any? = Unit): FieldProblem {
 internal fun ProblemField(
     problem: FieldProblem,
     id: String,
-    content: @Composable () -> Unit,
+    content: @Composable (edited: () -> Unit) -> Unit,
 ) {
     val marked = problem.fieldId == id
     Column(if (marked) Modifier.bringIntoViewRequester(problem.inView) else Modifier) {
-        content()
+        content { problem.clearIf(id) }
         FieldErrorMessage(problem.message.takeIf { marked }?.let { stringResource(it) }, owner = FeedbackMessageOwner.Field(id))
     }
 }

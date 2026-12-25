@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -132,7 +133,17 @@ internal class NumberKeypadState(
     moneyNegative: Boolean = false,
 ) {
     var activeId by mutableStateOf(activeId)
-    var message by mutableStateOf<UiText?>(null)
+    private var shownMessage by mutableStateOf<UiText?>(null)
+
+    /** How many digits were refused so far; a repeat of the same refusal counts again, so its hint is shown anew. */
+    var refusals by mutableIntStateOf(0)
+        private set
+    var message: UiText?
+        get() = shownMessage
+        set(value) {
+            shownMessage = value
+            if (value != null) refusals++
+        }
     var selected by mutableStateOf(selected)
     var draft by mutableStateOf<String?>(null)
     var top by mutableFloatStateOf(0f)

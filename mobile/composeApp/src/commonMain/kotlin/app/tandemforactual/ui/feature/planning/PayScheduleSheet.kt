@@ -106,7 +106,7 @@ private fun PayScheduleContent(
                     val amount = takeHome.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
                     val draft = paySchedule(frequency, date, amount, scheduleId, payDays, weekday)
                     val refused = payScheduleProblem(draft, amountTyped = takeHome.isNotBlank())
-                    problem.settle(refused, ::payProblemField)
+                    problem.settle(refused, refused?.let(::payProblemField))
                     if (refused == null) onSave(draft)
                 }
             },
@@ -116,23 +116,23 @@ private fun PayScheduleContent(
             Text(stringResource(frequency.detail()), color = tandemPalette.muted, fontSize = TandemTypography.label)
             if (frequency.needsDate()) {
                 val label = stringResource(Res.string.paycheck_next_payday)
-                ProblemField(problem, PAY_DATE) {
+                ProblemField(problem, PAY_DATE) { edited ->
                     DateField(label, date, stringResource(Res.string.paycheck_choose_date)) {
-                        problem.clear()
+                        edited()
                         date = it
                     }
                 }
             }
             if (frequency == PayFrequency.WEEKLY) WeekdayPicker(weekday) { weekday = it }
             PayScheduleExtras(frequency, payDays, { payDays = it }, incomeSchedules, scheduleId, problem) { scheduleId = it }
-            ProblemField(problem, PAY_TAKE_HOME) {
+            ProblemField(problem, PAY_TAKE_HOME) { edited ->
                 AmountTextField(
                     settings,
                     PAY_TAKE_HOME,
                     stringResource(Res.string.paycheck_take_home),
                     takeHome,
                     {
-                        problem.clear()
+                        edited()
                         takeHome = it
                     },
                 )
@@ -171,25 +171,25 @@ private fun PayScheduleExtras(
     onScheduleId: (String) -> Unit,
 ) {
     if (frequency == PayFrequency.SEMIMONTHLY) {
-        ProblemField(problem, PAY_DAYS) {
+        ProblemField(problem, PAY_DAYS) { edited ->
             PayDayField(Res.string.paycheck_first_payday, payDays[0]) {
-                problem.clear()
+                edited()
                 onPayDays(listOf(it, payDays[1]))
             }
             PayDayField(Res.string.paycheck_second_payday, payDays[1]) {
-                problem.clear()
+                edited()
                 onPayDays(listOf(payDays[0], it))
             }
         }
     }
     if (frequency == PayFrequency.SCHEDULE) {
-        ProblemField(problem, PAY_SCHEDULE) {
+        ProblemField(problem, PAY_SCHEDULE) { edited ->
             ScheduleChoiceField(
                 stringResource(Res.string.paycheck_schedule_field),
                 incomeSchedules.firstOrNull { it.id == scheduleId }?.name ?: stringResource(Res.string.paycheck_choose_schedule),
                 incomeSchedules.map { it.id to it.name },
             ) {
-                problem.clear()
+                edited()
                 onScheduleId(it)
             }
         }
