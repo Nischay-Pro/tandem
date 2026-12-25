@@ -13,16 +13,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.session.closeReviewWindow
+import app.tandemforactual.ui.core.session.widenReviewWindow
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 /** The window grows in steps, so each skip does not restart the query. */
 private const val REVIEW_WINDOW_STEP = 100
-
-/** How many transactions wait for review: the session counts them all, [read] is only the newest few. */
-internal fun TandemMobileSession.waitingToReview(read: List<TransactionItem>): Int = maxOf(uncategorizedCount, read.size)
 
 /** How many are left to review: the queue plus the ones beyond what the session has read. */
 internal fun TandemMobileSession.pendingReview(
@@ -46,9 +44,9 @@ internal fun ReviewWindowEffects(
     SideEffect {
         val unshown = (mobileSession.uncategorizedTransactionRecords.size - shown).coerceAtLeast(0)
         val wanted = (skipped + unshown + REVIEW_WINDOW_STEP - 1) / REVIEW_WINDOW_STEP * REVIEW_WINDOW_STEP
-        mobileSession.reviewSkipped = maxOf(mobileSession.reviewSkipped, wanted)
+        mobileSession.widenReviewWindow(wanted)
     }
-    DisposableEffect(Unit) { onDispose { mobileSession.reviewSkipped = 0 } }
+    DisposableEffect(Unit) { onDispose { mobileSession.closeReviewWindow() } }
 }
 
 /** The quiet wait between two windows of the review, while the next cards are read. */
