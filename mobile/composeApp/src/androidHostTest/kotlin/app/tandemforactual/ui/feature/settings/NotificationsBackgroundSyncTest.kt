@@ -38,7 +38,8 @@ class NotificationsBackgroundSyncTest {
     fun alertsThatNeedBackgroundSyncWaitUntilThePersonTurnsItOnHere() {
         show()
 
-        composeTestRule.onNodeWithText("Background sync is off", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Background sync is off. The dimmed alerts need it.").assertExists()
+        composeTestRule.onNodeWithText("Schedule background sync").assertExists()
         row("Overspending alerts").assertIsNotEnabled()
         row("Rejected edit alerts").assertIsNotEnabled()
         row("Upcoming schedules").assertIsEnabled()

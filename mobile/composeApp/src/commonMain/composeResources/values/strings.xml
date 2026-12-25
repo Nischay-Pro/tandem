@@ -2755,7 +2755,7 @@
     <string name="notifications_app_icon_badge">Count on the app icon</string>
     <string name="notifications_app_icon_badge_detail">How many transactions need a category or approval</string>
     <string name="notifications_background_blocked">Background use is blocked, so alerts can’t arrive while Tandem is closed. Allow it in Settings.</string>
-    <string name="notifications_background_off">Background sync is off, so alerts are checked only while Tandem is open. Turn it on here for the rest.</string>
+    <string name="notifications_background_off">Background sync is off. The dimmed alerts need it.</string>
     <string name="notifications_background_unavailable">Background sync isn’t available here, so alerts are checked only while Tandem is open.</string>
     <string name="notifications_bank_sync">Bank sync failures</string>
     <string name="notifications_bank_sync_detail">When a linked account can’t sync with its bank</string>
