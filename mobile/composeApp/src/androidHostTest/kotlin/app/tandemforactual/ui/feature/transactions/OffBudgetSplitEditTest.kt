@@ -34,7 +34,7 @@ class OffBudgetSplitEditTest {
         val account = LiveAccountSummary("statement", "Index fund", 1_204_000, AccountKind.BANK, offBudget)
         val split =
             TransactionSplitDraft(
-                listOf(SplitLine(1, formatAmount(4_000), id = "c1"), SplitLine(2, formatAmount(2_500), id = "c2")),
+                listOf(SplitLine(1, "40.00", id = "c1"), SplitLine(2, "25.00", id = "c2")),
             )
         val state =
             AppState().apply {
