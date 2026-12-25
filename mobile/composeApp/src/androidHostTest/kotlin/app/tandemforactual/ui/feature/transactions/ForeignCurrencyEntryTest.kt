@@ -161,7 +161,7 @@ class ForeignCurrencyEntryTest {
 
     @Test
     fun aBudgetWithoutACurrencyNamesNoneUntilOneIsChosen() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
         val none = AppState().apply { budgetDisplaySettings = BudgetDisplaySettings("", "", 2, "comma-dot", false, null, false) }
         assertFalse(session.transactionCurrency(none).named)
         assertTrue(session.transactionCurrency(AppState()).named)
@@ -186,7 +186,7 @@ class ForeignCurrencyEntryTest {
     @Test
     @Config(qualifiers = "w411dp-h891dp")
     fun thePickerSearchesByCodeNameAndCountryAndListsTheAccountCurrencyThenRecentOnes() {
-        val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+        val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
         val observing = databases.scope()
         with(session.planning) { observing.observe(BUDGET) }
         runBlocking {

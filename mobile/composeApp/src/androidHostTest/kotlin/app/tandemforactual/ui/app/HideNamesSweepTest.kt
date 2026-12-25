@@ -87,7 +87,7 @@ class HideNamesSweepTest {
         val tag = record("tag", "tag-1", json = """{"id":"tag-1","tag":"maria-rent"}""").copy(budgetId = "budget")
         runBlocking { database.budgetRecordDao().put(tag) }
         val session =
-            TandemMobileSession(TandemApiClient(), database, { 0L }).apply {
+            databases.track(TandemMobileSession(TandemApiClient(), database, { 0L })).apply {
                 isLoadingSelectedBudgetMonth = false
                 accountRecords =
                     listOf(

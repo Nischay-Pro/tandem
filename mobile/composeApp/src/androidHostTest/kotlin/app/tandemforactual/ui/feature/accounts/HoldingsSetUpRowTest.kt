@@ -26,7 +26,7 @@ class HoldingsSetUpRowTest {
     @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+    private val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 

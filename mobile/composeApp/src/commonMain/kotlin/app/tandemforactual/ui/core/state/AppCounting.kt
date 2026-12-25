@@ -202,7 +202,8 @@ private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
  * sync; switching budgets or the display currency drops it. One build runs at a time and a finished build always lands, so a
  * sync that keeps changing the rows still shows each counting as it completes; changes made meanwhile wait as one newest
  * build. All state lives in one worker that takes its messages in order; [clear] cancels the running build and makes any
- * result of it unwelcome, and a failed build is tried again only for new inputs or [retry].
+ * result of it unwelcome, and a failed build is tried again only for new inputs or [retry]. However a build ends, cancelled from outside or by an unexpected
+ * exception included, it reports to the worker, so the next build can start and the screens show the failure.
  */
 @OptIn(ExperimentalAtomicApi::class)
 internal class AppCountingHolder(
@@ -323,7 +324,15 @@ internal class AppCountingHolder(
         val stamp = clears.load()
         settled = null
         failure = null
-        running = scope.launch { messages.trySend(Message.Done(startedIn, stamp, next, expectedResult { build(next) })) }
+        running =
+            scope.launch {
+                var result: Result<BuiltCounting?> = Result.failure(IllegalStateException("The counting build ended without a result"))
+                try {
+                    result = expectedResult { build(next) }
+                } finally {
+                    messages.trySend(Message.Done(startedIn, stamp, next, result))
+                }
+            }
     }
 }
 

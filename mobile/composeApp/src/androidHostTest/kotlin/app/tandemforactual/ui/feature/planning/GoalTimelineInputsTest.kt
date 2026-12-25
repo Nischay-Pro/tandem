@@ -44,7 +44,7 @@ class GoalTimelineInputsTest {
     @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
-    private val session = TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L })
+    private val session = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
     private val state = AppState().apply { selectedBudgetId = BUDGET }
     private val boat = SavingsGoal("boat", "Boat", 500_000, "USD", categoryId = "gifts")
     private var shown by mutableStateOf(true)

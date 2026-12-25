@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CoroutineDispatcher
@@ -13,6 +14,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.rules.ExternalResource
 
 /** Order outside the compose rule: databases close after the composition, their scopes and queries are done. */
@@ -20,6 +22,7 @@ class TestDatabases : ExternalResource() {
     private val queries = TrackedDispatcher()
     private val databases = mutableListOf<TandemDatabase>()
     private val scopes = mutableListOf<CoroutineScope>()
+    private val sessions = mutableListOf<TandemMobileSession>()
 
     fun open(): TandemDatabase =
         Room
@@ -28,6 +31,9 @@ class TestDatabases : ExternalResource() {
             .setQueryCoroutineContext(queries)
             .build()
             .also { databases += it }
+
+    /** [session]'s work, a counting build or a read of a database, is cancelled and awaited before the databases close. */
+    fun <T : TandemMobileSession> track(session: T): T = session.also { sessions += it }
 
     fun scope(): CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO).also { scopes += it }
 
@@ -44,7 +50,15 @@ class TestDatabases : ExternalResource() {
 
     override fun after() {
         try {
-            runBlocking { scopes.forEach { it.coroutineContext.job.cancelAndJoin() } }
+            runBlocking {
+                withTimeout(SCOPE_END_TIMEOUT_MILLIS) {
+                    scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
+                    sessions.forEach {
+                        it.sessionScope.coroutineContext.job
+                            .cancelAndJoin()
+                    }
+                }
+            }
             queries.awaitIdle()
             databases.forEach { it.close() }
         } finally {
@@ -105,6 +119,7 @@ class TestDatabases : ExternalResource() {
 
     private companion object {
         const val IDLE_TIMEOUT_NANOS = 10_000_000_000L
+        const val SCOPE_END_TIMEOUT_MILLIS = 10_000L
         const val TEST_LIMIT_MILLIS = 240_000L
         const val INTERRUPT_GRACE_MILLIS = 30_000L
         const val MILLIS_PER_SECOND = 1_000L

@@ -9,9 +9,12 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestCoroutineScheduler
@@ -237,6 +240,34 @@ class AppCountingHolderTest {
 
         assertEquals(1, builds)
         assertNull(holder.checking())
+        assertNull(holder.failure)
+    }
+
+    @Test
+    fun aBuildCancelledFromOutsideAnUnexpectedErrorAndAClosedPoolEachLeaveRoomForNewInputs() {
+        val handler = CoroutineExceptionHandler { _, _ -> }
+        val supervised = CoroutineScope(SupervisorJob() + StandardTestDispatcher(scheduler) + handler)
+        val ends =
+            ArrayDeque(
+                listOf<() -> Nothing>({
+                    throw CancellationException("pool closed")
+                }, { throw NotImplementedError("odd") }, { error("pool closed") }),
+            )
+        val holder =
+            AppCountingHolder(supervised) { next ->
+                if (next.today < "2026-12-04") ends.removeFirst()()
+                next.build()
+            }
+        listOf("2026-12-01", "2026-12-02", "2026-12-03").forEach { day ->
+            holder.load(inputs(-1_000, today = day))
+            scheduler.advanceUntilIdle()
+            assertNull(holder.checking())
+            assertNotNull(holder.failure)
+        }
+        holder.load(inputs(-4_000))
+        scheduler.advanceUntilIdle()
+
+        assertEquals(-4_000, holder.checking())
         assertNull(holder.failure)
     }
 }
