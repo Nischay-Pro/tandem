@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import androidx.room3.useReaderConnection
+import androidx.sqlite.SQLiteStatement
 import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -82,8 +83,8 @@ suspend fun LocalBudgetRepository.forEachVisibleRecord(
                 action(
                     VisibleRecord(
                         statement.getText(ID_COLUMN),
-                        statement.getText(LOCAL_COLUMN).takeUnless { statement.isNull(LOCAL_COLUMN) },
-                        statement.getText(REMOTE_COLUMN).takeUnless { statement.isNull(REMOTE_COLUMN) },
+                        statement.textOrNull(LOCAL_COLUMN),
+                        statement.textOrNull(REMOTE_COLUMN),
                         statement.getLong(PARENT_COLUMN) != 0L,
                         statement.takeUnless { it.isNull(TRANSFER_COLUMN) }?.let { it.getLong(TRANSFER_COLUMN) != 0L },
                     ),
@@ -92,6 +93,9 @@ suspend fun LocalBudgetRepository.forEachVisibleRecord(
         }
     }
 }
+
+/** The text in [column], or null. Asks first, because Android's driver throws when it reads a missing text. */
+internal fun SQLiteStatement.textOrNull(column: Int): String? = if (isNull(column)) null else getText(column)
 
 suspend fun LocalBudgetRepository.findRecordsByIds(
     budgetId: String,

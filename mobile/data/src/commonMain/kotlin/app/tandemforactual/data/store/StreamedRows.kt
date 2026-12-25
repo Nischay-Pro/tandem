@@ -84,5 +84,3 @@ private suspend fun LocalBudgetRepository.streamRows(
         }
     }
 }
-
-private fun SQLiteStatement.textOrNull(column: Int): String? = getText(column).takeUnless { isNull(column) }

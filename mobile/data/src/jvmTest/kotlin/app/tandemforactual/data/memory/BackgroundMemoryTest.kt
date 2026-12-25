@@ -4,6 +4,7 @@ import androidx.room3.Room
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.storedRecord
 import java.io.File
 import java.util.concurrent.TimeUnit
