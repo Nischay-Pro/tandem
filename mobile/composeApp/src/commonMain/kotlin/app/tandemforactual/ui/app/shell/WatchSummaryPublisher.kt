@@ -11,11 +11,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.watchBudgetTag
 import app.tandemforactual.data.store.watchSummaryJson
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.core.watch.watchSummaryFromOpenSession
 import app.tandemforactual.ui.core.watch.watchSummaryText
@@ -64,8 +67,9 @@ internal fun PublishWatchSummary(
         val todayIso = platformTodayIsoDate()
         val nowEpochMs = Clock.System.now().toEpochMilliseconds()
         if (link === WatchPairing) {
+            val tag = sharedBudgetId(preferences)?.let { id -> session.preferencesStore?.watchBudgetTag(id) }
             withContext(Dispatchers.Default) {
-                runCatching { watchSummaryFromOpenSession(repository, preferences, todayIso, nowEpochMs) }
+                runCatching { watchSummaryFromOpenSession(repository, preferences, todayIso, nowEpochMs, tag) }
             }.onSuccess(WatchPairing::updateOpenSummary)
         } else {
             val json =
@@ -94,15 +98,26 @@ private fun ShellContext.budgetOpenOnScreen(isAppInForeground: Boolean): Boolean
     return isAppInForeground && (!state.biometricLockEnabled || shell.appLockState.unlocked) && encryptedOpen
 }
 
+/** Every setting that changes what the watch shows, so changing one sends a new summary at once. */
+internal fun AppState.watchSummarySettings(): List<Any?> =
+    listOf(
+        selectedBudgetId,
+        selectedBudget,
+        selectedBudgetEncrypted,
+        privacyModeEnabled,
+        privacyMaskNames,
+        readOnlyMode,
+        biometricLockEnabled,
+        watchSettings,
+        lastTransactionAccountId,
+        pinnedCategoryIds,
+        monthStart,
+    )
+
 private fun ShellContext.watchSummaryKey(opened: Boolean): List<Any?> =
     listOf(
         opened,
-        state.selectedBudgetId,
-        state.privacyModeEnabled,
-        state.readOnlyMode,
-        state.biometricLockEnabled,
-        state.watchSettings,
-        state.lastTransactionAccountId,
+        state.watchSummarySettings(),
         mobileSession.lastSyncSummary,
         mobileSession.pendingWrites.size,
         mobileSession.budgetQueue.budgetMutationReviewsFor(state.selectedBudgetId).size,

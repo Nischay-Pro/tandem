@@ -14,6 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -34,6 +36,7 @@ import app.tandemforactual.wear.data.WatchText
 
 @Composable
 fun BillsScreen(summary: WatchSummary?) {
+    val res = LocalResources.current
     val listState = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState) { padding ->
@@ -52,10 +55,13 @@ fun BillsScreen(summary: WatchSummary?) {
             bills.forEach { bill ->
                 item {
                     Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
-                        LabelledRow(bill.name, WatchText.billAmount(checkNotNull(summary), bill.amountMinor))
-                        Text(WatchText.billDate(bill.date), style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
+                        LabelledRow(bill.name, WatchText.billAmountText(res, checkNotNull(summary), bill))
+                        Text(WatchText.billDue(res, bill.date), style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
                     }
                 }
+            }
+            if (summary != null && summary.billsMore > 0) {
+                item { Hint(pluralStringResource(R.plurals.watch_bills_more, summary.billsMore, summary.billsMore)) }
             }
         }
     }

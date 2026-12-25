@@ -37,9 +37,11 @@ class MainActivity : ComponentActivity() {
                         store.connected,
                         store.unlinkLosses.lost,
                         store.unlinkLosses::dismiss,
+                        store.refusals.messages,
+                        store.refusals::dismiss,
                     ),
                 quickAddRequest = quickAddRequests.intValue,
-                onAdd = { amount, categoryId, payee -> QuickAdds.add(this, amount, categoryId, payee) },
+                onAdd = { amount, categoryId, payee, budgetTag -> QuickAdds.add(this, amount, categoryId, payee, budgetTag) },
                 onRefresh = { lifecycleScope.launch { WatchLink.pull(this@MainActivity, force = true) } },
                 onSendNow = { QuickAdds.sendNow(this) },
                 link =

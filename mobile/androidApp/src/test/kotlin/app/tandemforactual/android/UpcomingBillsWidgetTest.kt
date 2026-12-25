@@ -11,7 +11,7 @@ import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class UpcomingBillsWidgetTest {
-    private val rent = DueSchedule("rent@2026-11-28", "rent", "Rent", "2026-11-28", -150_000)
+    private val rent = DueSchedule("rent@2026-11-28", "rent", "Rent", "2026-11-28", -150_000, rangeMinor = null, approximate = false)
 
     @Test
     fun eachBillShowsWhenItsDueThenWhatItIs() {

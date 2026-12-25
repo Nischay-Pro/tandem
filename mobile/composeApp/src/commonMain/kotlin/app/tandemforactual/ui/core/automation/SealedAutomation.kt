@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_SIGN_CHARACTERS
 import app.tandemforactual.ui.core.AT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.CATEGORY_RECORD
 import app.tandemforactual.ui.core.CLEARED_FIELD
 import app.tandemforactual.ui.core.DATE_FIELD
 import app.tandemforactual.ui.core.EXTERNAL_FIELD
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.PAYEE_FIELD
 import app.tandemforactual.ui.core.SOURCE_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.watch.watchAccount
 import app.tandemforactual.ui.generated.resources.Res
@@ -178,6 +181,10 @@ private suspend fun applySealedEntry(
         )
     val at = (payload[AT_FIELD] as? JsonPrimitive)?.longOrNull ?: 0L
     val source = text(SOURCE_FIELD) ?: "Automation"
+    val unknownCategory =
+        source == WATCH_SOURCE &&
+            input.category != null &&
+            repository.findRecords(budgetId, CATEGORY_RECORD).matching(input.category) == null
     return !addAutomatedTransaction(
         database,
         budgetId,
@@ -186,7 +193,7 @@ private suspend fun applySealedEntry(
         context.todayIso,
         at,
         transactionId,
-        context.reviewFirst || (payload["review"] as? JsonPrimitive)?.booleanOrNull == true,
+        context.reviewFirst || unknownCategory || (payload["review"] as? JsonPrimitive)?.booleanOrNull == true,
         writeLock = context.writeLock,
     ).repeated
 }

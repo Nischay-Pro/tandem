@@ -25,9 +25,11 @@ The watch says **Linked** when it's done, and your budget appears a moment later
 - While **Send summary only after unlock** holds back new numbers, or Tandem can't read an encrypted budget in the background, the watch keeps what it shows. Quick adds still go through.
 - When the phone hasn't answered for an hour, the glance says **Phone out of reach** and when it last updated.
 
+With **Hide names too** on in [Privacy mode](../security/privacy-mode.md), the watch gets no account, category, payee or bill names, only dots, and quick add skips the category and payee steps, because a list of identical dots can't be chosen from. The expense is added without a category and shows as uncategorized in Tandem, and the confirm screen says “No category: names are hidden”. The budget name stays.
+
 ## Glance view and Quick Add
 
-- **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories. Swipe to the side for the next three bills due in the next month.
+- **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories. Swipe to the side for the bills due in the next month: the first three, then how many more are waiting in Tandem. A bill whose amount varies shows both ends (“$10 to $20”), a rough one starts with “About”, and one that has come is marked **Overdue** or **Due today**. The per-day figure is rounded to the nearest cent.
 - **Category details**: Tap a pinned category to see what's **Budgeted**, **Spent**, and **Left** (or **Over**) this month, and its **Recent** transactions.
 - **Quick Add (keypad and voice)**: Tap **Add** on the watch to log a new transaction in three quick steps:
   1. Enter the **amount** using the watch keypad or **voice input** (microphone button).
@@ -35,6 +37,8 @@ The watch says **Linked** when it's done, and your budget appears a moment later
   3. Optionally pick a **recent payee** (or skip).
 
   The transaction is saved to the account you used last, queued through Tandem on your Android device, and tagged with the watch in Change history.
+
+  An entry is added only to the budget that was open on the watch when you entered it. If you switch budgets in Tandem while the watch is out of reach, the entry isn’t added to the new budget: when it arrives the watch tells you the amount and why. If the entry had already reached the first budget and only the confirmation got lost, the watch counts it as added and nothing is added twice. A category that was deleted in the meantime is turned down with a message instead of adding the entry without a category; choosing no category is still fine. If the budget is an encrypted one that is still locked, the watch says the entry is saved; when the budget is opened and its category is gone by then, the entry waits under [To approve](../features/accounts.md#to-approve) instead of being added without a category. Before your phone has sent its budget to the watch, adding is turned down with “Not ready yet” rather than sending an entry that doesn’t know its budget; try again in a moment. After **Link again**, waiting entries stay only if the phone shows the same budget again, and are otherwise counted as not added.
 
 ## Wear OS Tiles
 

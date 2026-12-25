@@ -57,6 +57,30 @@ class QuickAddQueueTest {
     }
 
     @Test
+    fun anEntryKeepsTheBudgetTagItWasEnteredUnderAndAnOldOneHasNone() {
+        val tagged = WatchQuickAdd("a", -500, null, null, 0, budgetTag = "tag-1")
+        val stored = WatchCodec.decodeQueue(WatchCodec.encodeQueue(QuickAddQueue().enqueue(tagged).items))
+        val old = WatchCodec.decodeQueue("""[{"e":{"id":"b","a":-500,"at":0}}]""")
+
+        assertEquals("tag-1", stored.single().entry.budgetTag)
+        assertEquals(null, old.single().entry.budgetTag)
+    }
+
+    @Test
+    fun aQueueIsSplitByTheBudgetTheEntriesWereEnteredUnder() {
+        val queue =
+            QuickAddQueue()
+                .enqueue(WatchQuickAdd("a", -500, null, null, 0, budgetTag = "tag-1"))
+                .enqueue(WatchQuickAdd("b", -500, null, null, 0, budgetTag = "tag-2"))
+                .enqueue(entry("c"))
+
+        assertEquals(listOf("a"), queue.forBudget("tag-1").items.map { it.entry.entryId })
+        assertEquals(listOf("b", "c"), queue.notForBudget("tag-1").items.map { it.entry.entryId })
+        assertTrue(queue.forBudget(null).items.isEmpty())
+        assertEquals(listOf("a", "b", "c"), queue.notForBudget(null).items.map { it.entry.entryId })
+    }
+
+    @Test
     fun aFullQueueKeepsEveryUnsentEntry() {
         val full = (1..QuickAddQueue.MAX_ITEMS).fold(QuickAddQueue()) { acc, index -> acc.enqueue(entry("e$index")) }
 

@@ -66,37 +66,39 @@ suspend fun watchSummary(
     val recent = recentTransactions(repository, budgetId, ActualDates.addDays(todayIso, -RECENT_DAYS))
     val allowance = month?.long("totalBalance")?.let { dailyAllowance(it, todayIso, monthStartOf(preferences)) }
     val glance = WatchSettings.from(preferences)
-    return WatchSummary(
-        state = state,
-        generatedAtEpochMs = nowEpochMs,
-        budgetId = budgetId,
-        budgetName = name,
-        syncedAtEpochMs = repository.readSyncState(budgetId)?.lastSyncedAtEpochMs,
-        leftToSpend = month?.long("totalBalance")?.let(money),
-        leftToSpendNegative = (month?.long("totalBalance") ?: 0) < 0,
-        toBudget = month?.long("toBudget")?.let(money),
-        toBudgetNegative = (month?.long("toBudget") ?: 0) < 0,
-        perDay = allowance?.let { money(it.perDayMinor) },
-        daysLeft = allowance?.daysLeft,
-        perDayFirst = glance.perDayFirst,
-        nextBillOnGlance = glance.nextBillOnGlance,
-        categoriesOnGlance = glance.categoriesOnGlance,
-        categories =
-            shown.map { category ->
-                val lines = if (amounts) recent.filter { it.categoryId == category.id }.take(TRANSACTION_COUNT) else emptyList()
-                watchCategory(category, money, lines.map { it.toWatch(payeeNames, text.noPayee, money) })
-            },
-        bills =
-            upcomingBills(repository, budgetId, todayIso).take(BILL_COUNT).map { bill ->
-                WatchBill(bill.name, bill.date, bill.amountMinor?.let { money(kotlin.math.abs(it)) })
-            },
-        quickAdd =
-            if (quickAddOpen) {
-                quickAddChoices(repository, budgetId, preferences, settings, recent, payeeNames, all, shown)
-            } else {
-                WatchQuickAdd(open = false)
-            },
-    )
+    val built =
+        WatchSummary(
+            state = state,
+            generatedAtEpochMs = nowEpochMs,
+            budgetId = budgetId,
+            budgetName = name,
+            syncedAtEpochMs = repository.readSyncState(budgetId)?.lastSyncedAtEpochMs,
+            leftToSpend = month?.long("totalBalance")?.let(money),
+            leftToSpendNegative = (month?.long("totalBalance") ?: 0) < 0,
+            toBudget = month?.long("toBudget")?.let(money),
+            toBudgetNegative = (month?.long("toBudget") ?: 0) < 0,
+            perDay = allowance?.let { money(it.perDayMinor) },
+            daysLeft = allowance?.daysLeft,
+            perDayFirst = glance.perDayFirst,
+            nextBillOnGlance = glance.nextBillOnGlance,
+            categoriesOnGlance = glance.categoriesOnGlance,
+            categories =
+                shown.map { category ->
+                    val lines = if (amounts) recent.filter { it.categoryId == category.id }.take(TRANSACTION_COUNT) else emptyList()
+                    watchCategory(category, money, lines.map { it.toWatch(payeeNames, text.noPayee, money) })
+                },
+            bills =
+                upcomingBills(repository, budgetId, todayIso).take(BILL_COUNT).map { bill ->
+                    WatchBill(bill.name, bill.date, bill.amountMinor?.let { money(kotlin.math.abs(it)) })
+                },
+            quickAdd =
+                if (quickAddOpen) {
+                    quickAddChoices(repository, budgetId, preferences, settings, recent, payeeNames, all, shown)
+                } else {
+                    WatchQuickAdd(open = false)
+                },
+        )
+    return if (preferences["privacyModeEnabled"] == "true" && preferences["privacyMaskNames"] == "true") built.withoutNames() else built
 }
 
 /** Categories the watch can pin, from this month of the open budget. */

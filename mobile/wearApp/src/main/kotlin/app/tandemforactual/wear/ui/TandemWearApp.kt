@@ -51,9 +51,14 @@ class QuickAddDraft {
     var categoryId by mutableStateOf<String?>(null)
     var categoryName by mutableStateOf<String?>(null)
     var payee by mutableStateOf<String?>(null)
+    var budgetTag by mutableStateOf<String?>(null)
     var delivery by mutableStateOf(QuickAddDelivery.SAVED)
 
-    fun reset(fractionDigits: Int) {
+    fun reset(
+        fractionDigits: Int,
+        budgetTag: String? = null,
+    ) {
+        this.budgetTag = budgetTag
         amount = AmountEntry(fractionDigits = fractionDigits)
         categoryId = null
         categoryName = null
@@ -68,6 +73,8 @@ class LinkFlows(
     val connected: StateFlow<Boolean>,
     val lost: StateFlow<LostEntries?>,
     val dismissLost: () -> Unit,
+    val refusals: StateFlow<List<String>>,
+    val dismissRefusals: () -> Unit,
 )
 
 /** What the glance says about the link: its [status], [outOfReach] once the phone hasn't answered for a while, and [lost] entries an unlink cleared. */
@@ -76,6 +83,8 @@ class GlanceLink(
     val outOfReach: String? = null,
     val lost: String? = null,
     val dismissLost: () -> Unit = {},
+    val refused: String? = null,
+    val dismissRefused: () -> Unit = {},
 )
 
 /** What linking does: pair by a method while showing its QR code or code, and unlink, true when the phone heard. */
@@ -90,7 +99,7 @@ fun TandemWearApp(
     queueFlow: StateFlow<QuickAddQueue>,
     linkFlows: LinkFlows,
     quickAddRequest: Int,
-    onAdd: suspend (amountMinor: Long, categoryId: String?, payee: String?) -> QuickAddDelivery,
+    onAdd: suspend (amountMinor: Long, categoryId: String?, payee: String?, budgetTag: String?) -> QuickAddDelivery,
     onRefresh: () -> Unit,
     onSendNow: suspend () -> Unit,
     link: LinkActions,
@@ -103,7 +112,7 @@ fun TandemWearApp(
     val digits = summary?.money?.fractionDigits ?: 2
 
     fun startQuickAdd() {
-        draft.reset(digits)
+        draft.reset(digits, summary?.budgetTag)
         if (queue.isFull) draft.delivery = QuickAddDelivery.FULL
         navController.navigate(if (queue.isFull) Routes.SENT else Routes.AMOUNT) { popUpTo(Routes.GLANCE) }
     }
@@ -134,7 +143,9 @@ fun TandemWearApp(
                     CategoryScreen(summary, summary?.categories?.firstOrNull { it.id == entry.arguments?.getString("id") })
                 }
                 composable(Routes.AMOUNT) {
-                    AmountScreen(draft, summary) { navController.navigate(Routes.CATEGORY_CHOICE) }
+                    AmountScreen(draft, summary) {
+                        navController.navigate(if (summary?.namesHidden == true) Routes.CONFIRM else Routes.CATEGORY_CHOICE)
+                    }
                 }
                 composable(Routes.CATEGORY_CHOICE) { CategoryChoiceRoute(summary, draft, navController) }
                 composable(Routes.PAYEE) {
@@ -146,7 +157,7 @@ fun TandemWearApp(
                 composable(Routes.CONFIRM) {
                     ConfirmScreen(draft, summary) {
                         scope.launch {
-                            draft.delivery = onAdd(draft.amount.signedMinor, draft.categoryId, draft.payee)
+                            draft.delivery = onAdd(draft.amount.signedMinor, draft.categoryId, draft.payee, draft.budgetTag)
                             navController.navigate(Routes.SENT) { popUpTo(Routes.GLANCE) }
                         }
                     }
@@ -190,6 +201,7 @@ private fun rememberGlanceLink(linkFlows: LinkFlows): GlanceLink {
     val lastContactAt by linkFlows.lastContactAt.collectAsState()
     val connected by linkFlows.connected.collectAsState()
     val lost by linkFlows.lost.collectAsState()
+    val refusals by linkFlows.refusals.collectAsState()
     val now by produceState(System.currentTimeMillis()) {
         while (true) {
             delay(CLOCK_TICK_MS)
@@ -198,7 +210,14 @@ private fun rememberGlanceLink(linkFlows: LinkFlows): GlanceLink {
     }
     val res = LocalResources.current
     val outOfReach = if (connected || status == LinkStatus.UNLINKED) null else LinkText.outOfReach(res, lastContactAt, now)
-    return GlanceLink(status, outOfReach, lost?.let { LinkText.lost(res, it) }, linkFlows.dismissLost)
+    return GlanceLink(
+        status,
+        outOfReach,
+        lost?.let { LinkText.lost(res, it) },
+        linkFlows.dismissLost,
+        refusals.takeIf { it.isNotEmpty() }?.joinToString("\n"),
+        linkFlows.dismissRefusals,
+    )
 }
 
 /** Goes back to the glance and forgets the draft when the watch is unlinked while an entry is being added. */

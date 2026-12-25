@@ -5,6 +5,9 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
@@ -33,6 +36,43 @@ class UpcomingBillsTest {
                 val repository = LocalBudgetRepository(database) { 1L }
                 repository.applyFullSnapshot("budget", "g", "1", null, windowSchedules("budget", "g"))
                 assertEquals(listOf("Today", "Last day"), upcomingBills(repository, "budget", WINDOW_TODAY).map { it.name })
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aRangeNeedsBothEndsAndARoughAmountComesFromTheRulesAmountCondition() =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val repository = LocalBudgetRepository(database) { 1L }
+                val day = WINDOW_TODAY
+                val records =
+                    listOf(
+                        "both" to """{"name":"Both","next_date":"$day","amount":{"num1":-9000,"num2":-5000}}""",
+                        "low" to """{"name":"Low","next_date":"$day","amount":{"num1":-9000}}""",
+                        "high" to """{"name":"High","next_date":"$day","amount":{"num2":-5000}}""",
+                        "rough" to """{"name":"Rough","next_date":"$day","amount":-4000,"rule":"rule-rough"}""",
+                        "date-rule" to """{"name":"Dated","next_date":"$day","amount":-4000,"rule":"rule-date"}""",
+                        "no-conditions" to """{"name":"Bare","next_date":"$day","amount":-4000,"rule":"rule-bare"}""",
+                    ).map { (id, json) -> RemoteBudgetRecord("budget", "schedule", id, "r-$id", json, "g") } +
+                        listOf(
+                            "rule-rough" to """{"id":"rule-rough","conditions":[{"field":"amount","op":"isapprox","value":-4000}]}""",
+                            "rule-date" to """{"id":"rule-date","conditions":[{"field":"date","op":"isapprox","value":"$day"}]}""",
+                            "rule-bare" to """{"id":"rule-bare"}""",
+                        ).map { (id, json) -> RemoteBudgetRecord("budget", "rule", id, "r-$id", json, "g") }
+                repository.applyFullSnapshot("budget", "g", "1", null, records)
+
+                val bills = dueSchedules(repository, "budget", day, day).associateBy { it.name }
+
+                assertEquals(-9000L to -5000L, bills.getValue("Both").rangeMinor)
+                assertNull(bills.getValue("Low").rangeMinor)
+                assertNull(bills.getValue("High").rangeMinor)
+                assertTrue(bills.getValue("Rough").approximate)
+                assertFalse(bills.getValue("Dated").approximate)
+                assertFalse(bills.getValue("Bare").approximate)
+                assertFalse(bills.getValue("Both").approximate)
             } finally {
                 database.close()
             }

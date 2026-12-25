@@ -66,7 +66,22 @@ data class WatchSummary(
     val bills: List<WatchBill> = emptyList(),
     val quickAdd: WatchQuickAdd = WatchQuickAdd(open = false),
     val lockedByAppLock: Boolean = false,
+    val namesHidden: Boolean = false,
 )
+
+/** [this] with every name but the budget's replaced by the mask, and no payees, which a quick add would send back as text. */
+fun WatchSummary.withoutNames(): WatchSummary =
+    copy(
+        namesHidden = true,
+        categories = categories.map { it.copy(name = MASKED_NAME, transactions = emptyList()) },
+        bills = bills.map { it.copy(name = MASKED_NAME) },
+        quickAdd =
+            quickAdd.copy(
+                accounts = quickAdd.accounts.map { it.copy(name = MASKED_NAME) },
+                payees = emptyList(),
+                recentCategories = quickAdd.recentCategories.map { it.copy(name = MASKED_NAME) },
+            ),
+    )
 
 /** WatchConnectivity's application context is small; the summary stays under this many bytes of UTF-8. */
 const val WATCH_SUMMARY_MAX_BYTES = 2048
@@ -138,6 +153,7 @@ private fun encode(summary: WatchSummary): String =
         put("v", 1)
         put("s", summary.state.code)
         if (summary.lockedByAppLock) put("al", true)
+        if (summary.namesHidden) put("nh", true)
         put("g", summary.generatedAtEpochMs)
         summary.budgetId?.let { put("k", it) }
         summary.budgetName?.let { put("b", it) }
@@ -218,7 +234,7 @@ data class DailyAllowance(
 )
 
 /**
- * An even split of [leftMinor] over the days left in the period holding [todayIso] under [monthStart], today included; an
+ * An even split of [leftMinor], rounded to the nearest cent, over the days left in the period holding [todayIso] under [monthStart], today included; an
  * overspend is shown whole, not divided.
  */
 fun dailyAllowance(
@@ -227,5 +243,5 @@ fun dailyAllowance(
     monthStart: MonthStart,
 ): DailyAllowance {
     val daysLeft = spendingDays(todayIso, monthStart).left
-    return DailyAllowance(if (leftMinor > 0) leftMinor / daysLeft else leftMinor, daysLeft)
+    return DailyAllowance(if (leftMinor > 0) (leftMinor * 2 + daysLeft) / (daysLeft * 2) else leftMinor, daysLeft)
 }

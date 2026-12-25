@@ -72,6 +72,10 @@ class TestPhone(
         if (summaryMissing) throw IllegalStateException("not published yet") else SummaryAnswer.Show(summary)
 
     override suspend fun quickAdd(entry: WatchQuickAdd): WatchQuickAddResult {
+        val own = summary?.budgetTag
+        if (entry.budgetTag != null && own != null && entry.budgetTag != own) {
+            return WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, "Not added: another budget is open here.")
+        }
         added += entry.entryId
         return WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.ADDED)
     }
