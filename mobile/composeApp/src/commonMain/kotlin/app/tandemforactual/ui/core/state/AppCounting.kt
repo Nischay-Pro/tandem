@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.session.budget.accountRecordsWithQueuedEdits
 import app.tandemforactual.ui.core.session.budget.waitingEditsFor
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.observeCountedRows
+import kotlin.concurrent.atomics.AtomicBoolean
 import kotlin.concurrent.atomics.AtomicInt
 import kotlin.concurrent.atomics.ExperimentalAtomicApi
 import kotlin.concurrent.atomics.incrementAndFetch
@@ -201,7 +202,7 @@ private fun CountingRecordSet.sameAs(other: CountingRecordSet): Boolean =
  * screen that counts. While a rebuild for the same budget runs, the last one stays, so nothing blinks after a save or
  * sync; switching budgets or the display currency drops it. One build runs at a time and a finished build always lands, so a
  * sync that keeps changing the rows still shows each counting as it completes; changes made meanwhile wait as one newest
- * build. All state lives in one worker that takes its messages in order; [clear] cancels the running build and makes any
+ * build. All state lives in one worker, started by the first load, that takes its messages in order; [clear] cancels the running build and makes any
  * result of it unwelcome, and a failed build is tried again only for new inputs or [retry]. However a build ends, cancelled from outside or by an unexpected
  * exception included, it reports to the worker, so the next build can start and the screens show the failure.
  */
@@ -235,6 +236,7 @@ internal class AppCountingHolder(
 
     private val messages = Channel<Message>(Channel.UNLIMITED)
     private val clears = AtomicInt(0)
+    private val working = AtomicBoolean(false)
     private var built by mutableStateOf<Landed?>(null, neverEqualPolicy())
 
     /** Why the newest build failed, until its inputs change or [retry] asks again; null while all is well. */
@@ -245,12 +247,6 @@ internal class AppCountingHolder(
     private var settled: CountingInputs? = null
     private var running: Job? = null
     private var epoch = 0
-
-    init {
-        scope.launch {
-            for (message in messages) handle(message)
-        }
-    }
 
     fun valueFor(
         budgetId: String,
@@ -263,6 +259,11 @@ internal class AppCountingHolder(
 
     fun load(inputs: CountingInputs) {
         messages.trySend(Message.Load(inputs))
+        if (working.compareAndSet(false, true)) {
+            scope.launch {
+                for (message in messages) handle(message)
+            }
+        }
     }
 
     /**

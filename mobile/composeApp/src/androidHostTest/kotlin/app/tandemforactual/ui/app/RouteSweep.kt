@@ -81,7 +81,7 @@ internal const val GOAL_NAME = "Holiday trip to Lisbon with Maria"
 internal const val BILL_NAME = "Rent shared with Maria and Alex"
 internal const val SAMPLE_NOTE = "Rent for Marisol"
 internal const val SAVINGS_ACCOUNT = "Long-term savings for the house deposit"
-private const val BIG = 9_876_543_210_99L
+internal const val BIG = 9_876_543_210_99L
 
 internal fun sampleState(): AppState =
     AppState().apply {

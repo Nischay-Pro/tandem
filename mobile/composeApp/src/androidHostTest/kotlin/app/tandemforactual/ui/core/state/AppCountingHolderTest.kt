@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.awaitCancellation
@@ -269,5 +270,20 @@ class AppCountingHolderTest {
 
         assertEquals(-4_000, holder.checking())
         assertNull(holder.failure)
+    }
+
+    @Test
+    fun aHolderThatNeverCountsKeepsNoCoroutineAndTheFirstLoadStartsTheWorker() {
+        val job = Job()
+        val own = CoroutineScope(job + StandardTestDispatcher(scheduler))
+        val holder = AppCountingHolder(own)
+        holder.clear()
+        holder.retry()
+        scheduler.advanceUntilIdle()
+        assertEquals(0, job.children.count())
+        holder.load(inputs(-4_000))
+        scheduler.advanceUntilIdle()
+        assertEquals(1, job.children.count())
+        assertEquals(-4_000, holder.checking())
     }
 }

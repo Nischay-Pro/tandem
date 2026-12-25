@@ -117,7 +117,18 @@ class HideAmountsSweepTest {
                 privacyModeEnabled = hideAmounts
                 selectedTransactionIsLive = true
             }
-        val session = databases.track(databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 0L })))
+        val database = databases.open()
+        val body = """{"id":"t1","account":"checking","amount":-$BIG,"date":"2026-12-05"}"""
+        val shownTransaction =
+            record("transaction", "t1", json = body).copy(
+                budgetId = state.selectedBudgetId,
+                localJson = body,
+                recordDate = "2026-12-05",
+                accountId = "checking",
+                amountMinor = -BIG,
+            )
+        runBlocking { database.budgetRecordDao().put(shownTransaction) }
+        val session = databases.track(TandemMobileSession(TandemApiClient(), database, { 0L }))
         val shown = mutableStateOf(SWEPT_ROUTES.first())
         composeTestRule.setContent {
             val route = shown.value
