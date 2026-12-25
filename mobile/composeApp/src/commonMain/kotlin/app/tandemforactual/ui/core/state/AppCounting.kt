@@ -270,8 +270,8 @@ internal class AppCountingHolder(
      */
     fun clear() {
         clears.incrementAndFetch()
-        built = null
         messages.trySend(Message.Clear)
+        built = null
     }
 
     /** Builds the newest inputs again after a failure, for a person who asked. */
