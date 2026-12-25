@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
@@ -16,20 +17,25 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeUp
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.height
 import app.tandemforactual.ui.app.shell.hidesAddOverPageFoot
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.ui.SyncStatusRing
+import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -136,6 +142,33 @@ class LargeTextLayoutTest {
         repeat(20) { composeTestRule.onNodeWithTag(PAGE).performTouchInput { swipeDown() } }
         composeTestRule.waitForIdle()
         assertEquals(before, composeTestRule.onNodeWithTag(PAGE).getBoundsInRoot().bottom)
+    }
+
+    @Test
+    @Config(qualifiers = "w280dp-h640dp-xxhdpi")
+    fun countryPillsKeepEveryWordOnOneLineInANarrowWindow() {
+        show(1f) {
+            Box(Modifier.width(220.dp)) {
+                PillGrid(
+                    listOf("NL" to "Netherlands", "DE" to "Germany", "PT" to "Portugal", "CH" to "Switzerland"),
+                    selected = "NL",
+                    onSelect = {},
+                    columns = 2,
+                    flag = { it },
+                )
+            }
+        }
+        listOf("Netherlands", "Germany", "Portugal", "Switzerland").forEach { word ->
+            val layouts = mutableListOf<TextLayoutResult>()
+            composeTestRule
+                .onAllNodesWithText(word)
+                .onFirst()
+                .fetchSemanticsNode()
+                .config[SemanticsActions.GetTextLayoutResult]
+                .action
+                ?.invoke(layouts)
+            assertEquals(1, layouts.single().lineCount, "$word breaks inside the word")
+        }
     }
 
     @Test

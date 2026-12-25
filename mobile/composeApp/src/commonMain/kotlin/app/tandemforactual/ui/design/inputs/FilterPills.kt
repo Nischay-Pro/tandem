@@ -132,7 +132,7 @@ internal fun <T> PillGrid(
     flag: (T) -> String? = { null },
 ) {
     val measurer = rememberTextMeasurer()
-    val style = TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
+    val style = LocalTextStyle.current.merge(TextStyle(fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold))
     val flagged = options.any { flagEmoji(flag(it.first).orEmpty()).isNotEmpty() }
     val flagWidth = if (flagged) measurer.measure(flagEmoji(EU_FLAG_REGION), style).size.width else 0
     val longestWord =

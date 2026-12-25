@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.isNarrowWindow
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.activity.ActivitySearchFilterChip
 import app.tandemforactual.ui.feature.activity.ActivitySearchQuickFilter
@@ -246,7 +247,7 @@ internal fun ActivitySearchResultsHeader(
     hasActiveSearch: Boolean,
     resultCount: Int,
 ) {
-    if (LocalDensity.current.fontScale >= STACKED_RESULTS_HEADER_FONT_SCALE) {
+    if (LocalDensity.current.fontScale >= STACKED_RESULTS_HEADER_FONT_SCALE || isNarrowWindow()) {
         Column(
             Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
