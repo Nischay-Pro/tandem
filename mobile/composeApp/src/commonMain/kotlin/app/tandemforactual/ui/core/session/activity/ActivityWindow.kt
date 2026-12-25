@@ -155,7 +155,8 @@ internal class ActivityWindow(
 
     /**
      * Reads the rows the window holds again, by their place in the list, after a change to the budget: a row that changed
-     * is replaced where it is, one added or removed inside the window appears or goes, and the rest stay as they are.
+     * is replaced where it is, one added or removed inside the window appears or goes, and the rest stay as they are. A
+     * window at the top of the list stays there, so a row added above its first one shows too.
      */
     suspend fun refresh(budgetId: String) {
         if (budgetId != this.budgetId || request == null) return
@@ -165,7 +166,7 @@ internal class ActivityWindow(
             val current = request ?: return@work
             val held = rows.toList()
             val reading = ActivityWindowSource.open(repository, budgetId, current)
-            val above = held.firstOrNull()?.let { reading.before(reading.entry(it), 1).firstOrNull() }
+            val above = held.firstOrNull()?.takeIf { hasNewer }?.let { reading.before(reading.entry(it), 1).firstOrNull() }
             val size = maxOf(held.size, ACTIVITY_TRANSACTION_PAGE_SIZE)
             val read = reading.after(above, size + 1)
             val found = read.take(size).map { it.row }

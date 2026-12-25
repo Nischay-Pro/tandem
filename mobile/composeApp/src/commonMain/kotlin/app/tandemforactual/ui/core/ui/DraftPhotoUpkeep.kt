@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.receiptPhotoAction
 import app.tandemforactual.ui.core.session.planning.removeDraftPhoto
 import app.tandemforactual.ui.core.session.planning.saveDraftPhoto
 import app.tandemforactual.ui.core.session.planning.sweepDraftPhotos
@@ -36,9 +37,9 @@ internal fun DraftPhotoUpkeep(
                 Triple(mobileSession.boundEncryptedBudgetId, mobileSession.isSavingTransaction, mobileSession.encryptedStorageRequired),
             )
         }.collect { (draft, photo, status) ->
-            mobileSession.keep(draft, photo)
-            previous?.takeIf { it != draft }?.let { mobileSession.dropIfUnsaved(it) }
-            previous = draft
+            val safe = mobileSession.keep(draft, photo)
+            if (safe) previous?.takeIf { it != draft }?.let { mobileSession.dropIfUnsaved(it) }
+            if (safe || previous == null) previous = draft
             if (!swept || sweptBound != status.first) {
                 swept = true
                 sweptBound = status.first
@@ -53,16 +54,22 @@ private data class DraftKey(
     val id: String,
 )
 
+/** Stores [photo] under [draft] and says whether an earlier copy may go: it is stored now, or there is nothing to store. */
 private suspend fun TandemMobileSession.keep(
     draft: DraftKey,
     photo: ByteArray?,
-) {
-    if (photo == null || draft.id.isBlank() || isSavingTransaction) return
-    if (transactions.draftSaved(draft.budgetId, draft.id) == true || isSavingTransaction) return
-    saveDraftPhoto(draft.budgetId, draft.id, photo)
-}
+): Boolean =
+    when {
+        photo == null || draft.id.isBlank() -> true
+        isSavingTransaction -> false
+        isSaved(draft) -> true
+        else -> !isSavingTransaction && saveDraftPhoto(draft.budgetId, draft.id, photo)
+    }
+
+private suspend fun TandemMobileSession.isSaved(draft: DraftKey): Boolean =
+    receiptPhotoAction(false) { transactions.draftSaved(draft.budgetId, draft.id) == true }
 
 private suspend fun TandemMobileSession.dropIfUnsaved(gone: DraftKey) {
     if (gone.id.isBlank()) return
-    if (transactions.draftSaved(gone.budgetId, gone.id) != true) removeDraftPhoto(gone.budgetId, gone.id)
+    if (!isSaved(gone)) removeDraftPhoto(gone.budgetId, gone.id)
 }
