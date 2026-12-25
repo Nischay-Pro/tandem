@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.search
 
 /** Filters opened from a figure, such as a report's or a payee's, which counts a split by its parts and never by itself. */
-private val PART_FIELDS = setOf(ActivitySearchField.CATEGORY_NOT_IN, ActivitySearchField.PAYEE_IN, ActivitySearchField.TAG_SET)
+internal val PART_FIELDS = setOf(ActivitySearchField.CATEGORY_NOT_IN, ActivitySearchField.PAYEE_IN, ActivitySearchField.TAG_SET)
 
 /**
  * The indices of the [records] the search finds, or of every transaction when [prepared] is null. A split is found by its

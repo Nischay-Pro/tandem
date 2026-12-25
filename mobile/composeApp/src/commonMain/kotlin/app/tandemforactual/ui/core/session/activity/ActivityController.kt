@@ -42,6 +42,12 @@ internal class ActivityController(
     /** The list Activity shows, read in windows from the database. */
     val window = ActivityWindow(host)
 
+    /** Prepares what search reads of the notes, in the background. */
+    val searchPreparation = ActivitySearchPreparation(host)
+
+    /** The transactions the open search finds. */
+    val searchWindow = ActivitySearchWindow(host, searchPreparation)
+
     val activityTransactionRecords = mutableStateListOf<BudgetRecordEntity>()
 
     var activityTransactionRecordsVersion by mutableStateOf(0)
@@ -226,5 +232,7 @@ internal class ActivityController(
         hasMoreActivityTransactions = false
         accountActivitySnapshots.clear()
         window.reset()
+        searchPreparation.cancel()
+        searchWindow.cancel()
     }
 }

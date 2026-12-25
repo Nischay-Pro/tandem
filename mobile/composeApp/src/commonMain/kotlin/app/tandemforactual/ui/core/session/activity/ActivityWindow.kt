@@ -66,6 +66,7 @@ internal class ActivityWindow(
         private set
 
     private var source: ActivityWindowSource? = null
+    private var failed = Failed.OLDER
     private val mutex = Mutex()
 
     /** Opens the list for [budgetId] at [start], replacing what the window held. */
@@ -99,6 +100,7 @@ internal class ActivityWindow(
     /** Adds the rows after the last one, dropping rows from the top when the window is full. */
     suspend fun loadOlder(budgetId: String) {
         if (!hasOlder || budgetId != this.budgetId) return
+        failed = Failed.OLDER
         work(budgetId, Res.string.session_activity_older_failed) {
             val started = generation
             val reading = source ?: return@work
@@ -126,6 +128,7 @@ internal class ActivityWindow(
     /** Adds the rows before the first one, dropping rows from the bottom when the window is full. */
     suspend fun loadNewer(budgetId: String) {
         if (!hasNewer || budgetId != this.budgetId) return
+        failed = Failed.NEWER
         work(budgetId, Res.string.session_activity_older_failed) {
             val started = generation
             val reading = source ?: return@work
@@ -156,6 +159,7 @@ internal class ActivityWindow(
      */
     suspend fun refresh(budgetId: String) {
         if (budgetId != this.budgetId || request == null) return
+        failed = Failed.REFRESH
         work(budgetId, Res.string.session_activity_refresh_failed) { repository ->
             val started = generation
             val current = request ?: return@work
@@ -178,6 +182,16 @@ internal class ActivityWindow(
                 aboveDate = above?.row?.recordDate
                 hasOlder = read.size > size
             }
+        }
+    }
+
+    /** Tries again what last failed. */
+    suspend fun retry(budgetId: String) {
+        error = null
+        when (failed) {
+            Failed.OLDER -> loadOlder(budgetId)
+            Failed.NEWER -> loadNewer(budgetId)
+            Failed.REFRESH -> refresh(budgetId)
         }
     }
 
@@ -255,3 +269,5 @@ internal class ActivityWindow(
         val above: WindowEntry?,
     )
 }
+
+private enum class Failed { OLDER, NEWER, REFRESH }

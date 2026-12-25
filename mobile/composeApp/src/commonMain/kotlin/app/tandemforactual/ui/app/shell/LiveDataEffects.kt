@@ -220,6 +220,7 @@ private fun LiveTransactionEffects(
             }
     }
     LiveActivityTransactionsEffect(shell, mobileSession, ctx.state.selectedBudgetId, accountRecords, categoryTransfers)
+    LiveSearchItemsEffect(shell, mobileSession, ctx.state.selectedBudgetId, accountRecords, categoryTransfers)
 }
 
 /** Keeps the live activity list to [budgetId]'s transactions, loading their first page when the list held another budget's. */
@@ -288,6 +289,51 @@ internal fun LiveActivityTransactionsEffect(
             }
         shell.liveActivityTransactions = built.first
         shell.activityWindowTransactions = built.second
+    }
+}
+
+/** Builds the rows of the search window as the list shows them, again whenever they or what they are named from change. */
+@Composable
+internal fun LiveSearchItemsEffect(
+    shell: AppShellState,
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    accountRecords: List<BudgetRecordEntity>,
+    categoryTransfers: Map<String, String>,
+) {
+    val todayIso = rememberTodayIsoDate()
+    val dateLabels = transactionDateLabels()
+    val missing = missingNames()
+    val cache = remember { LiveTransactionItemCache() }
+    val searchWindow = mobileSession.activity.searchWindow
+    val ready = mobileSession.activity.activityTransactionPageBudgetId == budgetId && mobileSession.showsBudget(budgetId)
+    LaunchedEffect(
+        searchWindow.version,
+        ready,
+        accountRecords,
+        mobileSession.payeeRecords,
+        mobileSession.categoryRecords,
+        mobileSession.budgetDisplaySettings,
+        shell.merchantIconMatcher,
+        todayIso,
+        dateLabels,
+        missing,
+        categoryTransfers,
+    ) {
+        val inputs =
+            LiveTransactionInputs(
+                accountRecords,
+                mobileSession.payeeRecords,
+                mobileSession.categoryRecords,
+                mobileSession.budgetDisplaySettings,
+                shell.merchantIconMatcher,
+                todayIso,
+                dateLabels,
+                missing,
+                categoryTransfers,
+            )
+        val rows = if (ready) searchWindow.rows.toList() else emptyList()
+        searchWindow.items = withContext(Dispatchers.Default) { cache.build(rows, inputs) }
     }
 }
 

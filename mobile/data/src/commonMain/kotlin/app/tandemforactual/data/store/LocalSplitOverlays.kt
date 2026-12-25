@@ -2,6 +2,7 @@ package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.BudgetRecordDao
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.database.withNotes
 import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.queued.PARENT_ID_FIELD
 import kotlinx.serialization.json.Json
@@ -183,18 +184,19 @@ private fun buildOptimisticChild(
             amountMinor = null,
             budgetMonth = null,
         )
-    return base.copy(
-        recordDate = parent.recordDate,
-        accountId = accountId,
-        categoryId = categoryId,
-        payeeId = payeeId,
-        amountMinor = amountMinor,
-        notes = notes,
-        cleared = parent.cleared,
-        reconciled = parent.reconciled,
-        isParent = false,
-        parentId = parent.recordId,
-    )
+    val child =
+        base.copy(
+            recordDate = parent.recordDate,
+            accountId = accountId,
+            categoryId = categoryId,
+            payeeId = payeeId,
+            amountMinor = amountMinor,
+            cleared = parent.cleared,
+            reconciled = parent.reconciled,
+            isParent = false,
+            parentId = parent.recordId,
+        )
+    return child.withNotes(notes)
 }
 
 internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
@@ -216,7 +218,6 @@ internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
         amountMinor = projection?.amountMinor,
         budgetMonth = projection?.budgetMonth,
         displayName = remoteMetadata?.displayName,
-        notes = remoteMetadata?.notes,
         cleared = searchMetadata?.cleared,
         reconciled = searchMetadata?.reconciled,
         approved = searchMetadata?.approved,
@@ -225,7 +226,7 @@ internal fun BudgetRecordEntity.restoredFromRemote(): BudgetRecordEntity {
         isParent = searchMetadata?.isParent ?: false,
         sortOrder = searchMetadata?.sortOrder ?: 0.0,
         parentId = searchMetadata?.parentId ?: partsSplitFromId(recordId).takeIf { recordType == TRANSACTION_RECORD_TYPE },
-    )
+    ).withNotes(remoteMetadata?.notes)
 }
 
 internal fun parseSubtransactions(rawJson: String): List<JsonObject>? =

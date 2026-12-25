@@ -51,6 +51,9 @@ class OutboxMigrationTest {
         val connection = BundledSQLiteDriver().open(file.path)
         try {
             listOf(
+                "DROP INDEX index_budget_records_budgetId_recordType_amountMinor",
+                "ALTER TABLE budget_records DROP COLUMN searchText",
+                "ALTER TABLE budget_records DROP COLUMN searchTags",
                 DROP_PARENT_INDEX,
                 "ALTER TABLE budget_records DROP COLUMN parentId",
                 "ALTER TABLE sync_outbox DROP COLUMN appliedAtEpochMs",

@@ -1,10 +1,8 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.activity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -24,33 +22,29 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
-import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
-import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.ScheduledOccurrence
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
-import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
 import app.tandemforactual.ui.core.ui.rememberRegisterOccurrences
 import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
@@ -60,25 +54,17 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.tandemFloatingEnter
-import app.tandemforactual.ui.design.theme.tandemFloatingExit
-import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import app.tandemforactual.ui.feature.activity.components.ActivityBulkActions
-import app.tandemforactual.ui.feature.activity.components.ActivityBulkItem
 import app.tandemforactual.ui.feature.activity.components.ActivitySavedSearchControls
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchEvaluationState
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchIndexState
+import app.tandemforactual.ui.feature.activity.components.ActivitySearchProgress
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchResultsHeader
-import app.tandemforactual.ui.feature.activity.components.ActivitySearchSelectionTotalEffect
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
-import app.tandemforactual.ui.feature.activity.components.activitySearchBulkItems
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
-import app.tandemforactual.ui.feature.activity.components.rememberActivityQuickFilters
-import app.tandemforactual.ui.feature.activity.components.rememberActivitySearchEvaluation
-import app.tandemforactual.ui.feature.activity.components.rememberActivitySearchIndex
-import app.tandemforactual.ui.feature.activity.components.rememberReceiptMarkedRecords
 import app.tandemforactual.ui.feature.activity.components.rememberSaveActivitySearchState
+import app.tandemforactual.ui.feature.activity.components.rememberWindowedRefinements
+import app.tandemforactual.ui.feature.activity.components.rememberWindowedSearch
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_empty_title
 import app.tandemforactual.ui.generated.resources.activity_search_no_matches
@@ -99,19 +85,14 @@ internal fun ActivitySearchScreen(
     val scope = rememberCoroutineScope()
     var search by rememberSaveable { mutableStateOf(state.activitySearchQuery) }
     val saveSearch = rememberSaveActivitySearchState()
-    val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
     val filters = state.activitySearchFilters
-    val cachedSearch = state.activitySearchCache?.takeIf { it.budgetId == state.selectedBudgetId }
-    val index = rememberActivitySearchIndex(state, mobileSession, isLiveBudget, cachedSearch)
-    val searchableRecords = rememberReceiptMarkedRecords(index.searchableRecords, state.activitySearchResultCache?.sourceRecords)
-    val cachedEvaluation = cachedSearchEvaluation(state, search, filters, searchableRecords)
-    val quickFilters = rememberActivityQuickFilters(searchableRecords)
-    val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
-    ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
+    val windowed = rememberWindowedSearch(state, mobileSession, search, filters) != null
+    val memory = if (windowed) null else rememberActivitySearchScreenData(state, mobileSession, search, filters)
+    val (windowQuickFilters, windowSuggestions) = rememberWindowedRefinements(state, mobileSession, windowed, search)
     val resultsListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     SearchQueryChangedEffect(search, filters, selection, resultsListState)
-    ScrollToTopOnSortChangeEffect(evaluation.sortedMatches.order, resultsListState)
+    ScrollToTopOnSortChangeEffect(memory?.evaluation?.sortedMatches?.order ?: state.activitySortOrder, resultsListState)
     val focusRequest = state.activitySearchFocusRequest
     val focusOnOpen = remember(focusRequest) { searchFocusesOnOpen(state) }
     LaunchedEffect(focusRequest) { state.activitySearchFocusHandled = focusRequest }
@@ -131,28 +112,42 @@ internal fun ActivitySearchScreen(
                 focusRequestKey = focusRequest,
             )
             ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
+            ActivitySearchProgress(mobileSession)
             val writeError = mobileSession.transactionWriteMessage.takeIf { selection.selectionMode }
             writeError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+            if (windowed) ActivitySelectionLimitNotice(selection)
             ActivitySearchResults(
                 state,
                 mobileSession,
                 navigation,
                 merchantIconMatcher,
                 search,
-                index,
-                evaluation,
+                memory,
                 selection,
                 resultsListState,
                 liveAccounts,
             ) {
-                ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
-                ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
+                ActivitySearchSuggestions(
+                    state,
+                    search,
+                    memory?.quickFilters ?: windowQuickFilters,
+                    memory?.evaluation?.suggestions ?: windowSuggestions,
+                ) { onSearchChange("") }
+                ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), shownCount(memory, mobileSession))
             }
         }
-        ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedMatches.indices, evaluation.sortedMatches.records)
+        ActivitySearchBar(memory?.evaluation, state, mobileSession, scope, selection)
     }
     ActivitySaveSearchSheet(state, mobileSession, scope, saveSearch, search, filters)
-    ActivitySearchBulkActions(state, mobileSession, selection, searchableRecords)
+    ActivitySearchBulk(memory?.searchableRecords, state, mobileSession, selection, onActivitySelectionTotalChanged)
+}
+
+private fun shownCount(
+    memory: ActivitySearchScreenData?,
+    mobileSession: TandemMobileSession,
+): Int {
+    val window = mobileSession.activity.searchWindow
+    return memory?.evaluation?.resultIndices?.size ?: (window.matchCount ?: window.items.size.toLong()).toInt()
 }
 
 /**
@@ -164,33 +159,6 @@ internal fun searchFocusesOnOpen(state: AppState): Boolean =
         state.activitySearchQuery.isBlank() &&
         state.activitySearchFilters.isEmpty()
 
-private fun cachedSearchEvaluation(
-    state: AppState,
-    search: String,
-    filters: List<ActivitySearchFilter>,
-    searchableRecords: List<ActivitySearchRecord>,
-): ActivitySearchResultCache? =
-    state.activitySearchResultCache?.takeIf { cached ->
-        cached.budgetId == state.selectedBudgetId &&
-            cached.query == search &&
-            cached.filters == filters &&
-            cached.sourceRecords === searchableRecords
-    }
-
-@Composable
-private fun ActivitySearchBulkActions(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    selection: ActivitySelectionState,
-    searchableRecords: List<ActivitySearchRecord>,
-) {
-    val selectedIds = selection.selectedTransactionIds
-    val bulkItems = remember(selectedIds, searchableRecords) { activitySearchBulkItems(selectedIds, searchableRecords) }
-    ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
-    ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
-    ActivityBulkActions(state, mobileSession, selection, bulkItems)
-}
-
 /** The suggestions and results header, then a skeleton, an empty state or the matching transactions, scrolling together. */
 @Composable
 private fun ColumnScope.ActivitySearchResults(
@@ -199,13 +167,18 @@ private fun ColumnScope.ActivitySearchResults(
     navigation: AppNavigation,
     merchantIconMatcher: MerchantIconMatcherPack?,
     search: String,
-    index: ActivitySearchIndexState,
-    evaluation: ActivitySearchEvaluationState,
+    memory: ActivitySearchScreenData?,
     selection: ActivitySelectionState,
     resultsListState: LazyListState,
     liveAccounts: List<LiveAccountSummary>,
     header: @Composable ColumnScope.() -> Unit,
 ) {
+    if (memory == null) {
+        ActivityWindowResults(state, mobileSession, navigation, merchantIconMatcher, search, selection, resultsListState, header)
+        return
+    }
+    val index = memory.index
+    val evaluation = memory.evaluation
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val filters = state.activitySearchFilters
     val registerAccount = filters.singleOrNull()?.takeIf { it.field == ActivitySearchField.ACCOUNT && search.isBlank() }?.value
@@ -255,7 +228,7 @@ private fun activitySearchBody(
         else -> ActivitySearchBody.RESULTS
     }
 
-private fun LazyListScope.searchHeaderItem(header: @Composable ColumnScope.() -> Unit) {
+internal fun LazyListScope.searchHeaderItem(header: @Composable ColumnScope.() -> Unit) {
     item(key = "search-header") {
         Column(
             Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
@@ -311,6 +284,10 @@ private fun ColumnScope.ActivitySearchResultList(
             },
         ) { position, index ->
             searchableRecords.getOrNull(index)?.let { record ->
+                val transaction =
+                    remember(record, state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels) {
+                        record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels)
+                    }
                 val previousDate =
                     sortedResultIndices
                         .getOrNull(position - 1)
@@ -322,12 +299,10 @@ private fun ColumnScope.ActivitySearchResultList(
                     navigation,
                     scope,
                     merchantIconMatcher,
-                    record,
+                    transaction,
                     selection,
                     syncOperations,
                     isLiveBudget,
-                    todayIso,
-                    dateLabels,
                     showDateHeader = state.activitySortOrder.groupsByDate && previousDate != record.dateIso,
                     runningBalance = balances?.getOrNull(position),
                 )
@@ -344,25 +319,19 @@ private fun ActivitySearchIndexState.isReady(
 
 /** One matching transaction row, toggling selection or opening it on tap. */
 @Composable
-private fun ActivitySearchResultRow(
+internal fun ActivitySearchResultRow(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     scope: CoroutineScope,
     merchantIconMatcher: MerchantIconMatcherPack?,
-    record: ActivitySearchRecord,
+    transaction: TransactionItem,
     selection: ActivitySelectionState,
     syncOperations: Map<String, OutboxOperationEntity>,
     isLiveBudget: Boolean,
-    todayIso: String,
-    dateLabels: TransactionDateLabels,
     showDateHeader: Boolean,
     runningBalance: Long?,
 ) {
-    val transaction =
-        remember(record, state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels) {
-            record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels)
-        }
     val transactionId = transaction.recordId
     val canEdit = isLiveBudget && !state.readOnlyMode
     TransactionRow(
@@ -398,39 +367,5 @@ private fun ActivitySearchResultRow(
         } else {
             openTransaction(state, navigation, transaction, isLive = isLiveBudget)
         }
-    }
-}
-
-/** The floating bar for selecting every visible result or deleting the selection. */
-@Composable
-private fun BoxScope.ActivitySearchSelectionBar(
-    isLiveBudget: Boolean,
-    selection: ActivitySelectionState,
-    sortedResultIndices: List<Int>,
-    searchableRecords: List<ActivitySearchRecord>,
-) {
-    val visibleTransactionIds =
-        remember(sortedResultIndices, searchableRecords) {
-            sortedResultIndices.mapNotNull { searchableRecords.getOrNull(it)?.recordId }.toSet()
-        }
-    AnimatedVisibility(
-        visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = tandemFloatingEnter(tandemReduceMotion),
-        exit = tandemFloatingExit(tandemReduceMotion),
-    ) {
-        val allSelected = visibleTransactionIds.isNotEmpty() && selection.selectedTransactionIds.containsAll(visibleTransactionIds)
-        TransactionSelectionFloatingBar(
-            selectedCount = selection.selectedTransactionIds.size,
-            allSelected = allSelected,
-            canDelete = selection.selectedTransactionIds.isNotEmpty() && !selection.isDeletingSelection,
-            isWorking = selection.isDeletingSelection || selection.runningBulkAction != null,
-            onToggleAll = {
-                selection.selectAll(if (allSelected) emptySet() else visibleTransactionIds)
-            },
-            onDelete = { selection.askToDelete() },
-            onClose = selection::clear,
-            onEdit = { selection.bulkMenuOpen = true },
-        )
     }
 }

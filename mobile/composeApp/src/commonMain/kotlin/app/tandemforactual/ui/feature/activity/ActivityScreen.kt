@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
@@ -80,7 +81,7 @@ internal fun ActivityScreen(
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
     ActivitySelectionResetEffect(mobileSession, selection)
     val transactions = windowTransactions
-    val showAccountName = mobileSession.accountRecords.size > 1
+    val showAccountName = showsAccountNames(mobileSession.accountRecords.size)
     val sortedTransactions = transactions
     val shownOrder = window.request?.order ?: state.activitySortOrder
     ScrollToTopOnSortChangeEffect(shownOrder, activityListState)
@@ -114,17 +115,22 @@ internal fun ActivityScreen(
             }
             if (isLiveBudget) {
                 activityPageStatusItem(mobileSession) {
-                    scope.launch { window.loadOlder(state.selectedBudgetId) }
+                    scope.launch { window.retry(state.selectedBudgetId) }
                 }
             }
             if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(136.dp)) }
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
-        ActivityWriteErrorBanner(mobileSession, selection, Modifier.align(Alignment.TopCenter))
-        ActivitySelectionLimitNotice(selection, Modifier.align(Alignment.TopCenter))
+        Column(Modifier.align(Alignment.TopCenter)) {
+            ActivityWriteErrorBanner(mobileSession, selection)
+            ActivitySelectionLimitNotice(selection)
+        }
     }
     ActivityBulkSection(state, mobileSession, selection, isLiveBudget, onActivitySelectionTotalChanged)
 }
+
+/** Rows name their account only when the budget has more than one. */
+internal fun showsAccountNames(accountCount: Int): Boolean = accountCount > 1
 
 @Composable
 private fun ActivitySelectionResetEffect(

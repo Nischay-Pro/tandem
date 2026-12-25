@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.store.ActivitySearchSpec
 import app.tandemforactual.data.store.BudgetSyncCheckpoint
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
@@ -14,8 +15,10 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -39,6 +42,17 @@ class ActivityWindowTest {
             assertEquals(newest.subList(0, ACTIVITY_WINDOW_MAX_ROWS), ids(session))
             assertTrue(window.hasOlder)
             assertFalse(window.hasNewer)
+        }
+
+    @Test
+    fun tryingAgainRepeatsTheMoveThatLastRan() =
+        onSession { session ->
+            val window = session.activity.window
+            window.open(BUDGET, ActivityWindowRequest(ActivitySortOrder.NEWEST_FIRST))
+            window.loadOlder(BUDGET)
+            window.retry(BUDGET)
+            assertEquals(newest.take(ACTIVITY_TRANSACTION_PAGE_SIZE * 3), ids(session))
+            assertEquals(null, window.error)
         }
 
     @Test
@@ -156,6 +170,22 @@ class ActivityWindowTest {
         }
 
     @Test
+    fun aSearchCountFollowsAMatchDeeperThanTheRowsOnScreen() =
+        onSession(records(TRANSACTIONS)) { session, change ->
+            val searchWindow = session.activity.searchWindow
+            searchWindow.search(BUDGET, ActivitySearchSpec(), newestFirst = true)
+            withTimeout(COUNT_TIMEOUT_MS) { while (searchWindow.matchCount == null) delay(POLL_MS) }
+            assertEquals(TRANSACTIONS.toLong(), searchWindow.matchCount)
+
+            val deepest = records(TRANSACTIONS).first()
+            change(records(TRANSACTIONS).filter { it.recordId != deepest.recordId })
+            searchWindow.refresh(BUDGET)
+            assertEquals(null, searchWindow.matchCount)
+            withTimeout(COUNT_TIMEOUT_MS) { while (searchWindow.matchCount == null) delay(POLL_MS) }
+            assertEquals(TRANSACTIONS - 1L, searchWindow.matchCount)
+        }
+
+    @Test
     fun twoLoadsStartedAtOnceAddEachPageOnce() =
         onSession(records(TRANSACTIONS)) { session, _ ->
             val window = session.activity.window
@@ -248,5 +278,7 @@ class ActivityWindowTest {
     private companion object {
         const val BUDGET = "budget-1"
         const val TRANSACTIONS = 260
+        const val COUNT_TIMEOUT_MS = 20_000L
+        const val POLL_MS = 50L
     }
 }

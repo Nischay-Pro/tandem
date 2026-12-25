@@ -8,7 +8,9 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.ACTIVITY_SELECTION_REREAD_DELAY_MS
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -21,6 +23,8 @@ import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
 import app.tandemforactual.ui.feature.activity.components.activityBulkItems
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_selected_of_total
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import org.jetbrains.compose.resources.stringResource
 
 private class LoadedBulkItems(
@@ -43,9 +47,14 @@ internal fun ActivityBulkSection(
 ) {
     val selectedIds = selection.selectedTransactionIds
     val budgetId = state.selectedBudgetId
-    val loaded by produceState<LoadedBulkItems?>(null, selectedIds, budgetId, mobileSession.activity.window.changes) {
-        val started = selection.generation
-        value = LoadedBulkItems(started, selectedIds, activityBulkItems(selectedIds, mobileSession.activity.bulkRecordFetch(budgetId)))
+    val loaded by produceState<LoadedBulkItems?>(null, selectedIds, budgetId) {
+        var first = true
+        snapshotFlow { mobileSession.activity.window.changes }.collectLatest {
+            if (!first) delay(ACTIVITY_SELECTION_REREAD_DELAY_MS)
+            first = false
+            val started = selection.generation
+            value = LoadedBulkItems(started, selectedIds, activityBulkItems(selectedIds, mobileSession.activity.bulkRecordFetch(budgetId)))
+        }
     }
     val items = loaded?.takeIf { it.ids == selectedIds }?.items
     ActivityBulkDeleteEffect(mobileSession, budgetId, selection, items?.count(ActivityBulkItem::reconciled) ?: 0, items != null)

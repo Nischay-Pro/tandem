@@ -531,10 +531,12 @@
     <string name="activity_search_payee_contains">Payee contains: %1$s</string>
     <string name="activity_search_payee_is">Payee is: %1$s</string>
     <string name="activity_search_placeholder">Payee, account, category or amount</string>
+    <string name="activity_search_preparing">Preparing search…</string>
     <string name="activity_search_quick_filters">Quick filters</string>
     <string name="activity_search_remove_filter">Remove %1$s</string>
     <string name="activity_search_results">Results</string>
     <string name="activity_search_saved_deleted">Saved search %1$s deleted</string>
+    <string name="activity_search_searching">Searching…</string>
     <string name="activity_search_spending">Spending</string>
     <string name="activity_search_spending_at_least">Spending at least: %1$s</string>
     <string name="activity_search_spending_at_most">Spending at most: %1$s</string>

@@ -4,7 +4,6 @@ import androidx.room3.Dao
 import androidx.room3.Entity
 import androidx.room3.Query
 import androidx.room3.Upsert
-import androidx.room3.migration.Migration
 import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.execSQL
 
@@ -51,12 +50,9 @@ interface DraftPhotoDao {
 }
 
 /** Adds the table that keeps an unsaved transaction's receipt photo on the device. */
-internal val ADD_DRAFT_PHOTOS_16_TO_17: Migration =
-    object : Migration(16, 17) {
-        override suspend fun migrate(connection: SQLiteConnection) {
-            connection.execSQL(
-                "CREATE TABLE IF NOT EXISTS `draft_photos` (`budgetId` TEXT NOT NULL, `draftId` TEXT NOT NULL, " +
-                    "`addedAtEpochMs` INTEGER NOT NULL, `jpeg` BLOB NOT NULL, PRIMARY KEY(`budgetId`, `draftId`))",
-            )
-        }
-    }
+internal fun SQLiteConnection.addDraftPhotosTable() {
+    execSQL(
+        "CREATE TABLE IF NOT EXISTS `draft_photos` (`budgetId` TEXT NOT NULL, `draftId` TEXT NOT NULL, " +
+            "`addedAtEpochMs` INTEGER NOT NULL, `jpeg` BLOB NOT NULL, PRIMARY KEY(`budgetId`, `draftId`))",
+    )
+}

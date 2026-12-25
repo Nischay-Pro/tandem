@@ -225,6 +225,21 @@ internal const val ACTIVITY_WINDOW_MAX_ROWS = 150
 /** The most rows Select all picks, so a huge budget can't fill memory with ids. */
 internal const val ACTIVITY_SELECT_ALL_LIMIT = 100_000
 
+/** How many matching ids a search reads at a time when it selects every match. */
+internal const val ACTIVITY_SEARCH_ID_BATCH = 1_000
+
+/** How long a selection waits after the list changes before it reads its rows again, so a burst of syncs reads once. */
+internal const val ACTIVITY_SELECTION_REREAD_DELAY_MS = 300L
+
+/** How long a search list waits after the budget changes before it reads its rows again, so a burst of syncs reads once. */
+internal const val ACTIVITY_SEARCH_REFRESH_DELAY_MS = 500L
+
+/** How long changes to the budget stay quiet before a search counts its matches again. */
+internal const val ACTIVITY_SEARCH_RECOUNT_QUIET_MS = 3_000L
+
+/** How many rows past the last one on screen a refresh of a search list reads. */
+internal const val ACTIVITY_REFRESH_MARGIN = 20
+
 internal const val VAULTS_WITH_UNSENT_EDITS_KEY = "internal:vaults-with-unsent-edits"
 
 internal const val SAVED_SERVER_SESSION_FIELD = "session"

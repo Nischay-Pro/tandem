@@ -10,6 +10,7 @@ interface BudgetRecordDao :
     BudgetActivityWindowQueries,
     BudgetActivitySumQueries,
     BudgetActivityPayeeQueries,
+    BudgetSearchTextQueries,
     BudgetUncategorizedQueries,
     BudgetRecordLookups,
     BudgetRecordRepairs,

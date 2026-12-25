@@ -62,6 +62,9 @@ class DraftPhotoTest {
                 try {
                     listOf(
                         "DROP TABLE draft_photos",
+                        "DROP INDEX index_budget_records_budgetId_recordType_amountMinor",
+                        "ALTER TABLE budget_records DROP COLUMN searchText",
+                        "ALTER TABLE budget_records DROP COLUMN searchTags",
                         "UPDATE room_master_table SET identity_hash = '$VERSION_16_IDENTITY'",
                         "PRAGMA user_version = 16",
                     ).forEach(connection::execSQL)

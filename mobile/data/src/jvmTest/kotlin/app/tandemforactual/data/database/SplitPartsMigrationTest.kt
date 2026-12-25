@@ -46,6 +46,9 @@ class SplitPartsMigrationTest {
         val connection = BundledSQLiteDriver().open(file.path)
         try {
             listOf(
+                "DROP INDEX index_budget_records_budgetId_recordType_amountMinor",
+                "ALTER TABLE budget_records DROP COLUMN searchText",
+                "ALTER TABLE budget_records DROP COLUMN searchTags",
                 "DROP INDEX index_budget_records_budgetId_recordType_parentId",
                 "ALTER TABLE budget_records DROP COLUMN parentId",
                 row("snake", remote = """{"id":"snake","parent_id":"split"}"""),
