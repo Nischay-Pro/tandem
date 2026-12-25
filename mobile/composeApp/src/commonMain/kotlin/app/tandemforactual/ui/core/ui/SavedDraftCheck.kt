@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.loadDraftPhoto
 import app.tandemforactual.ui.core.session.transactions.draftSaved
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -15,7 +16,7 @@ import app.tandemforactual.ui.generated.resources.form_not_saved_yet
 
 /**
  * Once a new-transaction draft the system restored can be looked up: closes it quietly when its entry was saved before the
- * app ended, and otherwise keeps it with a note that it isn't saved yet. Saving it again uses the same id, so it can't add twice.
+ * app ended, and otherwise keeps it, with its photo, and a note that it isn't saved yet. Saving it again uses the same id, so it can't add twice.
  */
 @Composable
 internal fun SavedDraftCheck(
@@ -38,6 +39,7 @@ internal fun SavedDraftCheck(
         if (saved) {
             close()
         } else {
+            state.transactionReceiptPhoto = state.transactionReceiptPhoto ?: mobileSession.loadDraftPhoto(state.selectedBudgetId, id)
             val message = uiText(Res.string.form_not_saved_yet)
             mobileSession.transactions.showSaveNotice(state.selectedBudgetId, null, message, InlineMessageKind.INFO, null)
         }

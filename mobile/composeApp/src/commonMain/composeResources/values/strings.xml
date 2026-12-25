@@ -7030,6 +7030,7 @@
     <string name="transactions_receipt_photo_attached_detail">Kept with this transaction when you save</string>
     <string name="transactions_receipt_photo_failed">Couldn’t save the photo. Try again.</string>
     <string name="transactions_receipt_photo_hidden">Hidden while amounts are hidden. Tap to show.</string>
+    <string name="transactions_receipt_photo_not_kept">The receipt photo couldn’t be saved with the entry. Add it again from the entry.</string>
     <string name="transactions_receipt_photo_remove">Remove photo</string>
     <string name="transactions_receipt_photo_remove_message">It’s removed from this transaction on every device and left out of future backups.</string>
     <string name="transactions_receipt_photo_remove_title">Remove receipt photo?</string>

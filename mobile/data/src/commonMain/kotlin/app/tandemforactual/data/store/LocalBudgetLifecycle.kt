@@ -58,6 +58,7 @@ suspend fun LocalBudgetRepository.removeBudget(
         database.budgetSnapshotDao().deleteProgress(budgetId)
         database.budgetSyncStateDao().deleteBudget(budgetId)
         database.outboxDao().deleteBudget(budgetId)
+        database.draftPhotoDao().deleteBudget(budgetId)
         keeping.forEach { database.outboxDao().insert(it) }
     }
 }
@@ -70,6 +71,7 @@ suspend fun LocalBudgetRepository.clearAllLocalData() {
         database.budgetSyncStateDao().deleteAll()
         database.outboxDao().deleteAll()
         database.planningRecordDao().deleteAll()
+        database.draftPhotoDao().deleteAll()
         database.appPreferenceDao().delete(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY)
     }
 }
@@ -86,6 +88,7 @@ suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
         budgetSyncStateDao().deleteAll()
         outboxDao().deleteAll()
         planningRecordDao().deleteAll()
+        draftPhotoDao().deleteAll()
         appPreferenceDao().clearAll()
         appPreferenceDao().putAll(settings.map { (name, value) -> AppPreferenceEntity(name, value) })
     }

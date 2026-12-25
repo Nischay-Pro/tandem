@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
+import kotlin.uuid.Uuid
 
 internal fun AppState.clearTransactionSession() {
     selectedTransactionRecordId = ""
@@ -112,4 +113,10 @@ internal fun AppState.askToDiscardDraft(
     if (!switching || !hasUnsavedTransactionDraft(openRoutes)) return false
     budgetAwaitingDiscard = selected
     return true
+}
+
+/** The id the new-transaction draft saves under, made when it is first needed and kept with the draft. */
+internal fun AppState.ensureSubmissionId(): String {
+    if (newTransactionSubmissionId.isBlank()) newTransactionSubmissionId = Uuid.random().toString()
+    return newTransactionSubmissionId
 }

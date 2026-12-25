@@ -17,8 +17,9 @@ import androidx.room3.RoomDatabaseConstructor
         app.tandemforactual.data.planning.PlanningMessageEntity::class,
         app.tandemforactual.data.planning.PlanningClockEntity::class,
         app.tandemforactual.data.planning.PlanningHistoryEntity::class,
+        DraftPhotoEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
 )
 @ConstructedBy(TandemDatabaseConstructor::class)
@@ -34,6 +35,8 @@ abstract class TandemDatabase : RoomDatabase() {
     abstract fun appPreferenceDao(): AppPreferenceDao
 
     abstract fun budgetUsageDao(): BudgetUsageDao
+
+    abstract fun draftPhotoDao(): DraftPhotoDao
 
     abstract fun planningRecordDao(): app.tandemforactual.data.planning.PlanningRecordDao
 }
