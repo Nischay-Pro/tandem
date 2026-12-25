@@ -3,10 +3,22 @@ package app.tandemforactual.ui.core.session.transactions
 import app.tandemforactual.data.store.LocalWriteStatus
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
-import app.tandemforactual.ui.core.COMMITTED_STATUS
+import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.AMOUNT_FIELD
+import app.tandemforactual.ui.core.CATEGORY_FIELD
+import app.tandemforactual.ui.core.DATE_FIELD
+import app.tandemforactual.ui.core.NOTES_FIELD
+import app.tandemforactual.ui.core.PAYEE_FIELD
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.format.normalizeTransactionDate
+import app.tandemforactual.ui.core.state.NewSplitPart
+import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.transactionTakesCategory
 import kotlin.uuid.Uuid
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
 /** The write states that settled without adding the entry, so the same draft can be saved again under a new id. */
@@ -44,7 +56,44 @@ internal suspend fun TransactionController.savedDraftEntry(
     id: String,
 ): SavedDraftEntry? {
     val repository = host.repository ?: return null
-    val write = repository.findWrite(id)
-    val body = repository.findRecord(budgetId, TRANSACTION_RECORD, id)?.recordBody()
-    return SavedDraftEntry(write?.status == COMMITTED_STATUS, body)
+    val record = repository.findRecord(budgetId, TRANSACTION_RECORD, id)
+    return SavedDraftEntry(record?.remoteJson != null, record?.recordBody())
+}
+
+/** What the form holds for a draft, as it would be saved. */
+internal class DraftForm(
+    val amount: Long?,
+    val accountId: String?,
+    val date: String,
+    val payeeId: String?,
+    val categoryId: String?,
+    val notes: String,
+    val split: List<NewSplitPart>?,
+)
+
+internal fun JsonObject.storedSplit(): List<NewSplitPart>? =
+    (get(SUBTRANSACTIONS_FIELD) as? JsonArray)?.mapNotNull { it as? JsonObject }?.map { line ->
+        NewSplitPart(
+            line.longValue(AMOUNT_FIELD) ?: 0L,
+            line.stringValue(CATEGORY_FIELD).orEmpty(),
+            line.stringValue(NOTES_FIELD).orEmpty(),
+            line.stringValue(PAYEE_FIELD),
+        )
+    }
+
+/** Whether the entry's row already holds what [form] would save, split lines included. */
+internal fun TransactionController.draftMatches(
+    body: JsonObject,
+    form: DraftForm,
+): Boolean {
+    val takesCategory = transactionTakesCategory(form.accountId, form.payeeId, host.accountRecords, host.payeeRecords)
+    val category = form.categoryId.takeIf { form.split == null && takesCategory }
+    val lines = form.split?.map { it.copy(notes = it.notes.trim()) }
+    return body.longValue(AMOUNT_FIELD) == form.amount &&
+        body.stringValue(ACCOUNT_FIELD) == form.accountId &&
+        body.stringValue(DATE_FIELD) == normalizeTransactionDate(form.date) &&
+        body.stringValue(PAYEE_FIELD) == form.payeeId &&
+        body.stringValue(CATEGORY_FIELD) == category &&
+        body.stringValue(NOTES_FIELD).orEmpty() == form.notes &&
+        body.storedSplit() == lines
 }

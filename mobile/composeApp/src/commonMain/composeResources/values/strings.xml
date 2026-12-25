@@ -6867,6 +6867,7 @@
     <string name="tools_detail">Add what helps. You can change Home whenever you like.</string>
     <string name="tools_title">Suggested for you</string>
     <string name="transaction_already_saved">Already saved.</string>
+    <string name="transaction_already_saved_changed">Already saved. Your changes are in.</string>
     <string name="transaction_already_saved_waiting">Already saved on this device. Waiting to reach Actual.</string>
     <string name="transaction_category_required">Choose a category to save this transaction.</string>
     <string name="transaction_date_today">Today</string>

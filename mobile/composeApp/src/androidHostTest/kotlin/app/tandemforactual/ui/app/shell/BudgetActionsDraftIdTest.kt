@@ -10,8 +10,10 @@ import app.tandemforactual.data.store.markWriteCommitted
 import app.tandemforactual.data.store.markWriteRejected
 import app.tandemforactual.data.store.markWriteUncertain
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
+import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedOwnedBudget
@@ -19,12 +21,17 @@ import app.tandemforactual.ui.core.session.signedOutSession
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.NewSplitPart
+import app.tandemforactual.ui.core.state.SplitLine
+import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transaction_already_saved
+import app.tandemforactual.ui.generated.resources.transaction_already_saved_changed
 import app.tandemforactual.ui.generated.resources.transaction_already_saved_waiting
+import app.tandemforactual.ui.generated.resources.transaction_saved_earlier_differs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -70,6 +77,7 @@ class BudgetActionsDraftIdTest {
         listOf(
             cachedRecord("account", "checking", "r1", """{"id":"checking","name":"Everyday Checking","offbudget":false}"""),
             cachedRecord("category", "groceries", "r2", """{"id":"groceries","name":"Groceries"}"""),
+            cachedRecord("category", "dining", "r3", """{"id":"dining","name":"Dining"}"""),
         )
 
     private fun withRig(block: suspend Rig.() -> Unit) =
@@ -109,7 +117,7 @@ class BudgetActionsDraftIdTest {
             }
         }
 
-    private suspend fun Rig.writeDraftOnce() =
+    private suspend fun Rig.writeDraftOnce(splitLines: List<NewSplitPart>? = null) =
         assertTrue(
             session.transactions.createTransaction(
                 budgetId = "budget-1",
@@ -122,8 +130,21 @@ class BudgetActionsDraftIdTest {
                 encryptionPassword = null,
                 transactionId = "draft-1",
                 operationId = "draft-1",
+                splitLines = splitLines,
             ),
         )
+
+    private suspend fun Rig.commitDraft() {
+        repository.claimNextWrite("budget-1")
+        val body =
+            """{"id":"draft-1","account":"checking","amount":-4250,"date":"2026-11-12",""" +
+                """"payee":null,"category":"groceries","notes":""}"""
+        repository.markWriteCommitted("draft-1", cachedRecord("transaction", "draft-1", "r9", body))
+        session.loadLocalRecords("budget-1")
+    }
+
+    private fun splitOf(vararg lines: Pair<String, String>) =
+        TransactionSplitDraft(lines.mapIndexed { index, (amount, category) -> SplitLine(index + 1, amount, category) })
 
     private fun Rig.assertClosedWith(message: StringResource) {
         assertEquals(1, backs)
@@ -156,7 +177,7 @@ class BudgetActionsDraftIdTest {
         }
 
     @Test
-    fun anUncertainEntryTakesTheCorrectionAsAnEditBehindIt() =
+    fun anUncertainEntryRefusesTheCorrectionAndKeepsTheFormOpen() =
         withRig {
             writeDraftOnce()
             repository.claimNextWrite("budget-1")
@@ -165,27 +186,63 @@ class BudgetActionsDraftIdTest {
 
             saveFromTheForm()
 
-            assertEquals(-1_900L, savedAmount())
-            assertClosedWith(Res.string.transaction_already_saved_waiting)
+            assertEquals(-4_250L, savedAmount())
+            assertEquals(0, backs)
+            assertEquals("19.00", state.transactionAmount)
+            assertEquals("draft-1", state.newTransactionSubmissionId)
+            assertEquals(blockedTransactionEditMessage(UNCERTAIN_STATUS), session.budgetActionMessage)
+        }
+
+    @Test
+    fun changedSplitLinesWithTheSameTotalKeepTheFormOpen() =
+        withRig {
+            writeDraftOnce(listOf(NewSplitPart(-3_000L, "groceries"), NewSplitPart(-1_250L, "dining")))
+            state.transactionSplit = splitOf("20.00" to "groceries", "22.50" to "dining")
+
+            saveFromTheForm()
+
+            assertEquals(0, backs)
+            assertEquals(uiText(Res.string.transaction_saved_earlier_differs), session.budgetActionMessage)
+            assertEquals(1, transactionWrites().size)
+        }
+
+    @Test
+    fun aCommittedEntrySavedAgainWithTheSameDetailsSaysAlreadySaved() =
+        withRig {
+            writeDraftOnce()
+            commitDraft()
+
+            saveFromTheForm()
+
+            assertEquals(1, backs)
+            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+        }
+
+    @Test
+    fun aDateTheEditNormalisesIsTheSameEntry() =
+        withRig {
+            writeDraftOnce()
+            commitDraft()
+            state.transactionDate = " 2026-11-12 "
+
+            saveFromTheForm()
+
+            assertEquals(1, backs)
+            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
         }
 
     @Test
     fun aCommittedEntryTakesTheCorrectionAsAnEdit() =
         withRig {
             writeDraftOnce()
-            repository.claimNextWrite("budget-1")
-            val body =
-                """{"id":"draft-1","account":"checking","amount":-4250,"date":"2026-11-12",""" +
-                    """"payee":null,"category":"groceries","notes":""}"""
-            repository.markWriteCommitted("draft-1", cachedRecord("transaction", "draft-1", "r9", body))
-            session.loadLocalRecords("budget-1")
+            commitDraft()
             state.transactionAmount = "19.00"
 
             saveFromTheForm()
 
             assertEquals(-1_900L, savedAmount())
             assertEquals(1, backs)
-            assertEquals(uiText(Res.string.transaction_already_saved), session.budgetActionMessage)
+            assertEquals(uiText(Res.string.transaction_already_saved_changed), session.budgetActionMessage)
         }
 
     @Test
