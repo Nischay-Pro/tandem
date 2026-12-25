@@ -14,7 +14,7 @@ private const val USAGE_BODY = "COALESCE(localJson, remoteJson)"
  * lines and not their parent, and every account counts, off-budget ones included. [countsAsTransaction] is the same rule.
  */
 private const val USAGE_LEAF_TRANSACTIONS = """FROM budget_records
-    WHERE budgetId = :budgetId AND recordType = 'transaction' AND isParent = 0 AND amountMinor IS NOT NULL
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND isParent = 0 AND +amountMinor IS NOT NULL
       AND $USAGE_VISIBLE"""
 
 /** Whether a visible transaction counts as one, by the same rule as [BudgetUsageDao.countTransactions]. */

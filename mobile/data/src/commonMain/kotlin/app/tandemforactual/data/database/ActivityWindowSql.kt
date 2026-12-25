@@ -82,7 +82,7 @@ object ActivityWindowSql {
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND isParent = 0
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0)) AND parentId IS NULL
-      AND accountId = :accountId AND amountMinor IS NOT NULL
+      AND accountId = :accountId AND +amountMinor IS NOT NULL
       AND (recordDate > :cursorDate OR (recordDate = :cursorDate AND (sortOrder > :cursorSortOrder OR (sortOrder = :cursorSortOrder AND recordId < :cursorId))))
     """
 
@@ -92,7 +92,7 @@ object ActivityWindowSql {
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND isParent = 0
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0)) AND parentId IS NULL
-      AND accountId = :accountId AND amountMinor IS NOT NULL
+      AND accountId = :accountId AND +amountMinor IS NOT NULL
       AND (recordDate IS NOT NULL OR (sortOrder > :cursorSortOrder OR (sortOrder = :cursorSortOrder AND recordId < :cursorId)))
     """
 
@@ -102,7 +102,7 @@ object ActivityWindowSql {
     WHERE p.budgetId = :budgetId AND p.recordType = 'transaction' AND p.isParent = 1
       AND p.localDeleted = 0
       AND (p.localJson IS NOT NULL OR (p.remoteJson IS NOT NULL AND p.remoteDeleted = 0))
-      AND p.accountId = :accountId AND p.amountMinor IS NOT NULL
+      AND p.accountId = :accountId AND +p.amountMinor IS NOT NULL
       AND EXISTS (
         SELECT 1 FROM budget_records c
         WHERE c.budgetId = p.budgetId AND c.recordType = 'transaction' AND c.parentId = p.recordId
@@ -124,7 +124,7 @@ object ActivityWindowSql {
     WHERE p.budgetId = :budgetId AND p.recordType = 'transaction' AND p.isParent = 1
       AND p.localDeleted = 0
       AND (p.localJson IS NOT NULL OR (p.remoteJson IS NOT NULL AND p.remoteDeleted = 0))
-      AND p.accountId = :accountId AND p.amountMinor IS NOT NULL
+      AND p.accountId = :accountId AND +p.amountMinor IS NOT NULL
       AND EXISTS (
         SELECT 1 FROM budget_records c
         WHERE c.budgetId = p.budgetId AND c.recordType = 'transaction' AND c.parentId = p.recordId

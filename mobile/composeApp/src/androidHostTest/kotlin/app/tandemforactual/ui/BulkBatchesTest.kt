@@ -27,6 +27,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_category_set
 import app.tandemforactual.ui.generated.resources.session_bulk_stopped
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.test.Test
 import kotlin.test.assertEquals

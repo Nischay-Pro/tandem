@@ -50,7 +50,8 @@ class BudgetRecordQueryPlanTest {
             val lookup = plan(connection, SPLIT_CHILDREN_SQL)
             assertTrue(lookup.any { "index_budget_records_budgetId_recordType_parentId" in it }, lookup.toString())
             assertEquals(3, database.budgetRecordDao().findSplitChildren("b", "t7").size)
-            listOf(ACCOUNT_BALANCE_SQL, CLEARED_BALANCE_SQL).forEach { sql ->
+            val sums = listOf(ActivityWindowSql.PLAIN_SUM_UNDATED, ActivityWindowSql.SPLIT_SUM_DATED, ActivityWindowSql.SPLIT_SUM_UNDATED)
+            sums.plus(listOf(ACCOUNT_BALANCE_SQL, CLEARED_BALANCE_SQL)).forEach { sql ->
                 val balance = plan(connection, sql)
                 assertTrue(balance.any { "index_budget_records_budgetId_recordType_accountId" in it }, balance.toString())
             }

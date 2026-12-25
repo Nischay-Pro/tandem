@@ -49,7 +49,7 @@ interface BudgetUncategorizedQueries {
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
       AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
-      AND amountMinor IS NOT NULL
+      AND +amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     ORDER BY recordDate DESC, sortOrder DESC, recordId ASC
@@ -68,7 +68,7 @@ interface BudgetUncategorizedQueries {
       AND categoryId IS NULL AND isParent = 0 AND $NOT_AN_UNSENT_SPLIT
       AND (payeeId IS NULL OR payeeId NOT IN ($BUDGET_TRANSFER_PAYEES))
       AND (accountId IS NULL OR accountId NOT IN ($OFF_BUDGET_ACCOUNTS))
-      AND amountMinor IS NOT NULL
+      AND +amountMinor IS NOT NULL
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
     """,

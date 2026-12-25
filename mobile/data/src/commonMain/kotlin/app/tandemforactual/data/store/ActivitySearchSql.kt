@@ -45,7 +45,7 @@ private const val NO_DATE = "COALESCE(recordDate, '')"
 internal const val NOTES_TEXT = "COALESCE(NULLIF(searchText, ''), notes)"
 
 private const val VISIBLE_PART =
-    "c.localDeleted = 0 AND (c.localJson IS NOT NULL OR (c.remoteJson IS NOT NULL AND c.remoteDeleted = 0)) AND c.amountMinor IS NOT NULL"
+    "c.localDeleted = 0 AND (c.localJson IS NOT NULL OR (c.remoteJson IS NOT NULL AND c.remoteDeleted = 0)) AND +c.amountMinor IS NOT NULL"
 
 private fun partsOfRow(condition: String): String =
     "SELECT 1 FROM budget_records AS c WHERE c.budgetId = s.budgetId AND c.recordType = 'transaction' " +
@@ -54,7 +54,7 @@ private fun partsOfRow(condition: String): String =
 /** The condition of [this] over the columns of a transaction row, as SQL that holds exactly when the search finds it. */
 internal fun ActivitySearchSpec.predicate(parts: SqlParts): String {
     if (impossible) return "0"
-    val own = "(amountMinor IS NOT NULL AND ${matches(parts)})"
+    val own = "(+amountMinor IS NOT NULL AND ${matches(parts)})"
     val everything = text == null && dates == null && tag == null && clauses.isEmpty()
     val partsAlone = splits == ActivitySplits.PARTS_ONLY || everything || partsOnly
     return if (partsAlone) "isParent = 0 AND $own" else "$own AND ${parentRule(parts)}"

@@ -31,7 +31,7 @@ class ActivitySearchFacts(
 private const val FACT_ROWS =
     """SELECT recordId, recordDate, accountId, categoryId, payeeId, isParent, cleared, reconciled, approved, matched, transfer,
       CASE WHEN notes LIKE '%#%' THEN notes END
-      $VISIBLE_TRANSACTIONS AND amountMinor IS NOT NULL $IN_ORDER"""
+      $VISIBLE_TRANSACTIONS AND +amountMinor IS NOT NULL $IN_ORDER"""
 private const val ID_COLUMN = 0
 private const val DATE_COLUMN = 1
 private const val ACCOUNT_COLUMN = 2
