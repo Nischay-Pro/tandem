@@ -27,8 +27,8 @@ internal fun ActualMessageStore.messagesSince(since: String): List<CrdtMessage> 
     var bound = since
     while (true) {
         val page = messagePage(bound, 1_000)
-        all += page
+        all += page.map { it.second }
         if (page.size < 1_000) return all
-        bound = page.last().timestamp.toString()
+        bound = page.last().first
     }
 }

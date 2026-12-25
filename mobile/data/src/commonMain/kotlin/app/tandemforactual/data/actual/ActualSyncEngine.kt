@@ -144,7 +144,7 @@ class ActualSyncEngine(
         var bound = since
         while (true) {
             val page = guard.locked { store.messagePage(bound, UPLOAD_PAGE_MESSAGES) }
-            for (message in page) {
+            for ((_, message) in page) {
                 val envelope = envelope(message)
                 val bytes = envelope.content.size + envelope.timestamp.length + ENVELOPE_OVERHEAD_BYTES
                 if (size + bytes > maxUploadBytes && pending.isNotEmpty()) {
@@ -156,7 +156,7 @@ class ActualSyncEngine(
                 size += bytes
             }
             if (page.size < UPLOAD_PAGE_MESSAGES) return pending
-            bound = page.last().timestamp.toString()
+            bound = page.last().first
         }
     }
 

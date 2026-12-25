@@ -81,4 +81,31 @@ class UploadPagesTest {
             store.db.close()
         }
     }
+
+    @Test
+    fun aRowStoredInAnotherFormAtAPageEdgeIsNeitherSkippedNorRepeated() {
+        val store = crdtDb()
+        try {
+            val stamps =
+                listOf(
+                    "2026-12-01T10:00:00.000Z-0001-A1B2C3D4E5F60718",
+                    "2026-12-01T10:00:00.000Z-00ab-A1B2C3D4E5F60718",
+                    "2026-12-01T10:00:00.000Z-00AC-A1B2C3D4E5F60718",
+                )
+            stamps.forEachIndexed { index, stamp ->
+                store.db.execute(
+                    "INSERT INTO messages_crdt (timestamp, dataset, row, column, value) VALUES (?, 'payees', ?, 'name', ?)",
+                    stamp,
+                    "p$index",
+                    CrdtValue.Text("Payee $index").serialize(),
+                )
+            }
+            val first = store.messagePage("0", 2)
+            val second = store.messagePage(first.last().first, 2)
+            assertEquals(listOf("p0", "p1"), first.map { it.second.row })
+            assertEquals(listOf("p2"), second.map { it.second.row })
+        } finally {
+            store.db.close()
+        }
+    }
 }

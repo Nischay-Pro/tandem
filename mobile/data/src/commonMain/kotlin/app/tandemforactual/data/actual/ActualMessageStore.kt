@@ -190,24 +190,25 @@ class ActualMessageStore(
     }
 }
 
-/** The next [limit] messages with a timestamp after [since], oldest first; the last one's timestamp bounds the page after it. */
+/** The next [limit] messages with a stored timestamp after [since], oldest first, each with its stored timestamp as written. */
 fun ActualMessageStore.messagePage(
     since: String,
     limit: Int,
-): List<CrdtMessage> =
+): List<Pair<String, CrdtMessage>> =
     db
         .query(
             "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ? ORDER BY timestamp LIMIT ?",
             since,
             limit,
         ).map {
-            CrdtMessage(
-                checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
-                it["dataset"] as String,
-                it["row"] as String,
-                it["column"] as String,
-                CrdtValue.deserialize(it["value"] as String),
-            )
+            (it["timestamp"] as String) to
+                CrdtMessage(
+                    checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
+                    it["dataset"] as String,
+                    it["row"] as String,
+                    it["column"] as String,
+                    CrdtValue.deserialize(it["value"] as String),
+                )
         }
 
 /** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */
