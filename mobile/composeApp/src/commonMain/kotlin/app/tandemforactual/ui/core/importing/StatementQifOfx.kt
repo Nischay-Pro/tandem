@@ -44,7 +44,7 @@ internal fun parseQif(
                 null
             }
         }
-    return StatementParseResult(transactions, skipped, firstSkippedReason)
+    return StatementParseResult(transactions, skipped, firstSkippedReason, fileDateOrder)
 }
 
 private fun qifRecords(content: String): List<Map<Char, String>> {
