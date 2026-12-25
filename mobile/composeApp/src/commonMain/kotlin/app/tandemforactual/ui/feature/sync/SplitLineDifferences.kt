@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.ID_FIELD
 import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
@@ -60,11 +61,13 @@ internal fun splitLineDifferences(
 
     fun SplitLine.category() = privacy.name(categoryId?.let { names.categories[it] ?: unavailable } ?: uncategorized)
 
+    @Composable
     fun pair(
         first: String,
         second: String,
     ) = stringResource(Res.string.session_dot_pair, first, second)
 
+    @Composable
     fun SplitLine.shown(): String {
         val amountText = amount?.let { privacy.amount(state.formatSignedCurrency(it)) } ?: unavailable
         val withAmount = pair(category(), amountText)
@@ -78,6 +81,7 @@ internal fun splitLineDifferences(
         }
     if (actual == null || differing.isEmpty()) return null
 
+    @Composable
     fun side(
         own: List<SplitLine>,
         other: List<SplitLine>,
