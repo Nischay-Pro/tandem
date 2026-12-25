@@ -14,6 +14,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
@@ -138,11 +139,9 @@ internal fun ShellFrame(
     val noticeClearance = remember { NoticeClearance() }
     val typing = remember { TypingState() }
     val hidesHeader = remember { mutableStateOf(false) }
-    val searchHost =
-        SearchPageHost(
-            hidesHeader,
-            ctx.navigator::handleCurrentRouteBack.takeIf { headerShowsBack(ctx.routeEntry.route, ctx.backStack.size, state.interfaceMode) },
-        )
+    val showsBack = headerShowsBack(ctx.routeEntry.route, ctx.backStack.size, state.interfaceMode)
+    val currentBack by rememberUpdatedState(ctx.navigator::handleCurrentRouteBack)
+    val searchHost = remember(hidesHeader, showsBack) { SearchPageHost(hidesHeader, if (showsBack) ({ currentBack() }) else null) }
     CompositionLocalProvider(
         LocalSearchPageHost provides searchHost,
         LocalTabletopFold provides tabletopFold,

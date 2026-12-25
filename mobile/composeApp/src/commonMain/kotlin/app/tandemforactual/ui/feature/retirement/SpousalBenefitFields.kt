@@ -95,7 +95,7 @@ internal fun SpousalBenefitFields(
         { draft.birthYear = it },
         placeholder = stringResource(Res.string.retirement_optional),
         error =
-            if (draft.birthYearOutOfRange) {
+            if (draft.birthYearInvalid) {
                 stringResource(Res.string.retirement_setup_birth_year_range, EARLIEST_TYPED_YEAR, LATEST_TYPED_YEAR)
             } else {
                 null

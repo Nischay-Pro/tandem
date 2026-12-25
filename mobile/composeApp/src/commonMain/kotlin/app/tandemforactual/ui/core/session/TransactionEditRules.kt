@@ -39,6 +39,7 @@ import app.tandemforactual.ui.generated.resources.session_transaction_syncing
 import app.tandemforactual.ui.generated.resources.session_transaction_transfer_side_waiting
 import app.tandemforactual.ui.generated.resources.session_transaction_transfer_side_waiting_unnamed
 import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
+import app.tandemforactual.ui.generated.resources.transactions_deleted_in_actual_detail
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -72,12 +73,11 @@ internal suspend fun LocalBudgetRepository.staleOrPostedBillMessage(
         }
 
         else -> {
-            findRecord(
-                budgetId,
-                TRANSACTION_RECORD,
-                id,
-            )?.let { waitingTransferSideOf(it) }?.let { transferSideWaitingMessage(it.accountName) }
-                ?: stale
+            val record = findRecord(budgetId, TRANSACTION_RECORD, id)
+            when {
+                record?.remoteDeleted == true -> uiText(Res.string.transactions_deleted_in_actual_detail)
+                else -> record?.let { waitingTransferSideOf(it) }?.let { transferSideWaitingMessage(it.accountName) } ?: stale
+            }
         }
     }
 

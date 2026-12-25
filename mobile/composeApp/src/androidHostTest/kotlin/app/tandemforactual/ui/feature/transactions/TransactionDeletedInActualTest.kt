@@ -14,14 +14,20 @@ import app.tandemforactual.data.store.BudgetChangePage
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.applyChangePage
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedCachedBudget
+import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_transaction_stale_edit
+import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
@@ -94,6 +100,20 @@ class TransactionDeletedInActualTest {
         composeTestRule.onNode(hasContentDescription("Synced to Actual")).assertDoesNotExist()
         composeTestRule.onNode(hasText("Edit", substring = true) and hasText("transaction", substring = true)).assertDoesNotExist()
         composeTestRule.onNodeWithText("Add again").assertDoesNotExist()
+    }
+
+    @Test
+    fun savingAnEditOfAnEntryDeletedElsewhereSaysItWasDeletedNotThatItIsOutOfDate() {
+        seed(withPendingWrite = false)
+        deleteInActual()
+
+        val message =
+            runBlocking {
+                repository.staleOrPostedBillMessage("budget-1", "txn-1", uiText(Res.string.session_transaction_stale_edit))
+            }
+
+        val text = runBlocking { message.load(maskNames = false) }
+        assertEquals("This transaction was deleted, so it can’t be opened or edited any more.", text)
     }
 
     @Test

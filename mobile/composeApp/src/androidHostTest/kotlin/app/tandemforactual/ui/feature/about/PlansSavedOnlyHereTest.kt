@@ -7,6 +7,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -138,6 +139,20 @@ class PlansSavedOnlyHereTest {
         }
         composeTestRule.onAllNodesWithText(DELETE_WARNING, substring = true).assertCountEquals(0)
         composeTestRule.onAllNodesWithText(DELETE_CHANGES, substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun aFailedDeleteFromTheServerStillReachesThePersonAfterTheDialogCloses() {
+        show { DeleteFromServerCard(state, session, navigation) }
+        composeTestRule.onNodeWithText("Delete from server").performClick()
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("Home")
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText("Delete") and isEnabled()).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        composeTestRule.onAllNodes(hasText("Delete") and isEnabled()).onFirst().performClick()
+
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
     }
 
     @Test
