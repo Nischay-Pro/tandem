@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -18,18 +19,25 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.hasMoreToSearch
 import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -79,28 +87,32 @@ internal fun ChoiceSheet(
     var query by remember(title) { mutableStateOf("") }
     val compact = currentWindowSizeInfo().heightDp < COMPACT_CHOICE_HEIGHT_DP
     val searchable = options.size > PICKER_SEARCH_THRESHOLD
-    val searchField: @Composable (Modifier) -> Unit = { modifier ->
-        Box(modifier) {
-            TextFieldCard(
-                stringResource(Res.string.choice_sheet_search),
-                query,
-                { query = it },
-                TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
-            )
+    val searchField =
+        remember {
+            movableContentOf<Modifier> { modifier ->
+                Box(modifier) {
+                    TextFieldCard(
+                        stringResource(Res.string.choice_sheet_search),
+                        query,
+                        { query = it },
+                        TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
+                    )
+                }
+            }
         }
-    }
-    val actions = @Composable {
+    val actions: @Composable ColumnScope.() -> Unit = {
         ChoiceSheetActions(canClear = chosen.isNotEmpty(), onClear = { chosen = emptySet() }, onDone = { onDone(chosen) })
     }
     TandemTaskSheet(visible = true, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
+            modifier = if (compact) Modifier.semantics { paneTitle = title } else Modifier,
             scrollBody = compact,
             header = {
-                if (compact && searchable) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                        searchField(Modifier.weight(1f))
-                        TandemModalCloseButton(onClick = onDismiss)
-                    }
+                if (compact) {
+                    CompactChoiceHeader(title, searchable.takeIf { it }?.let { { m: Modifier -> searchField(m) } }, chosen.isNotEmpty(), {
+                        chosen =
+                            emptySet()
+                    }, { onDone(chosen) }, onDismiss)
                 } else {
                     TandemModalHeader(title, onClose = onDismiss)
                 }
@@ -126,7 +138,38 @@ internal fun ChoiceSheet(
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )
-            if (compact) actions()
+        }
+    }
+}
+
+/** The picker's header in a low window: its name, then search, Clear, Done and close in one row. */
+@Composable
+private fun CompactChoiceHeader(
+    title: String,
+    search: (@Composable (Modifier) -> Unit)?,
+    canClear: Boolean,
+    onClear: () -> Unit,
+    onDone: () -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+        Text(
+            title,
+            Modifier.semantics { heading() },
+            color = tandemPalette.text,
+            fontSize = TandemTypography.caption,
+            fontWeight = FontWeight.Bold,
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            if (search != null) search(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+            TandemActionButton(
+                stringResource(Res.string.choice_sheet_clear),
+                TandemActionButtonTone.NEUTRAL,
+                enabled = canClear,
+                onClick = onClear,
+            )
+            TandemActionButton(stringResource(Res.string.choice_sheet_done), TandemActionButtonTone.PRIMARY, onClick = onDone)
+            TandemModalCloseButton(onClick = onClose)
         }
     }
 }

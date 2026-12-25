@@ -11,13 +11,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.asUiText
@@ -57,6 +58,7 @@ class LandscapeSearchTest {
         }
 
     private var backDispatcher: OnBackPressedDispatcher? = null
+    private var picked: Set<String>? = null
     private var cramped = false
     private var keyboardSeen = 0
     private var keyboardPx = 0
@@ -128,7 +130,7 @@ class LandscapeSearchTest {
                     options = (1..12).map { "id$it" to "Account $it" },
                     initial = emptySet(),
                     onDismiss = {},
-                    onDone = {},
+                    onDone = { picked = it },
                 )
             }
         }
@@ -137,8 +139,13 @@ class LandscapeSearchTest {
         listOf("Account 1", "Account 2").forEach {
             composeTestRule.onNodeWithText(it).assertIsDisplayed()
         }
-        composeTestRule.onNodeWithText("Done").performScrollTo().assertIsDisplayed()
-        composeTestRule.onNodeWithText("Clear").assertExists()
+        composeTestRule.onNodeWithText("Done").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Clear").assertIsDisplayed()
+        composeTestRule.onNodeWithText("Accounts").assertIsDisplayed()
+        composeTestRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, "Accounts")).assertExists()
+        composeTestRule.onNodeWithText("Account 1").performClick()
+        composeTestRule.onNodeWithText("Done").performClick()
+        assertEquals(setOf("id1"), picked)
     }
 
     @Test
@@ -169,7 +176,8 @@ class LandscapeSearchTest {
         composeTestRule.waitForIdle()
 
         assertEquals(0, closed)
-        composeTestRule.onNode(hasSetTextAction()).assertTextEquals("")
+        composeTestRule.onNodeWithText("conf").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Conflicts").assertDoesNotExist()
         composeTestRule.onNodeWithText("All features").assertExists()
 
         composeTestRule.runOnUiThread { checkNotNull(backDispatcher).onBackPressed() }

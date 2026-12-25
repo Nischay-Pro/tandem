@@ -67,49 +67,56 @@ fun TandemApp(
     deviceErasure: DeviceErasure? = null,
     onBudgetClosed: (() -> Unit)? = null,
 ) {
-    DeviceConnectivityMonitor()
-    CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) {
-        WithoutExtractedKeyboard {
-            AppShell(
-                ShellEnvironment(
-                    deviceName,
-                    database,
-                    deviceCredentialStore,
-                    nowEpochMillis,
-                    allowInsecurePrivateNetwork,
-                    onBackgroundSyncSettingsChanged,
-                    onSystemAppearanceChanged,
-                    onRequestNotificationPermission,
-                    onOpenNotificationSettings,
-                    notificationPermissionEnabled,
-                    onToggleNotificationPermission,
-                    onStartupComplete,
-                    appResumeEvents,
-                    presence,
-                    networkRestoredEvents,
-                    deviceAuthenticator,
-                    encryptedBudgetVault,
-                    currentNetwork,
-                    crashReports,
-                    onShareText,
-                    windowHinge,
-                    screenshotScript,
-                    actualBudgetFiles,
-                    planningKeyStore,
-                    postLocalAlert,
-                    backgroundBudgetKeyStore,
-                    openSignInPage,
-                    onAppSwitcherPrivacyChanged,
-                    tabletopFold = tabletopFold,
-                    onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
-                    savedServerStore = savedServerStore,
-                    onBudgetOwnerChanged = onBudgetOwnerChanged,
-                    deviceErasure = deviceErasure,
-                    onBudgetClosed = onBudgetClosed,
-                ),
-            )
-        }
+    AppEnvironment(presence) {
+        AppShell(
+            ShellEnvironment(
+                deviceName,
+                database,
+                deviceCredentialStore,
+                nowEpochMillis,
+                allowInsecurePrivateNetwork,
+                onBackgroundSyncSettingsChanged,
+                onSystemAppearanceChanged,
+                onRequestNotificationPermission,
+                onOpenNotificationSettings,
+                notificationPermissionEnabled,
+                onToggleNotificationPermission,
+                onStartupComplete,
+                appResumeEvents,
+                presence,
+                networkRestoredEvents,
+                deviceAuthenticator,
+                encryptedBudgetVault,
+                currentNetwork,
+                crashReports,
+                onShareText,
+                windowHinge,
+                screenshotScript,
+                actualBudgetFiles,
+                planningKeyStore,
+                postLocalAlert,
+                backgroundBudgetKeyStore,
+                openSignInPage,
+                onAppSwitcherPrivacyChanged,
+                tabletopFold = tabletopFold,
+                onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
+                savedServerStore = savedServerStore,
+                onBudgetOwnerChanged = onBudgetOwnerChanged,
+                deviceErasure = deviceErasure,
+                onBudgetClosed = onBudgetClosed,
+            ),
+        )
     }
+}
+
+/** The services every screen of the app relies on: connectivity, whether the app is on screen, and a plain keyboard. */
+@Composable
+private fun AppEnvironment(
+    presence: AppPresence,
+    content: @Composable () -> Unit,
+) {
+    DeviceConnectivityMonitor()
+    CompositionLocalProvider(LocalAppOnScreen provides presence.onScreen) { WithoutExtractedKeyboard(content) }
 }
 
 internal fun AppRoute.isTransactionForm(): Boolean = this == AppRoute.NEW_TRANSACTION || this == AppRoute.EDIT_TRANSACTION
