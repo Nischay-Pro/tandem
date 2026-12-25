@@ -381,6 +381,51 @@ class OfflineSessionWritesTest {
         }
 
     @Test
+    fun aSplitLinePayeeCreatedOfflineIsRewrittenWhenTheCreateFinishes() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = seedOwnedBudget(database, listOf(checkingAccount, foodCategory))
+                val session = signedOutSession(database)
+                session.loadLocalRecords("budget-1")
+                val localPayeeId = checkNotNull(session.budgetEdits.createBudgetPayee("budget-1", "Baeckerei Sommer", null))
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = null,
+                        categoryId = null,
+                        amountText = "-10.00",
+                        dateText = "2026-11-12",
+                        notes = "",
+                        encryptionPassword = null,
+                        splitLines = listOf(NewSplitPart(-600L, "food", payeeId = localPayeeId), NewSplitPart(-400L, "food")),
+                    ),
+                    session.transactionWriteMessage?.toString(),
+                )
+                val create =
+                    QueuedBudgetReorder(
+                        "budget-1",
+                        "payees",
+                        BudgetReorderKind.CREATE_PAYEE,
+                        localPayeeId,
+                        null,
+                        emptyList(),
+                        null,
+                        name = "Baeckerei Sommer",
+                    )
+
+                session.budgetQueue.remapCreatedIds(create, null, null, "payee-real", null)
+
+                val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                assertTrue("payee-real" in queued.patchJson)
+                assertFalse(localPayeeId in queued.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aNewTransactionLetsRulesChangeItsCategoryOnlyWhenAsked() =
         runBlocking {
             val database = newDatabase()
