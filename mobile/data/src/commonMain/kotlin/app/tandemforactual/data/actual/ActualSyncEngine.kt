@@ -141,10 +141,10 @@ class ActualSyncEngine(
     private suspend fun uploadAllButLast(since: String): List<MessageEnvelope> {
         var pending = ArrayList<MessageEnvelope>()
         var size = 0
-        var after = 0L
+        var bound = since
         while (true) {
-            val page = guard.locked { store.messagePage(since, after, UPLOAD_PAGE_MESSAGES) }
-            for ((_, message) in page) {
+            val page = guard.locked { store.messagePage(bound, UPLOAD_PAGE_MESSAGES) }
+            for (message in page) {
                 val envelope = envelope(message)
                 val bytes = envelope.content.size + envelope.timestamp.length + ENVELOPE_OVERHEAD_BYTES
                 if (size + bytes > maxUploadBytes && pending.isNotEmpty()) {
@@ -156,7 +156,7 @@ class ActualSyncEngine(
                 size += bytes
             }
             if (page.size < UPLOAD_PAGE_MESSAGES) return pending
-            after = page.last().first
+            bound = page.last().timestamp.toString()
         }
     }
 

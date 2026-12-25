@@ -75,17 +75,6 @@ class ActualMessageStore(
         savedClock = clock.clock.timestamp to clock.merkle
     }
 
-    fun messagesSince(since: String): List<CrdtMessage> =
-        db.query("SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ?", since).map {
-            CrdtMessage(
-                checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
-                it["dataset"] as String,
-                it["row"] as String,
-                it["column"] as String,
-                CrdtValue.deserialize(it["value"] as String),
-            )
-        }
-
     /**
      * Applies [messages] in one transaction. Messages already in the log are skipped, older values for a cell are logged
      * but not applied, and messages for schema this version doesn't have are kept in `messages_pending`.
@@ -201,27 +190,24 @@ class ActualMessageStore(
     }
 }
 
-/** The next [limit] messages after [since] logged after row [afterId], each with its row, in the order they were saved. */
+/** The next [limit] messages with a timestamp after [since], oldest first; the last one's timestamp bounds the page after it. */
 fun ActualMessageStore.messagePage(
     since: String,
-    afterId: Long,
     limit: Int,
-): List<Pair<Long, CrdtMessage>> =
+): List<CrdtMessage> =
     db
         .query(
-            "SELECT id, timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ? AND id > ? ORDER BY id LIMIT ?",
+            "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp > ? ORDER BY timestamp LIMIT ?",
             since,
-            afterId,
             limit,
         ).map {
-            (it["id"] as Long) to
-                CrdtMessage(
-                    checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
-                    it["dataset"] as String,
-                    it["row"] as String,
-                    it["column"] as String,
-                    CrdtValue.deserialize(it["value"] as String),
-                )
+            CrdtMessage(
+                checkNotNull(ActualTimestamp.parse(it["timestamp"] as String)),
+                it["dataset"] as String,
+                it["row"] as String,
+                it["column"] as String,
+                CrdtValue.deserialize(it["value"] as String),
+            )
         }
 
 /** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */

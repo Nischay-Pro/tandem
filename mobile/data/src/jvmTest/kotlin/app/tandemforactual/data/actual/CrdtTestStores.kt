@@ -21,3 +21,14 @@ internal fun msg(
     value: CrdtValue,
     row: String = "p1",
 ) = CrdtMessage(ActualTimestamp(ms, 0, "0000000000000001"), dataset, row, column, value)
+
+internal fun ActualMessageStore.messagesSince(since: String): List<CrdtMessage> {
+    val all = mutableListOf<CrdtMessage>()
+    var bound = since
+    while (true) {
+        val page = messagePage(bound, 1_000)
+        all += page
+        if (page.size < 1_000) return all
+        bound = page.last().timestamp.toString()
+    }
+}

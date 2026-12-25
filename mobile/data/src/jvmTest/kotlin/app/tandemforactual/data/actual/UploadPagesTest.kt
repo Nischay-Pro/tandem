@@ -62,4 +62,23 @@ class UploadPagesTest {
             store.db.close()
         }
     }
+
+    @Test
+    fun aPageIsReadThroughTheTimestampIndexWithoutSorting() {
+        val store = crdtDb()
+        try {
+            val plan =
+                store.db
+                    .query(
+                        "EXPLAIN QUERY PLAN SELECT timestamp, dataset, row, column, value FROM messages_crdt " +
+                            "WHERE timestamp > ? ORDER BY timestamp LIMIT ?",
+                        "0",
+                        10,
+                    ).joinToString { it["detail"] as String }
+            assertTrue("USING INDEX" in plan.uppercase() || "USING COVERING INDEX" in plan.uppercase(), plan)
+            assertTrue("TEMP B-TREE" !in plan.uppercase(), plan)
+        } finally {
+            store.db.close()
+        }
+    }
 }
