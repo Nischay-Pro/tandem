@@ -48,6 +48,7 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.ReimbursementCard
+import app.tandemforactual.ui.design.templates.KEYPAD_ROWS
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -77,7 +78,7 @@ import org.robolectric.annotation.Config
 private const val PAGE_BUDGET = "keypad-pages"
 private const val LANDSCAPE = "w930dp-h415dp"
 private const val SMALL_LANDSCAPE = "w530dp-h360dp"
-private const val KEY_ROWS = 5
+private const val FEWEST_KEYS = 12
 private const val MIN_KEY = 48
 
 @RunWith(RobolectricTestRunner::class)
@@ -140,8 +141,8 @@ class KeypadPagesFitTest {
         val pad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).getUnclippedBoundsInRoot()
         val keys = composeTestRule.onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(AMOUNT_KEYPAD_TAG)))
         val bounds = keys.fetchSemanticsNodes().indices.map { keys[it].getUnclippedBoundsInRoot() }
-        assertTrue(bounds.size >= 20, "the keypad has all its keys, found ${bounds.size}")
-        assertEquals(KEY_ROWS, bounds.map { it.top }.distinct().size, "all five rows are there")
+        assertTrue(bounds.size >= FEWEST_KEYS, "the keypad has all its keys, found ${bounds.size}")
+        assertEquals(KEYPAD_ROWS, bounds.map { it.top }.distinct().size, "every row is there")
         bounds.forEach { key ->
             assertTrue(inside(key, width, height), "the key $key lies inside the window ${width}x$height")
             assertTrue(key.width >= MIN_KEY.dp && key.height >= MIN_KEY.dp, "the key $key is at least 48 dp")

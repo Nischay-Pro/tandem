@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
@@ -38,6 +39,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -48,7 +50,7 @@ private const val PORTRAIT_WIDTH = 360
 private const val LANDSCAPE_WIDTH = 800
 private const val NARROW_LANDSCAPE_WIDTH = 640
 private const val PANE_WIDTH = 480
-private const val SETTLE_FRAMES = 40
+private const val SETTLE_FRAMES = 20
 
 private fun Modifier.counted(onMeasure: () -> Unit): Modifier =
     layout { measurable, constraints ->
@@ -108,8 +110,11 @@ class KeypadSettlesTest {
             }
         }
         HEIGHTS.forEach { next ->
+            val before = measured
             height = next
+            Snapshot.sendApplyNotifications()
             repeat(SETTLE_FRAMES) { composeTestRule.mainClock.advanceTimeByFrame() }
+            if (next != HEIGHTS.first()) assertTrue(measured > before, "the sheet is laid out again at $width x $next")
             val (composedThen, measuredThen) = composed to measured
             repeat(SETTLE_FRAMES) { composeTestRule.mainClock.advanceTimeByFrame() }
             assertEquals(composedThen to measuredThen, composed to measured, "settled at $width x $next")

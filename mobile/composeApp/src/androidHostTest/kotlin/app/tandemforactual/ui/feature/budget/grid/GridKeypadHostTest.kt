@@ -15,6 +15,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.width
 import app.tandemforactual.ui.core.AMOUNT_KEYPAD_TAG
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.templates.keypadMargin
+import app.tandemforactual.ui.design.templates.keypadPadding
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.KeypadFold
 import app.tandemforactual.ui.design.theme.LocalKeypadFold
@@ -85,7 +87,7 @@ class GridKeypadHostTest {
         val table = composeTestRule.onNodeWithText("Budget table").getBoundsInRoot()
         val keypad = composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed().getBoundsInRoot()
         assertTrue(keypad.left >= table.right - 1.dp, "the keypad $keypad is beside the table $table")
-        assertEquals(336.dp - 32.dp, keypad.width)
+        assertEquals(336.dp - (keypadMargin(336.dp) + keypadPadding(336.dp)) * 2, keypad.width)
     }
 
     @Test
