@@ -15,22 +15,24 @@ internal fun categoryOf(parts: SqlParts): String =
 internal fun payeeOptions(
     parts: SqlParts,
     text: ActivitySearchText,
-): List<String> =
-    listOfNotNull(
-        inList(parts, "payeeId", text.payeeIds).takeIf { text.payeeIds.isNotEmpty() },
-        "payeeId IS NULL".takeIf { text.payeeNone },
-        deleted(parts, "payeeId", parts.labels.payees).takeIf { text.payeeDeleted },
-    )
+): List<String> {
+    val options = mutableListOf<String>()
+    if (text.payeeIds.isNotEmpty()) options += inList(parts, "payeeId", text.payeeIds)
+    if (text.payeeNone) options += "payeeId IS NULL"
+    if (text.payeeDeleted) options += deleted(parts, "payeeId", parts.labels.payees)
+    return options
+}
 
 internal fun accountOptions(
     parts: SqlParts,
     text: ActivitySearchText,
-): List<String> =
-    listOfNotNull(
-        inList(parts, "accountId", text.accountIds).takeIf { text.accountIds.isNotEmpty() },
-        "accountId IS NULL".takeIf { text.accountNone },
-        deleted(parts, "accountId", parts.labels.accounts).takeIf { text.accountDeleted },
-    )
+): List<String> {
+    val options = mutableListOf<String>()
+    if (text.accountIds.isNotEmpty()) options += inList(parts, "accountId", text.accountIds)
+    if (text.accountNone) options += "accountId IS NULL"
+    if (text.accountDeleted) options += deleted(parts, "accountId", parts.labels.accounts)
+    return options
+}
 
 internal fun categoryOptions(
     parts: SqlParts,

@@ -70,16 +70,17 @@ private fun ActivitySearchSpec.parentRule(parts: SqlParts): String {
 
 private fun ActivitySearchSpec.matches(parts: SqlParts): String {
     val tagSql = tag?.let { hasTag(parts, it) }
-    val textSql = text?.let { anyText(parts, it) } ?: "1"
     val datesSql = dates?.let { dates(parts, it) }
     val query =
         when {
-            datesSql == null -> textSql
+            datesSql == null -> textSql(parts)
             explicitDate -> datesSql
-            else -> "($datesSql OR $textSql)"
+            else -> "($datesSql OR ${textSql(parts)})"
         }
     return (listOfNotNull(tagSql, query) + clauses.map { searchClauseSql(parts, it) }).joinToString(" AND ") { "($it)" }
 }
+
+private fun ActivitySearchSpec.textSql(parts: SqlParts): String = text?.let { anyText(parts, it) } ?: "1"
 
 internal fun hasTag(
     parts: SqlParts,

@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.store.ActivityScanOrder
 import app.tandemforactual.data.store.ActivitySearchSpec
 import app.tandemforactual.data.store.BudgetSyncCheckpoint
 import app.tandemforactual.data.store.RemoteBudgetRecord
@@ -8,6 +9,7 @@ import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.ui.core.ACTIVITY_TRANSACTION_PAGE_SIZE
 import app.tandemforactual.ui.core.ACTIVITY_WINDOW_MAX_ROWS
 import app.tandemforactual.ui.core.search.ActivitySortOrder
+import app.tandemforactual.ui.core.session.activity.ActivitySearchOrder
 import app.tandemforactual.ui.core.session.activity.ActivityWindowRequest
 import app.tandemforactual.ui.core.session.activity.WindowStart
 import kotlin.test.Test
@@ -173,7 +175,7 @@ class ActivityWindowTest {
     fun aSearchCountFollowsAMatchDeeperThanTheRowsOnScreen() =
         onSession(records(TRANSACTIONS)) { session, change ->
             val searchWindow = session.activity.searchWindow
-            searchWindow.search(BUDGET, ActivitySearchSpec(), newestFirst = true)
+            searchWindow.search(BUDGET, ActivitySearchSpec(), newestFirstOrder)
             withTimeout(COUNT_TIMEOUT_MS) { while (searchWindow.matchCount == null) delay(POLL_MS) }
             assertEquals(TRANSACTIONS.toLong(), searchWindow.matchCount)
 
@@ -214,6 +216,9 @@ class ActivityWindowTest {
         val id: String,
         val date: String,
     )
+
+    private val newestFirstOrder =
+        ActivitySearchOrder(ActivitySortOrder.NEWEST_FIRST) { _, _ -> ActivityScanOrder(ActivitySortOrder.NEWEST_FIRST, older = true) }
 
     private val newest =
         (1..TRANSACTIONS)

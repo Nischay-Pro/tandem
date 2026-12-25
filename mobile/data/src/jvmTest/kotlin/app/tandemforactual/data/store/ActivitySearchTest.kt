@@ -299,6 +299,44 @@ class ActivitySearchTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun everySearchStatementAsksForExactlyTheValuesItBinds() {
+        val groups =
+            listOf(
+                null,
+                ActivityScanGroup(listOf(ActivityScanFilter.Payees(setOf("p-cafe")), ActivityScanFilter.NoPayee)),
+                ActivityScanGroup(listOf(ActivityScanFilter.UnknownPayee(setOf("p-cafe")), ActivityScanFilter.AbsAmount(450L))),
+                ActivityScanGroup(listOf(ActivityScanFilter.AbsAmount(0L))),
+            )
+        val labelled =
+            ActivitySearchLabels(
+                payees = setOf("p-cafe"),
+                accounts = setOf("checking"),
+                categories = setOf("food"),
+                offBudgetAccounts = setOf("savings"),
+                transferPayees = setOf("p-market"),
+                categoryRemap = mapOf("food" to "fun"),
+            )
+        val deleted =
+            "deleted payee, account and category" to
+                ActivitySearchSpec(
+                    text = ActivitySearchText("x", payeeDeleted = true, accountDeleted = true, accountNone = true, categoryDeleted = true),
+                    labels = ActivitySearchLabels(payees = setOf("p-cafe"), accounts = setOf("checking"), categories = setOf("food")),
+                )
+        val everySpec =
+            (specs() + deleted).flatMap { entry ->
+                listOf(entry, "${entry.first} labelled" to entry.second.copy(labels = labelled))
+            }
+        for ((name, spec) in everySpec) {
+            for (group in groups) {
+                for (key in listOf(ActivityScanKey("2026-10-02", 3.0, "x"), ActivityScanKey(null, 3.0, "x"))) {
+                    val statement = stepStatement(BUDGET, spec, older = true, key = key, size = 4, group = group)
+                    assertEquals(statement.sql.count { it == '?' }, statement.parts.binds.size, "$name $group")
+                }
+            }
+        }
+    }
+
+    @Test
     fun everySearchStatementReadsOnlyTheRowsAfterTheKeyThroughAnIndex() =
         onBudget { repository ->
             val keys =
@@ -480,6 +518,17 @@ class ActivitySearchTest : LocalBudgetRepositoryFixtures() {
             "explicit date" to ActivitySearchSpec(dates = ActivitySearchDates("2026-10-02", "2026-10-04"), explicitDate = true),
             "date or text" to
                 ActivitySearchSpec(text = ActivitySearchText("cafe"), dates = ActivitySearchDates("2026-10-05", "2026-10-05")),
+            "date or text on another date" to
+                ActivitySearchSpec(text = ActivitySearchText("cafe"), dates = ActivitySearchDates("2026-10-03", "2026-10-03")),
+            "explicit date with a text and a clause with a bind" to
+                ActivitySearchSpec(
+                    text = ActivitySearchText("cafe", payeeIds = setOf("p-cafe")),
+                    dates = ActivitySearchDates("2026-10-05", "2026-10-05"),
+                    explicitDate = true,
+                    clauses = listOf(ActivitySearchClause.Ids(ActivityIdColumn.ACCOUNT, setOf("checking"))),
+                ),
+            "text with a payee id and an account id" to
+                ActivitySearchSpec(text = ActivitySearchText("sav", payeeIds = setOf("p-market"), accountIds = setOf("savings"))),
             "open ended range" to ActivitySearchSpec(dates = ActivitySearchDates(end = "2026-10-01"), explicitDate = true),
             "month of year" to ActivitySearchSpec(dates = ActivitySearchDates(monthOfYear = 9), explicitDate = true),
             "month and day" to ActivitySearchSpec(dates = ActivitySearchDates(monthDay = "10-03"), explicitDate = true),

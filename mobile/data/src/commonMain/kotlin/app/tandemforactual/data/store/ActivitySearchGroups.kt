@@ -53,18 +53,11 @@ fun payeeScanOrder(
     }
     val merged = groups.map { filters -> ActivityScanGroup(filters.mergePayees()) }
     val indexOfPayee = HashMap<String, Int>()
-    var none = 0
-    var unknown = 0
     merged.forEachIndexed { index, group ->
-        for (filter in group.anyOf) {
-            when (filter) {
-                is ActivityScanFilter.Payees -> filter.ids.forEach { indexOfPayee[it] = index }
-                ActivityScanFilter.NoPayee -> none = index
-                is ActivityScanFilter.UnknownPayee -> unknown = index
-                is ActivityScanFilter.AbsAmount -> Unit
-            }
-        }
+        group.anyOf.filterIsInstance<ActivityScanFilter.Payees>().forEach { filter -> filter.ids.forEach { indexOfPayee[it] = index } }
     }
+    val none = merged.indexOfFirst { ActivityScanFilter.NoPayee in it.anyOf }
+    val unknown = merged.indexOfFirst { group -> group.anyOf.any { it is ActivityScanFilter.UnknownPayee } }
     return ActivityScanOrder(
         key = PayeeOrderKey(names, noPayee, deletedPayee),
         groupCount = merged.size,
