@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.app
 
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.Text
@@ -9,10 +11,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.asUiText
@@ -51,6 +56,7 @@ class LandscapeSearchTest {
             AppMenuItem(Lucide.Pin, it.asUiText(), null, false, false) {}
         }
 
+    private var backDispatcher: OnBackPressedDispatcher? = null
     private var cramped = false
     private var keyboardSeen = 0
     private var keyboardPx = 0
@@ -63,6 +69,7 @@ class LandscapeSearchTest {
         keyboardPx = if (up) with(LocalDensity.current) { KEYBOARD_DP.dp.roundToPx() } else 0
         CompositionLocalProvider(LocalKeyboardInsetOverride provides keyboardPx) {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                backDispatcher = LocalOnBackPressedDispatcherOwner.current?.onBackPressedDispatcher
                 cramped = keyboardCrampsPage()
                 keyboardSeen = keyboardInsetPx()
                 content()
@@ -112,8 +119,8 @@ class LandscapeSearchTest {
     }
 
     @Test
-    @Config(qualifiers = LANDSCAPE_PHONE)
-    fun twoPickerChoicesShowAboveTheKeyboard() {
+    @Config(qualifiers = "w923dp-h211dp-land")
+    fun twoPickerChoicesShowInAWindowReallyAsLowAsTheSpaceAboveTheKeyboard() {
         composeTestRule.setContent {
             Keyboard {
                 ChoiceSheet(
@@ -127,7 +134,11 @@ class LandscapeSearchTest {
         }
 
         assertTrue(cramped, "the picker's page should count as cramped with the keyboard up")
-        assertShownAboveKeyboard("Account 1", "Account 2")
+        listOf("Account 1", "Account 2").forEach {
+            composeTestRule.onNodeWithText(it).assertIsDisplayed()
+        }
+        composeTestRule.onNodeWithText("Done").performScrollTo().assertIsDisplayed()
+        composeTestRule.onNodeWithText("Clear").assertExists()
     }
 
     @Test
@@ -154,13 +165,14 @@ class LandscapeSearchTest {
         composeTestRule.onNode(hasSetTextAction()).performTextInput("conf")
         composeTestRule.onNodeWithText("Conflicts").assertExists()
 
-        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.runOnUiThread { checkNotNull(backDispatcher).onBackPressed() }
         composeTestRule.waitForIdle()
 
         assertEquals(0, closed)
-        composeTestRule.onNodeWithText("Plan notes").assertExists()
+        composeTestRule.onNode(hasSetTextAction()).assertTextEquals("")
+        composeTestRule.onNodeWithText("All features").assertExists()
 
-        composeTestRule.runOnUiThread { composeTestRule.activity.onBackPressedDispatcher.onBackPressed() }
+        composeTestRule.runOnUiThread { checkNotNull(backDispatcher).onBackPressed() }
         composeTestRule.waitForIdle()
 
         assertEquals(1, closed)

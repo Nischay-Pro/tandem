@@ -2,7 +2,10 @@
 
 package app.tandemforactual.ui.design.sheets
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -27,6 +30,7 @@ import app.tandemforactual.data.actual.hasMoreToSearch
 import app.tandemforactual.data.actual.matches
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -35,6 +39,7 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.choice_sheet_clear
@@ -48,6 +53,9 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
+
+/** Below this window height the picker merges its header with the search field and scrolls everything else. */
+private const val COMPACT_CHOICE_HEIGHT_DP = 420f
 
 /** The [options] whose label fits the search [query], in the order Actual's [search] picker lists them. */
 internal fun choiceMatches(
@@ -69,43 +77,45 @@ internal fun ChoiceSheet(
     val palette = tandemPalette
     var chosen by remember(title) { mutableStateOf(initial) }
     var query by remember(title) { mutableStateOf("") }
+    val compact = currentWindowSizeInfo().heightDp < COMPACT_CHOICE_HEIGHT_DP
+    val searchable = options.size > PICKER_SEARCH_THRESHOLD
+    val searchField: @Composable (Modifier) -> Unit = { modifier ->
+        Box(modifier) {
+            TextFieldCard(
+                stringResource(Res.string.choice_sheet_search),
+                query,
+                { query = it },
+                TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
+            )
+        }
+    }
+    val actions = @Composable {
+        ChoiceSheetActions(canClear = chosen.isNotEmpty(), onClear = { chosen = emptySet() }, onDone = { onDone(chosen) })
+    }
     TandemTaskSheet(visible = true, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
-            scrollBody = false,
+            scrollBody = compact,
             header = {
-                TandemModalHeader(title, onClose = onDismiss)
-            },
-            actions = {
-                ChoiceSheetActions(canClear = chosen.isNotEmpty(), onClear = { chosen = emptySet() }, onDone = { onDone(chosen) })
-            },
-        ) {
-            if (options.size > PICKER_SEARCH_THRESHOLD) {
-                TextFieldCard(
-                    stringResource(Res.string.choice_sheet_search),
-                    query,
-                    { query = it },
-                    TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
-                )
-            }
-            Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
-                val matches = choiceMatches(options, query, search)
-                matches.forEach { (id, label) ->
-                    val selected = id in chosen
-                    Row(
-                        Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = MIN_TOUCH_TARGET)
-                            .toggleable(value = selected, role = Role.Checkbox) { chosen = if (it) chosen + id else chosen - id }
-                            .padding(vertical = TandemSpacing.medium),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(label, Modifier.weight(1f), color = palette.text, fontSize = TandemTypography.body)
-                        if (selected) Icon(Lucide.Check, null, Modifier.size(TandemIconSize.medium), tint = palette.accent)
+                if (compact && searchable) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                        searchField(Modifier.weight(1f))
+                        TandemModalCloseButton(onClick = onDismiss)
                     }
+                } else {
+                    TandemModalHeader(title, onClose = onDismiss)
                 }
-                if (search.hasMoreToSearch(matches.size)) {
-                    InlineMessage(stringResource(Res.string.selector_more_payees), InlineMessageKind.INFO)
-                }
+            },
+            actions = if (compact) null else actions,
+        ) {
+            if (searchable && !compact) searchField(Modifier)
+            val matches = choiceMatches(options, query, search)
+            val rows: @Composable ColumnScope.() -> Unit = {
+                ChoiceRows(matches, chosen, search.hasMoreToSearch(matches.size)) { chosen = it }
+            }
+            if (compact) {
+                Column(content = rows)
+            } else {
+                Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState()), content = rows)
             }
             Text(
                 if (chosen.isEmpty()) {
@@ -116,8 +126,34 @@ internal fun ChoiceSheet(
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )
+            if (compact) actions()
         }
     }
+}
+
+@Composable
+private fun ColumnScope.ChoiceRows(
+    matches: List<Pair<String, String>>,
+    chosen: Set<String>,
+    hasMore: Boolean,
+    onChosen: (Set<String>) -> Unit,
+) {
+    val palette = tandemPalette
+    matches.forEach { (id, label) ->
+        val selected = id in chosen
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = MIN_TOUCH_TARGET)
+                .toggleable(value = selected, role = Role.Checkbox) { onChosen(if (it) chosen + id else chosen - id) }
+                .padding(vertical = TandemSpacing.medium),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(label, Modifier.weight(1f), color = palette.text, fontSize = TandemTypography.body)
+            if (selected) Icon(Lucide.Check, null, Modifier.size(TandemIconSize.medium), tint = palette.accent)
+        }
+    }
+    if (hasMore) InlineMessage(stringResource(Res.string.selector_more_payees), InlineMessageKind.INFO)
 }
 
 @Composable

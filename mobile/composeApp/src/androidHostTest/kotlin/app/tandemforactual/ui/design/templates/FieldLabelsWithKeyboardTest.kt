@@ -3,7 +3,9 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -64,6 +66,6 @@ class FieldLabelsWithKeyboardTest {
     fun aSearchFieldShowsItsLabelAsThePlaceholder() {
         show { TextFieldCard("Find", "", {}, TextFieldOptions(searchField = true)) }
 
-        composeTestRule.onNodeWithText("Find", useUnmergedTree = true).assertExists()
+        composeTestRule.onAllNodesWithText("Find", useUnmergedTree = true).assertCountEquals(1)
     }
 }
