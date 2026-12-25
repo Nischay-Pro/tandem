@@ -219,6 +219,12 @@ internal const val BUDGET_PASSWORD_ATTEMPTS_EXCEEDED = "budget_password_attempts
 
 internal const val ACTIVITY_TRANSACTION_PAGE_SIZE = 50
 
+/** The most rows the Activity list holds at once; rows far from the view are dropped as more load. */
+internal const val ACTIVITY_WINDOW_MAX_ROWS = 150
+
+/** The most rows Select all picks, so a huge budget can't fill memory with ids. */
+internal const val ACTIVITY_SELECT_ALL_LIMIT = 100_000
+
 internal const val VAULTS_WITH_UNSENT_EDITS_KEY = "internal:vaults-with-unsent-edits"
 
 internal const val SAVED_SERVER_SESSION_FIELD = "session"

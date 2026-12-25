@@ -15,12 +15,9 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
-import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchMatches
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertNull
-import kotlin.test.assertSame
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -71,31 +68,6 @@ class ActivitySortScrollTest {
         composeTestRule.waitForIdle()
 
         assertEquals(anchored, shown.firstVisibleRecordIndex())
-    }
-
-    @Test
-    fun activityRowsAreReadyWithoutASortOnlyForNewestFirstOrACachedSort() {
-        val items =
-            newestFirst.map {
-                TransactionItem(
-                    it.payee,
-                    "",
-                    it.dateIso,
-                    it.amountMinorUnits,
-                    "",
-                    recordId = it.recordId,
-                    dateIso = it.dateIso,
-                )
-            }
-        val cached = items.asReversed()
-
-        val newest = readySortedActivityRows(items, null, ActivitySortOrder.NEWEST_FIRST)
-        assertSame(items, newest?.rows)
-        assertEquals(ActivitySortOrder.NEWEST_FIRST, newest?.order)
-        val oldest = readySortedActivityRows(items, cached, ActivitySortOrder.OLDEST_FIRST)
-        assertSame(cached, oldest?.rows)
-        assertEquals(ActivitySortOrder.OLDEST_FIRST, oldest?.order)
-        assertNull(readySortedActivityRows(items, null, ActivitySortOrder.PAYEE_A_TO_Z))
     }
 
     private fun showResults(initial: ActivitySearchMatches): ShownResults {

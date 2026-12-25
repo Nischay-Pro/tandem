@@ -3,7 +3,6 @@ package app.tandemforactual.ui.feature.activity
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
-import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchMatches
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -21,10 +20,6 @@ class ActivitySortOrderTest {
     fun oldestFirstReversesADaysTransactions() {
         assertEquals(listOf(2, 1, 0), sortActivitySearchIndices(newestFirst.indices.toList(), newestFirst, ActivitySortOrder.OLDEST_FIRST))
         assertEquals(listOf(0, 1, 2), sortActivitySearchIndices(newestFirst.indices.toList(), newestFirst, ActivitySortOrder.NEWEST_FIRST))
-        val items = newestFirst.map { TransactionItem(it.payee, "", it.dateIso, it.amountMinorUnits, "", dateIso = it.dateIso) }
-        assertEquals(listOf("Rent", "Coffee", "Lunch"), sortActivityTransactions(items, ActivitySortOrder.OLDEST_FIRST).map { it.payee })
-        val byAmount = sortActivityTransactions(items, ActivitySortOrder.AMOUNT_LOW_TO_HIGH)
-        assertEquals(listOf("Coffee", "Lunch", "Rent"), byAmount.map { it.payee })
     }
 
     @Test

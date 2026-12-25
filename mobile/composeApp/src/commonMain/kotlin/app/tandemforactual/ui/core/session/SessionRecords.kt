@@ -75,6 +75,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
         conflictRecordsByRecordId = loaded.conflicts
     }
     activity.refreshActivityTransactionPages(budgetId)
+    activity.window.refresh(budgetId)
 }
 
 internal fun TandemMobileSession.clearCachedBudgetRecords() {

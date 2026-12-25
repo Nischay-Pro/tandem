@@ -250,8 +250,12 @@ internal fun LiveActivityTransactionsEffect(
     val categoryRecords = mobileSession.categoryRecords
     val displaySettings = mobileSession.budgetDisplaySettings
     val activityItemCache = remember { LiveTransactionItemCache() }
+    val windowItemCache = remember { LiveTransactionItemCache() }
+    val window = mobileSession.activity.window
+    val windowVersion = window.version
     LaunchedEffect(
         activityTransactionRecordsVersion,
+        windowVersion,
         ready,
         accountRecords,
         payeeRecords,
@@ -276,8 +280,14 @@ internal fun LiveActivityTransactionsEffect(
                 missing,
                 categoryTransfers,
             )
-        shell.liveActivityTransactions =
-            withContext(Dispatchers.Default) { activityItemCache.build(activityTransactionRecordsSnapshot, inputs) }
+        val shownWindow = window.rows.takeIf { ready && window.budgetId == budgetId }.orEmpty()
+        val windowSnapshot = shownWindow.toList()
+        val built =
+            withContext(Dispatchers.Default) {
+                activityItemCache.build(activityTransactionRecordsSnapshot, inputs) to windowItemCache.build(windowSnapshot, inputs)
+            }
+        shell.liveActivityTransactions = built.first
+        shell.activityWindowTransactions = built.second
     }
 }
 

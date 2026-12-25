@@ -32,8 +32,10 @@ internal fun ActivityBulkDeleteEffect(
     budgetId: String,
     selection: ActivitySelectionState,
     reconciledCount: Int = 0,
+    checked: Boolean = true,
 ) {
-    if (selection.askingToDelete) {
+    val fetch = mobileSession.activity.bulkRecordFetch(budgetId)
+    if (selection.askingToDelete && checked) {
         val count = selection.selectedTransactionIds.size
         val removed = stringResource(Res.string.activity_bulk_delete_message)
         val message =
@@ -49,22 +51,26 @@ internal fun ActivityBulkDeleteEffect(
             message = message,
             confirmLabel = stringResource(Res.string.activity_bulk_delete_confirm),
             dismissLabel = stringResource(Res.string.activity_bulk_delete_keep),
-            onDismissRequest = { selection.askingToDelete = false },
+            onDismissRequest = { selection.answerDelete(confirmed = false) },
         ) {
-            selection.askingToDelete = false
-            selection.confirmBulkDelete = true
+            selection.warnedReconciled = reconciledCount
+            selection.answerDelete(confirmed = true)
         }
     }
     LaunchedEffect(selection.confirmBulkDelete) {
         if (selection.confirmBulkDelete) {
-            selection.isDeletingSelection = true
+            val started = selection.generation
+            val ids = selection.selectedTransactionIds
+            var remaining: Set<String>? = null
             try {
-                val outcome = deleteTransactionSelection(mobileSession, budgetId, selection.selectedTransactionIds)
-                selection.selectedTransactionIds = outcome.remaining
-                if (outcome.done) selection.selectionMode = false
+                val now = fetch(ids).count { it.reconciled }
+                if (now > selection.warnedReconciled) {
+                    selection.askToDelete(started)
+                } else {
+                    remaining = deleteTransactionSelection(mobileSession, budgetId, ids).remaining
+                }
             } finally {
-                selection.isDeletingSelection = false
-                selection.confirmBulkDelete = false
+                selection.endDelete(started, remaining)
             }
         }
     }
@@ -77,14 +83,14 @@ internal fun ReconciledDeleteDialog(
     selection: ActivitySelectionState,
 ) {
     val scope = rememberCoroutineScope()
-    if (selection.reconciledDeleteId == null) return
+    if (selection.row.reconciledDeleteId == null) return
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.activity_delete_reconciled_title),
         message = stringResource(Res.string.activity_delete_reconciled_message),
         confirmLabel = stringResource(Res.string.activity_delete_reconciled_confirm),
         dismissLabel = stringResource(Res.string.activity_delete_reconciled_dismiss),
-        onDismissRequest = selection::keepReconciled,
+        onDismissRequest = selection.row::keepReconciled,
     ) {
-        scope.launch { selection.confirmReconciled { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(it)) } }
+        scope.launch { selection.row.confirmReconciled { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(it)) } }
     }
 }

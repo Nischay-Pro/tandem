@@ -10,7 +10,6 @@ import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.search.daysInSearchMonth
 import app.tandemforactual.ui.core.search.isActivitySearchMonthId
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
-import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchMatches
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_search_date
@@ -90,16 +89,6 @@ internal fun sortActivitySearchIndices(
         { records[it].payee },
     )
 
-internal fun sortActivityTransactions(
-    transactions: List<TransactionItem>,
-    order: ActivitySortOrder,
-): List<TransactionItem> =
-    if (order == ActivitySortOrder.NEWEST_FIRST) {
-        transactions
-    } else {
-        sortedForActivity(transactions, order, TransactionItem::dateIso, TransactionItem::amountMinorUnits, TransactionItem::payee)
-    }
-
 /**
  * [items] in the chosen order, given newest first as Actual lists them. Oldest first is that list backwards, so a day's
  * transactions read in the order they were added; the other orders keep newest first among equals.
@@ -137,60 +126,6 @@ internal fun initialSortedMatches(
         sortOrder == ActivitySortOrder.NEWEST_FIRST -> matches
         cachedSort != null -> ActivitySearchMatches(matches.records, cachedSort, sortOrder)
         else -> ActivitySearchMatches(matches.records, emptyList(), sortOrder)
-    }
-}
-
-/** Activity rows and the order they are in. */
-internal class SortedActivityRows(
-    val rows: List<TransactionItem>,
-    val order: ActivitySortOrder,
-)
-
-/** The rows in [order] when no sort has to run first: newest first is the list as loaded, other orders need [cached]. */
-internal fun readySortedActivityRows(
-    transactions: List<TransactionItem>,
-    cached: List<TransactionItem>?,
-    order: ActivitySortOrder,
-): SortedActivityRows? =
-    when {
-        order == ActivitySortOrder.NEWEST_FIRST -> SortedActivityRows(transactions, order)
-        cached != null -> SortedActivityRows(cached, order)
-        else -> null
-    }
-
-internal class ActivityTransactionSortCache {
-    private var budgetId: String? = null
-    private var source: List<TransactionItem>? = null
-    private val byOrder = mutableMapOf<ActivitySortOrder, List<TransactionItem>>()
-
-    fun get(
-        budgetId: String,
-        source: List<TransactionItem>,
-        order: ActivitySortOrder,
-    ): List<TransactionItem>? {
-        resetFor(budgetId, source)
-        return byOrder[order]
-    }
-
-    fun put(
-        budgetId: String,
-        source: List<TransactionItem>,
-        order: ActivitySortOrder,
-        sorted: List<TransactionItem>,
-    ) {
-        resetFor(budgetId, source)
-        byOrder[order] = sorted
-    }
-
-    private fun resetFor(
-        budgetId: String,
-        source: List<TransactionItem>,
-    ) {
-        if (this.budgetId != budgetId || this.source !== source) {
-            this.budgetId = budgetId
-            this.source = source
-            byOrder.clear()
-        }
     }
 }
 

@@ -12,7 +12,6 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.MerchantIconCatalog
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.feature.activity.ActivityTransactionSortCache
 import app.tandemforactual.ui.feature.reports.ReportsDataCache
 import kotlinx.coroutines.CoroutineScope
 
@@ -39,9 +38,9 @@ internal class ScreenContext(
     val merchantIconCatalogLoadError: String?,
     val liveTransactions: List<TransactionItem>,
     val liveActivityTransactions: List<TransactionItem>,
+    val activityWindowTransactions: List<TransactionItem> = liveActivityTransactions,
     val liveUncategorized: List<TransactionItem>,
     val onActivitySelectionTotalChanged: (Long?) -> Unit,
-    val activitySortCache: ActivityTransactionSortCache,
     val liveAccounts: List<LiveAccountSummary>,
     val liveSchedules: List<LiveScheduleSummary>,
     val liveBudgetMonth: LiveBudgetMonthSummary?,
@@ -94,9 +93,9 @@ internal fun ScreenContext.inPane(
         merchantIconCatalogLoadError = merchantIconCatalogLoadError,
         liveTransactions = liveTransactions,
         liveActivityTransactions = liveActivityTransactions,
+        activityWindowTransactions = activityWindowTransactions,
         liveUncategorized = liveUncategorized,
         onActivitySelectionTotalChanged = onActivitySelectionTotalChanged,
-        activitySortCache = activitySortCache,
         liveAccounts = liveAccounts,
         liveSchedules = liveSchedules,
         liveBudgetMonth = liveBudgetMonth,

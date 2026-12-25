@@ -220,7 +220,7 @@ internal class ShellNavigator(
 internal fun ShellNavigator.listDetailOpen(list: AppRoute): Boolean =
     when (list) {
         AppRoute.ACCOUNTS -> accountDetailKey(state, shell.liveAccounts) != null
-        AppRoute.ACTIVITY -> activityDetailKey(state, shell.liveActivityTransactions) != null
+        AppRoute.ACTIVITY -> activityDetailKey(state, shell.activityWindowTransactions) != null
         else -> false
     }
 

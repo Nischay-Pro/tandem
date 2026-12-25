@@ -382,7 +382,7 @@ private fun ActivitySearchResultRow(
         onSwipeDelete =
             if (canEdit && !selection.selectionMode && transactionId != null) {
                 {
-                    selection.deleteOne(transactionId, transaction.reconciled == true) {
+                    selection.row.deleteOne(transactionId, transaction.reconciled == true) {
                         scope.launch {
                             mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
                         }
@@ -391,7 +391,7 @@ private fun ActivitySearchResultRow(
             } else {
                 null
             },
-        swipeDeleteHeld = transactionId != null && selection.holdsSwipe(transactionId),
+        swipeDeleteHeld = transactionId != null && selection.row.holdsSwipe(transactionId),
     ) {
         if (selection.selectionMode && transactionId != null) {
             selection.toggle(transactionId)
@@ -426,10 +426,9 @@ private fun BoxScope.ActivitySearchSelectionBar(
             canDelete = selection.selectedTransactionIds.isNotEmpty() && !selection.isDeletingSelection,
             isWorking = selection.isDeletingSelection || selection.runningBulkAction != null,
             onToggleAll = {
-                selection.selectedTransactionIds = if (allSelected) emptySet() else visibleTransactionIds
-                if (allSelected) selection.selectionMode = false
+                selection.selectAll(if (allSelected) emptySet() else visibleTransactionIds)
             },
-            onDelete = { selection.askingToDelete = true },
+            onDelete = { selection.askToDelete() },
             onClose = selection::clear,
             onEdit = { selection.bulkMenuOpen = true },
         )

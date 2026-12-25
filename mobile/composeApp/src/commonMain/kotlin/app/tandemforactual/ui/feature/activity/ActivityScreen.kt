@@ -13,29 +13,27 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.navigation.openTransaction
+import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
 import app.tandemforactual.ui.core.ui.transactionSyncOperation
@@ -51,28 +49,21 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
 import app.tandemforactual.ui.design.theme.tandemFloatingExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import app.tandemforactual.ui.feature.activity.components.ActivityBulkActions
-import app.tandemforactual.ui.feature.activity.components.ActivityBulkItem
-import app.tandemforactual.ui.feature.activity.components.ActivityPagingEffects
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
-import app.tandemforactual.ui.feature.activity.components.activityBulkItems
+import app.tandemforactual.ui.feature.activity.components.ActivityWindowEffects
 import app.tandemforactual.ui.feature.activity.components.activityEmptyItem
 import app.tandemforactual.ui.feature.activity.components.activityPageStatusItem
 import app.tandemforactual.ui.feature.activity.components.activitySearchEntryItem
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.put
 
 @Composable
 internal fun ActivityScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
-    liveTransactions: List<TransactionItem>,
-    sortCache: ActivityTransactionSortCache,
+    windowTransactions: List<TransactionItem>,
     onActivitySelectionTotalChanged: (Long?) -> Unit,
     isRefreshing: Boolean,
     onSyncNow: () -> Unit,
@@ -81,16 +72,19 @@ internal fun ActivityScreen(
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val activityListState = LocalRouteLazyListState.current ?: rememberLazyListState()
-    ActivityPagingEffects(mobileSession, state.selectedBudgetId, isLiveBudget, activityListState, state.activitySortOrder)
+    val window = mobileSession.activity.window
+    val names = mobileSession.rememberRecordNames()
+    val missing = missingNames()
+    val payeeName: (String?) -> String = { id -> id?.let { names.payees[it] ?: missing.deletedPayee } ?: missing.payee }
+    ActivityWindowEffects(mobileSession, state.selectedBudgetId, isLiveBudget, activityListState, state.activitySortOrder, payeeName)
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
     ActivitySelectionResetEffect(mobileSession, selection)
-    val transactions = remember(liveTransactions) { liveTransactions.filterNot(TransactionItem::isSplitParent) }
-    val showAccountName = remember(transactions) { spansSeveralAccounts(transactions) }
-    val sortedRows = rememberSortedActivityTransactions(state, liveTransactions, transactions, sortCache)
-    val sortedTransactions = sortedRows.rows
-    ScrollToTopOnSortChangeEffect(sortedRows.order, activityListState)
+    val transactions = windowTransactions
+    val showAccountName = mobileSession.accountRecords.size > 1
+    val sortedTransactions = transactions
+    val shownOrder = window.request?.order ?: state.activitySortOrder
+    ScrollToTopOnSortChangeEffect(shownOrder, activityListState)
     val rowContext = rememberActivityRowContext(state, mobileSession, navigation, scope, detailInPane, showAccountName, selection)
-    ActivitySelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, sortedTransactions, onActivitySelectionTotalChanged)
     Box(Modifier.fillMaxSize()) {
         val syncOperations = remember(mobileSession.pendingWrites) { transactionSyncOperations(mobileSession.pendingWrites) }
         PageLazyColumn(
@@ -103,7 +97,7 @@ internal fun ActivityScreen(
             item(key = "activity-sort") {
                 ActivitySortControl(state.activitySortOrder) { state.activitySortOrder = it }
             }
-            val firstPageLoading = mobileSession.activity.activityTransactionPageBudgetId != state.selectedBudgetId
+            val firstPageLoading = window.budgetId != state.selectedBudgetId
             if (isLiveBudget && transactions.isEmpty() && firstPageLoading) {
                 item(key = "activity-loading") { SkeletonRows() }
             } else if (transactions.isEmpty()) {
@@ -114,23 +108,22 @@ internal fun ActivityScreen(
                     sortedTransactions,
                     selection,
                     syncOperations,
+                    shownOrder,
+                    window.aboveDate.takeIf { window.hasNewer },
                 )
             }
             if (isLiveBudget) {
                 activityPageStatusItem(mobileSession) {
-                    scope.launch { mobileSession.activity.loadMoreActivityTransactions(state.selectedBudgetId) }
+                    scope.launch { window.loadOlder(state.selectedBudgetId) }
                 }
             }
             if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(136.dp)) }
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
         ActivityWriteErrorBanner(mobileSession, selection, Modifier.align(Alignment.TopCenter))
+        ActivitySelectionLimitNotice(selection, Modifier.align(Alignment.TopCenter))
     }
-    val selectedIds = selection.selectedTransactionIds
-    val bulkItems = remember(selectedIds, sortedTransactions) { activityBulkItems(selectedIds, sortedTransactions) }
-    ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
-    ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
-    ActivityBulkActions(state, mobileSession, selection, bulkItems)
+    ActivityBulkSection(state, mobileSession, selection, isLiveBudget, onActivitySelectionTotalChanged)
 }
 
 @Composable
@@ -138,20 +131,10 @@ private fun ActivitySelectionResetEffect(
     mobileSession: TandemMobileSession,
     selection: ActivitySelectionState,
 ) {
-    LaunchedEffect(mobileSession.activity.activityTransactionPageGeneration) {
+    LaunchedEffect(mobileSession.activity.window.generation) {
         selection.clear()
-        selection.askingToDelete = false
-        selection.confirmBulkDelete = false
     }
 }
-
-private fun spansSeveralAccounts(transactions: List<TransactionItem>): Boolean =
-    transactions
-        .asSequence()
-        .map(TransactionItem::account)
-        .distinct()
-        .take(2)
-        .count() > 1
 
 @Composable
 private fun ActivityWriteErrorBanner(
@@ -165,55 +148,6 @@ private fun ActivityWriteErrorBanner(
             InlineMessageKind.ERROR,
             modifier = modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         )
-    }
-}
-
-@Composable
-private fun rememberSortedActivityTransactions(
-    state: AppState,
-    transactionSource: List<TransactionItem>,
-    transactions: List<TransactionItem>,
-    sortCache: ActivityTransactionSortCache,
-): SortedActivityRows {
-    val selectedSortOrder = state.activitySortOrder
-    val cachedSorted = sortCache.get(state.selectedBudgetId, transactionSource, selectedSortOrder)
-    val ready =
-        remember(transactions, cachedSorted, selectedSortOrder) { readySortedActivityRows(transactions, cachedSorted, selectedSortOrder) }
-    var sorted by remember(state.selectedBudgetId) { mutableStateOf(ready ?: SortedActivityRows(emptyList(), selectedSortOrder)) }
-    LaunchedEffect(state.selectedBudgetId, transactionSource, selectedSortOrder) {
-        sorted = ready
-            ?: SortedActivityRows(
-                withContext(Dispatchers.Default) { sortActivityTransactions(transactions, selectedSortOrder) }
-                    .also { sortCache.put(state.selectedBudgetId, transactionSource, selectedSortOrder, it) },
-                selectedSortOrder,
-            )
-    }
-    return ready ?: sorted
-}
-
-/** Reports the selected transactions' total to the shell while selecting, and clears it on leaving. */
-@Composable
-private fun ActivitySelectionTotalEffect(
-    budgetId: String,
-    isLiveBudget: Boolean,
-    selection: ActivitySelectionState,
-    sortedTransactions: List<TransactionItem>,
-    onActivitySelectionTotalChanged: (Long?) -> Unit,
-) {
-    val selectedTotalMinor =
-        remember(sortedTransactions, selection.selectedTransactionIds) {
-            sortedTransactions
-                .asSequence()
-                .filter { it.recordId in selection.selectedTransactionIds }
-                .sumOf(TransactionItem::amountMinorUnits)
-        }
-    LaunchedEffect(isLiveBudget, selection.selectionMode, selection.selectedTransactionIds, selectedTotalMinor) {
-        onActivitySelectionTotalChanged(
-            selectedTotalMinor.takeIf { isLiveBudget && selection.selectionMode && selection.selectedTransactionIds.isNotEmpty() },
-        )
-    }
-    DisposableEffect(budgetId) {
-        onDispose { onActivitySelectionTotalChanged(null) }
     }
 }
 
@@ -232,7 +166,7 @@ private class ActivityRowContext(
         transactionId: String,
         reconciled: Boolean,
     ) {
-        selection.deleteOne(transactionId, reconciled) {
+        selection.row.deleteOne(transactionId, reconciled) {
             scope.launch {
                 mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
             }
@@ -263,6 +197,8 @@ private fun LazyListScope.activityTransactionItems(
     sortedTransactions: List<TransactionItem>,
     selection: ActivitySelectionState,
     syncOperations: Map<String, OutboxOperationEntity>,
+    shownOrder: ActivitySortOrder,
+    dateAbove: String?,
 ) {
     val state = context.state
     val isLiveBudget = context.isLiveBudget
@@ -283,26 +219,32 @@ private fun LazyListScope.activityTransactionItems(
                 shouldShowActivityDateHeader(
                     transaction.dateLabel,
                     sortedTransactions.getOrNull(index - 1)?.dateLabel,
-                    state.activitySortOrder.groupsByDate,
-                ),
-            showDateInRow = !state.activitySortOrder.groupsByDate,
+                    shownOrder.groupsByDate,
+                ) && (index > 0 || dateAbove == null || dateAbove != transaction.dateIso),
+            showDateInRow = !shownOrder.groupsByDate,
             showAccount = context.showAccountName,
             showDivider = true,
             syncStatus = transactionSyncOperation(syncOperations, transaction)?.status,
             modifier = if (isLiveBudget) tandemListItemModifier(tandemReduceMotion) else Modifier,
             onLongClick = transactionId?.takeIf { canEdit }?.let { { selection.startSelecting(it) } },
-            highlighted = context.detailInPane && selection.isOpen(transactionId, state.selectedTransactionRecordId, sortedTransactions),
+            highlighted =
+                context.detailInPane &&
+                    selection.row.isOpen(
+                        transactionId,
+                        state.selectedTransactionRecordId,
+                        sortedTransactions,
+                    ),
             selectionMenuActions = context.selectionMenuActions,
             onSwipeDelete =
                 transactionId?.takeIf { canEdit && !selection.selectionMode }?.let {
                     { context.swipeDelete(selection, it, transaction.reconciled == true) }
                 },
-            swipeDeleteHeld = transactionId != null && selection.holdsSwipe(transactionId),
+            swipeDeleteHeld = transactionId != null && selection.row.holdsSwipe(transactionId),
         ) {
             if (selection.selectionMode && transactionId != null) {
                 selection.toggle(transactionId)
             } else {
-                selection.openedRowId = transactionId
+                selection.row.openedRowId = transactionId
                 openTransaction(
                     state,
                     context.navigation,
@@ -332,10 +274,10 @@ private fun BoxScope.ActivitySelectionBar(
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {
         val selectableIds = remember(sortedTransactions) { sortedTransactions.mapNotNull(TransactionItem::recordId).toSet() }
-        val allSelected =
-            selectableIds.isNotEmpty() &&
-                !mobileSession.activity.hasMoreActivityTransactions &&
-                selection.selectedTransactionIds.containsAll(selectableIds)
+        val window = mobileSession.activity.window
+        val wholeListLoaded = !window.hasOlder && !window.hasNewer
+        val everyId = if (selection.everyId.isNotEmpty()) selection.everyId else selectableIds.takeIf { wholeListLoaded }.orEmpty()
+        val allSelected = everyId.isNotEmpty() && selection.selectedTransactionIds.containsAll(everyId)
         TransactionSelectionFloatingBar(
             selectedCount = selection.selectedTransactionIds.size,
             allSelected = allSelected,
@@ -344,39 +286,15 @@ private fun BoxScope.ActivitySelectionBar(
             onToggleAll = {
                 if (!selection.isSelectingAll) {
                     if (allSelected) {
-                        selection.selectedTransactionIds = emptySet()
-                        selection.selectionMode = false
+                        selection.clear()
                     } else {
-                        scope.launch { selectAllActivityTransactions(mobileSession, state.selectedBudgetId, selection) }
+                        selection.selectEvery(scope) { mobileSession.activity.everyActivityRecordId(state.selectedBudgetId) }
                     }
                 }
             },
-            onDelete = { selection.askingToDelete = true },
+            onDelete = { selection.askToDelete() },
             onClose = selection::clear,
             onEdit = { selection.bulkMenuOpen = true },
         )
-    }
-}
-
-private suspend fun selectAllActivityTransactions(
-    mobileSession: TandemMobileSession,
-    budgetId: String,
-    selection: ActivitySelectionState,
-) {
-    selection.isSelectingAll = true
-    try {
-        while (mobileSession.activity.hasMoreActivityTransactions &&
-            mobileSession.activity.activityTransactionPageError == null
-        ) {
-            mobileSession.activity.loadMoreActivityTransactions(budgetId)
-        }
-        if (mobileSession.activity.activityTransactionPageError == null) {
-            selection.selectedTransactionIds =
-                mobileSession.activity.activityTransactionRecords
-                    .filterNot(BudgetRecordEntity::isParent)
-                    .mapTo(mutableSetOf(), BudgetRecordEntity::recordId)
-        }
-    } finally {
-        selection.isSelectingAll = false
     }
 }

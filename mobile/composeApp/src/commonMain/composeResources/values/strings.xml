@@ -545,6 +545,7 @@
     <string name="activity_search_unapproved">Unapproved</string>
     <string name="activity_search_unmatched">Unmatched</string>
     <string name="activity_search_unreconciled">Unreconciled</string>
+    <string name="activity_selected_of_total">%1$s of %2$s selected</string>
     <string name="activity_sort_highest_amount">Highest amount</string>
     <string name="activity_sort_label">Sort: %1$s</string>
     <string name="activity_sort_lowest_amount">Lowest amount</string>

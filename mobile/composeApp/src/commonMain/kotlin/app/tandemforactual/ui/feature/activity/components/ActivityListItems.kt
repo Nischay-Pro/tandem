@@ -14,12 +14,18 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.activity.ActivityWindow
+import app.tandemforactual.ui.core.session.activity.ActivityWindowRequest
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -46,44 +52,86 @@ import com.composables.icons.lucide.Search
 import kotlinx.coroutines.flow.collect
 import org.jetbrains.compose.resources.stringResource
 
-/** Loads the first activity page, more pages near the end of the list, and every page for a non-default sort. */
+/** Opens the window of rows Activity shows, and moves it along as the list is scrolled towards either end. */
 @Composable
-internal fun ActivityPagingEffects(
+internal fun ActivityWindowEffects(
     mobileSession: TandemMobileSession,
     budgetId: String,
     isLiveBudget: Boolean,
     activityListState: LazyListState,
     sortOrder: ActivitySortOrder,
+    payeeName: (String?) -> String,
 ) {
-    LaunchedEffect(isLiveBudget, budgetId) {
-        if (isLiveBudget) mobileSession.activity.ensureActivityTransactionsLoaded(budgetId)
-    }
-    LaunchedEffect(
-        activityListState,
-        isLiveBudget,
-        budgetId,
-    ) {
-        if (!isLiveBudget) return@LaunchedEffect
-        snapshotFlow {
-            val layout = activityListState.layoutInfo
-            val lastVisible = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
-            val nearEnd = lastVisible >= layout.totalItemsCount - 8 && layout.totalItemsCount > 0
-            nearEnd && mobileSession.activity.hasMoreActivityTransactions && !mobileSession.activity.isLoadingActivityTransactions
-        }.collect { shouldLoadMore ->
-            if (shouldLoadMore) {
-                mobileSession.activity.loadMoreActivityTransactions(budgetId)
-            }
-        }
-    }
+    ActivityWindowOpenEffect(mobileSession, budgetId, isLiveBudget, sortOrder, payeeName)
+    ActivityWindowEdgeEffect(mobileSession, budgetId, isLiveBudget, activityListState)
+}
+
+@Composable
+private fun ActivityWindowOpenEffect(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    isLiveBudget: Boolean,
+    sortOrder: ActivitySortOrder,
+    payeeName: (String?) -> String,
+) {
+    val currentPayeeName by rememberUpdatedState(payeeName)
+    val window = mobileSession.activity.window
     LaunchedEffect(isLiveBudget, budgetId, sortOrder) {
-        if (isLiveBudget && sortOrder != ActivitySortOrder.NEWEST_FIRST) {
-            mobileSession.activity.ensureActivityTransactionsLoaded(budgetId)
-            while (mobileSession.activity.hasMoreActivityTransactions && mobileSession.activity.activityTransactionPageError == null) {
-                mobileSession.activity.loadMoreActivityTransactions(budgetId)
+        val shown = window.budgetId == budgetId && window.request?.order == sortOrder && window.rows.isNotEmpty()
+        if (isLiveBudget && !shown) window.open(budgetId, ActivityWindowRequest(sortOrder) { currentPayeeName(it) })
+    }
+}
+
+@Composable
+private fun ActivityWindowEdgeEffect(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    isLiveBudget: Boolean,
+    activityListState: LazyListState,
+) {
+    val window = mobileSession.activity.window
+    LaunchedEffect(activityListState, isLiveBudget, budgetId) {
+        if (!isLiveBudget) return@LaunchedEffect
+        snapshotFlow { windowEdges(activityListState) }.collect { first ->
+            var edges = first
+            while (loadAtEdges(window, budgetId, edges)) {
+                withFrameNanos { }
+                withFrameNanos { }
+                edges = windowEdges(activityListState)
             }
         }
     }
 }
+
+private fun windowEdges(listState: LazyListState): Pair<Boolean, Boolean> {
+    val layout = listState.layoutInfo
+    val total = layout.totalItemsCount
+    val first = layout.visibleItemsInfo.firstOrNull()?.index ?: total
+    val last = layout.visibleItemsInfo.lastOrNull()?.index ?: -1
+    return (total > 0 && first <= WINDOW_EDGE_ROWS + ACTIVITY_HEADER_ITEMS) to (total > 0 && last >= total - WINDOW_EDGE_ROWS)
+}
+
+private fun List<BudgetRecordEntity>.edges() = Triple(size, firstOrNull()?.recordId, lastOrNull()?.recordId)
+
+/** Loads towards each edge the view is near, and says whether it loaded, so the edges are looked at again. */
+private suspend fun loadAtEdges(
+    window: ActivityWindow,
+    budgetId: String,
+    edges: Pair<Boolean, Boolean>,
+): Boolean {
+    if (window.error != null) return false
+    val older = edges.second && window.hasOlder
+    val newer = edges.first && window.hasNewer
+    val before = window.rows.edges()
+    if (older) window.loadOlder(budgetId)
+    if (newer) window.loadNewer(budgetId)
+    return (older || newer) && window.error == null && window.rows.edges() != before
+}
+
+private const val WINDOW_EDGE_ROWS = 8
+
+/** The search card, the sync notice and the sort control above the first row. */
+private const val ACTIVITY_HEADER_ITEMS = 3
 
 /** The card that opens transaction search. */
 internal fun LazyListScope.activitySearchEntryItem(onClick: () -> Unit) {
@@ -136,17 +184,18 @@ internal fun LazyListScope.activityPageStatusItem(
     onRetry: () -> Unit,
 ) {
     item(key = "activity-page-status", contentType = "activity-page-status") {
-        if (mobileSession.activity.activityTransactionPageError != null) {
+        val window = mobileSession.activity.window
+        if (window.error != null) {
             TandemActionButton(
                 stringResource(Res.string.error_state_retry),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
                 icon = Lucide.RefreshCw,
-                enabled = !mobileSession.activity.isLoadingActivityTransactions,
-                loading = mobileSession.activity.isLoadingActivityTransactions,
+                enabled = !window.isLoading,
+                loading = window.isLoading,
                 onClick = onRetry,
             )
-        } else if (mobileSession.activity.isLoadingActivityTransactions) {
+        } else if (window.isLoading) {
             Box(Modifier.fillMaxWidth().padding(TandemSpacing.medium), contentAlignment = Alignment.Center) {
                 TandemLoadingIndicator(Modifier.size(22.dp), tandemPalette.accent, 2.dp)
             }

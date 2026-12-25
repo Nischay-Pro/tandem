@@ -27,7 +27,6 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.WindowSizeInfo
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
-import app.tandemforactual.ui.feature.activity.ActivityTransactionSortCache
 import app.tandemforactual.ui.feature.reports.ReportsDataCache
 import kotlin.test.assertTrue
 
@@ -213,7 +212,6 @@ internal fun sampleScreenContext(
         liveActivityTransactions = sampleTransactions,
         liveUncategorized = emptyList(),
         onActivitySelectionTotalChanged = {},
-        activitySortCache = ActivityTransactionSortCache(),
         liveAccounts = sampleAccounts,
         liveSchedules = sampleSchedules,
         liveBudgetMonth = sampleMonth,

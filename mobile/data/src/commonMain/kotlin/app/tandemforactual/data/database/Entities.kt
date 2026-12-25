@@ -119,6 +119,22 @@ data class ImportedTextCount(
     val total: Int,
 )
 
+/** The fields of a selected transaction the bulk actions look at, read without the row's JSON. */
+data class ActivitySelectionRow(
+    val recordId: String,
+    val amountMinor: Long,
+    val cleared: Boolean,
+    val reconciled: Boolean,
+    val notes: String,
+)
+
+/** What came in and went out of the transactions of one month, and how many there were. */
+data class ActivityMonthSums(
+    val inflow: Long,
+    val outflow: Long,
+    val total: Int,
+)
+
 data class AccountBalanceAggregate(
     val accountId: String,
     val amountMinor: Long,
