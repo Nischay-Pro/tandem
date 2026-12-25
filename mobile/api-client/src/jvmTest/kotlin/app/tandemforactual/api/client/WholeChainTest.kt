@@ -16,7 +16,7 @@ class WholeChainTest {
                     val (code, output) = runWholeChain(zip, reply, heap, directory)
                     println("WHOLE CHAIN $file in the file, $logged in the log, at ${heap}m, exit $code:\n$output")
                     assertEquals(0, code, output)
-                    assertTrue(output.contains("transactions=${file + logged + BASELINE}"), output)
+                    assertTrue(output.contains("transactions=${file + logged + file / SPLIT_EVERY * SPLIT_PARTS + SAMPLES}"), output)
                 }
             }
         } finally {
@@ -25,7 +25,9 @@ class WholeChainTest {
     }
 
     private companion object {
-        const val BASELINE = 2_071
+        /** Generated splits have two parts, and the sample budget brings its own rows. */
+        const val SPLIT_PARTS = 2
+        const val SAMPLES = 31
         val SCENARIOS = listOf(Triple(51_000, 51_000, listOf(128)), Triple(1_000, 85_000, listOf(160)))
     }
 }
