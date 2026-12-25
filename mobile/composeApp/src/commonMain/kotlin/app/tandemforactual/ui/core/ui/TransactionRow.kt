@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.notesWithForeignAmountHidden
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -255,8 +256,9 @@ internal fun activityTransactionSubtitle(
     showAccount: Boolean,
     transferLabel: String,
     showDate: Boolean = false,
+    hideNote: Boolean = false,
 ): String {
-    val note = transaction.notes.trim()
+    val note = transaction.notes.trim().let { if (hideNote && it.isNotEmpty()) MASKED_NAME else it }
     val betweenBudgetAccounts = transaction.isTransfer && !transaction.takesCategory
     val category = transactionCategoryLabel(transaction.category, transaction.categoryId, betweenBudgetAccounts, transferLabel)
     return listOfNotNull(

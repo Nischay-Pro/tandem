@@ -33,7 +33,7 @@ class SavedSearchPresentationTest {
                 "budget",
                 "Coffee",
                 "cafe",
-                listOf(ActivitySearchFilter(ActivitySearchField.TAG, "treat", "#treat".asUiText())),
+                listOf(ActivitySearchFilter(ActivitySearchField.TAG, "treat", named("#treat"))),
             )
         val saved = draft.toSavedSearch("s1")
         assertEquals(SavedSearch("s1", "Coffee", "cafe", listOf(SavedSearchFilter("TAG", "treat", "#treat"))), saved)
@@ -59,7 +59,7 @@ class SavedSearchPresentationTest {
             )
 
         assertEquals(
-            listOf(named("Category is: Groceries"), "#x".asUiText()),
+            listOf(named("Category is: Groceries"), named("#x")),
             saved.activityFilters().map { it.label },
         )
     }

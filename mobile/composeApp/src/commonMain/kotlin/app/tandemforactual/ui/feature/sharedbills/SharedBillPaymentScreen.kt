@@ -152,7 +152,7 @@ private fun PickPayment(
         rows.forEachIndexed { index, payment ->
             if (index > 0) DividerLine()
             ListRow(
-                title = maskedName(payment.payee).ifBlank { noPayee },
+                title = if (payment.payee.isBlank()) noPayee else maskedName(payment.payee),
                 subtitle = candidateSubtitle(payment, member),
                 trailing = state.maskedCurrency(payment.amountMinor),
                 leading = RowLeading.None,
@@ -184,7 +184,14 @@ private fun candidateSubtitle(
             1 -> stringResource(Res.string.shared_bills_matches_share)
             else -> pluralStringResource(Res.plurals.shared_bills_months_of_share, months, months)
         }
-    return listOfNotNull(formatLiveDate(payment.date), fit, payment.notes.trim().ifBlank { null }).joinToString(" · ")
+    return listOfNotNull(
+        formatLiveDate(payment.date),
+        fit,
+        payment.notes
+            .trim()
+            .ifBlank { null }
+            ?.let { maskedName(it) },
+    ).joinToString(" · ")
 }
 
 @Composable

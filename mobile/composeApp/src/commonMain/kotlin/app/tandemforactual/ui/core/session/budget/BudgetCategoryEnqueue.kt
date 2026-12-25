@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.MAX_NAME_LENGTH
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -364,6 +365,6 @@ private fun BudgetEditQueue.refuseTakenName(
     message: StringResource,
 ): Boolean {
     clash ?: return false
-    host.feedback.budgetActionMessage = uiText(message, clash.name)
+    host.feedback.budgetActionMessage = uiText(message, named(clash.name))
     return true
 }
