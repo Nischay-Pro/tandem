@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.Dispatchers
@@ -34,20 +35,22 @@ class LandingEachTest {
         val arrived = CountDownLatch(1)
         val results =
             runBlocking {
-                flow {
-                    emit(1)
-                    computing.await()
-                    emit(2)
-                    emit(3)
-                    arrived.countDown()
-                }.landingEach { value ->
-                    if (value == 1) {
-                        computing.countDown()
-                        arrived.await()
-                    }
-                    value * 10
-                }.flowOn(Dispatchers.Default)
-                    .toList()
+                withTimeout(TIMEOUT_MILLIS) {
+                    flow {
+                        emit(1)
+                        computing.awaitAtMostTenSeconds()
+                        emit(2)
+                        emit(3)
+                        arrived.countDown()
+                    }.landingEach { value ->
+                        if (value == 1) {
+                            computing.countDown()
+                            arrived.awaitAtMostTenSeconds()
+                        }
+                        value * 10
+                    }.flowOn(Dispatchers.Default)
+                        .toList()
+                }
             }
         assertEquals(listOf(10, 30), results)
     }
@@ -59,7 +62,7 @@ class LandingEachTest {
         val release = CountDownLatch(1)
         composeTestRule.setContent {
             val shown by produceLanding("loading", data, { "failed" }, period) { value ->
-                if (period == "2026") release.await()
+                if (period == "2026") release.awaitAtMostTenSeconds()
                 "$period total $value"
             }
             Text(shown)
@@ -139,4 +142,8 @@ class LandingEachTest {
     private companion object {
         const val TIMEOUT_MILLIS = 10_000L
     }
+}
+
+private fun CountDownLatch.awaitAtMostTenSeconds() {
+    check(await(10, TimeUnit.SECONDS)) { "the gate was never opened" }
 }
