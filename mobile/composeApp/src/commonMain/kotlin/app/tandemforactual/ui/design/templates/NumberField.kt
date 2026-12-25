@@ -14,16 +14,12 @@ import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -44,7 +40,6 @@ import app.tandemforactual.ui.core.format.unitsToPlainNumber
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.theme.LocalKeypadFold
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -293,31 +288,4 @@ internal fun numberDisplay(
         }
     val prefix = spec.prefix ?: return number
     return if (number.startsWith("-")) "-$prefix${number.removePrefix("-")}" else "$prefix$number"
-}
-
-/** Keeps the field being typed into above the keypad: as it opens, as the figure or its message changes, and while the page settles. */
-@Composable
-private fun KeepActiveFieldInView(
-    active: Boolean,
-    keypadTop: Float,
-    shown: Pair<String?, String?>,
-    fieldTop: () -> Float,
-    requester: BringIntoViewRequester,
-) {
-    var settlesUntil by remember { mutableLongStateOf(0L) }
-    LaunchedEffect(active, keypadTop, shown) {
-        if (!active) {
-            settlesUntil = 0L
-        } else {
-            settlesUntil = withFrameMillis { it } + TandemMotion.REVEAL_MILLIS * 2
-            requester.bringIntoView()
-        }
-    }
-    LaunchedEffect(active) {
-        if (active) {
-            snapshotFlow { fieldTop() }.collect {
-                if (withFrameMillis { now -> now } <= settlesUntil) requester.bringIntoView()
-            }
-        }
-    }
 }

@@ -275,6 +275,28 @@ class PendingSumSaveTest {
 
     @Test
     @Config(qualifiers = "w411dp-h891dp")
+    fun aNewSplitThatNoLongerAddsUpStopsTheSaveOnTheTouchKeypad() {
+        val state = readyToSave().apply { transactionSplit = splitOfFive() }
+        val saved = mutableListOf<String>()
+        showNewTransaction(state) { _, _ -> saved += state.transactionAmount }
+
+        listOf("3", "Decimal separator", "Plus", "5").forEach { composeTestRule.onNodeWithContentDescription(it).performClick() }
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(saved.isEmpty())
+        assertEquals("8.00", state.transactionAmount)
+
+        listOf("Minus", "3", "Decimal separator").forEach { composeTestRule.onNodeWithContentDescription(it).performClick() }
+        composeTestRule.waitForIdle()
+        assertEquals("3.00", state.transactionAmount)
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()
+        composeTestRule.waitForIdle()
+        assertEquals(listOf("5.00"), saved)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
     fun anEditedSumSavesInOneTapAndAMismatchedSplitStops() {
         val saves = mutableListOf<String>()
         val state =
