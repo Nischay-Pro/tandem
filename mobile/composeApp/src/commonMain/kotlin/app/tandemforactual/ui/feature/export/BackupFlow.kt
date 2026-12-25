@@ -356,7 +356,8 @@ internal class BackupFlow(
         return try {
             when (val unpacked = unpackDatabase(backup, held.passphrase) { unpackedPath = it }) {
                 is UnpackedDatabase.Ready -> {
-                    restoreBudget(backup, unpacked.path, restoredName(backup).load(maskNames = false), budgetPassword.ifEmpty { null }) { uploading = true }
+                    val name = restoredName(backup).load(maskNames = false)
+                    restoreBudget(backup, unpacked.path, name, budgetPassword.ifEmpty { null }) { uploading = true }
                 }
 
                 is UnpackedDatabase.Failed -> {
