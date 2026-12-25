@@ -32,18 +32,17 @@ class ApplyAllTest {
             store.db.first("SELECT clock FROM messages_clock WHERE id = 1"),
         )
 
+    private fun localMessages() =
+        listOf(
+            CrdtMessage(ActualTimestamp(BASE + 20 * MINUTE + 5, 0, "local"), "payees", "p3", "name", CrdtValue.Text("local newer")),
+            CrdtMessage(ActualTimestamp(BASE + 2 * MINUTE, 1, "local"), "payees", "p4", "name", CrdtValue.Text("local older")),
+        )
+
     private fun prepared(): Pair<ActualMessageStore, StoredClock> {
         val store = crdtDb()
         val clock = store.loadClock()
         clock.clock.timestamp = clock.clock.timestamp.copy(node = "0123456789abcdef")
-        store.apply(
-            listOf(
-                CrdtMessage(ActualTimestamp(BASE + 20 * MINUTE + 5, 0, "local"), "payees", "p3", "name", CrdtValue.Text("local newer")),
-                CrdtMessage(ActualTimestamp(BASE + 2 * MINUTE, 1, "local"), "payees", "p4", "name", CrdtValue.Text("local older")),
-            ),
-            clock,
-            false,
-        )
+        store.apply(localMessages(), clock, false)
         return store to clock
     }
 
@@ -64,6 +63,37 @@ class ApplyAllTest {
             assertEquals(a[1], b[1], "log, seed $seed")
             assertEquals(a[2], b[2], "clock, seed $seed")
             assertEquals(wholeClock.merkle.toJson(), batchedClock.merkle.toJson(), "seed $seed")
+        }
+    }
+
+    @Test
+    fun theBatchBordersGiveTheSameAsOneBatch() {
+        val incoming = messages(7)
+        listOf(6, 7, 8, 13, 14, 15).forEach { batch ->
+            val (whole, wholeClock) = prepared()
+            val (batched, batchedClock) = prepared()
+
+            whole.apply(incoming, wholeClock, false)
+            batched.applyAll(incoming.asSequence(), batchedClock, false, batch = batch)
+
+            assertEquals(state(whole), state(batched), "batch $batch")
+            assertEquals(wholeClock.merkle.toJson(), batchedClock.merkle.toJson(), "batch $batch")
+        }
+    }
+
+    @Test
+    fun everyCellEndsWithItsNewestMessage() {
+        repeat(20) { seed ->
+            val incoming = messages(seed)
+            val (store, clock) = prepared()
+            store.applyAll(incoming.shuffled(Random(seed)).asSequence(), clock, false, batch = 11)
+
+            val newest =
+                (incoming + localMessages())
+                    .groupBy { it.row }
+                    .mapValues { (_, cells) -> (cells.maxBy { it.timestamp.toString() }.value as CrdtValue.Text).value }
+            val stored = store.db.query("SELECT id, name FROM payees").associate { it["id"] as String to it["name"] as String }
+            assertEquals(newest, stored, "seed $seed")
         }
     }
 
