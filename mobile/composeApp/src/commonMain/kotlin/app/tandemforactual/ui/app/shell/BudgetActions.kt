@@ -9,9 +9,11 @@ import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.session.transactions.draftSaved
 import app.tandemforactual.ui.core.session.transactions.signedEditAmount
 import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import app.tandemforactual.ui.core.session.transactions.usableDraftId
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -21,9 +23,11 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.state.startAnotherTransaction
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
+import app.tandemforactual.ui.generated.resources.transaction_already_saved
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -197,6 +201,39 @@ internal class BudgetActions(
         }
     }
 
+    /** The id this draft saves under: kept for a retry or a restore, new once a try was turned down. */
+    private suspend fun draftId(): String {
+        val kept = state.newTransactionSubmissionId.ifBlank { Uuid.random().toString() }
+        state.newTransactionSubmissionId = mobileSession.transactions.usableDraftId(kept)
+        return state.newTransactionSubmissionId
+    }
+
+    private suspend fun writeDraft(
+        signedAmountText: String,
+        confirmedFutureDate: String?,
+        transactionId: String,
+    ): Boolean =
+        mobileSession.transactions.createTransaction(
+            budgetId = state.selectedBudgetId,
+            accountId = state.newTransactionAccountId,
+            payeeId = formPayeeId(),
+            categoryId = state.newTransactionCategoryId.takeIf(String::isNotBlank),
+            amountText = signedAmountText,
+            dateText = state.transactionDate,
+            notes = state.transactionNotes,
+            encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
+            displaySettings = state.budgetDisplaySettings,
+            isTransfer = state.transactionType == TRANSFER,
+            confirmedFutureDate = confirmedFutureDate,
+            splitLines =
+                state.transactionSplit
+                    ?.takeIf { state.transactionType != TRANSFER }
+                    ?.newParts(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
+            rulesSetCategory = !state.keepCategoryOverRules,
+            transactionId = transactionId,
+            operationId = transactionId,
+        )
+
     /** Adds the form's transaction; [addAnother] clears the form for the next one, keeping its account and date. */
     fun createTransaction(
         confirmedFutureDate: String?,
@@ -211,34 +248,16 @@ internal class BudgetActions(
                 } ?: state.transactionAmount
             val after = state.formCategoryEntries(mobileSession)
             val receiptPhoto = state.transactionReceiptPhoto
-            val transactionId = Uuid.random().toString()
             launchSave {
+                val transactionId = draftId()
                 val accountChange =
                     enteredAmount?.let { amount ->
                         val unsigned = kotlin.math.abs(amount)
                         state.newTransactionAccountId to if (state.transactionType == INCOME) unsigned else -unsigned
                     }
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, emptyList(), after, accountChange)
-                val created =
-                    mobileSession.transactions.createTransaction(
-                        budgetId = state.selectedBudgetId,
-                        accountId = state.newTransactionAccountId,
-                        payeeId = formPayeeId(),
-                        categoryId = state.newTransactionCategoryId.takeIf(String::isNotBlank),
-                        amountText = signedAmountText,
-                        dateText = state.transactionDate,
-                        notes = state.transactionNotes,
-                        encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
-                        displaySettings = state.budgetDisplaySettings,
-                        isTransfer = state.transactionType == TRANSFER,
-                        confirmedFutureDate = confirmedFutureDate,
-                        splitLines =
-                            state.transactionSplit
-                                ?.takeIf { state.transactionType != TRANSFER }
-                                ?.newParts(state::parseAmountMinorUnits, income = state.transactionType == INCOME),
-                        rulesSetCategory = !state.keepCategoryOverRules,
-                        transactionId = transactionId,
-                    )
+                val alreadyWritten = mobileSession.transactions.draftSaved(state.selectedBudgetId, transactionId) == true
+                val created = alreadyWritten || writeDraft(signedAmountText, confirmedFutureDate, transactionId)
                 haptics.performResult(created)
                 if (created) {
                     receiptPhoto?.let { mobileSession.saveReceiptPhoto(state.selectedBudgetId, listOf(transactionId), it) }
@@ -249,7 +268,11 @@ internal class BudgetActions(
                         restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
                         navigation.back()
                     }
-                    notice?.show(state, mobileSession)
+                    if (alreadyWritten) {
+                        mobileSession.feedback.setBudgetActionMessage(uiText(Res.string.transaction_already_saved), InlineMessageKind.INFO)
+                    } else {
+                        notice?.show(state, mobileSession)
+                    }
                 }
             }
         }

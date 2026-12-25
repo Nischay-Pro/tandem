@@ -2039,6 +2039,7 @@
     <string name="foreign_fee_terms">Fee and how it’s recorded</string>
     <string name="foreign_fee_title">Foreign transaction fee</string>
     <string name="form_changed_elsewhere">This changed on another device, so what you typed was not kept.</string>
+    <string name="form_not_saved_yet">Not saved yet. Check the details, then tap Save.</string>
     <string name="form_submitted_check">Check whether your last change was saved.</string>
     <string name="full_value_copy">Copy</string>
     <string name="full_value_shorten">Show shorter</string>
@@ -6865,6 +6866,7 @@
     <string name="tools_added_short">Added</string>
     <string name="tools_detail">Add what helps. You can change Home whenever you like.</string>
     <string name="tools_title">Suggested for you</string>
+    <string name="transaction_already_saved">Already saved. Open it in Activity to change it.</string>
     <string name="transaction_category_required">Choose a category to save this transaction.</string>
     <string name="transaction_date_today">Today</string>
     <string name="transaction_date_undated">Undated</string>

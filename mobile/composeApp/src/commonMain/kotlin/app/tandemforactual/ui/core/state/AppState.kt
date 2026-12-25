@@ -231,6 +231,13 @@ internal class AppState :
     var newTransactionCategoryId by mutableStateOf("")
     var transactionDate by mutableStateOf(formatLiveDate(platformTodayIsoDate()))
     var newTransactionInitialDate by mutableStateOf("")
+
+    /** The id this draft's Save writes under, kept with the draft so a retry or a Save after a restore can't add it twice. */
+    var newTransactionSubmissionId by mutableStateOf("")
+
+    /** True while a draft the system restored hasn't yet been looked up among the saved entries. */
+    var newTransactionRestoredUnchecked by mutableStateOf(false)
+
     var transactionsAddedInARow by mutableStateOf(0)
     var transactionType by mutableStateOf(SPENDING)
     var transactionNotes by mutableStateOf("")
