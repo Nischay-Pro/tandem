@@ -14,8 +14,11 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.platform.LocalWindowInfo
 import app.tandemforactual.ui.design.rows.LocalRowJumpScroll
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.isActive
 
 /** A reveal is told that the field is in view a moment before its scrolling ends. */
 private const val REVEAL_END_FRAMES = 3
@@ -41,11 +44,14 @@ private class RevealState(
         if (ours == 0 && (inProgress || place != leftAt)) following = false
     }
 
+    /** Brings the field into view; a drag that takes over the scrolling ends it, not the effect that asked for it. */
     suspend fun reveal() {
         ours++
         try {
             requester.bringIntoView()
             repeat(REVEAL_END_FRAMES) { if (scroll?.isScrollInProgress == true) withFrameMillis { } }
+        } catch (interrupted: CancellationException) {
+            if (!currentCoroutineContext().isActive) throw interrupted
         } finally {
             ours--
             leftAt = pageAt
