@@ -36,6 +36,7 @@ import app.tandemforactual.wear.data.WatchText
 
 @Composable
 fun BillsScreen(summary: WatchSummary?) {
+    val res = LocalResources.current
     val listState = rememberTransformingLazyColumnState()
     val spec = rememberTransformationSpec()
     ScreenScaffold(scrollState = listState) { padding ->
@@ -51,7 +52,6 @@ fun BillsScreen(summary: WatchSummary?) {
                 summary.state == WatchState.LOCKED -> item { Hint(stringResource(R.string.watch_locked_detail)) }
                 bills.isEmpty() -> item { Hint(stringResource(R.string.watch_no_bills)) }
             }
-            val res = LocalResources.current
             bills.forEach { bill ->
                 item {
                     Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
