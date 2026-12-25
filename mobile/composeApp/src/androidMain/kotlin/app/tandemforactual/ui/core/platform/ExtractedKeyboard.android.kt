@@ -15,9 +15,9 @@ import androidx.compose.ui.platform.PlatformTextInputSession
 private class WithoutExtractedUi(
     private val request: PlatformTextInputMethodRequest,
 ) : PlatformTextInputMethodRequest {
-    override fun createInputConnection(outAttrs: EditorInfo): InputConnection {
-        val connection = request.createInputConnection(outAttrs)
-        outAttrs.imeOptions = outAttrs.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+    override fun createInputConnection(outAttributes: EditorInfo): InputConnection {
+        val connection = request.createInputConnection(outAttributes)
+        outAttributes.imeOptions = outAttributes.imeOptions or EditorInfo.IME_FLAG_NO_EXTRACT_UI
         return connection
     }
 }
