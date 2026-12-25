@@ -3,11 +3,13 @@ package app.tandemforactual.ui.core.session.planning
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.planning.MaritalStatusRecord
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
+import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.planning.SpouseBenefit
 import app.tandemforactual.data.planning.UkReliefSetting
 import app.tandemforactual.data.planning.deletePensionEstimate
@@ -96,6 +98,9 @@ internal interface RetirementPlanning {
         budgetId: String,
         outlook: RetirementOutlook,
     ): Boolean
+
+    /** Removes every retirement record, which returns the page to the start of setup. */
+    suspend fun clearRetirementSetup(budgetId: String): Boolean
 }
 
 internal class RetirementPlanningState(
@@ -179,6 +184,18 @@ internal class RetirementPlanningState(
         budgetId: String,
         outlook: RetirementOutlook,
     ): Boolean = stores.writableStore(budgetId)?.save(outlook) != null
+
+    override suspend fun clearRetirementSetup(budgetId: String): Boolean {
+        val store = stores.writableStore(budgetId) ?: return false
+        retirementProfiles.forEach { store.deleteRetirementProfile(it.planId) }
+        pensionEstimates.forEach { store.deletePensionEstimate(it.pensionId) }
+        store.deleteSpouseBenefit()
+        store.delete(RetirementOutlook.ID, RetirementOutlook.TYPE)
+        store.delete(MaritalStatusRecord.ID, MaritalStatusRecord.TYPE)
+        store.delete(UkReliefSetting.ID, UkReliefSetting.TYPE)
+        store.delete(RetirementTargets.ID, RetirementTargets.TYPE)
+        return true
+    }
 
     fun observe(
         scope: CoroutineScope,
