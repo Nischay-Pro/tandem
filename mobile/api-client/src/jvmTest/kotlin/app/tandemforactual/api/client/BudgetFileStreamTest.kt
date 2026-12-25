@@ -1,10 +1,10 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.BrokenDownloadException
+import app.tandemforactual.data.actual.NotEnoughMemoryException
 import app.tandemforactual.data.actual.ZipArchive
-import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.database.ActualBudgetFiles
-import app.tandemforactual.data.database.BrokenDownloadException
 import app.tandemforactual.data.database.SealedKey
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -110,8 +110,11 @@ class BudgetFileStreamTest {
         runBlocking {
             val damaged = archive.copyOf().also { it[it.size / 3] = (it[it.size / 3] + 1).toByte() }
 
-            assertFailsWith<ZipFormatException> { server { it.respond(damaged) }.fetch() }
-            assertFailsWith<ZipFormatException> { server { it.respond(ByteArray(500)) }.fetch() }
+            assertEquals("invalid-budget-archive", assertFailsWith<ActualServerException> { server { it.respond(damaged) }.fetch() }.reason)
+            assertEquals(
+                "invalid-budget-archive",
+                assertFailsWith<ActualServerException> { server { it.respond(ByteArray(500)) }.fetch() }.reason,
+            )
             assertEquals(
                 emptyList(),
                 files.scratch
@@ -209,6 +212,35 @@ class BudgetFileStreamTest {
                     server { it.respond(archive) }.fetch { _, _ -> throw BrokenDownloadException("not a database", null) }
                 }
             assertEquals("invalid-budget-archive", failure.reason)
+        }
+
+    @Test
+    fun anArchiveWithAnEmptyDatabaseIsRefusedAndLeavesNothing(): Unit =
+        runBlocking {
+            val empty = ZipArchive.write(mapOf("db.sqlite" to ByteArray(0)))
+
+            assertEquals("invalid-budget-archive", assertFailsWith<ActualServerException> { server { it.respond(empty) }.fetch() }.reason)
+            assertEquals(
+                emptyList(),
+                files.scratch
+                    .list()
+                    .orEmpty()
+                    .toList(),
+            )
+        }
+
+    @Test
+    fun aBudgetTheMemoryCantHoldIsReportedAsNotEnoughMemory(): Unit =
+        runBlocking {
+            val failure =
+                assertFailsWith<ActualServerException> {
+                    server { it.respond(archive) }.fetch { _, _ -> throw NotEnoughMemoryException("no memory") }
+                }
+            assertEquals("not-enough-memory", failure.reason)
+            assertEquals(
+                "This encrypted budget is too large to open on this device.",
+                TandemApiException("not_enough_memory").message,
+            )
         }
 
     @Test

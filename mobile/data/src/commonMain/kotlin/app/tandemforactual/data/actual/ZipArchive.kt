@@ -7,9 +7,14 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 
-class ZipFormatException(
+open class ZipFormatException(
     message: String,
 ) : IllegalArgumentException(message)
+
+/** The zip holds more than the limit it's read with allows. */
+class ZipTooLargeException(
+    message: String,
+) : ZipFormatException(message)
 
 internal fun zipCheck(
     valid: Boolean,

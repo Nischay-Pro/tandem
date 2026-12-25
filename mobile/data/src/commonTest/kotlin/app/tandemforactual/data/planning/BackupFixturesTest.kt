@@ -9,11 +9,18 @@ import dev.whyoleg.cryptography.algorithms.PBKDF2
 import dev.whyoleg.cryptography.algorithms.SHA512
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -30,10 +37,45 @@ class BackupFixturesTest {
 
     private fun bytes(text: String) = Base64.decode(text)
 
+    private val scratch = Path(SystemTemporaryDirectory, "backup-fixtures-${Uuid.random()}")
+
+    @AfterTest
+    fun cleanUp() {
+        if (!SystemFileSystem.exists(scratch)) return
+        SystemFileSystem.list(scratch).forEach { SystemFileSystem.delete(it) }
+        SystemFileSystem.delete(scratch)
+    }
+
+    private fun fileOf(content: ByteArray): String {
+        SystemFileSystem.createDirectories(scratch)
+        val file = Path(scratch, "picked-${Uuid.random()}")
+        SystemFileSystem.sink(file).buffered().use { it.write(content) }
+        return file.toString()
+    }
+
+    private fun open(
+        content: ByteArray,
+        passphrase: String?,
+    ) = BackupArchive.openFile(fileOf(content), passphrase, scratch.toString())
+
     private fun contents(
         file: String,
         passphrase: String? = null,
-    ) = assertIs<OpenedBackup.Contents>(BackupArchive.open(bytes(file), passphrase))
+    ) = assertIs<OpenedBackup.Contents>(open(bytes(file), passphrase))
+
+    private fun sameContents(opened: OpenedBackup.Contents) = opened.copy(backupPath = null)
+
+    /** The database a backup holds, unpacked to a file and read back. */
+    private fun databaseOf(
+        content: ByteArray,
+        passphrase: String? = null,
+    ): ByteArray {
+        val opened = assertIs<OpenedBackup.Contents>(open(content, passphrase))
+        val path = checkNotNull(opened.backupPath)
+        val unpacked = BackupArchive.unpackDatabase(path, passphrase, scratch.toString(), opened.databaseSize)
+        assertIs<UnpackedDatabase.Ready>(unpacked)
+        return SystemFileSystem.source(Path(unpacked.path)).buffered().use { it.readByteArray() }
+    }
 
     @Test
     fun aPlainZipFromAnotherWriterOpensWithItsPlansAndNonAsciiNames() {
@@ -46,16 +88,24 @@ class BackupFixturesTest {
         val goalAndDebt = checkNotNull(opened.planningRecords).take(2)
         val names = goalAndDebt.map { record -> nameOf(record.third) }
         assertEquals(listOf("Réserve d’urgence", "Prêt étudiant"), names)
-        assertTrue(checkNotNull(opened.database).decodeToString().startsWith("SQLite format 3"))
-        assertTrue(checkNotNull(opened.database).decodeToString().contains("東京ストア"))
+        val database = databaseOf(bytes(BackupFixtures.PLAIN_ZIP)).decodeToString()
+        assertTrue(database.startsWith("SQLite format 3"))
+        assertTrue(database.contains("東京ストア"))
     }
 
     @Test
     fun aSealedBackupOpensOnlyWithItsPassphraseAndEqualsThePlainOne() {
-        assertEquals(OpenedBackup.NeedsPassphrase, BackupArchive.open(bytes(BackupFixtures.SEALED), null))
-        assertEquals(OpenedBackup.WrongPassphrase, BackupArchive.open(bytes(BackupFixtures.SEALED), "wrong passphrase"))
+        assertEquals(OpenedBackup.NeedsPassphrase, open(bytes(BackupFixtures.SEALED), null))
+        assertEquals(OpenedBackup.WrongPassphrase, open(bytes(BackupFixtures.SEALED), "wrong passphrase"))
 
-        assertEquals(contents(BackupFixtures.PLAIN_ZIP), contents(BackupFixtures.SEALED, FIXTURE_PASSPHRASE))
+        assertEquals(
+            sameContents(contents(BackupFixtures.PLAIN_ZIP)),
+            sameContents(contents(BackupFixtures.SEALED, FIXTURE_PASSPHRASE)),
+        )
+        assertContentEquals(
+            databaseOf(bytes(BackupFixtures.PLAIN_ZIP)),
+            databaseOf(bytes(BackupFixtures.SEALED), FIXTURE_PASSPHRASE),
+        )
     }
 
     @Test
@@ -91,30 +141,31 @@ class BackupFixturesTest {
     @Test
     fun aBackupWrittenHereOpensHereWithTheSamePlans() {
         val source = contents(BackupFixtures.PLAIN_ZIP)
+        val sourceDatabase = databaseOf(bytes(BackupFixtures.PLAIN_ZIP))
         val written =
             BudgetBackupFile.build(
-                checkNotNull(source.database),
+                sourceDatabase,
                 checkNotNull(source.metadataJson),
                 """{"format":"tandem-planning-backup","budgetId":"b","budgetName":"é","createdOn":"2026-12-01","records":[]}""",
                 FIXTURE_PASSPHRASE,
             )
 
         assertTrue(BudgetBackupFile.isSealed(written))
-        val reopened = assertIs<OpenedBackup.Contents>(BackupArchive.open(written, FIXTURE_PASSPHRASE))
-        assertContentEquals(source.database, reopened.database)
+        assertIs<OpenedBackup.Contents>(open(written, FIXTURE_PASSPHRASE))
+        assertContentEquals(sourceDatabase, databaseOf(written, FIXTURE_PASSPHRASE))
     }
 
     @Test
     fun aPassphraseOpensTheBackupWhicheverWayItsAccentsAreComposed() {
         val composed = "caf\u00e9"
         val decomposed = "cafe\u0301"
-        val backup = BudgetBackupFile.build(checkNotNull(contents(BackupFixtures.PLAIN_ZIP).database), "{}", null, composed)
+        val backup = BudgetBackupFile.build(databaseOf(bytes(BackupFixtures.PLAIN_ZIP)), "{}", null, composed)
         val planning = PlanningBackupSeal.seal("""{"format":"tandem-planning-backup","records":[]}""", decomposed)
 
-        assertIs<OpenedBackup.Contents>(BackupArchive.open(backup, composed))
-        assertIs<OpenedBackup.Contents>(BackupArchive.open(backup, decomposed))
+        assertIs<OpenedBackup.Contents>(open(backup, composed))
+        assertIs<OpenedBackup.Contents>(open(backup, decomposed))
         assertTrue(PlanningBackupSeal.open(planning, composed) != null)
         assertTrue(PlanningBackupSeal.open(planning, decomposed) != null)
-        assertEquals(OpenedBackup.WrongPassphrase, BackupArchive.open(backup, "cafe"))
+        assertEquals(OpenedBackup.WrongPassphrase, open(backup, "cafe"))
     }
 }

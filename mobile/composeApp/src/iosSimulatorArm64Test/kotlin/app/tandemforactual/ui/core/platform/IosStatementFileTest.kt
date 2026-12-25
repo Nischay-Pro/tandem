@@ -7,7 +7,6 @@ import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadabl
 import app.tandemforactual.ui.generated.resources.accounts_import_too_large
 import kotlin.test.AfterTest
 import kotlin.test.Test
-import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
@@ -43,21 +42,10 @@ class IosStatementFileTest {
     }
 
     @Test
-    fun aBinaryFileArrivesByteForByte() {
-        val bytes = ByteArray(300_001) { index -> (index % 256).toByte() }
-
-        val picked = readStatementFile(file(bytes), "receipt.pdf", binary = true)
-
-        assertContentEquals(bytes, picked.bytes)
-        assertNull(picked.contents)
-        assertNull(picked.errorMessage)
-    }
-
-    @Test
     fun aTextStatementIsDecoded() {
         val text = "Date,Payee,Amount\n2026-12-01,Café,-4.50\n"
 
-        val picked = readStatementFile(file(text.encodeToByteArray()), "bank.csv", binary = false)
+        val picked = readStatementFile(file(text.encodeToByteArray()), "bank.csv")
 
         assertEquals("bank.csv", picked.name)
         assertEquals(text, picked.contents)
@@ -66,7 +54,7 @@ class IosStatementFileTest {
 
     @Test
     fun anEmptyStatementReadsAsEmptyText() {
-        val picked = readStatementFile(file(ByteArray(0)), "empty.csv", binary = false)
+        val picked = readStatementFile(file(ByteArray(0)), "empty.csv")
 
         assertEquals("", picked.contents)
         assertNull(picked.errorMessage)
@@ -74,7 +62,7 @@ class IosStatementFileTest {
 
     @Test
     fun aMissingFileSaysItCannotBeRead() {
-        val picked = readStatementFile(NSTemporaryDirectory() + "missing-${Uuid.random()}.csv", "missing.csv", binary = false)
+        val picked = readStatementFile(NSTemporaryDirectory() + "missing-${Uuid.random()}.csv", "missing.csv")
 
         assertNull(picked.contents)
         assertEquals(uiText(Res.string.accounts_import_file_unreadable), picked.errorMessage)
@@ -82,7 +70,7 @@ class IosStatementFileTest {
 
     @Test
     fun aStatementOverTheLimitIsRefusedBeforeItIsRead() {
-        val picked = readStatementFile(file(ByteArray(MAX_STATEMENT_IMPORT_BYTES + 1)), "huge.csv", binary = false)
+        val picked = readStatementFile(file(ByteArray(MAX_STATEMENT_IMPORT_BYTES + 1)), "huge.csv")
 
         assertNull(picked.contents)
         assertEquals(uiText(Res.string.accounts_import_too_large), picked.errorMessage)

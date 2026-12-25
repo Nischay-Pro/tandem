@@ -101,6 +101,8 @@ Tap **Restore from a backup file** and pick a file. Tandem opens:
 - A budget exported from Actual's web app.
 - A backup of Tandem extras only.
 
+Tandem copies the file to the device first, without loading it into memory. A large or slow file shows **Copying the backup** with the megabytes so far and a **Cancel** button, and Cancel stops the copy and removes what was copied. A backup over 1 GB shows _This backup is too large to open on this device._ When the free storage can't hold it, Tandem says _There isn't enough free storage to open this backup._ The picked file is deleted when you cancel, leave the screen, sign out or switch budget. While the app is locked it is kept for up to 10 minutes, so you can fetch a passphrase from a password manager. An encrypted backup then asks for its passphrase again.
+
 If the file is encrypted, Tandem asks for the **Backup passphrase** it was made with, then tap **Open**.
 
 Tandem then shows what's in it: the **Budget** name and **Budget size**, when the backup was **Made on**, how many **Tandem extras** it holds, and whether the **Backup file** is encrypted. Nothing changes until you confirm.

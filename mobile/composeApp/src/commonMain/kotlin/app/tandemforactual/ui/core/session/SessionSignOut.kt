@@ -81,6 +81,7 @@ private suspend fun TandemMobileSession.signOutAndPurge(progress: SignOutProgres
             signOutError = uiText(Res.string.session_sign_out_credential_check_failed)
             return false
         }
+    pickedBackup.forget()
     withContext(Dispatchers.Default) { erasure?.begin() }
     val deviceRevoked = revokeDeviceForSignOut()
     val signedOut =

@@ -162,8 +162,6 @@ internal const val MAX_STATEMENT_IMPORT_BYTES = 10_000_000
 
 internal const val MAX_STATEMENT_IMPORT_CHARS = MAX_STATEMENT_IMPORT_BYTES
 
-internal const val MAX_BINARY_FILE_BYTES = 200_000_000
-
 internal const val MIN_TRANSACTION_DATE = "1995-01-01"
 
 internal const val MONTH_NAME_REFERENCE_YEAR = 2000

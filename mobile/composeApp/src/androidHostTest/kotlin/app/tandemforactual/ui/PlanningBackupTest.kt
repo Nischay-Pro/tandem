@@ -28,10 +28,10 @@ import org.robolectric.RobolectricTestRunner
 @RunWith(RobolectricTestRunner::class)
 class PlanningBackupTest {
     private fun contents(
-        database: ByteArray?,
+        databasePath: String?,
         records: List<Triple<String, String, JsonObject>>?,
         budgetId: String? = "b1",
-    ) = OpenedBackup.Contents(database, null, records, budgetId, "Cabin", "2026-11-20", null)
+    ) = OpenedBackup.Contents(databasePath, null, records, budgetId, "Cabin", "2026-11-20", null)
 
     @Test
     fun saysWhatABackupHolds() {
@@ -40,7 +40,7 @@ class PlanningBackupTest {
         val one = pluralUiText(Res.plurals.backup_check_extras, 1, "1")
         assertEquals(
             uiText(Res.string.backup_check_holds_made, uiText(Res.string.backup_check_budget_and, one), made),
-            describeBackup(contents(byteArrayOf(1), listOf(goal)), "b1"),
+            describeBackup(contents("database", listOf(goal)), "b1"),
         )
         assertEquals(
             uiText(Res.string.backup_check_holds_made, pluralUiText(Res.plurals.backup_check_extras, 2, "2"), made),
@@ -48,13 +48,13 @@ class PlanningBackupTest {
         )
         assertEquals(
             uiText(Res.string.backup_check_holds_made, uiText(Res.string.backup_check_budget), made),
-            describeBackup(contents(byteArrayOf(1), null), "b1"),
+            describeBackup(contents("database", null), "b1"),
         )
         assertEquals(
             uiText(Res.string.backup_check_holds_made_from, one, made, uiText(Res.string.backup_check_from_named, "Cabin")),
             describeBackup(contents(null, listOf(goal), "b2"), "b1"),
         )
-        val undated = OpenedBackup.Contents(byteArrayOf(1), null, null, "b2", null, null, null)
+        val undated = OpenedBackup.Contents("database", null, null, "b2", null, null, null)
         assertEquals(
             uiText(Res.string.backup_check_holds_from, uiText(Res.string.backup_check_budget), uiText(Res.string.backup_check_from_other)),
             describeBackup(undated, "b1"),

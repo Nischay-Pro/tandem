@@ -62,6 +62,7 @@ import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.export.HeldBackupLifetime
 
 /** The window-filling scaffold: keyboard shortcuts, the side rail, and the header, routes and bottom bar column. */
 @Composable
@@ -89,6 +90,7 @@ internal fun ShellScaffold(
     ShellKeyboardCommands(ctx, shortcutsEnabled, shortcuts, tabRoutes)
     ShellStatementPicker(ctx)
     DropUntakenRestoredForms(ctx)
+    HeldBackupLifetime(ctx.route, ctx.contentLocked, state, ctx.mobileSession)
     LaunchedEffect(ctx.contentLocked) {
         if (ctx.contentLocked && ctx.shell.transactionSheetClosing) ctx.shell.finishTransactionSheetClose()
     }
