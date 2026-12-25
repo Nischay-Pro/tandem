@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.seedOwnedBudget
+import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.newPlanningTestDatabase
@@ -45,6 +46,7 @@ class DraftPhotoUpkeepTest {
 
     @After
     fun close() {
+        runBlocking { session.stopWork() }
         main.close()
         vault.close()
     }

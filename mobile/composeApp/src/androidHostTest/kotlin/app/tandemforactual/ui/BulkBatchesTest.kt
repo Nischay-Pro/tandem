@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
+import app.tandemforactual.ui.core.session.whileOpen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_category_set
@@ -69,7 +70,7 @@ class BulkBatchesTest {
             repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
             lateinit var session: TandemMobileSession
             session = TandemMobileSession(TandemApiClient(), database, { 100L }, betweenBulkBatches = { between(session) })
-            Budget(repository, session).block()
+            session.whileOpen { Budget(repository, session).block() }
         } finally {
             database.close()
         }

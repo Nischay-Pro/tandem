@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.whileOpen
 import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -28,7 +29,7 @@ class DraftPhotosTest {
             val database = newPlanningTestDatabase()
             try {
                 val session = TandemMobileSession(TandemApiClient(), database, clock)
-                block(session, checkNotNull(session.planning.planningStore("b1")))
+                session.whileOpen { block(session, checkNotNull(session.planning.planningStore("b1"))) }
             } finally {
                 database.close()
             }

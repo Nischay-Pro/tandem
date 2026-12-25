@@ -47,6 +47,7 @@ import app.tandemforactual.ui.core.session.cachedRecord
 import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.seedOwnedBudget
 import app.tandemforactual.ui.core.session.signedOutSession
+import app.tandemforactual.ui.core.session.whileOpen
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NewSplitPart
@@ -261,8 +262,10 @@ class UnsentTransactionEditTest {
             try {
                 val repository = seedOwnedBudget(database, actual.records())
                 val session = signedOutSession(database)
-                session.loadLocalRecords(BUDGET)
-                Phone(actual, database, repository, session).block()
+                session.whileOpen {
+                    session.loadLocalRecords(BUDGET)
+                    Phone(actual, database, repository, session).block()
+                }
             } finally {
                 database.close()
                 actual.db.close()

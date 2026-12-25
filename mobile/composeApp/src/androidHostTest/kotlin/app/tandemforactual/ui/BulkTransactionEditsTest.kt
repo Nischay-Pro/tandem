@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.session.transactions.mergeTransactions
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import app.tandemforactual.ui.core.session.whileOpen
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.transactionWithParent
@@ -112,7 +113,8 @@ class BulkTransactionEditsTest {
             try {
                 val repository = LocalBudgetRepository(database) { 100L }
                 repository.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
-                Budget(repository, TandemMobileSession(TandemApiClient(), database, { 100L }), database).block()
+                val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+                session.whileOpen { Budget(repository, session, database).block() }
             } finally {
                 database.close()
             }

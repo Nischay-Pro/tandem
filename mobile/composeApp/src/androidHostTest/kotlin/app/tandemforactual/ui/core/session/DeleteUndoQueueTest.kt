@@ -61,6 +61,14 @@ private const val SIGNED_IN =
 /** Stops the session's background work, so nothing outlives the test and its database. */
 internal suspend fun TandemMobileSession.stopWork() = sessionScope.coroutineContext.job.cancelAndJoin()
 
+/** Runs [test] and then ends the session's work, also when it fails, so nothing reads the database once it is closed. */
+internal suspend fun TandemMobileSession.whileOpen(test: suspend () -> Unit) =
+    try {
+        test()
+    } finally {
+        stopWork()
+    }
+
 @RunWith(RobolectricTestRunner::class)
 class DeleteUndoQueueTest {
     private val food = LiveCategorySummary("food", "Food", 0, 0, 0)
