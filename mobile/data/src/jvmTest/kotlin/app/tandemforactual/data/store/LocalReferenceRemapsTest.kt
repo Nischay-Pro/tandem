@@ -5,6 +5,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
 
 class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
     @Test
@@ -55,6 +57,53 @@ class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
                 assertNotNull(unchanged)
                 assertEquals("""{"category":"other-category"}""", unchanged.patchJson)
                 assertEquals("other-category", unchanged.optimisticCategoryId)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun remapPendingPayeeReferencesRewritesTheSplitLinesTheirRowsAndWritesNotYetSent() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                val lines =
+                    """[{"amount":-2500,"category":"food","payee":"temporary-payee"},""" +
+                        """{"amount":-1500,"category":"food","payee":"market"}]"""
+                val split =
+                    """{"id":"txn-split","account":"checking","date":"2026-11-20","amount":-4000,"isParent":true,""" +
+                        """"subtransactions":$lines}"""
+                val projection = LocalRecordProjection("2026-11-20", "checking", null, null, -4_000L, null)
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "op-split",
+                        idempotencyKey = "key-split",
+                        budgetId = BUDGET,
+                        recordType = "transaction",
+                        recordId = "txn-split",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = split,
+                        optimisticJson = split,
+                        createdAtEpochMs = 100L,
+                        optimisticProjection = projection,
+                    ),
+                )
+                val outbox = database.outboxDao()
+                outbox.put(checkNotNull(outbox.find("op-split")).copy(status = "uncertain"))
+
+                assertEquals(1, repository.remapPendingPayeeReferences(BUDGET, "temporary-payee", "actual-payee"))
+
+                val rewritten = checkNotNull(outbox.find("op-split"))
+                val expected = lines.replace("temporary-payee", "actual-payee")
+                assertEquals(expected, linesOf(rewritten.patchJson))
+                assertEquals(expected, linesOf(checkNotNull(rewritten.optimisticJson)))
+                val children = database.budgetRecordDao().findSplitChildren(BUDGET, "txn-split").sortedBy { it.recordId }
+                assertEquals(listOf("actual-payee", "market"), children.map { it.payeeId })
+                assertEquals(true, children.first().localJson?.contains("actual-payee"))
+                assertEquals(0, repository.remapPendingPayeeReferences(BUDGET, "temporary-payee", "actual-payee"))
             } finally {
                 database.close()
             }
@@ -388,3 +437,8 @@ class LocalReferenceRemapsTest : LocalBudgetRepositoryFixtures() {
 }
 
 private val PROJECTION = LocalRecordProjection("2026-10-01", "checking", "food", "market", 1200L, null)
+
+private fun linesOf(json: String): String {
+    val body = Json.parseToJsonElement(json).jsonObject
+    return body.getValue("subtransactions").toString()
+}
