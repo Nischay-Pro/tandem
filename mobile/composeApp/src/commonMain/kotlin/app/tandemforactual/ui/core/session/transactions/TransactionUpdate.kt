@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.withCreatedIds
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INCOME
@@ -108,15 +109,18 @@ internal suspend fun TransactionController.updateTransaction(
         return false
     }
     val editBase = readTransactionEditBase(localRepository, budgetId, transactionId, removeSplit) ?: return false
-    val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank) else null
+    val requestedAccountId = if (updateDetails) accountId?.takeIf(String::isNotBlank)?.let { localRepository.withCreatedIds(it) } else null
+    val requestedPayeeId = payeeId?.let { localRepository.withCreatedIds(it) }
     if (!validateEditedTransactionAccount(updateDetails, requestedAccountId)) return false
-    if (!validateEditedTransactionPayee(updateDetails, payeeId, transactionType, requestedAccountId)) return false
+    if (!validateEditedTransactionPayee(updateDetails, requestedPayeeId, transactionType, requestedAccountId)) return false
     val requestedCategoryId =
-        categoryId.takeIf { transactionTakesCategory(requestedAccountId, payeeId, host.accountRecords, host.payeeRecords) }
+        categoryId
+            ?.let { localRepository.withCreatedIds(it) }
+            .takeIf { transactionTakesCategory(requestedAccountId, requestedPayeeId, host.accountRecords, host.payeeRecords) }
     if (!validateEditedTransactionCategory(updateDetails, requestedCategoryId)) return false
     val wasTransfer = editBase.current.transfer == true || isTransferRecord(editBase.base, host.payeeRecords)
     val signedAmount = signedEditAmount(transactionType, enteredAmount, editBase.savedAmount(originalAmountMinor), wasTransfer)
-    val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, dateValidation?.date)
+    val details = editDetails(updateDetails, requestedAccountId, requestedPayeeId, requestedCategoryId, dateValidation?.date)
     val patch = buildTransactionEditPatch(editBase.base, signedAmount, editBase.current.amountMinor, notes, details, removeSplit)
     if (patch.isEmpty()) return resolveNoOpTransactionEdit(localRepository, budgetId, editBase)
     return saveTransactionEdit(localRepository, budgetId, transactionId, editBase, patch, removeSplit)

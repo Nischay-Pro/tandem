@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
+import app.tandemforactual.data.store.createdRecordIds
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.withCreatedIds
 import app.tandemforactual.ui.core.session.withoutChoice
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_change_saving
@@ -177,7 +179,11 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         return false
     }
     return budgetQueuePersistenceMutex.withLock {
-        val transformed = transform(budgetReorderQueueState).withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
+        val created = host.repository?.createdRecordIds().orEmpty()
+        val transformed =
+            transform(budgetReorderQueueState)
+                .withEditTimes(budgetReorderQueueState, host.nowEpochMillis())
+                .withCreatedIds(created, budgetReorderQueueState.moves)
         val edited = withoutNeedlessUndos(transformed)
         val answered = edited.answeredBy(transformed.moves - budgetReorderQueueState.moves.toSet()).map { it.operationId }
         val next = answered.fold(edited) { queue, operationId -> queue.withoutChoice(operationId) }

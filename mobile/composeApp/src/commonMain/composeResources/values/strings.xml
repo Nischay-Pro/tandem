@@ -6744,6 +6744,7 @@
     <string name="sync_value_cleared">Cleared</string>
     <string name="sync_value_delete">Delete</string>
     <string name="sync_value_deleted">Deleted</string>
+    <string name="sync_value_new_payee">a new payee</string>
     <string name="sync_value_no_notes">No notes</string>
     <string name="sync_value_no_payee">No payee</string>
     <string name="sync_value_none">None</string>

@@ -3,9 +3,10 @@ package app.tandemforactual.data.store
 import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.OutboxOperationEntity
 
-suspend fun LocalBudgetRepository.enqueueScheduleAction(item: LocalScheduleActionOutboxItem): OutboxOperationEntity {
-    writeLock.requireWritable(item.budgetId)
+suspend fun LocalBudgetRepository.enqueueScheduleAction(original: LocalScheduleActionOutboxItem): OutboxOperationEntity {
+    writeLock.requireWritable(original.budgetId)
     return database.withWriteTransaction {
+        val item = original.copy(payloadJson = withCreatedIds(original.payloadJson))
         requireIdentifier(item.operationId, "operationId")
         requireIdentifier(item.budgetId, "budgetId")
         requireIdentifier(item.scheduleId, "scheduleId")

@@ -21,7 +21,8 @@ suspend fun LocalBudgetRepository.enqueueWrites(requests: List<LocalWriteRequest
     }
 }
 
-private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(request: LocalWriteRequest): EnqueuedLocalWrite {
+private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(original: LocalWriteRequest): EnqueuedLocalWrite {
+    val request = withCreatedIds(original)
     val replayed = replayedWrite(request)
     if (replayed != null) return replayed
     val records = database.budgetRecordDao()
