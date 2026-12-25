@@ -61,6 +61,7 @@ class KeepFieldInViewTest {
     val composeTestRule = createComposeRule()
 
     private var above by mutableIntStateOf(500)
+    private var message by mutableStateOf<String?>(null)
 
     @Test
     fun aPageWithoutAJumpScrollStaysWhereThePersonDraggedItOnceTheFollowEnded() {
@@ -231,7 +232,7 @@ class KeepFieldInViewTest {
                 val requester = remember { BringIntoViewRequester() }
                 var top by remember { mutableStateOf(0f) }
                 ProvideRowJumpScroll(growingPage) { viewport ->
-                    KeepActiveFieldInView(0f, null to null, { top }, { 48 }, requester)
+                    KeepActiveFieldInView(0f, null to message, { top }, { 48 }, requester)
                     Column(
                         Modifier
                             .height(300.dp)
@@ -300,6 +301,22 @@ class KeepFieldInViewTest {
         composeTestRule.waitForIdle()
         val scrolledAway = pageScroll()
         above = 600
+        composeTestRule.waitForIdle()
+
+        assertEquals(scrolledAway, pageScroll())
+    }
+
+    @Test
+    fun aMessageThatGoesAwayLeavesThePageWhereThePersonScrolledIt() {
+        above = 500
+        showGrowingPage()
+        message = "That number is too large."
+        assertFieldAbove(300.dp)
+
+        composeTestRule.runOnIdle { growingPage.dispatchRawDelta(-200f) }
+        composeTestRule.waitForIdle()
+        val scrolledAway = pageScroll()
+        message = null
         composeTestRule.waitForIdle()
 
         assertEquals(scrolledAway, pageScroll())

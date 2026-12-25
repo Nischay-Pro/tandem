@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.IntSize
 import app.tandemforactual.ui.design.rows.LocalRowJumpScroll
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.math.roundToInt
@@ -23,6 +24,14 @@ import kotlinx.coroutines.isActive
 /** A reveal is told that the field is in view a moment before its scrolling ends. */
 private const val REVEAL_END_FRAMES = 3
 
+/** What the field shows and how much room it takes. */
+private data class FieldLook(
+    val value: String?,
+    val message: String?,
+    val window: IntSize,
+    val height: Int,
+)
+
 /** Whether the page still follows the field, how many reveals of ours are scrolling it right now, and where they left it. */
 private class RevealState(
     val requester: BringIntoViewRequester,
@@ -32,10 +41,25 @@ private class RevealState(
     var ours = 0
     val pageAt: Int? get() = (scroll as? ScrollState)?.value
     private var leftAt: Int? = null
+    private var seen: FieldLook? = null
 
     fun follow() {
         following = true
         leftAt = pageAt
+    }
+
+    /**
+     * Whether the page should go to the active field that looks like [now]: when it has something new to show, or while the
+     * page still follows it. A message going away or a block getting shorter is nothing new.
+     */
+    fun shouldFollow(now: FieldLook?): Boolean {
+        val before = seen
+        seen = now
+        if (now == null) return false
+        val sameFigure = before?.value == now.value && before?.window == now.window
+        val newMessage = now.message != null && now.message != before?.message
+        val news = !sameFigure || newMessage || now.height > (before?.height ?: 0)
+        return news || following
     }
 
     /** A wheel or a key scrolls in one step that never shows as in progress, so the page's place tells it too. */
@@ -62,7 +86,7 @@ private class RevealState(
 /**
  * Keeps the field being typed into above the keypad. It brings the field into view once, after the layout has settled,
  * when the field becomes active, its figure or message changes, its block grows or the window changes size, and again
- * while the keypad opens and moves under it. While the person has not scrolled the page since, it also brings the field
+ * while the keypad opens and moves under it. A message that goes away leaves a page the person scrolled alone. While the person has not scrolled the page since, it also brings the field
  * back when content above it grows or shrinks. Scrolling by hand or by a reveal never starts a reveal by itself.
  */
 @Composable
@@ -79,7 +103,7 @@ internal fun KeepActiveFieldInView(
     val scroll = LocalRowJumpScroll.current?.scroll
     val state = remember(requester, scroll) { RevealState(requester, scroll) }
     LaunchedEffect(active, shown, window, height) {
-        if (active) {
+        if (state.shouldFollow(FieldLook(shown.first, shown.second, window, height).takeIf { active })) {
             state.follow()
             withFrameMillis { }
             state.reveal()
