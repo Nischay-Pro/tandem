@@ -126,6 +126,7 @@ data class AccountBalanceAggregate(
 
 data class CreatedRecordIdRow(
     val recordId: String,
+    val action: String,
     val createdId: String,
 )
 

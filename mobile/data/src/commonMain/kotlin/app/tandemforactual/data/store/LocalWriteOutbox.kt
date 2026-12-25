@@ -7,12 +7,16 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
-/** Null while the budget is read-only, so queued writes wait on this device until it's unlocked. */
+/**
+ * Null while the budget is read-only, so queued writes wait on this device until it's unlocked, and while something a
+ * write may use is still waiting to be created, however late that create was queued.
+ */
 suspend fun LocalBudgetRepository.claimNextWrite(budgetId: String): OutboxOperationEntity? {
     requireIdentifier(budgetId, "budgetId")
     if (writeLock.reasonFor(budgetId) != null) return null
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
+        if (hasPendingRecordCreate(budgetId)) return@withWriteTransaction null
         val next = outbox.findNextQueued(budgetId) ?: return@withWriteTransaction null
         val claimTime = now()
         if (outbox.markSending(next.operationId, claimTime) != 1) {
@@ -47,7 +51,8 @@ suspend fun LocalBudgetRepository.returnWriteToQueue(
                 appliedAtEpochMs = operation.appliedAtEpochMs ?: now().takeIf { appliedLocally },
             )
         outbox.put(queued)
-        queued
+        remapFinishedCreates(queued)
+        outbox.find(operationId) ?: queued
     }
 
 suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): OutboxOperationEntity {
@@ -78,7 +83,7 @@ suspend fun LocalBudgetRepository.discardWrite(
     database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
-        if (operation.status !in setOf("queued", "uncertain", "conflict", "rejected")) {
+        if (operation.status !in WAITING_WRITE_STATUSES) {
             throw InvalidLocalWriteException("This write is not in a discardable state")
         }
         if (!evenIfApplied && operation.status == "queued" && operation.serverOperationId != null) {

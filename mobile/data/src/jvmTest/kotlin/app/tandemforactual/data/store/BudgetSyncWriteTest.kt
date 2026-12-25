@@ -104,6 +104,43 @@ class BudgetSyncWriteTest : BudgetSyncCoordinatorFixtures() {
         }
 
     @Test
+    fun aCreateQueuedWhileTheSyncIsSendingHoldsTheWritesThatFollowIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val remote = FakeBudgetSyncRemote(snapshot(records = listOf(transaction("txn-1"), transaction("txn-2"))))
+                val coordinator = BudgetSyncCoordinator(repository, remote)
+                coordinator.synchronize(BUDGET, sendQueuedWrites = false)
+                repository.enqueueWrite(updateRequest(operationId = "op-a", idempotencyKey = "key-a", recordId = "txn-1"))
+                remote.transactionHandler = { _, transactionId, _ -> remoteTransaction(transactionId, "revision-2", 1200L) }
+                remote.submitHandler = { operation ->
+                    if (operation.operationId == "op-a") {
+                        val create = LocalBudgetMutationOutboxItem("create-payee", BUDGET, "CREATE_PAYEE", "local-payee-1", "{}", 50L)
+                        repository.replaceBudgetMutationQueue(listOf(create), "{}")
+                        repository.enqueueWrite(
+                            updateRequest(
+                                operationId = "op-b",
+                                idempotencyKey = "key-b",
+                                recordId = "txn-2",
+                                patch = """{"payee":"local-payee-1"}""",
+                            ),
+                        )
+                    }
+                    operationResult(operation.operationId, RemoteOperationStatus.COMMITTED)
+                }
+
+                val result = coordinator.synchronize(BUDGET)
+
+                assertEquals(1, result.writesCommitted)
+                assertEquals(1, remote.submitCount)
+                assertEquals("queued", database.outboxDao().find("op-b")?.status)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aCreateWaitingOnReviewHoldsBackOnlyWritesThatUseIt() =
         runBlocking {
             val database = newDatabase()

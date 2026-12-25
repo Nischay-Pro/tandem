@@ -70,7 +70,7 @@ suspend fun LocalBudgetRepository.remapPendingPayeeReferences(
         val writes =
             outbox
                 .findPending(budgetId)
-                .filter { it.recordType == "transaction" && it.status in UNSENT_STATUSES }
+                .filter { it.recordType == "transaction" && it.status in WAITING_WRITE_STATUSES }
                 .count { remapPayeeInWrite(it, temporaryPayeeId, actualPayeeId) }
         database.budgetRecordDao().deleteLocalOverlay(budgetId, "payee", temporaryPayeeId)
         rememberCreatedId(budgetId, CreatedRecordKind.PAYEE, temporaryPayeeId, actualPayeeId)
@@ -153,7 +153,7 @@ suspend fun LocalBudgetRepository.remapPendingAccountReferences(
         var updatedCount = 0
         outbox
             .findPending(budgetId)
-            .filter { it.recordType == "transaction" && it.status in UNSENT_STATUSES }
+            .filter { it.recordType == "transaction" && it.status in WAITING_WRITE_STATUSES }
             .forEach { operation ->
                 val patch = rewriteReference(operation.patchJson, "account", temporaryAccountId, actualAccountId) ?: return@forEach
                 val optimistic = operation.optimisticJson?.let { rewriteReference(it, "account", temporaryAccountId, actualAccountId) }
@@ -193,7 +193,7 @@ suspend fun LocalBudgetRepository.remapPendingCategoryReferences(
         var updatedCount = 0
         outbox
             .findPending(budgetId)
-            .filter { it.recordType == "transaction" && it.status in UNSENT_STATUSES }
+            .filter { it.recordType == "transaction" && it.status in WAITING_WRITE_STATUSES }
             .forEach { operation ->
                 val patch = rewriteCategoryReference(operation.patchJson, temporaryCategoryId, actualCategoryId) ?: return@forEach
                 val optimistic = operation.optimisticJson?.let { rewriteCategoryReference(it, temporaryCategoryId, actualCategoryId) }
@@ -245,9 +245,6 @@ private fun JsonElement.withReference(
     val line = this as? JsonObject ?: return this
     return if ((line[field] as? JsonPrimitive)?.contentOrNull == from) JsonObject(line + (field to JsonPrimitive(to))) else this
 }
-
-/** The edits Actual hasn't taken yet, whose ids may still be remapped: not one in flight, which was sent as it was. */
-private val UNSENT_STATUSES = setOf("queued", "uncertain", "conflict", "rejected")
 
 private fun LocalBudgetRepository.rewritePayeeReference(
     bodyJson: String,

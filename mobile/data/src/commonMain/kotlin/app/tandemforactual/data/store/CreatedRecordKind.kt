@@ -1,5 +1,7 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.OutboxOperationEntity
+
 enum class CreatedRecordKind(
     val actions: Set<String>,
 ) {
@@ -57,6 +59,24 @@ private fun LocalWriteRequest.usesTemporaryId(): Boolean =
         listOf(optimisticProjection?.accountId, optimisticProjection?.categoryId, optimisticProjection?.payeeId).any {
             it?.startsWith(LOCAL_ID_PREFIX) == true
         }
+
+/** Points a write that went back in the queue at the real ids of what was created while it was out. */
+internal suspend fun LocalBudgetRepository.remapFinishedCreates(operation: OutboxOperationEntity) {
+    val text = operation.patchJson + operation.optimisticJson.orEmpty()
+    if (!text.contains(LOCAL_ID_PREFIX)) return
+    database
+        .outboxDao()
+        .findCreatedRecordIds()
+        .filter { text.contains(it.recordId) }
+        .forEach { row ->
+            when (CreatedRecordKind.entries.first { row.action in it.actions }) {
+                CreatedRecordKind.PAYEE -> remapPendingPayeeReferences(operation.budgetId, row.recordId, row.createdId)
+                CreatedRecordKind.CATEGORY -> remapPendingCategoryReferences(operation.budgetId, row.recordId, row.createdId)
+                CreatedRecordKind.ACCOUNT -> remapPendingAccountReferences(operation.budgetId, row.recordId, row.createdId)
+                CreatedRecordKind.GROUP -> Unit
+            }
+        }
+}
 
 private fun Map<String, String>.replaceIn(text: String): String =
     entries.fold(text) { current, (localId, actualId) -> current.replace(localId, actualId) }

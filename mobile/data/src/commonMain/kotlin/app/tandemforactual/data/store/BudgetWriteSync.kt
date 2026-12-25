@@ -62,7 +62,7 @@ internal class BudgetWriteSync(
             }
         }
 
-        if (!sendQueuedWrites || repository.hasPendingRecordCreate(budgetId)) return counts
+        if (!sendQueuedWrites) return counts
 
         while (true) {
             val operation = repository.claimNextWrite(budgetId) ?: break

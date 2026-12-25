@@ -24,7 +24,7 @@ suspend fun LocalBudgetRepository.unsentWrites(
     budgetId: String,
     mayBeApplied: suspend (OutboxOperationEntity) -> Boolean = { false },
 ): List<OutboxOperationEntity> =
-    budgetWrites(budgetId).filter { it.status in UNSENT_STATUSES }.map { write ->
+    budgetWrites(budgetId).filter { it.status in UNSETTLED_WRITE_STATUSES }.map { write ->
         when {
             write.status !in INTERRUPTED_STATUSES && !(write.isTriedEdit() && mayBeApplied(write)) -> {
                 write.copy(updatedAtEpochMs = now())
@@ -42,7 +42,6 @@ suspend fun LocalBudgetRepository.unsentWrites(
 
 private fun OutboxOperationEntity.isTriedEdit(): Boolean = status == "queued" && attemptCount > 0 && recordType != TRANSACTION_RECORD_TYPE
 
-private val UNSENT_STATUSES = setOf("queued", "sending", "uncertain", "conflict", "rejected")
 private val INTERRUPTED_STATUSES = setOf("sending", "uncertain")
 private const val SEND_INTERRUPTED = "process-restarted-during-send"
 private const val OPERATION_UNCERTAIN = "operation_uncertain"
