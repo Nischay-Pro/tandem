@@ -2,19 +2,13 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.MutableState
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.AUD_CURRENCY_CODE
@@ -27,7 +21,6 @@ import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.rememberBudgetChoice
-import app.tandemforactual.ui.core.state.rememberBudgetFlag
 import app.tandemforactual.ui.core.ui.OnOpened
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -35,11 +28,13 @@ import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -107,24 +102,22 @@ internal fun typedTargets(
     )
 }
 
-/** The targets as typed, whether the last save was refused, and how many were tried. */
+/** The targets as typed. */
 private class TargetsDraft(
     rateState: MutableState<String?>,
     salaryState: MutableState<String?>,
-    invalidState: MutableState<Boolean>,
 ) {
     var rate by rateState
     var salary by salaryState
-    var invalid by invalidState
-    var attempts by mutableIntStateOf(0)
-    val rateWrong: Boolean get() = invalid && rate.toRateBasisPoints() == null
+
+    /** The field a refused save is about: the rate when it can't be read, otherwise the salary. */
+    fun faultyField(): String = if (rate.toRateBasisPoints() == null) "targets.rate" else "targets.salary"
 }
 
 /**
  * Edits the savings rate target and the salary to measure it against, typed in [salaryCurrency] with [settings]; kept in
  * Tandem's encrypted planning records only.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RetirementTargetsSheet(
     visible: Boolean,
@@ -139,15 +132,12 @@ internal fun RetirementTargetsSheet(
     val startRate = targets.targetSavingsRateBasisPoints.toLong().hundredthsText()
     val rate = rememberBudgetChoice(budgetId, "targets-rate") { startRate }
     val salary = rememberBudgetChoice(budgetId, "targets-salary") { targets.salaryMinor?.hundredthsText() }
-    val invalid = rememberBudgetFlag(budgetId, "targets-invalid")
-    val draft = remember(rate, salary, invalid) { TargetsDraft(rate, salary, invalid) }
+    val draft = remember(rate, salary) { TargetsDraft(rate, salary) }
     OnOpened(visible, budgetId, "targets-open") {
         draft.rate = startRate
         draft.salary = targets.salaryMinor?.hundredthsText()
-        draft.invalid = false
     }
-    val inView = remember { BringIntoViewRequester() }
-    LaunchedEffect(draft.attempts) { if (draft.invalid) inView.bringIntoView() }
+    val problem = rememberFieldProblem(visible)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         val close = rememberFormDiscardGuard(visible, listOf(draft.rate, draft.salary, keypad.sumWaiting), onDiscard = onDismiss)
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
@@ -160,8 +150,7 @@ internal fun RetirementTargetsSheet(
                         onClick = {
                             if (!keypad.commit()) return@SheetActions
                             val typed = typedTargets(targets, draft.rate, draft.salary, salaryCurrency)
-                            draft.invalid = typed == null
-                            draft.attempts++
+                            problem.settle(Res.string.retirement_targets_error.takeIf { typed == null }) { draft.faultyField() }
                             typed?.let(onSave)
                         },
                         enabled = saving.enabled,
@@ -169,32 +158,26 @@ internal fun RetirementTargetsSheet(
                     )
                 },
             ) {
-                TargetsFields(draft, settings, inView)
+                TargetsFields(draft, settings, problem)
                 Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
         }
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun TargetsFields(
     draft: TargetsDraft,
     settings: BudgetDisplaySettings?,
-    inView: BringIntoViewRequester,
+    problem: FieldProblem,
 ) {
-    val problem = stringResource(Res.string.retirement_targets_error).takeIf { draft.invalid }
     FormNumberField(
         "targets.rate",
         stringResource(Res.string.retirement_targets_rate),
         percentSpec(),
         draft.rate,
-        {
-            draft.rate = it
-            draft.invalid = false
-        },
-        modifier = if (draft.rateWrong) Modifier.bringIntoViewRequester(inView) else Modifier,
-        error = problem.takeIf { draft.rateWrong },
+        { draft.rate = it },
+        problem = problem,
     )
     Text(stringResource(Res.string.retirement_rate_rule), color = tandemPalette.muted, fontSize = TandemTypography.label)
     FormNumberField(
@@ -202,13 +185,9 @@ private fun TargetsFields(
         stringResource(Res.string.retirement_targets_salary),
         budgetMoneySpec(settings),
         draft.salary,
-        {
-            draft.salary = it
-            draft.invalid = false
-        },
-        modifier = if (draft.invalid && !draft.rateWrong) Modifier.bringIntoViewRequester(inView) else Modifier,
+        { draft.salary = it },
         placeholder = stringResource(Res.string.retirement_optional),
-        error = problem.takeIf { !draft.rateWrong },
+        problem = problem,
     )
     Text(
         stringResource(Res.string.retirement_targets_salary_hint),

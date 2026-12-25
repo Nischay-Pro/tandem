@@ -29,8 +29,6 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -43,11 +41,13 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProblemField
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_delete
@@ -115,8 +115,7 @@ private fun SavingsGoalContent(
     var categoryId by rememberSaveable(goal?.id, restore.count) { mutableStateOf(goal?.categoryId) }
     var keepPrivate by rememberSaveable(goal?.id, restore.count) { mutableStateOf(goal?.shared != true) }
     var choosingCategory by rememberSaveable { mutableStateOf(false) }
-    var triedSaving by rememberSaveable(restore.count) { mutableStateOf(false) }
-    val error = savingsGoalProblem(name, parseAmountMinorUnits(target, settings), date).takeIf { triedSaving }
+    val problem = rememberFieldProblem(visible)
     val categories = month?.groups.orEmpty().flatMap { it.categories }
     val fields = listOf(name, target, date, categoryId, keepPrivate)
     val close = rememberFormDiscardGuard(restore.count, fields, saved = true, onDiscard = onDismiss)
@@ -130,9 +129,10 @@ private fun SavingsGoalContent(
                 NumberKeypadSlot()
                 SavingsGoalActions(goal, restore.recordsRead || goal == null, onDelete) {
                     if (!keypad.commit()) return@SavingsGoalActions
-                    triedSaving = true
                     val amount = parseAmountMinorUnits(target, settings)
-                    if (savingsGoalProblem(name, amount, date) == null && amount != null) {
+                    val refused = savingsGoalProblem(name, amount, date)
+                    problem.settle(refused, ::goalProblemField)
+                    if (refused == null && amount != null) {
                         val form = SavingsGoalForm(name, date, categoryId, keepPrivate)
                         onSave(form.toGoal(goal?.id ?: Uuid.random().toString(), amount, settings?.currencyCode.orEmpty()))
                     }
@@ -140,22 +140,36 @@ private fun SavingsGoalContent(
             },
         ) {
             ChangedElsewhereNotice(restore)
-            TextFieldCard(
-                stringResource(Res.string.savings_goal_name),
-                name,
-                { name = it.take(MAX_GOAL_NAME_LENGTH) },
-                TextFieldOptions(placeholder = stringResource(Res.string.savings_goal_name_placeholder)),
-            )
-            SavingsGoalTargetField(target, settings) { target = it }
-            DateField(
-                stringResource(Res.string.savings_goal_date),
-                date.ifBlank { null },
-                stringResource(Res.string.savings_goal_no_date),
-            ) { date = it.orEmpty() }
+            ProblemField(problem, GOAL_NAME) {
+                TextFieldCard(
+                    stringResource(Res.string.savings_goal_name),
+                    name,
+                    {
+                        problem.clear()
+                        name = it.take(MAX_GOAL_NAME_LENGTH)
+                    },
+                    TextFieldOptions(placeholder = stringResource(Res.string.savings_goal_name_placeholder)),
+                )
+            }
+            ProblemField(problem, GOAL_TARGET) {
+                SavingsGoalTargetField(target, settings) {
+                    problem.clear()
+                    target = it
+                }
+            }
+            ProblemField(problem, GOAL_DATE) {
+                DateField(
+                    stringResource(Res.string.savings_goal_date),
+                    date.ifBlank { null },
+                    stringResource(Res.string.savings_goal_no_date),
+                ) {
+                    problem.clear()
+                    date = it.orEmpty()
+                }
+            }
             SavingsGoalOptions(categories.firstOrNull { it.id == categoryId }?.name, keepPrivate, { keepPrivate = it }) {
                 choosingCategory = true
             }
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
     CategoryChoiceDialog(choosingCategory, categories, onDismiss = { choosingCategory = false }) {
@@ -237,6 +251,17 @@ private fun SavingsGoalForm.toGoal(
 private const val MAX_GOAL_NAME_LENGTH = 60
 
 /** The first thing to fix before a goal can be saved, or null. */
+private const val GOAL_NAME = "goal.name"
+private const val GOAL_TARGET = "goal.target"
+private const val GOAL_DATE = "goal.date"
+
+internal fun goalProblemField(problem: StringResource): String =
+    when (problem) {
+        Res.string.savings_goal_error_name -> GOAL_NAME
+        Res.string.savings_goal_error_target -> GOAL_TARGET
+        else -> GOAL_DATE
+    }
+
 private fun savingsGoalProblem(
     name: String,
     amount: Long?,

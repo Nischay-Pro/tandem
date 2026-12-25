@@ -42,11 +42,14 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProblemField
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_deposit_added_monthly
@@ -148,6 +151,7 @@ internal fun DepositTermsSheet(
     val draftSaver = DepositDraftSaver.ofState().forBudget(restore.budgetId)
     var draft by panes.rememberAcrossPanes("deposit-draft", account.id, restore.count, saver = draftSaver) { mutableStateOf(fresh) }
     var error by remember(terms?.id, visible) { mutableStateOf<StringResource?>(null) }
+    val problem = rememberFieldProblem(visible)
     val submit = rememberSubmitOnce()
     val save: (DepositTerms?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
@@ -165,13 +169,14 @@ internal fun DepositTermsSheet(
                         if (!keypad.commit()) return@DepositTermsActions
                         val id = terms?.id ?: Uuid.random().toString()
                         val result = with(draft) { depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn) }
-                        error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
+                        error = null
+                        problem.settle((result.exceptionOrNull() as? DepositTermsProblem)?.text, ::depositProblemField)
                         result.getOrNull()?.let(save)
                     }
                 },
             ) {
                 ChangedElsewhereNotice(restore)
-                DepositFields(draft, settings) { draft = it }
+                DepositFields(draft, settings, problem) { draft = it }
                 error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
             }
         }
@@ -182,6 +187,7 @@ internal fun DepositTermsSheet(
 private fun DepositFields(
     draft: DepositDraft,
     settings: BudgetDisplaySettings?,
+    problem: FieldProblem,
     onChange: (DepositDraft) -> Unit,
 ) {
     FormNumberField(
@@ -191,6 +197,7 @@ private fun DepositFields(
         draft.rate.ifEmpty { null },
         { onChange(draft.copy(rate = it.orEmpty())) },
         placeholder = SAMPLE_YEARLY_RATE_BASIS_POINTS.toLong().hundredthsText(),
+        problem = problem,
     )
     WrappingFilterPills(compoundingLabels(), draft.compounding, { onChange(draft.copy(compounding = it)) })
     FormNumberField(
@@ -199,13 +206,29 @@ private fun DepositFields(
         budgetMoneySpec(settings),
         draft.contribution.ifEmpty { null },
         { onChange(draft.copy(contribution = it.orEmpty())) },
+        problem = problem,
     )
-    DateField(
-        stringResource(Res.string.accounts_deposit_matures_on),
-        draft.maturesOn.ifBlank { null },
-        stringResource(Res.string.accounts_deposit_no_maturity),
-    ) { onChange(draft.copy(maturesOn = it.orEmpty())) }
+    ProblemField(problem, DEPOSIT_MATURES) {
+        DateField(
+            stringResource(Res.string.accounts_deposit_matures_on),
+            draft.maturesOn.ifBlank { null },
+            stringResource(Res.string.accounts_deposit_no_maturity),
+        ) {
+            problem.clear()
+            onChange(draft.copy(maturesOn = it.orEmpty()))
+        }
+    }
 }
+
+private const val DEPOSIT_MATURES = "deposit.matures"
+
+/** The field a refusal from [depositTermsFrom] is about. */
+internal fun depositProblemField(problem: StringResource): String =
+    when (problem) {
+        Res.string.accounts_deposit_rate_problem -> "deposit.rate"
+        Res.string.accounts_deposit_amount_problem -> "deposit.contribution"
+        else -> DEPOSIT_MATURES
+    }
 
 @Composable
 private fun DepositTermsActions(

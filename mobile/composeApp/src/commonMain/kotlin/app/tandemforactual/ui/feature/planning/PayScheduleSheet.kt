@@ -6,7 +6,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,15 +20,16 @@ import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProblemField
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.currentNumberKeypad
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -92,7 +92,7 @@ private fun PayScheduleContent(
     var weekday by rememberSaveable(visible) { mutableStateOf(pay?.paydayWeekday ?: DEFAULT_WEEKDAY) }
     var payDays by rememberSaveable(visible, stateSaver = PayDaysSaver) { mutableStateOf(twoPayDays(pay?.payDays)) }
     var takeHome by rememberSaveable(visible) { mutableStateOf(pay?.takeHomeMinor?.let { formatAmount(it, settings) }.orEmpty()) }
-    var error by remember(visible) { mutableStateOf<StringResource?>(null) }
+    val problem = rememberFieldProblem(visible)
     val choices = PayFrequency.entries.filter { it != PayFrequency.SCHEDULE || incomeSchedules.isNotEmpty() || pay?.frequency == it }
     val fields = listOf(frequency, date, scheduleId, weekday, payDays, takeHome)
     val close = rememberFormDiscardGuard(visible, fields, saved = true, onDismiss)
@@ -105,8 +105,9 @@ private fun PayScheduleContent(
                     if (!keypad.commit()) return@PayScheduleActions
                     val amount = takeHome.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
                     val draft = paySchedule(frequency, date, amount, scheduleId, payDays, weekday)
-                    error = payScheduleProblem(draft, amountTyped = takeHome.isNotBlank())
-                    if (error == null) onSave(draft)
+                    val refused = payScheduleProblem(draft, amountTyped = takeHome.isNotBlank())
+                    problem.settle(refused, ::payProblemField)
+                    if (refused == null) onSave(draft)
                 }
             },
         ) {
@@ -115,12 +116,27 @@ private fun PayScheduleContent(
             Text(stringResource(frequency.detail()), color = tandemPalette.muted, fontSize = TandemTypography.label)
             if (frequency.needsDate()) {
                 val label = stringResource(Res.string.paycheck_next_payday)
-                DateField(label, date, stringResource(Res.string.paycheck_choose_date)) { date = it }
+                ProblemField(problem, PAY_DATE) {
+                    DateField(label, date, stringResource(Res.string.paycheck_choose_date)) {
+                        problem.clear()
+                        date = it
+                    }
+                }
             }
             if (frequency == PayFrequency.WEEKLY) WeekdayPicker(weekday) { weekday = it }
-            PayScheduleExtras(frequency, payDays, { payDays = it }, incomeSchedules, scheduleId) { scheduleId = it }
-            AmountTextField(settings, "pay.takehome", stringResource(Res.string.paycheck_take_home), takeHome, { takeHome = it })
-            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
+            PayScheduleExtras(frequency, payDays, { payDays = it }, incomeSchedules, scheduleId, problem) { scheduleId = it }
+            ProblemField(problem, PAY_TAKE_HOME) {
+                AmountTextField(
+                    settings,
+                    PAY_TAKE_HOME,
+                    stringResource(Res.string.paycheck_take_home),
+                    takeHome,
+                    {
+                        problem.clear()
+                        takeHome = it
+                    },
+                )
+            }
         }
     }
 }
@@ -151,21 +167,47 @@ private fun PayScheduleExtras(
     onPayDays: (List<Int>) -> Unit,
     incomeSchedules: List<PlannedSchedule>,
     scheduleId: String?,
+    problem: FieldProblem,
     onScheduleId: (String) -> Unit,
 ) {
     if (frequency == PayFrequency.SEMIMONTHLY) {
-        PayDayField(Res.string.paycheck_first_payday, payDays[0]) { onPayDays(listOf(it, payDays[1])) }
-        PayDayField(Res.string.paycheck_second_payday, payDays[1]) { onPayDays(listOf(payDays[0], it)) }
+        ProblemField(problem, PAY_DAYS) {
+            PayDayField(Res.string.paycheck_first_payday, payDays[0]) {
+                problem.clear()
+                onPayDays(listOf(it, payDays[1]))
+            }
+            PayDayField(Res.string.paycheck_second_payday, payDays[1]) {
+                problem.clear()
+                onPayDays(listOf(payDays[0], it))
+            }
+        }
     }
     if (frequency == PayFrequency.SCHEDULE) {
-        ScheduleChoiceField(
-            stringResource(Res.string.paycheck_schedule_field),
-            incomeSchedules.firstOrNull { it.id == scheduleId }?.name ?: stringResource(Res.string.paycheck_choose_schedule),
-            incomeSchedules.map { it.id to it.name },
-            onScheduleId,
-        )
+        ProblemField(problem, PAY_SCHEDULE) {
+            ScheduleChoiceField(
+                stringResource(Res.string.paycheck_schedule_field),
+                incomeSchedules.firstOrNull { it.id == scheduleId }?.name ?: stringResource(Res.string.paycheck_choose_schedule),
+                incomeSchedules.map { it.id to it.name },
+            ) {
+                problem.clear()
+                onScheduleId(it)
+            }
+        }
     }
 }
+
+private const val PAY_DATE = "pay.date"
+private const val PAY_DAYS = "pay.days"
+private const val PAY_SCHEDULE = "pay.schedule"
+private const val PAY_TAKE_HOME = "pay.takehome"
+
+internal fun payProblemField(problem: StringResource): String =
+    when (problem) {
+        Res.string.paycheck_error_date -> PAY_DATE
+        Res.string.paycheck_error_schedule -> PAY_SCHEDULE
+        Res.string.paycheck_error_pay_days -> PAY_DAYS
+        else -> PAY_TAKE_HOME
+    }
 
 private fun paySchedule(
     frequency: PayFrequency,

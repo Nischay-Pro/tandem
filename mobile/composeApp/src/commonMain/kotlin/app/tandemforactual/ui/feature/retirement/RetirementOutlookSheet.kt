@@ -2,20 +2,14 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MAX_AGE_DIGITS
@@ -30,12 +24,13 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.FormNumberField
-import app.tandemforactual.ui.design.templates.NumberFieldSpec
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.templates.wholeSpec
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -170,7 +165,6 @@ internal fun outlookOrProblem(fields: OutlookFields): Pair<RetirementOutlook?, S
 }
 
 /** Edits the retirement simulation's assumptions; they're kept in Tandem's encrypted planning records only. */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun RetirementOutlookSheet(
     visible: Boolean,
@@ -184,11 +178,7 @@ internal fun RetirementOutlookSheet(
     val budgetId = saving.budgetId
     val fields = rememberSaveable(saver = outlookFieldsSaver(currentAge).forBudget(budgetId)) { OutlookFields(outlook, currentAge) }
     OnOpened(visible, budgetId, "outlook-open") { fields.resetTo(outlook) }
-    var error by remember(visible) { mutableStateOf<StringResource?>(null) }
-    var attempts by remember(visible) { mutableIntStateOf(0) }
-    val inView = remember { BringIntoViewRequester() }
-    val problem = OutlookProblem(error?.let(::outlookProblemField), error?.let { stringResource(it) }, inView)
-    LaunchedEffect(attempts) { if (error != null) problem.inView.bringIntoView() }
+    val problem = rememberFieldProblem(visible)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
             SheetCard(
@@ -199,9 +189,8 @@ internal fun RetirementOutlookSheet(
                         label = stringResource(Res.string.retirement_outlook_save),
                         onClick = {
                             if (!keypad.commit()) return@SheetActions
-                            val (saved, problem) = outlookOrProblem(fields)
-                            error = problem
-                            attempts++
+                            val (saved, refused) = outlookOrProblem(fields)
+                            problem.settle(refused, ::outlookProblemField)
                             saved?.let(onSave)
                         },
                         enabled = saving.enabled,
@@ -209,121 +198,87 @@ internal fun RetirementOutlookSheet(
                     )
                 },
             ) {
-                OutlookFieldRows(fields, settings, problem) { error = null }
+                OutlookFieldRows(fields, settings, problem)
                 Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
         }
     }
 }
 
-/** The field a refused save is about, what it says, and the request that scrolls to it. */
-private class OutlookProblem(
-    val fieldId: String?,
-    val message: String?,
-    val inView: BringIntoViewRequester,
-)
-
-@Composable
-private fun OutlookNumberField(
-    id: String,
-    label: String,
-    spec: NumberFieldSpec,
-    value: String?,
-    problem: OutlookProblem,
-    onEdited: () -> Unit,
-    onValueChange: (String?) -> Unit,
-) {
-    val marked = problem.fieldId == id
-    FormNumberField(
-        id,
-        label,
-        spec,
-        value,
-        {
-            onValueChange(it)
-            if (marked) onEdited()
-        },
-        modifier = if (marked) Modifier.bringIntoViewRequester(problem.inView) else Modifier,
-        error = problem.message.takeIf { marked },
-    )
-}
-
 @Composable
 private fun OutlookFieldRows(
     fields: OutlookFields,
     settings: BudgetDisplaySettings?,
-    problem: OutlookProblem,
-    onEdited: () -> Unit,
+    problem: FieldProblem,
 ) {
-    OutlookNumberField(
+    FormNumberField(
         OUTLOOK_RETIRE_AT,
         stringResource(Res.string.retirement_outlook_retire_at),
         wholeSpec(MAX_AGE_DIGITS),
         fields.retirementAge,
-        problem,
-        onEdited,
-    ) { fields.retirementAge = it }
-    OutlookNumberField(
+        { fields.retirementAge = it },
+        problem = problem,
+    )
+    FormNumberField(
         OUTLOOK_PLAN_TO,
         stringResource(Res.string.retirement_outlook_plan_to),
         wholeSpec(MAX_AGE_DIGITS),
         fields.targetAge,
-        problem,
-        onEdited,
-    ) { fields.targetAge = it }
-    OutlookNumberField(
+        { fields.targetAge = it },
+        problem = problem,
+    )
+    FormNumberField(
         OUTLOOK_SPENDING,
         stringResource(Res.string.retirement_outlook_spending),
         budgetMoneySpec(settings),
         fields.spending,
-        problem,
-        onEdited,
-    ) { fields.spending = it }
+        { fields.spending = it },
+        problem = problem,
+    )
     Text(
         stringResource(Res.string.retirement_outlook_spending_hint),
         color = tandemPalette.muted,
         fontSize = TandemTypography.label,
     )
-    OutlookAssumptionFields(fields, settings, problem, onEdited)
+    OutlookAssumptionFields(fields, settings, problem)
 }
 
 @Composable
 private fun OutlookAssumptionFields(
     fields: OutlookFields,
     settings: BudgetDisplaySettings?,
-    problem: OutlookProblem,
-    onEdited: () -> Unit,
+    problem: FieldProblem,
 ) {
-    OutlookNumberField(
+    FormNumberField(
         "outlook.contribution",
         stringResource(Res.string.retirement_outlook_contribution),
         budgetMoneySpec(settings),
         fields.contribution,
-        problem,
-        onEdited,
-    ) { fields.contribution = it }
-    OutlookNumberField(
+        { fields.contribution = it },
+        problem = problem,
+    )
+    FormNumberField(
         OUTLOOK_RETURN,
         stringResource(Res.string.retirement_outlook_return),
         percentSpec(),
         fields.returnRate,
-        problem,
-        onEdited,
-    ) { fields.returnRate = it }
-    OutlookNumberField(
+        { fields.returnRate = it },
+        problem = problem,
+    )
+    FormNumberField(
         "outlook.volatility",
         stringResource(Res.string.retirement_outlook_volatility),
         percentSpec(),
         fields.volatility,
-        problem,
-        onEdited,
-    ) { fields.volatility = it }
-    OutlookNumberField(
+        { fields.volatility = it },
+        problem = problem,
+    )
+    FormNumberField(
         "outlook.inflation",
         stringResource(Res.string.retirement_outlook_inflation),
         percentSpec(),
         fields.inflation,
-        problem,
-        onEdited,
-    ) { fields.inflation = it }
+        { fields.inflation = it },
+        problem = problem,
+    )
 }

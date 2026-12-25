@@ -63,7 +63,7 @@ Saving the move:
 
 Tandem confirms with **Move saved. Canada is now where you live.**
 
-A move that starts in a later month stays under **Saved move** at the top of the page, with **Change** to edit it and **Remove** to take it back. Saving another move replaces it.
+A move that starts in a later month stays under **Saved move** at the top of the page, with **Change** to edit it and **Remove** to take it back; an undo notice brings it back. Saving another move replaces it.
 
 ### What to look at
 

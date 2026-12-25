@@ -3691,6 +3691,7 @@
     <string name="residence_move_change">Change</string>
     <string name="residence_move_from">From %1$s</string>
     <string name="residence_move_remove">Remove</string>
+    <string name="residence_move_removed">Move to %1$s removed</string>
     <string name="residence_move_saved">Move saved. %1$s is now where you live.</string>
     <string name="residence_move_saved_title">Saved move</string>
     <string name="residence_move_starting">Starting</string>

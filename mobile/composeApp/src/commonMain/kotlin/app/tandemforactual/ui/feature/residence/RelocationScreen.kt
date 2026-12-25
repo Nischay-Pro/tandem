@@ -27,8 +27,10 @@ import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.CoveragePlanning
+import app.tandemforactual.ui.core.session.planning.deletePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -56,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.residence_move_add_current
 import app.tandemforactual.ui.generated.resources.residence_move_change
 import app.tandemforactual.ui.generated.resources.residence_move_from
 import app.tandemforactual.ui.generated.resources.residence_move_remove
+import app.tandemforactual.ui.generated.resources.residence_move_removed
 import app.tandemforactual.ui.generated.resources.residence_move_saved
 import app.tandemforactual.ui.generated.resources.residence_move_saved_title
 import app.tandemforactual.ui.generated.resources.residence_move_starting
@@ -115,7 +118,7 @@ internal fun RelocationScreen(
     val scope = rememberCoroutineScope()
     NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         PageColumn(verticalSpacing = TandemSpacing.large) {
-            MoveStatus(progress.saved, destination, planned, state, planning) { region, start, hadNewJob ->
+            MoveStatus(progress.saved, destination, planned, state, mobileSession) { region, start, hadNewJob ->
                 to = region.name
                 year = start.take(YEAR_LENGTH)
                 month = start.substring(MONTH_START).toInt()
@@ -198,13 +201,13 @@ private fun MoveStatus(
     destination: Region,
     planned: JurisdictionPeriod?,
     state: AppState,
-    planning: CoveragePlanning,
+    mobileSession: TandemMobileSession,
     onChange: (Region, String, Boolean) -> Unit,
 ) {
     if (saved) {
         InlineMessage(stringResource(Res.string.residence_move_saved, destination.displayName()), InlineMessageKind.SUCCESS)
     } else if (planned != null) {
-        PlannedMoveCard(planned, state, planning, onChange)
+        PlannedMoveCard(planned, state, mobileSession, onChange)
     }
 }
 
@@ -213,9 +216,11 @@ private fun MoveStatus(
 private fun PlannedMoveCard(
     planned: JurisdictionPeriod,
     state: AppState,
-    planning: CoveragePlanning,
+    mobileSession: TandemMobileSession,
     onChange: (Region, String, Boolean) -> Unit,
 ) {
+    val planning = mobileSession.planning
+    val regionName = planned.region.displayName()
     val scope = rememberCoroutineScope()
     val withJob = JurisdictionTimeline.addedByMove(planning.jurisdictionPeriods, planned).any { it.kind == PeriodKind.EMPLOYMENT }
     SectionCard(stringResource(Res.string.residence_move_saved_title)) {
@@ -235,10 +240,26 @@ private fun PlannedMoveCard(
                     stringResource(Res.string.residence_move_remove),
                     TandemActionButtonTone.NEUTRAL,
                     Modifier.weight(1f),
-                ) { scope.launch { takeBack(planning, state.selectedBudgetId, planned) } }
+                ) { scope.launch { removeMove(mobileSession, state.selectedBudgetId, planned, regionName) } }
             }
         }
     }
+}
+
+private suspend fun removeMove(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    planned: JurisdictionPeriod,
+    regionName: String,
+) {
+    val planning = mobileSession.planning
+    val before = planning.jurisdictionPeriods
+    mobileSession.deletePlanningWithUndo(
+        budgetId,
+        uiText(Res.string.residence_move_removed, regionName),
+        delete = { takeBack(planning, budgetId, planned) },
+        restore = { planning.saveJurisdictionPeriods(budgetId, before) },
+    )
 }
 
 private suspend fun takeBack(

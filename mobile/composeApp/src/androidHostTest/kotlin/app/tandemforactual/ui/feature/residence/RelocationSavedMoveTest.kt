@@ -1,0 +1,109 @@
+package app.tandemforactual.ui.feature.residence
+
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.planning.JurisdictionPeriod
+import app.tandemforactual.data.planning.JurisdictionTimeline
+import app.tandemforactual.data.planning.PeriodKind
+import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.residence_move_removed
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.Rule
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class RelocationSavedMoveTest {
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
+    val composeTestRule = createComposeRule()
+
+    private val database = databases.open()
+    private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+    private val observing = databases.scope()
+    private val state = AppState().apply { selectedBudgetId = BUDGET }
+    private val navigation =
+        AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+
+    private fun showWithMoveSaved() {
+        val home = JurisdictionPeriod("home", PeriodKind.RESIDENCE, Region.US, "2020-01")
+        val periods = JurisdictionTimeline.move(listOf(home), Region.CA, LATER, false) { "away" }
+        with(session.planning) { observing.observe(BUDGET) }
+        runBlocking {
+            session.planning.saveJurisdictionPeriods(BUDGET, periods)
+            withTimeout(5_000) { while (planned() == null) delay(10) }
+        }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                RelocationScreen(state, session, navigation)
+            }
+        }
+    }
+
+    private fun planned() = JurisdictionTimeline.plannedMove(session.planning.jurisdictionPeriods, "2026-01")
+
+    private fun nodes(
+        text: String,
+        substring: Boolean = false,
+    ) = composeTestRule.onAllNodesWithText(text, substring).fetchSemanticsNodes().size
+
+    @Test
+    fun theSavedMoveIsShownAndChangeFillsTheForm() {
+        showWithMoveSaved()
+        composeTestRule.onNodeWithText("Saved move").assertExists()
+        val shown = nodes(LATER_YEAR, substring = true)
+        composeTestRule.onNodeWithText("Change").performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(nodes(LATER_YEAR, substring = true) > shown)
+    }
+
+    @Test
+    fun removingTheMoveOffersAnUndoThatBringsItBack() {
+        showWithMoveSaved()
+        composeTestRule.onNodeWithText("Remove").performClick()
+        composeTestRule.waitUntil(5_000) { planned() == null && session.transactions.undoNotice != null }
+        val notice = checkNotNull(session.transactions.undoNotice)
+        assertEquals(uiText(Res.string.residence_move_removed, "Canada"), notice.message)
+        assertNull(planned())
+
+        runBlocking { checkNotNull(notice.undo).invoke() }
+        composeTestRule.waitUntil(5_000) { planned() != null }
+        assertNotNull(planned())
+    }
+
+    @Test
+    fun theSavedMoveCannotBeChangedWhileEditingIsLocked() {
+        state.lockEditing = true
+        showWithMoveSaved()
+        composeTestRule.onNodeWithText("Saved move").assertExists()
+        assertEquals(0, nodes("Remove"))
+        assertEquals(0, nodes("Change"))
+    }
+
+    private companion object {
+        const val BUDGET = "budget-1"
+        const val LATER = "2099-03"
+        const val LATER_YEAR = "2099"
+    }
+}

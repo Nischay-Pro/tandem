@@ -3,12 +3,14 @@
 package app.tandemforactual.ui.design.templates
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
@@ -28,6 +30,7 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import org.jetbrains.compose.resources.stringResource
 
 /** The keypad of the screen and the budget's number marks, so a field only needs its own id, label and rules. */
 @Immutable
@@ -127,6 +130,7 @@ internal fun NumberKeypadPage(
 }
 
 /** A number field on the keypad of the nearest [ProvideNumberKeypad]; [id] must be unique on the screen. */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun FormNumberField(
     id: String,
@@ -140,19 +144,24 @@ internal fun FormNumberField(
     help: String? = null,
     prominentTone: String? = null,
     optional: Boolean = false,
+    problem: FieldProblem? = null,
 ) {
     val context = requireNotNull(LocalNumberContext.current)
+    val marked = problem?.takeIf { it.fieldId == id }
     NumberField(
         context.keypad,
         id,
         label,
         spec,
         value,
-        onValueChange,
+        {
+            onValueChange(it)
+            marked?.clear()
+        },
         context.separators,
-        modifier,
+        if (marked != null) modifier.bringIntoViewRequester(marked.inView) else modifier,
         placeholder,
-        error,
+        error ?: marked?.message?.let { stringResource(it) },
         help,
         prominentTone,
         optional,
