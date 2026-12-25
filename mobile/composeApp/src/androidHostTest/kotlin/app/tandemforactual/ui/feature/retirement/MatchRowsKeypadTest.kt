@@ -26,6 +26,7 @@ import app.tandemforactual.ui.numberFieldText
 import app.tandemforactual.ui.pressNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
@@ -141,5 +142,19 @@ class MatchRowsKeypadTest {
 
         assertEquals("After (years): 9", composeTestRule.numberFieldText("After (years)", 0))
         assertEquals("After (years): 3", composeTestRule.numberFieldText("After (years)", 1))
+    }
+
+    @Test
+    fun switchingATiersUnitClearsItsSizeInsteadOfCarryingTheNumberOver() {
+        show(EmployerMatch(listOf(MatchTier(10_000, MatchBand.PERCENT_OF_SALARY, 300))))
+        assertEquals("Of the next (% of pay): 3 %", composeTestRule.numberFieldText("Of the next (% of pay)"))
+
+        composeTestRule.onNodeWithText("Dollar amount").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        assertTrue("Empty" in composeTestRule.numberFieldText("Of the next (\$)"))
+        composeTestRule.onNodeWithText("% of pay").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        assertTrue("Empty" in composeTestRule.numberFieldText("Of the next (% of pay)"))
     }
 }

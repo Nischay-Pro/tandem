@@ -180,6 +180,30 @@ object JurisdictionTimeline {
         }
     }
 
+    /** The residence you move to after [month], when one is saved: the latest that starts later. */
+    fun plannedMove(
+        periods: List<JurisdictionPeriod>,
+        month: String,
+    ): JurisdictionPeriod? = periods.filter { it.kind == PeriodKind.RESIDENCE && it.from > month }.maxByOrNull { it.from }
+
+    /** The periods saving the move to [planned] added: its residence and, with a new job, its employment. */
+    fun addedByMove(
+        periods: List<JurisdictionPeriod>,
+        planned: JurisdictionPeriod,
+    ): List<JurisdictionPeriod> = periods.filter { it.region == planned.region && it.from == planned.from && it.isCurrent }
+
+    /** The periods left once the move to [planned] is taken back: what it added is gone, and what it ended is open again. */
+    fun withoutMove(
+        periods: List<JurisdictionPeriod>,
+        planned: JurisdictionPeriod,
+    ): List<JurisdictionPeriod> {
+        val before = SpendingInsights.shiftMonth(planned.from, -1)
+        val added = addedByMove(periods, planned).toSet()
+        return periods
+            .filterNot { it in added }
+            .map { if (it.through == before && it.region != planned.region) it.copy(through = null) else it }
+    }
+
     /** What to look at when moving from [from] to [to], given the plans set up so far. */
     fun review(
         from: Region?,

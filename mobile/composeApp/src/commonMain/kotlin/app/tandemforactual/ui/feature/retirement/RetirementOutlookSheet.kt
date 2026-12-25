@@ -27,12 +27,11 @@ import app.tandemforactual.ui.core.state.readSaved
 import app.tandemforactual.ui.core.ui.OnOpened
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.FormNumberField
+import app.tandemforactual.ui.design.templates.NumberFieldSpec
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
@@ -129,6 +128,20 @@ private fun agesProblem(
         else -> null
     }
 
+/** The field a [problem] from [outlookOrProblem] is about. */
+internal fun outlookProblemField(problem: StringResource): String =
+    when (problem) {
+        Res.string.retirement_outlook_error_age_passed -> OUTLOOK_RETIRE_AT
+        Res.string.retirement_outlook_error_ages -> OUTLOOK_PLAN_TO
+        Res.string.retirement_outlook_error_spending -> OUTLOOK_SPENDING
+        else -> OUTLOOK_RETURN
+    }
+
+private const val OUTLOOK_RETIRE_AT = "outlook.retireAt"
+private const val OUTLOOK_PLAN_TO = "outlook.planTo"
+private const val OUTLOOK_SPENDING = "outlook.spending"
+private const val OUTLOOK_RETURN = "outlook.return"
+
 /** The assumptions [fields] describe, or the first thing to fix. */
 internal fun outlookOrProblem(fields: OutlookFields): Pair<RetirementOutlook?, StringResource?> {
     val retirementAge = fields.retirementAge?.toIntOrNull()
@@ -173,8 +186,9 @@ internal fun RetirementOutlookSheet(
     OnOpened(visible, budgetId, "outlook-open") { fields.resetTo(outlook) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
     var attempts by remember(visible) { mutableIntStateOf(0) }
-    val errorInView = remember { BringIntoViewRequester() }
-    LaunchedEffect(attempts) { if (error != null) errorInView.bringIntoView() }
+    val inView = remember { BringIntoViewRequester() }
+    val problem = OutlookProblem(error?.let(::outlookProblemField), error?.let { stringResource(it) }, inView)
+    LaunchedEffect(attempts) { if (error != null) problem.inView.bringIntoView() }
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
             SheetCard(
@@ -195,71 +209,121 @@ internal fun RetirementOutlookSheet(
                     )
                 },
             ) {
-                OutlookFieldRows(fields, settings)
-                error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR, Modifier.bringIntoViewRequester(errorInView)) }
+                OutlookFieldRows(fields, settings, problem) { error = null }
                 Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
         }
     }
 }
 
+/** The field a refused save is about, what it says, and the request that scrolls to it. */
+private class OutlookProblem(
+    val fieldId: String?,
+    val message: String?,
+    val inView: BringIntoViewRequester,
+)
+
+@Composable
+private fun OutlookNumberField(
+    id: String,
+    label: String,
+    spec: NumberFieldSpec,
+    value: String?,
+    problem: OutlookProblem,
+    onEdited: () -> Unit,
+    onValueChange: (String?) -> Unit,
+) {
+    val marked = problem.fieldId == id
+    FormNumberField(
+        id,
+        label,
+        spec,
+        value,
+        {
+            onValueChange(it)
+            if (marked) onEdited()
+        },
+        modifier = if (marked) Modifier.bringIntoViewRequester(problem.inView) else Modifier,
+        error = problem.message.takeIf { marked },
+    )
+}
+
 @Composable
 private fun OutlookFieldRows(
     fields: OutlookFields,
     settings: BudgetDisplaySettings?,
+    problem: OutlookProblem,
+    onEdited: () -> Unit,
 ) {
-    FormNumberField(
-        "outlook.retireAt",
+    OutlookNumberField(
+        OUTLOOK_RETIRE_AT,
         stringResource(Res.string.retirement_outlook_retire_at),
         wholeSpec(MAX_AGE_DIGITS),
         fields.retirementAge,
-        { fields.retirementAge = it },
-    )
-    FormNumberField(
-        "outlook.planTo",
+        problem,
+        onEdited,
+    ) { fields.retirementAge = it }
+    OutlookNumberField(
+        OUTLOOK_PLAN_TO,
         stringResource(Res.string.retirement_outlook_plan_to),
         wholeSpec(MAX_AGE_DIGITS),
         fields.targetAge,
-        { fields.targetAge = it },
-    )
-    FormNumberField(
-        "outlook.spending",
+        problem,
+        onEdited,
+    ) { fields.targetAge = it }
+    OutlookNumberField(
+        OUTLOOK_SPENDING,
         stringResource(Res.string.retirement_outlook_spending),
         budgetMoneySpec(settings),
         fields.spending,
-        { fields.spending = it },
-    )
+        problem,
+        onEdited,
+    ) { fields.spending = it }
     Text(
         stringResource(Res.string.retirement_outlook_spending_hint),
         color = tandemPalette.muted,
         fontSize = TandemTypography.label,
     )
-    FormNumberField(
+    OutlookAssumptionFields(fields, settings, problem, onEdited)
+}
+
+@Composable
+private fun OutlookAssumptionFields(
+    fields: OutlookFields,
+    settings: BudgetDisplaySettings?,
+    problem: OutlookProblem,
+    onEdited: () -> Unit,
+) {
+    OutlookNumberField(
         "outlook.contribution",
         stringResource(Res.string.retirement_outlook_contribution),
         budgetMoneySpec(settings),
         fields.contribution,
-        { fields.contribution = it },
-    )
-    FormNumberField(
-        "outlook.return",
+        problem,
+        onEdited,
+    ) { fields.contribution = it }
+    OutlookNumberField(
+        OUTLOOK_RETURN,
         stringResource(Res.string.retirement_outlook_return),
         percentSpec(),
         fields.returnRate,
-        { fields.returnRate = it },
-    )
-    FormNumberField(
+        problem,
+        onEdited,
+    ) { fields.returnRate = it }
+    OutlookNumberField(
         "outlook.volatility",
         stringResource(Res.string.retirement_outlook_volatility),
         percentSpec(),
         fields.volatility,
-        { fields.volatility = it },
-    )
-    FormNumberField(
+        problem,
+        onEdited,
+    ) { fields.volatility = it }
+    OutlookNumberField(
         "outlook.inflation",
         stringResource(Res.string.retirement_outlook_inflation),
         percentSpec(),
         fields.inflation,
-        { fields.inflation = it },
-    )
+        problem,
+        onEdited,
+    ) { fields.inflation = it }
 }

@@ -63,6 +63,21 @@ class JurisdictionTimelineTest {
     }
 
     @Test
+    fun aSavedMoveCanBeFoundAndTakenBack() {
+        var next = 0
+        val periods = JurisdictionTimeline.move(listOf(us, job), Region.CA, "2028-07", newJob = true) { "n${next++}" }
+        val planned = JurisdictionTimeline.plannedMove(periods, "2026-12")
+        assertEquals(Region.CA, planned?.region)
+        assertEquals("2028-07", planned?.from)
+        assertNull(JurisdictionTimeline.plannedMove(periods, "2028-07"))
+        assertNull(JurisdictionTimeline.plannedMove(listOf(us, job), "2026-12"))
+
+        val added = JurisdictionTimeline.addedByMove(periods, requireNotNull(planned))
+        assertEquals(listOf(PeriodKind.RESIDENCE, PeriodKind.EMPLOYMENT), added.map { it.kind })
+        assertEquals(listOf(us, job), JurisdictionTimeline.withoutMove(periods, planned))
+    }
+
+    @Test
     fun reviewsPlansAfterAMove() {
         val steps = JurisdictionTimeline.review(Region.US, Region.IN, setOf("us-401k", "us-ira", "in-ppf", "gone"))
         assertEquals(

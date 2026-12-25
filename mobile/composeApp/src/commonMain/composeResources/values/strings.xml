@@ -3688,8 +3688,11 @@
     <string name="residence_kind_tax">Tax resident of</string>
     <string name="residence_kind_worked">Worked in</string>
     <string name="residence_move_add_current">Add where you live now to compare plans</string>
+    <string name="residence_move_change">Change</string>
     <string name="residence_move_from">From %1$s</string>
+    <string name="residence_move_remove">Remove</string>
     <string name="residence_move_saved">Move saved. %1$s is now where you live.</string>
+    <string name="residence_move_saved_title">Saved move</string>
     <string name="residence_move_starting">Starting</string>
     <string name="residence_moving">I’m moving</string>
     <string name="residence_overlap_lived">Lived in %1$s and %2$s in the same months. Check the dates.</string>
