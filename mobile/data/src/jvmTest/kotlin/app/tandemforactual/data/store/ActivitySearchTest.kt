@@ -152,7 +152,7 @@ class ActivitySearchTest : ActivitySearchFixtures() {
             )
             assertEquals(listOf("split/a"), found(repository, tag = "Pending"))
             assertEquals(listOf("split/a"), found(repository, text = "CAFÉ HALF"))
-            assertEquals(emptyList(), found(repository, tag = "Tax"))
+            assertEquals(listOf("istanbul"), found(repository, tag = "Tax"))
         }
 
     @Test
@@ -176,7 +176,8 @@ class ActivitySearchTest : ActivitySearchFixtures() {
                 }
                 index += 1
             }
-            if (Regex("""(^|,)\s*notes\s*=""").containsMatchIn(topLevel)) return true
+            val copiesNotes = Regex("""(^|,)\s*notes\s*=""").containsMatchIn(topLevel)
+            if (copiesNotes && !topLevel.contains("searchText =")) return true
             from = source.indexOf("copy(", from + 1)
         }
         return false

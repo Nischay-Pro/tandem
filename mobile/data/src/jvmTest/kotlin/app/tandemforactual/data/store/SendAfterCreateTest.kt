@@ -11,7 +11,7 @@ import kotlinx.coroutines.runBlocking
 class SendAfterCreateTest : LocalBudgetRepositoryFixtures() {
     @Test
     fun aWriteIsNotClaimedWhileACreateIsStillWaitingHoweverLateItWasQueued() =
-        runBlocking {
+        runBlocking<Unit> {
             val database = newDatabase()
             try {
                 val repository = LocalBudgetRepository(database) { 100L }

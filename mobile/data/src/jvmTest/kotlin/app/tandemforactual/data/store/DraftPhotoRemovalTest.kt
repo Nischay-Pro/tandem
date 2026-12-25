@@ -12,7 +12,7 @@ class DraftPhotoRemovalTest : LocalBudgetRepositoryFixtures() {
 
     @Test
     fun removingABudgetRemovesOnlyItsPhotos() =
-        runBlocking {
+        runBlocking<Unit> {
             val database = newDatabase()
             try {
                 val repository = LocalBudgetRepository(database) { 100L }
@@ -31,7 +31,7 @@ class DraftPhotoRemovalTest : LocalBudgetRepositoryFixtures() {
 
     @Test
     fun clearingAllLocalDataRemovesEveryPhoto() =
-        runBlocking {
+        runBlocking<Unit> {
             val database = newDatabase()
             try {
                 val repository = LocalBudgetRepository(database) { 100L }
