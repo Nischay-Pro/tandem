@@ -64,8 +64,12 @@ kotlin {
       implementation(libs.cryptographyCore)
       implementation(libs.cryptographyOptimal)
     }
-    commonTest.dependencies {
-      implementation(kotlin("test"))
+    val sharedTestSources = "src/commonTest/shared"
+    commonTest {
+      kotlin.srcDir(sharedTestSources)
+      dependencies {
+        implementation(kotlin("test"))
+      }
     }
     val jvmAndAndroidMain =
       create("jvmAndAndroidMain") {
@@ -84,6 +88,7 @@ kotlin {
       }
     }
     getByName("androidDeviceTest") {
+      kotlin.srcDir(sharedTestSources)
       dependencies {
         implementation(kotlin("test"))
         implementation(libs.androidxTestRunner)

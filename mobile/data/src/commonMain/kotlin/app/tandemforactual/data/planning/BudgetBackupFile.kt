@@ -47,8 +47,13 @@ object BudgetBackupFile {
 
     fun isSealed(bytes: ByteArray): Boolean = bytes.size > MAGIC.size && bytes.copyOfRange(0, MAGIC.size).contentEquals(MAGIC)
 
-    /** The zip inside a sealed backup, or null when [passphrase] is wrong or the file is damaged. */
+    /** The zip inside a sealed backup, or null when [passphrase] is wrong in every spelling or the file is damaged. */
     internal fun unseal(
+        bytes: ByteArray,
+        passphrase: String,
+    ): ByteArray? = passphraseSpellings(passphrase).firstNotNullOfOrNull { unsealWith(bytes, it) }
+
+    private fun unsealWith(
         bytes: ByteArray,
         passphrase: String,
     ): ByteArray? =
