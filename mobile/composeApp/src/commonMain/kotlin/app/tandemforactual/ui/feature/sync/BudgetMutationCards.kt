@@ -183,8 +183,7 @@ private fun unsettledReason(
     mutation: QueuedBudgetReorder?,
     mobileSession: TandemMobileSession,
 ): String? {
-    val rejectedAsInvalid = operation.status == REJECTED_STATUS && operation.lastErrorCode == INVALID_REQUEST_ERROR_CODE
-    val gone = goneItemReason(operation, mutation, mobileSession)?.takeIf { rejectedAsInvalid }
+    val gone = goneRejection(operation, mutation, mobileSession)
     return when {
         gone != null -> {
             stringResource(gone)

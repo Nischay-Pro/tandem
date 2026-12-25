@@ -155,7 +155,7 @@ A new transaction that an earlier version of Tandem rejected because you edited 
 
 Budget changes, such as assigned amounts, moving money, categories, groups, accounts, payees and notes, have their own review screen. It shows the outcome, the change with the old and new amounts, and **WHAT HAPPENED** or **WHY IT WAS REJECTED**.
 
-Tandem checks each budget change on this device before it reaches Actual. When one of those checks stops it, the screen says so and names the check, for example that the category the money was moving from didn't have that much available. Your budget is unchanged. When a payee, account, category or schedule was merged or deleted in Actual, the screen says so.
+Tandem checks each budget change on this device before it reaches Actual. When one of those checks stops it, the screen says so and names the check, for example that the category the money was moving from didn't have that much available. Your budget is unchanged. When a payee, account, category, category group or schedule was merged or deleted in Actual, the screen says so.
 
 An import with **Status unknown** says which account and dates to look at in Actual.
 

@@ -73,7 +73,6 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_change_order
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_overwrite
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_payee_default_category
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_release_hold
-import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_reopen_account
@@ -107,11 +106,9 @@ internal fun budgetMutationItemName(
                 group.categories.firstOrNull { it.id == id }?.name
             }
         }
-    val budgetType = mutation?.let { budgetTypeItemText(it) }
-    val imported = mutation?.let { importedItemText(it) }
     val queuedName = mobileSession.unsyncedNameIn(mutation, itemId) ?: mutation?.name
     val named = (storedName ?: monthName ?: queuedName)?.let { maskedName(it) }
-    return named ?: budgetType ?: imported ?: stringResource(Res.string.sync_mutation_budget_change)
+    return named ?: unnamedItemName(mutation)
 }
 
 @Composable
@@ -129,12 +126,13 @@ internal fun budgetMutationChangeTitle(
         (payload?.stringValue(NAME_FIELD) ?: mutation.name)?.let { maskedName(it) }
             ?: stringResource(Res.string.sync_mutation_new_name_fallback)
     val change = BudgetMonthChange(mutation, itemName, payload, month, money)
+    unnamedChangeTitle(mutation, itemName, mobileSession)?.let { return it }
     return budgetMoneyChangeTitle(change, mobileSession) ?: budgetTemplateChangeTitle(change)
         ?: when (mutation.kind) {
             BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME,
             BudgetReorderKind.RENAME_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
             -> {
-                stringResource(Res.string.sync_mutation_change_rename, itemName, newName)
+                renameTitle(itemName, newName)
             }
 
             BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE,

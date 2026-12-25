@@ -303,4 +303,97 @@ class BudgetMutationRejectionWordingTest {
 
         composeTestRule.onNodeWithText("December 2026").assertExists()
     }
+
+    @Test
+    fun everyKindInTheTableThatNamesAPayeeAccountCategoryOrGroupSaysSoWhenItIsGone() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.payeeRecords = listOf(other("payee"))
+        session.accountRecords = listOf(other("account"))
+        session.categoryRecords = listOf(other("category"))
+        session.categoryGroupRecords = listOf(other("category-group"))
+        val named =
+            setOf(
+                BudgetReorderKind.RENAME_PAYEE,
+                BudgetReorderKind.DELETE_PAYEE,
+                BudgetReorderKind.MERGE_PAYEE,
+                BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY,
+                BudgetReorderKind.RENAME_ACCOUNT,
+                BudgetReorderKind.CLOSE_ACCOUNT,
+                BudgetReorderKind.REOPEN_ACCOUNT,
+                BudgetReorderKind.SET_ACCOUNT_NOTE,
+                BudgetReorderKind.RENAME_CATEGORY,
+                BudgetReorderKind.REFRESH_CATEGORY_RENAME,
+                BudgetReorderKind.HIDE_CATEGORY,
+                BudgetReorderKind.SHOW_CATEGORY,
+                BudgetReorderKind.DELETE_CATEGORY,
+                BudgetReorderKind.SET_CATEGORY_NOTE,
+                BudgetReorderKind.SET_CATEGORY_CARRYOVER,
+                BudgetReorderKind.MOVE_CATEGORY_TO_GROUP,
+                BudgetReorderKind.RENAME_CATEGORY_GROUP,
+                BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
+                BudgetReorderKind.DELETE_CATEGORY_GROUP,
+                BudgetReorderKind.HIDE_CATEGORY_GROUP,
+                BudgetReorderKind.SHOW_CATEGORY_GROUP,
+                BudgetReorderKind.SET_CATEGORY_GROUP_NOTE,
+            )
+
+        val said =
+            BudgetReorderKind.entries
+                .filter { kind ->
+                    val mutation =
+                        change(kind).copy(
+                            targetId = "gone",
+                            parentGroupId = "gone",
+                            payloadJson = """{"targetPayeeId":"gone","categoryId":"gone"}""",
+                        )
+                    goneItemReason(rejected(INVALID_REQUEST_ERROR_CODE), mutation, session) != null
+                }.toSet()
+
+        assertEquals(named, said)
+    }
+
+    @Test
+    fun aChangeToADeletedItemIsNamedByWhatItWasAndRenamesDoNotRepeatTheName() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        var names = emptyList<String>()
+        composeTestRule.setContent {
+            val kinds =
+                listOf(
+                    BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY,
+                    BudgetReorderKind.RENAME_ACCOUNT,
+                    BudgetReorderKind.HIDE_CATEGORY,
+                    BudgetReorderKind.HIDE_CATEGORY_GROUP,
+                )
+            names = kinds.map { budgetMutationItemName(change(it), null, session) }
+            val rename = change(BudgetReorderKind.RENAME_CATEGORY).copy(name = "Gifts")
+            names = names + budgetMutationChangeTitle(rename, "Gifts", AppState(), session)
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            listOf("a deleted payee", "a deleted account", "a deleted category", "a deleted category group", "Rename to Gifts"),
+            names,
+        )
+    }
+
+    @Test
+    fun noTitleOfAChangeToADeletedItemSaysWhatItIsTwice() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val repeated = Regex("""\b(payee|account|category group|category)\b.*\ba deleted \1\b""")
+        var titles = emptyMap<BudgetReorderKind, String>()
+        composeTestRule.setContent {
+            titles =
+                BudgetReorderKind.entries.filter { deletedItemTarget(it) != null }.associateWith { kind ->
+                    val mutation = change(kind).copy(payloadJson = """{"targetPayeeId":"other"}""")
+                    budgetMutationChangeTitle(mutation, budgetMutationItemName(mutation, null, session), AppState(), session)
+                }
+        }
+        composeTestRule.waitForIdle()
+
+        assertTrue(titles.isNotEmpty())
+        titles.forEach { (kind, title) -> assertTrue(!repeated.containsMatchIn(title), "$kind: $title") }
+        assertEquals("Delete payee", titles[BudgetReorderKind.DELETE_PAYEE])
+        assertEquals("Close account", titles[BudgetReorderKind.CLOSE_ACCOUNT])
+        assertEquals("Merge payee into another payee", titles[BudgetReorderKind.MERGE_PAYEE])
+    }
 }
