@@ -96,7 +96,7 @@ internal fun KeepActiveFieldInView(
     }
     LaunchedEffect(active, scroll) {
         if (active && scroll != null) {
-            snapshotFlow { scroll.isScrollInProgress to state.pageAt }.collect(state::noticeScroll)
+            snapshotFlow { scroll.isScrollInProgress to state.pageAt }.collect { state.noticeScroll(it) }
         }
     }
 }
