@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.formatNumber
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.formula.FormulaBudget
+import app.tandemforactual.data.formula.FormulaBudgetReader
 import app.tandemforactual.data.formula.FormulaEvaluator
 import app.tandemforactual.data.formula.FormulaNumberFormat
 import app.tandemforactual.data.formula.FormulaOutcome
@@ -24,7 +25,7 @@ private const val DEFAULT_FONT_SIZE = 32.0
 private const val MIN_FONT_SIZE = 8.0
 private const val MAX_FONT_SIZE = 128.0
 
-private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account")
+private val FORMULA_RECORD_TYPES = listOf("category", "category-group", "payee", "account")
 
 /** A formula card's settings as Actual saves them in the card, with Actual's defaults filled in; [name] is empty when unset. */
 data class FormulaCardMeta(
@@ -77,22 +78,30 @@ private suspend fun LocalBudgetRepository.formulaBudget(
     val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
     val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.countedBody() } }
     val months = findRecords(budgetId, BUDGET_MONTH_RECORD).mapNotNull { record -> record.body()?.let { record.recordId to it } }
-    val unsent = records.getValue("transaction").filter { it.localJson != null }
-    return FormulaBudget(
-        transactions = waiting.transactionBodies(bodies.getValue("transaction")),
-        categories = waiting.categoryBodies(bodies.getValue("category")),
-        categoryGroups = waiting.groupBodies(bodies.getValue("category-group")),
-        payees = bodies.getValue("payee"),
-        accounts = bodies.getValue("account"),
-        budgetMonths = waiting.months(months).map { it.second },
-        today = todayIso,
-        waitingTransfers = unsent.associate { it.recordId to (it.transfer == true) },
-    )
+    val reader =
+        FormulaBudgetReader(
+            categories = waiting.categoryBodies(bodies.getValue("category")),
+            categoryGroups = waiting.groupBodies(bodies.getValue("category-group")),
+            payees = bodies.getValue("payee"),
+            accounts = bodies.getValue("account"),
+            budgetMonths = waiting.months(months).map { it.second },
+            today = todayIso,
+        )
+    forEachVisibleRecord(budgetId, "transaction") { record ->
+        countedBody(bodyOf(record.localJson, record.remoteJson), record.isParent)
+            ?.let { reader.add(waiting.transactionBody(it), (record.transfer == true).takeIf { record.localJson != null }) }
+    }
+    return reader.finish()
 }
 
 /** This record's body, as one transaction when it is a split whose parts are all waiting to be deleted. */
-private fun BudgetRecordEntity.countedBody(): JsonObject? {
-    val body = body() ?: return null
+private fun BudgetRecordEntity.countedBody(): JsonObject? = countedBody(body(), isParent)
+
+private fun countedBody(
+    body: JsonObject?,
+    isParent: Boolean,
+): JsonObject? {
+    if (body == null) return null
     val stoppedSplitting = !isParent && body.displayBoolean(IS_PARENT_FIELD)
     return if (stoppedSplitting) JsonObject(body + (IS_PARENT_FIELD to JsonPrimitive(false)) - "subtransactions") else body
 }

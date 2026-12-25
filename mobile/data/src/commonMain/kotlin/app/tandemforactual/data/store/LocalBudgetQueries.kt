@@ -1,10 +1,24 @@
 package app.tandemforactual.data.store
 
+import androidx.room3.useReaderConnection
 import app.tandemforactual.data.database.BudgetRecordEntity
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.job
 
 private const val MAX_TRANSACTION_PAGE = 200
 private const val MAX_CURSOR_DATE_LENGTH = 32
+private const val ID_COLUMN = 0
+private const val LOCAL_COLUMN = 1
+private const val REMOTE_COLUMN = 2
+private const val PARENT_COLUMN = 3
+private const val TRANSFER_COLUMN = 4
+private const val VISIBLE_RECORDS =
+    """SELECT recordId, localJson, remoteJson, isParent, transfer FROM budget_records
+    WHERE budgetId = ? AND recordType = ? AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, sortOrder DESC, recordId ASC"""
 
 suspend fun LocalBudgetRepository.findRecords(
     budgetId: String,
@@ -35,6 +49,46 @@ suspend fun LocalBudgetRepository.findRecords(
 
         else -> {
             dao.findAllVisible(budgetId, recordType)
+        }
+    }
+}
+
+/** The parts of a visible record a streaming read hands over, as [findRecords] would list it. */
+class VisibleRecord(
+    val recordId: String,
+    val localJson: String?,
+    val remoteJson: String?,
+    val isParent: Boolean,
+    val transfer: Boolean?,
+)
+
+/**
+ * [action] on every visible [recordType] record of [budgetId], in the order [findRecords] lists them. One statement
+ * reads them all, so what [action] sees is one consistent state, and only one record is held at a time. Cancelling
+ * stops the read at the next record and an exception ends it; either way the connection is released.
+ */
+suspend fun LocalBudgetRepository.forEachVisibleRecord(
+    budgetId: String,
+    recordType: String,
+    action: (VisibleRecord) -> Unit,
+) {
+    val reading = currentCoroutineContext().job
+    database.useReaderConnection { connection ->
+        connection.usePrepared(VISIBLE_RECORDS) { statement ->
+            statement.bindText(1, budgetId)
+            statement.bindText(2, recordType)
+            while (statement.step()) {
+                reading.ensureActive()
+                action(
+                    VisibleRecord(
+                        statement.getText(ID_COLUMN),
+                        statement.getText(LOCAL_COLUMN).takeUnless { statement.isNull(LOCAL_COLUMN) },
+                        statement.getText(REMOTE_COLUMN).takeUnless { statement.isNull(REMOTE_COLUMN) },
+                        statement.getLong(PARENT_COLUMN) != 0L,
+                        statement.takeUnless { it.isNull(TRANSFER_COLUMN) }?.let { it.getLong(TRANSFER_COLUMN) != 0L },
+                    ),
+                )
+            }
         }
     }
 }

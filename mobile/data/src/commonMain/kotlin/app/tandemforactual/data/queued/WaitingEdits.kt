@@ -39,15 +39,9 @@ data class WaitingEdits(
             )
         }
 
-    /** Stored transaction [bodies] with their category moved as [rows] moves it. */
-    fun transactionBodies(bodies: List<JsonObject>): List<JsonObject> =
-        if (transfers.isEmpty()) {
-            bodies
-        } else {
-            bodies.map { body ->
-                transfers[body.raw(CATEGORY_FIELD)]?.let { JsonObject(body + (CATEGORY_FIELD to JsonPrimitive(it))) } ?: body
-            }
-        }
+    /** One stored transaction [body] with its category moved as [rows] moves it. */
+    fun transactionBody(body: JsonObject): JsonObject =
+        transfers[body.raw(CATEGORY_FIELD)]?.let { JsonObject(body + (CATEGORY_FIELD to JsonPrimitive(it))) } ?: body
 
     /** Stored category [bodies] without the deleted ones. */
     fun categoryBodies(bodies: List<JsonObject>): List<JsonObject> =

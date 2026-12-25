@@ -232,6 +232,26 @@ class FormulaCardsTest {
         transferTo: String,
     ) = QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY, category, transferTo, null, "delete:$category")
 
+    @Test
+    fun recordsStreamedFromOneStatementComeInTheOrderOfAWholeRead() =
+        runBlocking {
+            val records = (1..7).map { i -> "transaction" to """{"id":"t$i","account":"a1","amount":-$i,"date":"2026-03-${10 - i % 3}"}""" }
+            withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
+                val read = mutableListOf<VisibleRecord>()
+                repository.forEachVisibleRecord("budget", "transaction") { read += it }
+                val whole = repository.findRecords("budget", "transaction")
+
+                assertEquals(whole.map { it.recordId }, read.map { it.recordId })
+                assertEquals(whole.map { it.remoteJson }, read.map { it.remoteJson })
+                assertEquals(whole.map { it.localJson }, read.map { it.localJson })
+                assertEquals(whole.map { it.isParent }, read.map { it.isParent })
+                assertEquals(whole.map { it.transfer }, read.map { it.transfer })
+                read.clear()
+                repository.forEachVisibleRecord("budget", "category") { read += it }
+                assertEquals(emptyList(), read.map { it.recordId })
+            }
+        }
+
     private companion object {
         const val CENT = 0.001
         const val SANKEY = """{"mode":"budgeted","timeFrame":{"start":"2026-03","end":"2026-03","mode":"static"}}"""

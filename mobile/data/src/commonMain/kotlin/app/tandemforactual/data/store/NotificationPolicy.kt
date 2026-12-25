@@ -167,5 +167,9 @@ suspend fun bankSyncFailureAlert(
     return LocalAlert(AlertKind.BANK_SYNC_FAILURE, "Bank sync failed", message)
 }
 
-internal fun BudgetRecordEntity.body(): JsonObject? =
-    runCatching { Json.parseToJsonElement(localJson ?: remoteJson ?: "") as? JsonObject }.getOrNull()
+internal fun BudgetRecordEntity.body(): JsonObject? = bodyOf(localJson, remoteJson)
+
+internal fun bodyOf(
+    localJson: String?,
+    remoteJson: String?,
+): JsonObject? = runCatching { Json.parseToJsonElement(localJson ?: remoteJson ?: "") as? JsonObject }.getOrNull()

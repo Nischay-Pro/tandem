@@ -16,7 +16,7 @@ private val CATEGORIES =
         """{"name":"No id"}""",
     ).map(::flowJson)
 
-private val GROUPS =
+internal val GROUPS =
     listOf(
         """{"id":"g_home","name":"Home"}""",
         """{"id":"g_every","name":"Everyday"}""",

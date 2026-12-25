@@ -1,11 +1,13 @@
 package app.tandemforactual.data.flow
 
 import app.tandemforactual.data.counting.CountedRow
+import app.tandemforactual.data.counting.CountingSources
 import app.tandemforactual.data.counting.FlowKind
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportTransaction
 import app.tandemforactual.data.formula.field
 import app.tandemforactual.data.formula.flag
+import kotlinx.serialization.json.JsonObject
 
 /** What the cash flow chart starts from: each payee that paid you, or each income category. */
 enum class CashFlowSource {
@@ -21,12 +23,17 @@ internal class FlowCategory(
     val income: Boolean,
 )
 
-internal fun flowCategories(budget: FormulaBudget): Map<String, FlowCategory> =
-    budget.categories
+internal fun flowCategories(budget: FormulaBudget): Map<String, FlowCategory> = flowCategories(budget.categories, budget.groupNames)
+
+internal fun flowCategories(
+    categories: List<JsonObject>,
+    groupNames: Map<String?, String?>,
+): Map<String, FlowCategory> =
+    categories
         .mapNotNull { json ->
             val id = json.field("id") ?: return@mapNotNull null
             val group = json.field("group_id").orEmpty()
-            FlowCategory(id, json.field("name").orEmpty(), group, budget.groupNames[group].orEmpty(), json.flag("is_income") == true)
+            FlowCategory(id, json.field("name").orEmpty(), group, groupNames[group].orEmpty(), json.flag("is_income") == true)
         }.associateBy { it.id }
 
 internal fun groupNode(category: FlowCategory): FlowNode =
@@ -59,15 +66,18 @@ internal fun incomeCategoryNode(category: FlowCategory): FlowNode =
 internal fun payeeNode(
     transaction: ReportTransaction?,
     noPayeeId: String,
-): FlowNode {
-    val payee = transaction?.payee
-    val name = transaction?.names?.get("payee")
-    return if (payee == null || name == null) {
+): FlowNode = payeeNode(transaction?.payee, transaction?.names?.get("payee"), noPayeeId)
+
+internal fun payeeNode(
+    payee: String?,
+    name: String?,
+    noPayeeId: String,
+): FlowNode =
+    if (payee == null || name == null) {
         flowNode(noPayeeId, FlowNodeKind.NO_PAYEE, FlowLayer.PAYEE, "", null)
     } else {
         flowNode("payee:$payee", FlowNodeKind.PAYEE, FlowLayer.PAYEE, name, payee)
     }
-}
 
 /**
  * Where money came from and went, from [rows] the counting module counted: income from income categories and
@@ -75,12 +85,14 @@ internal fun payeeNode(
  * groups and their categories; what's left is Saved, and spending beyond income comes in as Overspent.
  */
 fun cashFlowSankey(
-    budget: FormulaBudget,
+    sources: CountingSources,
     rows: List<CountedRow>,
     source: CashFlowSource,
     maxNodes: Int,
 ): MoneyFlow {
-    val tally = CashFlowTally(flowCategories(budget), budget.transactions.filter { it.id != null }.associateBy { it.id }, source)
+    val groupNames = sources.groups.associate { it.field("id") to it.field("name") }
+    val payeeNames = sources.payees.mapNotNull { payee -> payee.field("id")?.let { it to payee.field("name") } }.toMap()
+    val tally = CashFlowTally(flowCategories(sources.categories, groupNames), payeeNames, source)
     rows.forEach(tally::add)
     val sourceLayer = if (source == CashFlowSource.PAYEES) FlowLayer.PAYEE else FlowLayer.INCOME_CATEGORY
     return cashFlowGraph(tally, sourceLayer, maxNodes)
@@ -88,7 +100,7 @@ fun cashFlowSankey(
 
 private class CashFlowTally(
     private val categories: Map<String, FlowCategory>,
-    private val transactions: Map<String?, ReportTransaction>,
+    private val payeeNames: Map<String, String?>,
     private val source: CashFlowSource,
 ) {
     val sources = LinkedHashMap<String, Pair<FlowNode, Long>>()
@@ -100,7 +112,7 @@ private class CashFlowTally(
         if (row.kind == FlowKind.SPENDING) {
             category?.let { spending[it] = (spending[it] ?: 0L) - row.amountMinor }
         } else {
-            val node = sourceNode(transactions[row.transaction.id], category, source)
+            val node = sourceNode(row.transaction.payeeId, payeeNames, category, source)
             sources[node.id] = node to (sources[node.id]?.second ?: 0L) + row.amountMinor
         }
     }
@@ -131,12 +143,13 @@ private fun cashFlowGraph(
 }
 
 private fun sourceNode(
-    transaction: ReportTransaction?,
+    payee: String?,
+    payeeNames: Map<String, String?>,
     category: FlowCategory?,
     source: CashFlowSource,
 ): FlowNode =
     when {
-        source == CashFlowSource.PAYEES -> payeeNode(transaction, "no-payee")
+        source == CashFlowSource.PAYEES -> payeeNode(payee, payee?.let(payeeNames::get), "no-payee")
         category == null -> flowNode("uncategorized", FlowNodeKind.UNCATEGORIZED, FlowLayer.INCOME_CATEGORY, "", null)
         else -> incomeCategoryNode(category)
     }

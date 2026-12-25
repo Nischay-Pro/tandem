@@ -287,8 +287,8 @@ class CountingSourcesTest {
             )
         assertEquals(
             listOf(
-                CountedTransaction("move", "checking", "2026-12-05", -500, null, "savings", isParent = false, startingBalance = false),
-                CountedTransaction("open", "checking", "2026-12-05", -500, null, null, isParent = false, startingBalance = true),
+                CountedTransaction("move", "checking", "2026-12-05", -500, null, "savings", false, false, payeeId = "toSavings"),
+                CountedTransaction("open", "checking", "2026-12-05", -500, null, null, false, startingBalance = true, payeeId = "opening"),
                 CountedTransaction("parent", "checking", "2026-12-05", -500, null, null, isParent = true, startingBalance = false),
             ),
             book.transactions,
