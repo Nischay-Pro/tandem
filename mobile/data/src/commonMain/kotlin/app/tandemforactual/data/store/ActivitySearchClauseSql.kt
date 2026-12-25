@@ -28,7 +28,7 @@ private fun transfer(
         if (payees.isEmpty()) {
             "COALESCE(transfer, 0) = 1"
         } else {
-            "(COALESCE(transfer, 0) = 1 OR (isParent = 0 AND payeeId IN ${ofIds(parts, payees)}))"
+            "(COALESCE(transfer, 0) = 1 OR (isParent = 0 AND COALESCE(payeeId IN ${ofIds(parts, payees)}, 0)))"
         }
     return if (value) isTransfer else "NOT $isTransfer"
 }
@@ -74,7 +74,7 @@ private fun ids(
     val options = mutableListOf<String>()
     if (clause.ids.isNotEmpty()) options += inList(parts, column(), clause.ids)
     if (clause.orNull) options += "${column()} IS NULL"
-    if (clause.orDeleted) options += deleted(parts, column(), heldIds(parts, clause.column))
+    if (clause.orDeleted) options += deletedIn(parts, ::column, heldIds(parts, clause.column))
     if (clause.orUncategorized) options += "(isParent = 0 AND ${column()} IS NULL)"
     return options.joinToString(" OR ").ifEmpty { "0" }
 }

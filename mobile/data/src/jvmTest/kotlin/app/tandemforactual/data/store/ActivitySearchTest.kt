@@ -619,18 +619,16 @@ class ActivitySearchTest : LocalBudgetRepositoryFixtures() {
     private fun json(text: String) = Json.parseToJsonElement(text).jsonObject
 
     @Test
-    fun theSearchFactsCollectEachNameOnceInTheOrderTheListFirstShowsIt() =
+    fun theSearchFactsCollectEachNameOnceFromEveryTransactionIncludingSplits() =
         onBudget { repository ->
             val rows = listAll(repository)
             val facts = repository.readSearchFacts(BUDGET, setOf("p-market"), setOf("savings"), setOf("cafe"))
-            assertEquals(rows.map { it.accountId }.distinct(), facts.accountIds.toList())
-            assertEquals(rows.map { it.payeeId }.distinct(), facts.payeeIds.toList())
-            assertEquals(rows.map { it.recordDate.orEmpty().take(MONTH_ID_LENGTH) }.distinct(), facts.months.toList())
-            assertEquals(rows.flatMap { extractTagsFromText(it.notes.orEmpty()) }.distinct(), facts.tags.toList())
-            assertEquals(
-                rows.map { ActivityCategoryUse(it.categoryId, it.accountId == "savings", it.isParent) }.distinct(),
-                facts.categoryUses.toList(),
-            )
+            assertEquals(rows.map { it.accountId }.toSet(), facts.accountIds)
+            assertEquals(rows.map { it.payeeId }.toSet(), facts.payeeIds)
+            assertEquals(rows.map { it.recordDate.orEmpty().take(MONTH_ID_LENGTH) }.toSet(), facts.months)
+            assertEquals(rows.flatMap { extractTagsFromText(it.notes.orEmpty()) }.toSet(), facts.tags)
+            val shown = rows.map { ActivityCategoryUse(it.categoryId, it.accountId == "savings", it.isParent) }
+            assertEquals(shown.toSet() + ActivityCategoryUse("food", false, true), facts.categoryUses)
             assertTrue(facts.hasCleared && facts.hasReconciled && facts.hasApproved && facts.hasMatched)
             assertTrue(facts.hasTransfer && facts.hasReceipt)
             assertFalse(repository.readSearchFacts(BUDGET, emptySet(), emptySet(), emptySet()).hasReceipt)

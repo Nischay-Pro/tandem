@@ -11,10 +11,9 @@ suspend fun LocalBudgetRepository.amountScanOrder(
     largestFirst: Boolean,
 ): ActivityScanOrder {
     val sizes =
-        database
-            .budgetRecordDao()
-            .findAmounts(budgetId)
-            .mapTo(sortedSetOf(0L)) { abs(it) }
+        (database.budgetRecordDao().findAmounts(budgetId).map { abs(it) } + 0L)
+            .distinct()
+            .sorted()
             .toLongArray()
 
     fun indexOf(size: Long): Int {

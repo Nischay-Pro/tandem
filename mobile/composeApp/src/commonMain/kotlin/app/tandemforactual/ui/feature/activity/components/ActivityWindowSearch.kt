@@ -89,7 +89,7 @@ internal fun rememberWindowedRefinements(
 ): Pair<List<ActivitySearchFilter>, List<ActivitySearchFilter>> {
     val facts = rememberWindowedFacts(state, mobileSession, enabled)
     val settings = state.budgetDisplaySettings
-    val quick = remember(facts) { facts?.let(::activityQuickFilters).orEmpty() }
+    val quick = remember(facts) { facts?.let { activityQuickFilters(it) }.orEmpty() }
     val suggestions by produceState(emptyList<ActivitySearchFilter>(), facts, search, settings) {
         value =
             if (facts == null || search.isBlank()) {

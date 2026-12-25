@@ -56,4 +56,11 @@ internal fun deleted(
     parts: SqlParts,
     column: String,
     held: Set<String>,
-): String = "($column IS NOT NULL AND $column NOT IN ${ofIds(parts, held)})"
+): String = deletedIn(parts, { column }, held)
+
+/** As [deleted] for a column whose SQL has values to bind, so each place it is written binds its own. */
+internal fun deletedIn(
+    parts: SqlParts,
+    column: () -> String,
+    held: Set<String>,
+): String = "(${column()} IS NOT NULL AND ${column()} NOT IN ${ofIds(parts, held)})"
