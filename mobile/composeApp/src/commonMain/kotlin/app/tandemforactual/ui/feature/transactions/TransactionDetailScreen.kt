@@ -445,9 +445,10 @@ private fun TransactionSplitParts(
     val spending = split.parent.loadsAsSpending
 
     fun signed(minor: Long) = if (spending) -minor else minor
+    val categories = split.lines.splitCategoryCount()
     SectionCard(
         stringResource(Res.string.transactions_split),
-        pluralStringResource(Res.plurals.transactions_split_categories, split.lines.size, split.lines.size),
+        categories.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.transactions_split_categories, it, it) },
     ) {
         split.lines.forEachIndexed { index, line ->
             if (index > 0) DividerLine()
