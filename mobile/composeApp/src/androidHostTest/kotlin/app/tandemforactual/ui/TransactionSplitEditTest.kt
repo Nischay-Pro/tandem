@@ -272,4 +272,21 @@ class TransactionSplitEditTest {
         assertFalse(SplitEdit("p", emptyList(), Long.MIN_VALUE, "", null).isValid())
         assertFalse(SplitEdit("p", emptyList(), MAX_TRANSACTION_AMOUNT_MINOR_UNITS + 1, "", null).isValid())
     }
+
+    @Test
+    fun anOffBudgetSplitKeepsItsLinesAndWritesNullForBlankCategories() {
+        val json =
+            """{"id":"tandem:q","amount":-6500,"payee":"store","isParent":true,"subtransactions":[""" +
+                """{"id":"c1","amount":-4000,"category":null},{"id":"c2","amount":-2500,"category":null}]}"""
+        val lines = listOf(SplitEditLine("c1", -4000, ""), SplitEditLine("c2", -2500, ""))
+
+        val patch = splitEditPatch(Json.parseToJsonElement(json).jsonObject, SplitEdit("tandem:q", lines, -6500, "Statement fee", "bank"))
+
+        val written = patch["subtransactions"] as JsonArray
+        assertEquals(listOf("c1", "c2"), written.map { (it.jsonObject["id"] as JsonPrimitive).content })
+        assertEquals(listOf(JsonNull, JsonNull), written.map { it.jsonObject["category"] })
+        assertNull(patch["amount"])
+        assertEquals(JsonPrimitive("Statement fee"), patch["notes"])
+        assertEquals(JsonPrimitive("bank"), patch["payee"])
+    }
 }

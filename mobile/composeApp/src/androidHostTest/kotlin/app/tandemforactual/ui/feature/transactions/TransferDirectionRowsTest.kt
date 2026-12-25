@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -36,7 +37,7 @@ class TransferDirectionRowsTest {
     private fun show() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TransferAccountRows(state, onChooseSource = { chosen = "account" }, onChooseDestination = { chosen = "payee" })
+                Column { TransferAccountRows(state, onChooseSource = { chosen = "account" }, onChooseDestination = { chosen = "payee" }) }
             }
         }
         composeTestRule.waitForIdle()

@@ -59,7 +59,7 @@ private fun EditTransactionDetails(
 ) {
     val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
     val takesCategory = rememberFormTakesCategory(state, mobileSession, offBudget)
-    val splittable = state.transactionType != TRANSFER && !offBudget
+    val splittable = state.transactionType != TRANSFER
     if (splittable && state.transactionSplit == null) TransactionToolsRow { TransactionSplitButton(state, onDismissKeypad) }
     TransactionFormDetailsCard(
         state,
@@ -68,24 +68,25 @@ private fun EditTransactionDetails(
         showCategory = takesCategory && (!splittable || state.transactionSplit == null),
         onDismissKeypad,
     )
-    if (splittable) TransactionSplitCard(state, navigation, amountMinorUnits, onDismissKeypad)
+    if (splittable) TransactionSplitCard(state, navigation, amountMinorUnits, onDismissKeypad, offBudget)
 }
 
 /**
- * An amount and a split, if there is one, that adds up to it; or a missing rate, which Save asks for. Zero is fine, as in
- * Actual, unless [editNeedsAmount].
+ * An amount and a split, if there is one, that adds up to it and gives each line a category unless the account is
+ * [offBudget]; or a missing rate, which Save asks for. Zero is fine, as in Actual, unless [editNeedsAmount].
  */
 private fun editAmountIsValid(
     state: AppState,
     parsedAmount: Long?,
     amountMinorUnits: Long,
     foreign: ForeignAmountForm,
+    offBudget: Boolean,
 ): Boolean {
     if (foreign.needsRate) return true
     val lowest = if (state.editNeedsAmount) 1L else 0L
     return parsedAmount != null &&
         parsedAmount in lowest..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
-        state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
+        state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits, needsCategories = !offBudget) != false
 }
 
 /** Whether Save can go ahead with the amount as it is now: something changed and the amount and any split are valid. */
@@ -93,10 +94,11 @@ private fun editCanSave(
     state: AppState,
     baseline: EditTransactionBaseline,
     foreign: ForeignAmountForm,
+    offBudget: Boolean,
 ): Boolean {
     val parsed = state.parseAmountMinorUnits(state.transactionAmount)
     val magnitude = transactionAmountInputMagnitude(parsed ?: state.selectedTransactionAmountMinor)
-    return baseline.hasChanges(state, parsed) && editAmountIsValid(state, parsed, magnitude, foreign)
+    return baseline.hasChanges(state, parsed) && editAmountIsValid(state, parsed, magnitude, foreign, offBudget)
 }
 
 /** The form for editing the selected transaction, with the amount keypad, delete and save. */
@@ -143,6 +145,7 @@ private fun EditTransactionFormContent(
     onDeleteTransaction: ((Boolean) -> Unit) -> Unit,
 ) {
     val baseline = remember(state.selectedTransactionRecordId) { EditTransactionBaseline(state) }
+    val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
     val confirmations = rememberTransactionSaveConfirmationState(state.selectedTransactionRecordId)
     val amountEntry = rememberAmountEntryState(state.selectedTransactionRecordId, keypadVisible = false)
     val foreign = rememberForeignAmountForm(state, mobileSession, amountEntry, state.selectedTransactionRecordId)
@@ -177,14 +180,15 @@ private fun EditTransactionFormContent(
         }
         EditTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
-            saveEnabled = !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign)),
+            saveEnabled =
+                !mobileSession.isSavingTransaction && (amountEntry.sumWaiting || editCanSave(state, baseline, foreign, offBudget)),
             saved = baseline.savedFeedback,
             onCancel = {
                 dismissKeypad()
                 navigation.back()
             },
             onSave = {
-                foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign) }) {
+                foreign.saveAfterSum(state, editing = true, dismissKeypad, { editCanSave(state, baseline, foreign, offBudget) }) {
                     confirmations.requestSave(state.transactionDate, budgetAmountPreview, saveEditTransaction)
                 }
             },
