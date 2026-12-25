@@ -1,7 +1,6 @@
 package app.tandemforactual.ui
 
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -43,7 +42,7 @@ class ToBudgetLeftRowTest {
         assertTrue(composeTestRule.onAllNodes(hasText("To budget left:", substring = true)).fetchSemanticsNodes().isEmpty())
 
         composeTestRule.pressNumber("Amount", "15000")
-        composeTestRule.onNodeWithText("-50.00", substring = true).assertTextContains("50.00", substring = true)
+        composeTestRule.onNodeWithText("-$50.00", substring = true).assertExists()
     }
 
     @Test

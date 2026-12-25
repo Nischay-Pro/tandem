@@ -148,9 +148,17 @@ class SplitConflictLinesTest {
     }
 
     @Test
-    fun identicalOrUnsplitVersionsHaveNothingToList() {
+    fun identicalVersionsHaveNothingToList() {
         assertNull(differences(mine, mine))
+    }
+
+    @Test
+    fun unsplitVersionsHaveNothingToList() {
         assertNull(differences("""{"id":"edeka","amount":-8500}""", """{"id":"edeka","amount":-9000}"""))
+    }
+
+    @Test
+    fun missingVersionsHaveNothingToList() {
         assertNull(differences(null, null))
     }
 }
