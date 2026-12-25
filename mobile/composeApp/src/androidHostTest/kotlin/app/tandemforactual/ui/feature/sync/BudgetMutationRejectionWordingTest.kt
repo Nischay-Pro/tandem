@@ -394,6 +394,20 @@ class BudgetMutationRejectionWordingTest {
         titles.forEach { (kind, title) -> assertTrue(!repeated.containsMatchIn(title), "$kind: $title") }
         assertEquals("Delete payee", titles[BudgetReorderKind.DELETE_PAYEE])
         assertEquals("Close account", titles[BudgetReorderKind.CLOSE_ACCOUNT])
+        assertEquals("Rename payee", titles[BudgetReorderKind.RENAME_PAYEE])
+        assertEquals("Rename account", titles[BudgetReorderKind.RENAME_ACCOUNT])
         assertEquals("Merge payee into another payee", titles[BudgetReorderKind.MERGE_PAYEE])
+    }
+
+    @Test
+    fun aMergeTitleNamesTheTargetPayeeNeverItsId() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.payeeRecords = listOf(other("payee").copy(recordId = "payee-9f3c", displayName = "Aldi"))
+        val merge = change(BudgetReorderKind.MERGE_PAYEE).copy(payloadJson = """{"targetPayeeId":"payee-9f3c"}""")
+        var title = ""
+        composeTestRule.setContent { title = budgetMutationChangeTitle(merge, "Aldi Süd", AppState(), session) }
+        composeTestRule.waitForIdle()
+
+        assertEquals("Merge Aldi Süd into Aldi", title)
     }
 }

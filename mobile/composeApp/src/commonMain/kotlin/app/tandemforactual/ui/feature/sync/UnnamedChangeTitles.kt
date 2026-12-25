@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -16,6 +17,8 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_change_delete_ca
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_delete_payee_unnamed
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_merge_payee_unnamed
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_account_unnamed
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_payee_unnamed
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_to
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_close_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
@@ -35,9 +38,13 @@ private val unnamedTitles =
         BudgetReorderKind.DELETE_PAYEE to Res.string.sync_mutation_change_delete_payee_unnamed,
         BudgetReorderKind.DELETE_CATEGORY to Res.string.sync_mutation_change_delete_category_unnamed,
         BudgetReorderKind.DELETE_CATEGORY_GROUP to Res.string.sync_mutation_change_delete_category_group_unnamed,
+        BudgetReorderKind.RENAME_PAYEE to Res.string.sync_mutation_change_rename_payee_unnamed,
+        BudgetReorderKind.RENAME_ACCOUNT to Res.string.sync_mutation_change_rename_account_unnamed,
         BudgetReorderKind.CLOSE_ACCOUNT to Res.string.sync_mutation_summary_close_account,
         BudgetReorderKind.REOPEN_ACCOUNT to Res.string.sync_mutation_summary_reopen_account,
     )
+
+private val renames = setOf(BudgetReorderKind.RENAME_PAYEE, BudgetReorderKind.RENAME_ACCOUNT)
 
 @Composable
 private fun unnamedChangeTitle(
@@ -47,6 +54,7 @@ private fun unnamedChangeTitle(
 ): String? {
     val target = deletedItemTarget(mutation.kind) ?: return null
     if (itemName != stringResource(target.deleted)) return null
+    if (mutation.kind in renames && (mutationPayload(mutation)?.stringValue(NAME_FIELD) ?: mutation.name) != null) return null
     return if (mutation.kind == BudgetReorderKind.MERGE_PAYEE) {
         stringResource(Res.string.sync_mutation_change_merge_payee_unnamed, mergeTargetName(mutation, mobileSession))
     } else {
@@ -55,7 +63,7 @@ private fun unnamedChangeTitle(
 }
 
 @Composable
-private fun mergeTargetName(
+internal fun mergeTargetName(
     mutation: QueuedBudgetReorder,
     mobileSession: TandemMobileSession,
 ): String {

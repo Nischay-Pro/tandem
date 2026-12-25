@@ -13,7 +13,6 @@ import app.tandemforactual.ui.core.FORCE_FIELD
 import app.tandemforactual.ui.core.FROM_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.MONTH_FIELD
 import app.tandemforactual.ui.core.NAME_FIELD
-import app.tandemforactual.ui.core.TARGET_PAYEE_ID_FIELD
 import app.tandemforactual.ui.core.TO_BUDGET_ID
 import app.tandemforactual.ui.core.TO_CATEGORY_ID_FIELD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
@@ -36,7 +35,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_disable_auto_hold
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.session_dot_pair
-import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_envelope
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_tracking
@@ -278,7 +276,7 @@ private fun budgetStructureChangeTitle(
         }
 
         else -> {
-            budgetRecordChangeTitle(mutation, itemName, payload)
+            budgetRecordChangeTitle(mutation, itemName, payload, mobileSession)
         }
     }
 }
@@ -296,6 +294,7 @@ private fun budgetRecordChangeTitle(
     mutation: QueuedBudgetReorder,
     itemName: String,
     payload: JsonObject?,
+    mobileSession: TandemMobileSession,
 ): String =
     when (mutation.kind) {
         BudgetReorderKind.RENAME_ACCOUNT -> {
@@ -307,11 +306,7 @@ private fun budgetRecordChangeTitle(
         }
 
         BudgetReorderKind.MERGE_PAYEE -> {
-            stringResource(
-                Res.string.sync_mutation_change_merge_payee,
-                itemName,
-                payload?.stringValue(TARGET_PAYEE_ID_FIELD) ?: stringResource(Res.string.sync_mutation_another_payee),
-            )
+            stringResource(Res.string.sync_mutation_change_merge_payee, itemName, mergeTargetName(mutation, mobileSession))
         }
 
         BudgetReorderKind.IMPORT_STATEMENT -> {

@@ -6450,7 +6450,9 @@
     <string name="sync_mutation_change_release_hold">Release money held for next month</string>
     <string name="sync_mutation_change_rename">Rename %1$s to %2$s</string>
     <string name="sync_mutation_change_rename_account">Rename account to %1$s</string>
+    <string name="sync_mutation_change_rename_account_unnamed">Rename account</string>
     <string name="sync_mutation_change_rename_payee">Rename payee to %1$s</string>
+    <string name="sync_mutation_change_rename_payee_unnamed">Rename payee</string>
     <string name="sync_mutation_change_rename_to">Rename to %1$s</string>
     <string name="sync_mutation_change_reopen_account">Reopen account %1$s</string>
     <string name="sync_mutation_change_restore_category">Bring back category %1$s</string>
