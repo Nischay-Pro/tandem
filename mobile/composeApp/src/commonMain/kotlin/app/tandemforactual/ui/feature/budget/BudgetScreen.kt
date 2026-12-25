@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -16,7 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.app.FloatingActionClearance
+import app.tandemforactual.ui.app.PageAboveFloatingActions
 import app.tandemforactual.ui.core.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
@@ -51,7 +50,6 @@ import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
@@ -72,9 +70,11 @@ import app.tandemforactual.ui.feature.budget.components.BudgetScreenSheets
 import app.tandemforactual.ui.feature.budget.components.HoldSheetFigures
 import app.tandemforactual.ui.feature.budget.components.MonthNoteSection
 import app.tandemforactual.ui.feature.budget.components.TrackingMonthSummaryCard
+import app.tandemforactual.ui.feature.budget.components.budgetCreateShown
 import app.tandemforactual.ui.feature.budget.components.budgetGroupItems
 import app.tandemforactual.ui.feature.budget.components.budgetMonthsTableItems
 import app.tandemforactual.ui.feature.budget.components.budgetOverviewItems
+import app.tandemforactual.ui.feature.budget.components.rememberActionDockScrolledAway
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetGroupSections
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetScreenDialogs
@@ -109,21 +109,13 @@ internal fun BudgetScreen(
     val dialogs = rememberBudgetScreenDialogs(state.selectedBudgetId, state.selectedMonthId)
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
-        PageColumn {
-            EmptyStateCard(
-                stringResource(Res.string.budget_choose_a_budget),
-                stringResource(Res.string.budget_choose_plan_detail),
-                actionLabel = stringResource(Res.string.budget_choose_budget),
-                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
-            )
-        }
+        ChooseBudgetPage(navigation)
         return
     }
     val reorder = rememberBudgetReorderState(state.selectedBudgetId, state.selectedMonthId)
     LaunchedEffect(reorder.selectedGroupOrderId) {
         onGroupReorderModeChange(reorder.selectedGroupOrderId != null)
     }
-    val isTrackingBudget = state.isTrackingBudget
     val groups = rememberVisibleBudgetGroups(mobileSession, state.selectedBudgetId, liveBudgetMonth)
     val displayGroups = rememberOrderedGroups(state, mobileSession, groups, reorder.groupDrag)
     val readyToAssignMinor = liveBudgetMonth?.toBudgetMinor ?: 0
@@ -141,7 +133,9 @@ internal fun BudgetScreen(
     BudgetScrollToSummaryEffect(state)
     BudgetSheetRequestEffect(state, dialogs, openHold)
     BoxWithConstraints(Modifier.fillMaxSize()) {
-        CompositionLocalProvider(LocalFloatingActionClearance provides FloatingActionClearance) {
+        val createShown = budgetCreateShown(isLiveBudget, reorder)
+        val dockScrolledAway = rememberActionDockScrolledAway(LocalRouteLazyListState.current)
+        PageAboveFloatingActions(createShown) {
             BudgetList(
                 context = context,
                 month = month,
@@ -156,13 +150,31 @@ internal fun BudgetScreen(
             )
         }
         val dockModifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBarOverlap())
-        BudgetScreenDock(state, navigation, reorder, isLiveBudget, dockModifier) {
+        BudgetScreenDock(
+            state,
+            navigation,
+            showCreateActions = createShown,
+            actionDockScrolledAway = dockScrolledAway,
+            modifier = dockModifier,
+        ) {
             mobileSession.feedback.clearBudgetActionMessage()
             dialogs.openCreateCategoryGroup()
         }
     }
-    BudgetScreenSheets(dialogs, hold, state, mobileSession, groups, displayGroups, holdFigures, isLiveBudget, isTrackingBudget, scope)
+    BudgetScreenSheets(dialogs, hold, state, mobileSession, groups, displayGroups, holdFigures, isLiveBudget, state.isTrackingBudget, scope)
     AutoAssignSheet(dialogs.showAutoAssign, state, mobileSession, liveBudgetMonth) { dialogs.showAutoAssign = false }
+}
+
+@Composable
+private fun ChooseBudgetPage(navigation: AppNavigation) {
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.budget_choose_a_budget),
+            stringResource(Res.string.budget_choose_plan_detail),
+            actionLabel = stringResource(Res.string.budget_choose_budget),
+            onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+        )
+    }
 }
 
 private fun holdSheetFigures(

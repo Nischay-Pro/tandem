@@ -54,7 +54,7 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.isLargeText
+import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
@@ -94,7 +94,7 @@ internal fun AccountSummaryCard(
     highlighted: Boolean = false,
     bankBadge: RowBadge? = null,
 ) {
-    val stackBalance = isLargeText()
+    val stackBalance = isTightWidth()
     val balanceColor = accountBalanceColor(account)
     SurfaceCard(modifier = modifier, highlighted = highlighted) {
         RowContextMenu(if (isReordering) emptyList() else accountRowMenuActions(onClick, onEdit, onLongClick)) {
