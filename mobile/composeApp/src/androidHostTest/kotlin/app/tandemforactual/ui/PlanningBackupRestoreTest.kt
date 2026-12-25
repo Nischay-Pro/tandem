@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.BackupIntake
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.JurisdictionPeriod
+import app.tandemforactual.data.planning.MoveMarks
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.PickedBackup
@@ -516,7 +517,8 @@ class PlanningBackupRestoreTest {
             val source = newPlanningTestDatabase()
             val target = newPlanningTestDatabase()
             try {
-                val period = JurisdictionPeriod("period-1", PeriodKind.RESIDENCE, Region.CA, "2024-01")
+                val period =
+                    JurisdictionPeriod("period-1", PeriodKind.RESIDENCE, Region.CA, "2024-01", marks = MoveMarks(created = "move-1"))
                 val first = TandemMobileSession(TandemApiClient(), source, { 100L })
                 first.planning.saveAccountCurrency("b1", "acct-1", "EUR")
                 first.planning.saveExchangeRate("b1", ExchangeRate("EUR", "USD", "1.08", "2026-11-01"))

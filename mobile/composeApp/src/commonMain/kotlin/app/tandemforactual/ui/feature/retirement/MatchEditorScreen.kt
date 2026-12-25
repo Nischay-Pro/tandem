@@ -128,6 +128,12 @@ private class TierDraft(
     var band by mutableStateOf(band)
     var size by mutableStateOf(size)
 
+    fun switchBand(next: MatchBand) {
+        if (next == band) return
+        band = next
+        size = null
+    }
+
     fun toTier(): MatchTier? {
         val rate = rate.toHundredths()?.toInt() ?: return null
         val size = size.toHundredths() ?: return null
@@ -397,7 +403,7 @@ private fun TierRow(
                     MatchBand.AMOUNT to stringResource(Res.string.retirement_match_band_amount),
                 ),
                 tier.band,
-                { tier.band = it },
+                tier::switchBand,
             )
         }
         TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_match_remove_tier), onClick = onRemove)

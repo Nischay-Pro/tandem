@@ -35,6 +35,7 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.ui.core.KEYPAD_REFUSAL_SHOWN_MILLIS
 import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.format.formatPlainNumber
 import app.tandemforactual.ui.core.format.plainNumberToRoundedUnits
@@ -55,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.templates_number_empty
 import app.tandemforactual.ui.generated.resources.templates_number_optional
 import app.tandemforactual.ui.generated.resources.templates_open_number_keypad
 import app.tandemforactual.ui.generated.resources.templates_picker_description
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /** Brings [requester] into view while the keypad of an active field is opening, then leaves the person's own scrolling alone. */
@@ -113,6 +115,12 @@ internal fun NumberField(
     val unit = spec.unit?.let { " $it" }.orEmpty()
     val fieldError = error ?: keypad.message.takeIf { active }?.resolve()
     KeepActiveFieldInView(keypad.top.takeIf { active }, value to fieldError, { top }, { blockHeight }, bringIntoView)
+    LaunchedEffect(keypad.refusals, active) {
+        if (active && keypad.message != null) {
+            delay(KEYPAD_REFUSAL_SHOWN_MILLIS)
+            keypad.forgetRefusal()
+        }
+    }
     val hint = placeholder.ifEmpty { sampleNumber(spec, separators) }
     val spoken = spokenNumber(title, shown?.plus(unit), hint)
     if (prominentTone != null && spec.kind == NumberKind.MONEY) {

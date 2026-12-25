@@ -37,4 +37,20 @@ class RetirementOutlookSheetTest {
         assertEquals(null to Res.string.retirement_outlook_error_spending, outlookOrProblem(fields { contribution = "abc" }))
         assertEquals(null to Res.string.retirement_outlook_error_rates, outlookOrProblem(fields { volatility = "-3" }))
     }
+
+    @Test
+    fun everyRefusalNamesItsOwnField() {
+        fun field(change: OutlookFields.() -> Unit): String {
+            val refused = checkNotNull(outlookOrProblem(fields(change)).second)
+            return outlookProblemField(refused, fields(change))
+        }
+        assertEquals("outlook.retireAt", field { retirementAge = "39" })
+        assertEquals("outlook.retireAt", field { retirementAge = null })
+        assertEquals("outlook.planTo", field { targetAge = "60" })
+        assertEquals("outlook.spending", field { spending = null })
+        assertEquals("outlook.contribution", field { contribution = "abc" })
+        assertEquals("outlook.return", field { returnRate = "x" })
+        assertEquals("outlook.volatility", field { volatility = "-3" })
+        assertEquals("outlook.inflation", field { inflation = "x" })
+    }
 }

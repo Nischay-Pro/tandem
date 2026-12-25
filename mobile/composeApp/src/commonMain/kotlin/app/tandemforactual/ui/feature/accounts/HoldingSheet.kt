@@ -41,13 +41,16 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
+import app.tandemforactual.ui.design.templates.ProblemField
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.templates.decimalSpec
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.holding_sheet_change_failed
@@ -177,6 +180,7 @@ internal fun HoldingSheet(
     val draftSaver = HoldingDraftSaver.ofState().forBudget(restore.budgetId)
     var draft by panes.rememberAcrossPanes("holding-draft", accountId, restore.count, saver = draftSaver) { mutableStateOf(fresh) }
     var error by remember(holding?.id, visible) { mutableStateOf<StringResource?>(null) }
+    val problem = rememberFieldProblem(visible)
     val submit = rememberSubmitOnce()
     val save: (Holding?) -> Unit = { saved ->
         submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
@@ -193,13 +197,15 @@ internal fun HoldingSheet(
                     HoldingSheetActions(holding != null, submit.running, restore.recordsRead, onRemove = { save(null) }) {
                         if (!keypad.commit()) return@HoldingSheetActions
                         val result = holdingFrom(holding, accountId, accountCurrency, draft, today)
-                        error = (result.exceptionOrNull() as? HoldingProblem)?.text
+                        error = null
+                        val refused = (result.exceptionOrNull() as? HoldingProblem)?.text
+                        problem.settle(refused, refused?.let(::holdingProblemField))
                         result.getOrNull()?.let(save)
                     }
                 },
             ) {
                 ChangedElsewhereNotice(restore)
-                HoldingFields(draft, accountCurrency, settings) { draft = it }
+                HoldingFields(draft, accountCurrency, settings, problem) { draft = it }
                 error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
             }
         }
@@ -245,20 +251,27 @@ private fun HoldingFields(
     draft: HoldingDraft,
     accountCurrency: String,
     settings: BudgetDisplaySettings?,
+    problem: FieldProblem,
     onChange: (HoldingDraft) -> Unit,
 ) {
-    TextFieldCard(
-        stringResource(Res.string.holding_sheet_name),
-        draft.name,
-        { onChange(draft.copy(name = it.take(NAME_LIMIT))) },
-        TextFieldOptions(keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)),
-    )
+    ProblemField(problem, HOLDING_NAME) { edited ->
+        TextFieldCard(
+            stringResource(Res.string.holding_sheet_name),
+            draft.name,
+            {
+                edited()
+                onChange(draft.copy(name = it.take(NAME_LIMIT)))
+            },
+            TextFieldOptions(keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)),
+        )
+    }
     FormNumberField(
         "holding.units",
         stringResource(Res.string.holding_sheet_units),
         decimalSpec(UNITS_FRACTION_DIGITS),
         draft.units.ifEmpty { null },
         { onChange(draft.copy(units = it.orEmpty())) },
+        problem = problem,
     )
     FormNumberField(
         "holding.cost",
@@ -266,6 +279,7 @@ private fun HoldingFields(
         budgetMoneySpec(settings),
         draft.cost.ifEmpty { null },
         { onChange(draft.copy(cost = it.orEmpty())) },
+        problem = problem,
     )
     FormNumberField(
         "holding.price",
@@ -273,16 +287,35 @@ private fun HoldingFields(
         budgetMoneySpec(settings),
         draft.price.ifEmpty { null },
         { onChange(draft.copy(price = it.orEmpty())) },
+        problem = problem,
     )
-    TextFieldCard(
-        stringResource(Res.string.holding_sheet_currency),
-        draft.currency,
-        { onChange(draft.copy(currency = it.take(CURRENCY_CODE_LENGTH).uppercase())) },
-        TextFieldOptions(
-            placeholder = accountCurrency,
-            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-        ),
-    )
+    ProblemField(problem, HOLDING_CURRENCY) { edited ->
+        TextFieldCard(
+            stringResource(Res.string.holding_sheet_currency),
+            draft.currency,
+            {
+                edited()
+                onChange(draft.copy(currency = it.take(CURRENCY_CODE_LENGTH).uppercase()))
+            },
+            TextFieldOptions(
+                placeholder = accountCurrency,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+            ),
+        )
+    }
 }
+
+private const val HOLDING_NAME = "holding.name"
+private const val HOLDING_CURRENCY = "holding.currency"
+
+/** The field a refusal from [holdingFrom] is about. */
+internal fun holdingProblemField(problem: StringResource): String =
+    when (problem) {
+        Res.string.holding_sheet_units_problem -> "holding.units"
+        Res.string.holding_sheet_cost_problem -> "holding.cost"
+        Res.string.holding_sheet_price_problem -> "holding.price"
+        Res.string.holding_sheet_currency_problem -> HOLDING_CURRENCY
+        else -> HOLDING_NAME
+    }
 
 private const val NAME_LIMIT = 40

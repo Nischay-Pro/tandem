@@ -58,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.planning_sync_sign_in_expired_
 import app.tandemforactual.ui.generated.resources.planning_sync_storage_full_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_synced_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_waiting_detail
+import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -162,7 +163,11 @@ internal suspend fun TandemMobileSession.saveGoalWithUndo(
         deletePlanningWithUndo(
             budgetId,
             uiText(Res.string.planning_goal_deleted, named(goal.name)),
-            delete = { planning.deleteSavingsGoal(budgetId, goal.id) },
+            failure = uiText(Res.string.session_undo_change_failed),
+            delete = {
+                planning.deleteSavingsGoal(budgetId, goal.id)
+                true
+            },
             restore = { planning.saveSavingsGoal(budgetId, goal) },
         )
     } else {

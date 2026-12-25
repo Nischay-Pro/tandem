@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -134,12 +135,16 @@ internal class NumberKeypadState(
     var activeId by mutableStateOf(activeId)
     private var fieldMessage by mutableStateOf<UiText?>(null)
 
+    /** How many digits were refused so far; a repeat of the same refusal counts again, so its hint is shown anew. */
+    var refusals by mutableIntStateOf(0)
+        private set
+
     /** Why the last key was refused: a message of this field, or the one the calculator of a money field gives. */
     var message: UiText?
         get() = fieldMessage ?: money.amountEntryMessage
         set(value) {
             fieldMessage = value
-            if (value == null) money.amountEntryMessage = null
+            if (value == null) money.amountEntryMessage = null else refusals++
         }
     var selected by mutableStateOf(selected)
     var draft by mutableStateOf<String?>(null)
@@ -186,6 +191,11 @@ internal class NumberKeypadState(
         moneyNegative = client.value?.startsWith("-") == true
         activeId = id
         if (client.spec.kind == NumberKind.MONEY) money.amountSelected = client.value != null
+    }
+
+    /** Takes a refusal's hint away; what the calculator says stays, because the sum still can't be saved. */
+    fun forgetRefusal() {
+        fieldMessage = null
     }
 
     /** Works out a sum waiting on the active money field; false, with the reason shown, when it can't be. */

@@ -4,7 +4,9 @@ package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.RetirementTargets
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -18,21 +20,20 @@ import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.state.rememberBudgetChoice
-import app.tandemforactual.ui.core.state.rememberBudgetFlag
 import app.tandemforactual.ui.core.ui.OnOpened
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.sheets.rememberFormDiscardGuard
+import app.tandemforactual.ui.design.templates.FieldProblem
 import app.tandemforactual.ui.design.templates.FormNumberField
 import app.tandemforactual.ui.design.templates.NumberKeypadSlot
 import app.tandemforactual.ui.design.templates.ProvideNumberKeypad
 import app.tandemforactual.ui.design.templates.budgetMoneySpec
 import app.tandemforactual.ui.design.templates.percentSpec
+import app.tandemforactual.ui.design.templates.rememberFieldProblem
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -100,6 +101,18 @@ internal fun typedTargets(
     )
 }
 
+/** The targets as typed. */
+private class TargetsDraft(
+    rateState: MutableState<String?>,
+    salaryState: MutableState<String?>,
+) {
+    var rate by rateState
+    var salary by salaryState
+
+    /** The field a refused save is about: the rate when it can't be read, otherwise the salary. */
+    fun faultyField(): String = if (rate.toRateBasisPoints() == null) "targets.rate" else "targets.salary"
+}
+
 /**
  * Edits the savings rate target and the salary to measure it against, typed in [salaryCurrency] with [settings]; kept in
  * Tandem's encrypted planning records only.
@@ -116,16 +129,16 @@ internal fun RetirementTargetsSheet(
 ) {
     val budgetId = saving.budgetId
     val startRate = targets.targetSavingsRateBasisPoints.toLong().hundredthsText()
-    var rate by rememberBudgetChoice(budgetId, "targets-rate") { startRate }
-    var salary by rememberBudgetChoice(budgetId, "targets-salary") { targets.salaryMinor?.hundredthsText() }
-    var invalid by rememberBudgetFlag(budgetId, "targets-invalid")
+    val rate = rememberBudgetChoice(budgetId, "targets-rate") { startRate }
+    val salary = rememberBudgetChoice(budgetId, "targets-salary") { targets.salaryMinor?.hundredthsText() }
+    val draft = remember(rate, salary) { TargetsDraft(rate, salary) }
     OnOpened(visible, budgetId, "targets-open") {
-        rate = startRate
-        salary = targets.salaryMinor?.hundredthsText()
-        invalid = false
+        draft.rate = startRate
+        draft.salary = targets.salaryMinor?.hundredthsText()
     }
+    val problem = rememberFieldProblem(visible)
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
-        val close = rememberFormDiscardGuard(visible, listOf(rate, salary, keypad.sumWaiting), onDiscard = onDismiss)
+        val close = rememberFormDiscardGuard(visible, listOf(draft.rate, draft.salary, keypad.sumWaiting), onDiscard = onDismiss)
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
             SheetCard(
                 header = { TandemModalHeader(stringResource(Res.string.retirement_targets_title), onClose = close) },
@@ -135,8 +148,8 @@ internal fun RetirementTargetsSheet(
                         label = stringResource(Res.string.retirement_outlook_save),
                         onClick = {
                             if (!keypad.commit()) return@SheetActions
-                            val typed = typedTargets(targets, rate, salary, salaryCurrency)
-                            invalid = typed == null
+                            val typed = typedTargets(targets, draft.rate, draft.salary, salaryCurrency)
+                            problem.settle(Res.string.retirement_targets_error.takeIf { typed == null }, draft.faultyField())
                             typed?.let(onSave)
                         },
                         enabled = saving.enabled,
@@ -144,24 +157,40 @@ internal fun RetirementTargetsSheet(
                     )
                 },
             ) {
-                FormNumberField("targets.rate", stringResource(Res.string.retirement_targets_rate), percentSpec(), rate, { rate = it })
-                Text(stringResource(Res.string.retirement_rate_rule), color = tandemPalette.muted, fontSize = TandemTypography.label)
-                FormNumberField(
-                    "targets.salary",
-                    stringResource(Res.string.retirement_targets_salary),
-                    budgetMoneySpec(settings),
-                    salary,
-                    { salary = it },
-                    placeholder = stringResource(Res.string.retirement_optional),
-                )
-                Text(
-                    stringResource(Res.string.retirement_targets_salary_hint),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.label,
-                )
-                if (invalid) InlineMessage(stringResource(Res.string.retirement_targets_error), InlineMessageKind.ERROR)
+                TargetsFields(draft, settings, problem)
                 Text(stringResource(Res.string.retirement_outlook_private), color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
         }
     }
+}
+
+@Composable
+private fun TargetsFields(
+    draft: TargetsDraft,
+    settings: BudgetDisplaySettings?,
+    problem: FieldProblem,
+) {
+    FormNumberField(
+        "targets.rate",
+        stringResource(Res.string.retirement_targets_rate),
+        percentSpec(),
+        draft.rate,
+        { draft.rate = it },
+        problem = problem,
+    )
+    Text(stringResource(Res.string.retirement_rate_rule), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    FormNumberField(
+        "targets.salary",
+        stringResource(Res.string.retirement_targets_salary),
+        budgetMoneySpec(settings),
+        draft.salary,
+        { draft.salary = it },
+        placeholder = stringResource(Res.string.retirement_optional),
+        problem = problem,
+    )
+    Text(
+        stringResource(Res.string.retirement_targets_salary_hint),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.label,
+    )
 }

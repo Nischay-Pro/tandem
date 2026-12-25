@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.JurisdictionPeriod
+import app.tandemforactual.data.planning.MoveMarks
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.core.MONTH_START
@@ -91,13 +92,15 @@ internal fun PeriodEditScreen(
                 loading = submit.running,
             ) {
                 if (!keypad.commit()) return@TandemActionButton
+                val start = draft.from ?: return@TandemActionButton
                 val period =
                     JurisdictionPeriod(
                         existing?.id ?: newId,
                         draft.kind,
                         draft.region,
-                        draft.from ?: return@TandemActionButton,
+                        start,
                         draft.through,
+                        existing.marksKeptFor(draft, start),
                     )
                 submit.attempt {
                     val planning = mobileSession.planning
@@ -116,6 +119,15 @@ internal fun PeriodEditScreen(
             }
         }
     }
+}
+
+/** The saved move's marks when the save changes nothing about it, otherwise none. */
+private fun JurisdictionPeriod?.marksKeptFor(
+    draft: PeriodDraft,
+    start: String,
+): MoveMarks {
+    val unchanged = this != null && kind == draft.kind && region == draft.region && from == start && through == draft.through
+    return if (unchanged) marks else MoveMarks()
 }
 
 private class PeriodDraft(

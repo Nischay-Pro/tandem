@@ -308,7 +308,7 @@ On a **401(k)** card, a line shows the match:
 Tap the line to open **Employer match**:
 
 1. Start from a common formula: **50% of the first 6% of pay**, **100% of the first 3%, 50% of the next 2%**, **100% of the first 4% of pay** or **100% of the first $1,000, 50% of the next $1,000**.
-2. Or build your own under **Match tiers**. Tiers are applied in order to what you put in. For each tier (**First tier**, then **Then**), enter **Employer adds (%)** and the band it applies to: **Of the next (% of pay)** or **Of the next ($)**, switched with **% of pay** and **Dollar amount**. Tap **Add a tier** or **Remove tier**.
+2. Or build your own under **Match tiers**. Tiers are applied in order to what you put in. For each tier (**First tier**, then **Then**), enter **Employer adds (%)** and the band it applies to: **Of the next (% of pay)** or **Of the next ($)**, switched with **% of pay** and **Dollar amount**, which clears the size so a percent never turns into dollars. Tap **Add a tier** or **Remove tier**.
 3. Enter **Yearly match cap ($, optional)** if your employer caps the match.
 4. Enter **Your yearly salary ($)** and **You plan to contribute (% of pay)**.
 5. Tap **Save match**.

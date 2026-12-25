@@ -14,6 +14,15 @@ enum class PeriodKind(
     TAX_RESIDENCE("Tax resident of"),
 }
 
+/**
+ * What a saved move left on a period: [created] is the move that added it, [ended] the move that closed it. A period
+ * without a mark was never touched by a move, so taking a move back never touches it.
+ */
+data class MoveMarks(
+    val created: String? = null,
+    val ended: String? = null,
+)
+
 /** A stretch of months in one country, from [from] through [through] (yyyy-MM), or still going when [through] is null. */
 data class JurisdictionPeriod(
     val id: String,
@@ -21,8 +30,13 @@ data class JurisdictionPeriod(
     val region: Region,
     val from: String,
     val through: String? = null,
+    val marks: MoveMarks = MoveMarks(),
 ) {
     val isCurrent: Boolean get() = through == null
+
+    /** This period open again when [moveId] is the move that ended it; any other period as it is. */
+    fun reopenedIfEndedBy(moveId: String?): JurisdictionPeriod =
+        if (moveId != null && marks.ended == moveId) copy(through = null, marks = marks.copy(ended = null)) else this
 
     fun covers(month: String): Boolean = month >= from && (through == null || month <= through)
 
@@ -32,6 +46,8 @@ data class JurisdictionPeriod(
             "region" to JsonPrimitive(region.name),
             "from" to JsonPrimitive(from),
             "through" to through.json(),
+            "createdByMove" to marks.created.json(),
+            "endedByMove" to marks.ended.json(),
         )
 
     companion object {
@@ -44,7 +60,8 @@ data class JurisdictionPeriod(
             val kind = PeriodKind.entries.firstOrNull { it.name == body.text("kind") } ?: return null
             val region = Region.entries.firstOrNull { it.name == body.text("region") } ?: return null
             val from = body.text("from") ?: return null
-            return JurisdictionPeriod(id, kind, region, from, body.text("through"))
+            val marks = MoveMarks(body.text("createdByMove"), body.text("endedByMove"))
+            return JurisdictionPeriod(id, kind, region, from, body.text("through"), marks)
         }
     }
 }
@@ -157,13 +174,15 @@ object JurisdictionTimeline {
     /**
      * The periods to save for a move to [to] starting [month]: where you live now ends the month before, and a new
      * residence starts. With [newJob], current employment ends too and a new one starts. Tax residence is never
-     * changed for you, since it's a claim only you can make.
+     * changed for you, since it's a claim only you can make. Everything the move adds or ends carries [moveId], so it can
+     * be taken back exactly and nothing else is touched.
      */
     fun move(
         periods: List<JurisdictionPeriod>,
         to: Region,
         month: String,
         newJob: Boolean,
+        moveId: String,
         newId: () -> String,
     ): List<JurisdictionPeriod> {
         val before = SpendingInsights.shiftMonth(month, -1)
@@ -171,14 +190,35 @@ object JurisdictionTimeline {
         return kinds.flatMap { kind ->
             val ended =
                 periods.filter { it.kind == kind && it.isCurrent && it.region != to }.map {
-                    it.copy(
-                        through = maxOf(before, it.from),
-                    )
+                    it.copy(through = maxOf(before, it.from), marks = it.marks.copy(ended = moveId))
                 }
             val alreadyThere = periods.any { it.kind == kind && it.isCurrent && it.region == to }
-            ended + if (alreadyThere) emptyList() else listOf(JurisdictionPeriod(newId(), kind, to, month))
+            ended +
+                if (alreadyThere) emptyList() else listOf(JurisdictionPeriod(newId(), kind, to, month, marks = MoveMarks(created = moveId)))
         }
     }
+
+    /** The residence a saved move adds after [month]: the latest that starts later and still carries its move's mark. */
+    fun plannedMove(
+        periods: List<JurisdictionPeriod>,
+        month: String,
+    ): JurisdictionPeriod? =
+        periods.filter { it.kind == PeriodKind.RESIDENCE && it.marks.created != null && it.from > month }.maxByOrNull { it.from }
+
+    /** The periods saving the move to [planned] added: its residence and, with a new job, its employment. */
+    fun addedByMove(
+        periods: List<JurisdictionPeriod>,
+        planned: JurisdictionPeriod,
+    ): List<JurisdictionPeriod> = periods.filter { planned.marks.created != null && it.marks.created == planned.marks.created }
+
+    /** The periods left once the move to [planned] is taken back: what it added is gone, what it ended is open again. */
+    fun withoutMove(
+        periods: List<JurisdictionPeriod>,
+        planned: JurisdictionPeriod,
+    ): List<JurisdictionPeriod> =
+        periods
+            .filterNot { it in addedByMove(periods, planned) }
+            .map { it.reopenedIfEndedBy(planned.marks.created) }
 
     /** What to look at when moving from [from] to [to], given the plans set up so far. */
     fun review(

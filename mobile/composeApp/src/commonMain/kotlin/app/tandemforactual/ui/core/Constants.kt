@@ -147,6 +147,7 @@ internal const val TAG_SET_EXCLUDED = '#'
 /** Joins the tags of an exact tag set filter, as tag names never hold a space. */
 internal const val TAG_SET_SEPARATOR = " "
 
+internal const val KEYPAD_REFUSAL_SHOWN_MILLIS = 5_000L
 internal const val MASKED_NAME = app.tandemforactual.data.store.MASKED_NAME
 
 /** How links that open a Tandem feature start, as in `app.tandemforactual://open/scan-receipt`. */
