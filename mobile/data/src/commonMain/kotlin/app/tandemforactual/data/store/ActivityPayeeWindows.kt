@@ -43,7 +43,7 @@ fun activityPayeeGroups(
     for (entry in sorted) {
         val last = groups.lastOrNull()
         val sameName = last != null && last.last().second.compareTo(entry.second, ignoreCase = true) == 0
-        if (sameName) last?.add(entry) else groups.add(mutableListOf(entry))
+        if (sameName) last.add(entry) else groups.add(mutableListOf(entry))
     }
     return groups.map { group -> ActivityPayeeGroup(group.mapNotNull { it.first }, group.any { it.first == null }) }
 }
