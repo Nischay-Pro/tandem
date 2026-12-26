@@ -92,6 +92,14 @@ class WebDavClient(
         bytes: ByteArray,
     ) {
         val temp = "$name.${tempTag()}.partial"
+        uploadTemp(temp, bytes)
+        moveOrFallback(temp, name, bytes)
+    }
+
+    private suspend fun uploadTemp(
+        temp: String,
+        bytes: ByteArray,
+    ) {
         try {
             upload(temp, bytes)
         } catch (error: CancellationException) {
@@ -102,6 +110,13 @@ class WebDavClient(
             }
             throw error
         }
+    }
+
+    private suspend fun moveOrFallback(
+        temp: String,
+        name: String,
+        bytes: ByteArray,
+    ) {
         try {
             move(temp, name)
         } catch (error: CancellationException) {
@@ -229,7 +244,19 @@ class WebDavClient(
         private val LEADING_DOT_SLASH = Regex("^(?:\\./)+")
         private val PERCENT_HEX = Regex("%[0-9a-fA-F]{2}")
 
-        private fun tempTag(): String = Random.nextBytes(4).toHexString()
+        private const val TEMP_TAG_BYTES = 4
+        private const val HEX_RADIX = 16
+        private const val DECIMAL_RADIX = 10
+        private const val MAX_CODE_POINT = 0x10FFFF
+        private const val BMP_MAX = 0xFFFF
+        private const val SUPPLEMENTARY_OFFSET = 0x10000
+        private const val SURROGATE_HIGH_START = 0xD800
+        private const val SURROGATE_LOW_START = 0xDC00
+        private const val SURROGATE_END = 0xDFFF
+        private const val SURROGATE_SHIFT = 10
+        private const val SURROGATE_MASK = 0x3FF
+
+        private fun tempTag(): String = Random.nextBytes(TEMP_TAG_BYTES).toHexString()
 
         private fun hrefs(xml: String): List<String> =
             Regex("<(?:[A-Za-z_][A-Za-z0-9._-]*:)?href(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z_][A-Za-z0-9._-]*:)?href>", RegexOption.IGNORE_CASE)
@@ -252,17 +279,17 @@ class WebDavClient(
         private fun decodeNumericEntity(entity: String): String? {
             val codePoint =
                 if (entity.startsWith("#x")) {
-                    entity.substring(2).toIntOrNull(16)
+                    entity.substring(2).toIntOrNull(HEX_RADIX)
                 } else {
-                    entity.substring(1).toIntOrNull(10)
+                    entity.substring(1).toIntOrNull(DECIMAL_RADIX)
                 } ?: return null
-            if (codePoint !in 0..0x10FFFF || codePoint in 0xD800..0xDFFF) return null
-            return if (codePoint <= 0xFFFF) {
+            if (codePoint !in 0..MAX_CODE_POINT || codePoint in SURROGATE_HIGH_START..SURROGATE_END) return null
+            return if (codePoint <= BMP_MAX) {
                 codePoint.toChar().toString()
             } else {
-                val adjusted = codePoint - 0x10000
-                val high = (0xD800 + (adjusted shr 10)).toChar()
-                val low = (0xDC00 + (adjusted and 0x3FF)).toChar()
+                val adjusted = codePoint - SUPPLEMENTARY_OFFSET
+                val high = (SURROGATE_HIGH_START + (adjusted shr SURROGATE_SHIFT)).toChar()
+                val low = (SURROGATE_LOW_START + (adjusted and SURROGATE_MASK)).toChar()
                 charArrayOf(high, low).concatToString()
             }
         }

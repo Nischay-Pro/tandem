@@ -67,19 +67,18 @@ internal class PlanningFolderFiles(
         val tempName = ".syncthing.$name.tmp"
         entries()[tempName]?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
         val temp = checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, tempName))
-        var renamed: Uri? = null
+        var renamed = false
         try {
             checkNotNull(resolver.openOutputStream(temp, "wt")).use { it.write(bytes) }
             val target = checkNotNull(DocumentsContract.renameDocument(resolver, temp, name))
-            renamed = target
+            renamed = true
             val actualName = displayName(target)
             if (actualName != null && actualName != name) {
                 runCatching { DocumentsContract.deleteDocument(resolver, target) }
                 error("Planning file name was deduplicated to $actualName")
             }
-        } catch (error: Exception) {
-            if (renamed == null) runCatching { DocumentsContract.deleteDocument(resolver, temp) }
-            throw error
+        } finally {
+            if (!renamed) runCatching { DocumentsContract.deleteDocument(resolver, temp) }
         }
     }
 
