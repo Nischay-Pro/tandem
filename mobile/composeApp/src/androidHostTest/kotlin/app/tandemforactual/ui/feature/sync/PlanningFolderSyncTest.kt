@@ -63,61 +63,21 @@ class PlanningFolderSyncTest {
                 }
 
                 "PUT" -> {
-                    val key =
-                        request.url.encodedPath
-                            .substringAfterLast('/')
-                            .decodeURLPart()
-                    files[key] = (request.body as OutgoingContent.ByteArrayContent).bytes()
+                    files[pathName(request)] = (request.body as OutgoingContent.ByteArrayContent).bytes()
                     respond("", HttpStatusCode.Created)
                 }
 
                 "MOVE" -> {
-                    val destination = request.headers["Destination"]?.takeIf { it.isNotBlank() }
-                    val to = destination?.substringAfterLast('/')?.decodeURLPart().orEmpty()
-                    val exists = to in files
-                    when {
-                        to.isEmpty() -> {
-                            respond("", HttpStatusCode.BadRequest)
-                        }
-
-                        exists && request.headers["Overwrite"] == "F" -> {
-                            respond("", HttpStatusCode.PreconditionFailed)
-                        }
-
-                        else -> {
-                            val from =
-                                request.url.encodedPath
-                                    .substringAfterLast('/')
-                                    .decodeURLPart()
-                            val moved = files.remove(from)
-                            if (moved != null) files[to] = moved
-                            respond(
-                                "",
-                                when {
-                                    moved == null -> HttpStatusCode.NotFound
-                                    exists -> HttpStatusCode.NoContent
-                                    else -> HttpStatusCode.Created
-                                },
-                            )
-                        }
-                    }
+                    handleMove(request)
                 }
 
                 "GET" -> {
-                    val key =
-                        request.url.encodedPath
-                            .substringAfterLast('/')
-                            .decodeURLPart()
-                    files[key]?.let { respond(it, HttpStatusCode.OK) }
+                    files[pathName(request)]?.let { respond(it, HttpStatusCode.OK) }
                         ?: respond("", HttpStatusCode.NotFound)
                 }
 
                 "DELETE" -> {
-                    val key =
-                        request.url.encodedPath
-                            .substringAfterLast('/')
-                            .decodeURLPart()
-                    files.remove(key)
+                    files.remove(pathName(request))
                     respond("", HttpStatusCode.NoContent)
                 }
 
@@ -125,6 +85,40 @@ class PlanningFolderSyncTest {
                     respond("", HttpStatusCode.MethodNotAllowed)
                 }
             }
+
+        private fun MockRequestHandleScope.handleMove(request: HttpRequestData) =
+            run {
+                val destination = request.headers["Destination"]?.takeIf { it.isNotBlank() }
+                val to = destination?.substringAfterLast('/')?.decodeURLPart().orEmpty()
+                val exists = to in files
+                when {
+                    to.isEmpty() -> {
+                        respond("", HttpStatusCode.BadRequest)
+                    }
+
+                    exists && request.headers["Overwrite"] == "F" -> {
+                        respond("", HttpStatusCode.PreconditionFailed)
+                    }
+
+                    else -> {
+                        val moved = files.remove(pathName(request))
+                        if (moved != null) files[to] = moved
+                        respond(
+                            "",
+                            when {
+                                moved == null -> HttpStatusCode.NotFound
+                                exists -> HttpStatusCode.NoContent
+                                else -> HttpStatusCode.Created
+                            },
+                        )
+                    }
+                }
+            }
+
+        private fun pathName(request: HttpRequestData): String =
+            request.url.encodedPath
+                .substringAfterLast('/')
+                .decodeURLPart()
     }
 
     @get:Rule(order = 0)

@@ -106,19 +106,19 @@ class PlanningSyncRouteTest {
     @Test
     fun forbiddenWebDavResponseIsReportedAsRejected() {
         assertEquals(
-            PlanningSyncStatus.FOLDER_REJECTED,
+            PlanningSyncStatus.FOLDER_ACCESS_LOST,
             folderFailureStatus(WebDavException(403, WebDavProblem.OPEN_FOLDER)),
         )
         assertEquals(
-            PlanningSyncStatus.FOLDER_REJECTED,
+            PlanningSyncStatus.FOLDER_ACCESS_LOST,
             folderFailureStatus(WebDavException(403, WebDavProblem.UPLOAD)),
         )
         assertEquals(
-            PlanningSyncStatus.WAITING,
-            folderFailureStatus(WebDavException(403, WebDavProblem.DELETE_OLD)),
+            PlanningSyncStatus.FOLDER_MISSING,
+            folderFailureStatus(WebDavException(404, WebDavProblem.LIST_FOLDER)),
         )
         assertEquals(
-            PlanningSyncStatus.FOLDER_REJECTED,
+            PlanningSyncStatus.WAITING,
             folderFailureStatus(WebDavException(null, WebDavProblem.INSECURE_ADDRESS)),
         )
         assertEquals(

@@ -64,7 +64,9 @@ internal class PlanningFolderFiles(
             return@guard
         }
         // Prefix matches Syncthing's natively ignored temp pattern so partial writes aren't synced.
-        val temp = checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, ".syncthing.$name.tmp"))
+        val tempName = ".syncthing.$name.tmp"
+        entries()[tempName]?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+        val temp = checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, tempName))
         var renamed: Uri? = null
         try {
             checkNotNull(resolver.openOutputStream(temp, "wt")).use { it.write(bytes) }
@@ -75,7 +77,7 @@ internal class PlanningFolderFiles(
                 runCatching { DocumentsContract.deleteDocument(resolver, target) }
                 error("Planning file name was deduplicated to $actualName")
             }
-        } catch (error: Throwable) {
+        } catch (error: Exception) {
             if (renamed == null) runCatching { DocumentsContract.deleteDocument(resolver, temp) }
             throw error
         }
@@ -86,9 +88,8 @@ internal class PlanningFolderFiles(
             entries()[name]?.let {
                 try {
                     DocumentsContract.deleteDocument(resolver, it)
-                } catch (error: FileNotFoundException) {
+                } catch (_: FileNotFoundException) {
                     folderProblem()?.let { problem -> throw PlanningFolderException(problem) }
-                    // Already gone, matching PlanningFolder.delete.
                 }
             }
         }
@@ -134,9 +135,9 @@ internal class PlanningFolderFiles(
                 if (nameIndex < 0 || idIndex < 0) return@use emptyMap()
                 buildMap {
                     while (cursor.moveToNext()) {
-                        val name = cursor.getString(nameIndex) ?: continue
-                        val id = cursor.getString(idIndex) ?: continue
-                        put(name, DocumentsContract.buildDocumentUriUsingTree(tree, id))
+                        val name = cursor.getString(nameIndex)
+                        val id = cursor.getString(idIndex)
+                        if (name != null && id != null) put(name, DocumentsContract.buildDocumentUriUsingTree(tree, id))
                     }
                 }
             }.orEmpty()

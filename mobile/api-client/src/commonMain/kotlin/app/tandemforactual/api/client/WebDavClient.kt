@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.inbox.toHex
 import app.tandemforactual.data.planning.PlanningFolder
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -69,7 +70,7 @@ class WebDavClient(
             val created = send(MKCOL, folder)
             if (created.status == HttpStatusCode.MethodNotAllowed) {
                 val rechecked = send(PROPFIND, folder) { header("Depth", "0") }
-                if (rechecked.status != HttpStatusCode.MultiStatus) fail(rechecked, WebDavProblem.CREATE_FOLDER)
+                if (rechecked.status != HttpStatusCode.MultiStatus) fail(created, WebDavProblem.CREATE_FOLDER)
             } else if (created.status != HttpStatusCode.Created && created.status != HttpStatusCode.NoContent) {
                 fail(created, WebDavProblem.CREATE_FOLDER)
             }
@@ -101,9 +102,6 @@ class WebDavClient(
                 deleteQuietly(temp)
             }
             throw error
-        } catch (error: Throwable) {
-            deleteQuietly(temp)
-            throw error
         }
         try {
             move(temp, name)
@@ -111,14 +109,7 @@ class WebDavClient(
             throw error
         } catch (error: WebDavException) {
             deleteQuietly(temp)
-            if (error.status in MOVE_FALLBACK_STATUSES) {
-                upload(name, bytes)
-            } else {
-                throw error
-            }
-        } catch (error: Throwable) {
-            deleteQuietly(temp)
-            throw error
+            if (error.status in MOVE_FALLBACK_STATUSES) upload(name, bytes) else throw error
         }
     }
 
@@ -127,7 +118,7 @@ class WebDavClient(
             delete(name)
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Throwable) {
+        } catch (_: WebDavException) {
             // Best-effort temp cleanup.
         }
     }
@@ -171,15 +162,16 @@ class WebDavClient(
         href: String,
     ): String? =
         runCatching {
-            val absolute = "://" in href
-            val relative = href.trimStart().replace(LEADING_DOT_SLASH, "")
+            val trimmed = href.trim()
+            val absolute = SCHEME_PREFIX.containsMatchIn(trimmed)
+            val relative = trimmed.replace(LEADING_DOT_SLASH, "")
             val resolved =
-                if (href.startsWith("/") || absolute) {
-                    URLBuilder(folder).takeFrom(href).build()
+                if (trimmed.startsWith("/") || absolute) {
+                    URLBuilder(folder).takeFrom(trimmed).build()
                 } else {
                     URLBuilder(folder).takeFrom(folder + relative).build()
                 }
-            if (absolute && !sameOrigin(base, resolved)) return null
+            if (!sameOrigin(base, resolved)) return null
             normalizePercentEncoding(resolved.encodedPath.trimEnd('/'))
         }.getOrNull()
 
@@ -232,15 +224,13 @@ class WebDavClient(
         private val PROPFIND = HttpMethod("PROPFIND")
         private val MKCOL = HttpMethod("MKCOL")
         private val MOVE = HttpMethod("MOVE")
-        private val MOVE_FALLBACK_STATUSES = setOf(400, 403, 405, 412, 501)
+        private val MOVE_FALLBACK_STATUSES = setOf(405, 501)
         private val ENTITY_REGEX = Regex("&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);")
+        private val SCHEME_PREFIX = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
         private val LEADING_DOT_SLASH = Regex("^(?:\\./)+")
         private val PERCENT_HEX = Regex("%[0-9a-fA-F]{2}")
 
-        private fun tempTag(): String =
-            Random
-                .nextBytes(4)
-                .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
+        private fun tempTag(): String = Random.nextBytes(4).toHex()
 
         private fun hrefs(xml: String): List<String> =
             Regex("<(?:[A-Za-z_][A-Za-z0-9._-]*:)?href(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z_][A-Za-z0-9._-]*:)?href>", RegexOption.IGNORE_CASE)
