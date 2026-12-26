@@ -9,6 +9,74 @@ fun exchangeRate(text: String): String? {
     return rounded(decimal.digits, decimal.digits.length - decimal.scale)
 }
 
+/** Exact decimal reciprocal (`1 / text`), rounded to ten significant digits, using arbitrary-precision string division. */
+fun invertExchangeRate(text: String): String? {
+    val decimal = parseDecimal(text) ?: return null
+    val trimmedDigits = decimal.digits.trimEnd('0')
+    if (trimmedDigits.isEmpty()) return null
+    val trailingZeros = decimal.digits.length - trimmedDigits.length
+    val adjustedScale = decimal.scale - trailingZeros
+    val divisor = trimmedDigits
+    // Build decimal expansion of 1 / divisor until we have RATE_DIGITS + 1 significant digits.
+    val quotient = StringBuilder()
+    var remainder = "1"
+    var position = 0
+    var firstSigPos: Int? = null
+    var sigCount = 0
+    while (sigCount <= RATE_DIGITS && remainder != "0") {
+        var digit = 0
+        while (compareDecimalInts(remainder, divisor) >= 0) {
+            remainder = subtractDecimalInts(remainder, divisor)
+            digit++
+        }
+        if (firstSigPos != null || digit > 0) {
+            if (firstSigPos == null) firstSigPos = position
+            quotient.append(digit)
+            sigCount++
+        }
+        if (remainder != "0") {
+            remainder += "0"
+            position++
+        }
+    }
+    if (quotient.isEmpty() || firstSigPos == null) return null
+    // Value is quotient * 10^(-firstSigPos - (sigCount - 1) + adjustedScale)
+    val exponent = 1 - firstSigPos + adjustedScale
+    return rounded(quotient.toString(), exponent)
+}
+
+private fun compareDecimalInts(
+    a: String,
+    b: String,
+): Int {
+    if (a.length != b.length) return a.length.compareTo(b.length)
+    return a.compareTo(b)
+}
+
+private fun subtractDecimalInts(
+    a: String,
+    b: String,
+): String {
+    val out = CharArray(a.length)
+    var borrow = 0
+    var ia = a.length - 1
+    var ib = b.length - 1
+    while (ia >= 0) {
+        val da = (a[ia] - '0') - borrow
+        val db = if (ib >= 0) b[ib] - '0' else 0
+        if (da < db) {
+            out[ia] = ('0' + (da + 10 - db))
+            borrow = 1
+        } else {
+            out[ia] = ('0' + (da - db))
+            borrow = 0
+        }
+        ia--
+        ib--
+    }
+    return out.concatToString().trimStart('0').ifEmpty { "0" }
+}
+
 /**
  * [amountMinor] of a currency counted in [fromDigits] decimals, at [rate] of another currency each, in that currency's
  * minor units with [toDigits] decimals. Halves round away from zero. Null when [rate] isn't a rate or the result doesn't fit.
@@ -56,7 +124,7 @@ private const val RATE_DIGITS = 10
 private const val MAX_DIGITS = 40
 
 private val ZERO_DECIMAL_CURRENCIES =
-    setOf("BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF")
+    setOf("BIF", "CLP", "DJF", "GNF", "IRR", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF")
 private val THREE_DECIMAL_CURRENCIES = setOf("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND")
 private val FOUR_DECIMAL_CURRENCIES = setOf("CLF", "UYW")
 private val MINOR_DIGITS =

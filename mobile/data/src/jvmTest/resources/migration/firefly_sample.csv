@@ -1,0 +1,4 @@
+transaction_journal_id,type,date,amount,currency_code,source_name,destination_name,category,description,tags,notes
+ff-101,withdrawal,2026-11-20T12:00:00+00:00,89.50,USD,Checking,Supermarket,Groceries,Weekly food,"food,home",
+ff-102,deposit,2026-11-21T08:00:00+00:00,2400.00,USD,Acme Corp,Checking,Income,Salary,,
+ff-103,withdrawal,2026-11-22T09:00:00+00:00,1000,JPY,Cash JPY,Ramen Shop,Dining,Lunch,,

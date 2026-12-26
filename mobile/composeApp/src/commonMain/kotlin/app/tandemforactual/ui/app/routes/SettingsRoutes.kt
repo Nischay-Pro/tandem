@@ -60,7 +60,9 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     paneRoutes = settingsPaneRoutes,
                     emptyTitle = stringResource(Res.string.panes_choose_setting),
                     emptyMessage = stringResource(Res.string.panes_setting_details),
-                    list = { navigation -> SettingsScreen(ctx.state, navigation, ctx.mobileSession) },
+                    list = { navigation ->
+                        SettingsScreen(ctx.state, navigation, ctx.mobileSession, ctx.onOpenSelectedBudget)
+                    },
                 )
             },
         AppRoute.APPEARANCE to

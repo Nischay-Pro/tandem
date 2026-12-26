@@ -23,8 +23,10 @@ internal fun FetchExchangeRatesWhenOn(
     val budgetId = state.selectedBudgetId
     val budgetCurrency = state.budgetCurrencyCode
     val foreign =
-        mobileSession.planning.accountCurrencies.values
-            .filter { it != budgetCurrency }
+        (
+            mobileSession.planning.accountCurrencies.values +
+                if (mobileSession.planning.cryptoHoldings.isNotEmpty()) listOf("USD") else emptyList()
+        ).filter { it.isNotBlank() && it != budgetCurrency }
             .distinct()
             .sorted()
             .joinToString(",")
@@ -35,10 +37,12 @@ internal fun FetchExchangeRatesWhenOn(
         budgetId,
         budgetCurrency,
         foreign,
+        source,
+        mobileSession.budgetMonthIds.isNotEmpty(),
         mobileSession.lastSyncSummary,
         state.readOnlyMode,
     ) {
-        val nothingToFetch = budgetId.isBlank() || foreign.isEmpty()
+        val nothingToFetch = budgetId.isBlank() || foreign.isEmpty() || mobileSession.budgetMonthIds.isEmpty()
         if (!fetching.enabled || state.readOnlyMode || nothingToFetch) return@LaunchedEffect
         val today = platformTodayIsoDate()
         val historyStart =

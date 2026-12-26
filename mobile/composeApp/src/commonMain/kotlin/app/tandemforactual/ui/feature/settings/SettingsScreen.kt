@@ -13,6 +13,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.automation.LocalNotificationAccess
@@ -56,8 +57,12 @@ import app.tandemforactual.ui.generated.resources.settings_budget_preferences_de
 import app.tandemforactual.ui.generated.resources.settings_budget_rules
 import app.tandemforactual.ui.generated.resources.settings_budget_rules_detail
 import app.tandemforactual.ui.generated.resources.settings_connected_services
+import app.tandemforactual.ui.generated.resources.fresh_start_title
+import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_export_backup_detail
+import app.tandemforactual.ui.generated.resources.settings_fresh_start_detail
+import app.tandemforactual.ui.generated.resources.settings_import_app_detail
 import app.tandemforactual.ui.generated.resources.settings_getting_started
 import app.tandemforactual.ui.generated.resources.settings_getting_started_detail
 import app.tandemforactual.ui.generated.resources.settings_local_data
@@ -111,6 +116,7 @@ internal fun SettingsScreen(
     state: AppState,
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
+    onOpenBudget: (BudgetCatalogItem) -> Unit = {},
 ) {
     val sample = isDemoBudgetId(state.selectedBudgetId)
     var query by rememberSaveable { mutableStateOf("") }
@@ -169,7 +175,14 @@ private fun settingsCards(
         DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
         DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
         DashboardCard("settings-data") {
-            YourDataSection(state, navigation, mobileSession, showReceipts = receiptPhotosAvailable(state.selectedBudgetId))
+            YourDataSection(
+                state,
+                navigation,
+                mobileSession,
+                showReceipts = receiptPhotosAvailable(state.selectedBudgetId),
+                showFreshStart = !sample && state.selectedBudgetId.isNotBlank(),
+                onOpenBudget = onOpenBudget,
+            )
         },
         DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
         DashboardCard("settings-support") { SupportSection(navigation) },
@@ -338,7 +351,11 @@ private fun YourDataSection(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
     showReceipts: Boolean,
+    showFreshStart: Boolean,
+    onOpenBudget: (BudgetCatalogItem) -> Unit,
 ) {
+    var freshStartOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
+    var migrationOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
     SectionCard(stringResource(Res.string.settings_section_your_data)) {
         SettingsPageRow(
             stringResource(Res.string.settings_export_backup),
@@ -347,6 +364,22 @@ private fun YourDataSection(
             AppRoute.EXPORT,
             navigation,
         )
+        if (showFreshStart) {
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.migration_title),
+                stringResource(Res.string.settings_import_app_detail),
+                leading = RowLeading.Icon(Lucide.FileDown),
+                onClick = { migrationOpen = true },
+            )
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.fresh_start_title),
+                stringResource(Res.string.settings_fresh_start_detail),
+                leading = RowLeading.Icon(Lucide.Sparkles),
+                onClick = { freshStartOpen = true },
+            )
+        }
         DividerLine()
         SettingsPageRow(
             stringResource(Res.string.settings_local_data),
@@ -365,6 +398,22 @@ private fun YourDataSection(
                 navigation,
             )
         }
+    }
+    if (showFreshStart) {
+        FreshStartSheet(
+            visible = freshStartOpen,
+            state = state,
+            mobileSession = mobileSession,
+            onDismiss = { freshStartOpen = false },
+            onCreated = onOpenBudget,
+        )
+        MigrationWizardSheet(
+            visible = migrationOpen,
+            state = state,
+            mobileSession = mobileSession,
+            onDismiss = { migrationOpen = false },
+            onOpenBudget = onOpenBudget,
+        )
     }
 }
 

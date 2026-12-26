@@ -1,0 +1,6 @@
+﻿Date,Merchant,Category,Account,Original Statement,Notes,Amount,Tags,Transaction ID
+2026-11-20,"Corner Coffee, LLC",Dining,Checking,CORNER COFFEE 123,Morning latte,-5.75,"coffee,work",mon-101
+2026-11-21,Employer,Income,Checking,DIRECT DEP,,3200.00,,mon-102
+2026-11-22,Transfer Out,Transfer,Checking,XFER TO SAVINGS,Monthly save,(500.00),,
+2026-11-23,Refund Store,Shopping,Checking,STORE REFUND,,+42.10,returned,mon-104
+1993-05-01,Too Old,Misc,Checking,LEGACY,,-12.00,,mon-old

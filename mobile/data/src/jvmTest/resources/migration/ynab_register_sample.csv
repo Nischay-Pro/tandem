@@ -1,0 +1,5 @@
+Account,Flag,Date,Payee,Category Group/Category,Category Group,Category,Memo,Outflow,Inflow,Cleared
+Checking,Red,11/20/2026,Corner Market,Living: Groceries,Living,Groceries,Weekly veggies,$45.20,$0.00,Cleared
+Checking,,11/21/2026,Employer,Inflow: Ready to Assign,Inflow,Ready to Assign,Payroll,$0.00,$2500.00,Reconciled
+Checking,,11/22/2026,Transfer : Savings,,,,Monthly save,$500.00,$0.00,Uncleared
+Savings,,11/22/2026,Transfer : Checking,,,,Monthly save,$0.00,$500.00,Cleared

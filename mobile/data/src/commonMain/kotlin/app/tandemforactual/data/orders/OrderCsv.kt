@@ -70,8 +70,9 @@ private fun csvDelimiter(header: String): Char = listOf(',', ';', '\t').maxBy { 
 fun orderHeaderKey(header: String): String = header.lowercase().filter(Char::isLetterOrDigit)
 
 /**
- * An amount in hundredths: `12.34`, `$1,234.56`, `1.234,56 €`, `'-5.00'` or `(5.00)`. A last separator followed by one or
- * two digits is the decimal mark; any other separator groups thousands. Null when there are no digits.
+ * An amount in hundredths: `12.34`, `$1,234.56`, `1.234,56 €`, `1.234` (3-decimal rounded half-up to hundredths),
+ * `'-5.00'` or `(5.00)`. A last separator followed by one or two digits is the decimal mark; three digits with a dot
+ * (when no other dot/comma precedes it or after a thousands comma) is also treated as decimal rather than inflating 1,000×.
  */
 fun parseOrderAmount(raw: String): Long? {
     val text = raw.trim().trim('\'', '"').trim()
@@ -80,15 +81,24 @@ fun parseOrderAmount(raw: String): Long? {
     val negative = '-' in text || (text.startsWith("(") && text.endsWith(")"))
     val mark = number.indexOfLast { it == '.' || it == ',' }
     val decimals = if (mark >= 0) number.length - mark - 1 else 0
+    val isThreeDecimal =
+        mark >= 0 &&
+            decimals == 3 &&
+            number[mark] == '.' &&
+            number.substring(0, mark).indexOf('.') < 0 &&
+            number.substring(mark + 1).indexOf(',') < 0
     val hundredths =
-        if (mark >= 0 && decimals in 1..ActualAmounts.DECIMALS) {
+        if (mark >= 0 && (decimals in 1..ActualAmounts.DECIMALS || isThreeDecimal)) {
             val whole =
                 number
                     .substring(0, mark)
                     .filter(Char::isDigit)
                     .ifEmpty { "0" }
                     .toLong()
-            whole * ActualAmounts.MINOR_PER_MAJOR + number.substring(mark + 1).padEnd(ActualAmounts.DECIMALS, '0').toLong()
+            val frac = number.substring(mark + 1)
+            val baseCents = frac.padEnd(ActualAmounts.DECIMALS, '0').substring(0, ActualAmounts.DECIMALS).toLong()
+            val roundUp = if (frac.length > ActualAmounts.DECIMALS && frac[ActualAmounts.DECIMALS] >= '5') 1L else 0L
+            whole * ActualAmounts.MINOR_PER_MAJOR + baseCents + roundUp
         } else {
             number.filter(Char::isDigit).toLong() * ActualAmounts.MINOR_PER_MAJOR
         }

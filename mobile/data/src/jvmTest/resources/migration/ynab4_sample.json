@@ -1,0 +1,139 @@
+{
+  "accounts": [
+    {
+      "entityId": "acc-chk",
+      "accountName": "Checking",
+      "accountType": "Checking",
+      "onBudget": true,
+      "hidden": false,
+      "isTombstone": false
+    },
+    {
+      "entityId": "acc-sav",
+      "accountName": "Savings",
+      "accountType": "Savings",
+      "onBudget": true,
+      "hidden": false,
+      "isTombstone": false
+    },
+    {
+      "entityId": "acc-inv",
+      "accountName": "401k",
+      "accountType": "InvestmentAccount",
+      "onBudget": false,
+      "hidden": false,
+      "isTombstone": false
+    },
+    {
+      "entityId": "acc-dead",
+      "accountName": "Deleted",
+      "accountType": "Checking",
+      "onBudget": true,
+      "hidden": true,
+      "isTombstone": true
+    }
+  ],
+  "masterCategories": [
+    {
+      "entityId": "mc-1",
+      "name": "Everyday Expenses",
+      "type": "OUTFLOW",
+      "isTombstone": false,
+      "subCategories": [
+        { "entityId": "sc-groc", "name": "Groceries", "isTombstone": false },
+        { "entityId": "sc-home", "name": "Household", "isTombstone": false },
+        { "entityId": "sc-dead", "name": "Old", "isTombstone": true }
+      ]
+    },
+    {
+      "entityId": "mc-inc",
+      "name": "Income",
+      "type": "INFLOW",
+      "isTombstone": false,
+      "subCategories": [
+        { "entityId": "sc-sal", "name": "Salary", "isTombstone": false }
+      ]
+    }
+  ],
+  "payees": [
+    { "entityId": "p-target", "name": "Target", "isTombstone": false },
+    { "entityId": "p-emp", "name": "Acme Corp", "isTombstone": false },
+    { "entityId": "p-dead", "name": "Gone", "isTombstone": true }
+  ],
+  "transactions": [
+    {
+      "entityId": "tx-split",
+      "accountId": "acc-chk",
+      "date": "2026-11-20",
+      "amount": -75.5,
+      "payeeId": "p-target",
+      "cleared": "Cleared",
+      "flag": "Red",
+      "memo": "Run",
+      "isTombstone": false,
+      "subTransactions": [
+        {
+          "entityId": "sub-1",
+          "categoryId": "sc-groc",
+          "amount": -50.0,
+          "memo": "Produce",
+          "isTombstone": false
+        },
+        {
+          "entityId": "sub-2",
+          "categoryId": "sc-home",
+          "amount": -25.5,
+          "memo": "Soap",
+          "isTombstone": false
+        },
+        {
+          "entityId": "sub-dead",
+          "categoryId": "sc-home",
+          "amount": -99.0,
+          "memo": "Ignored",
+          "isTombstone": true
+        }
+      ]
+    },
+    {
+      "entityId": "tx-xfer-out",
+      "accountId": "acc-chk",
+      "date": "2026-11-21",
+      "amount": -500.0,
+      "transferTransactionId": "tx-xfer-in",
+      "cleared": "Uncleared",
+      "isTombstone": false
+    },
+    {
+      "entityId": "tx-old",
+      "accountId": "acc-chk",
+      "date": "1993-01-01",
+      "amount": -10.0,
+      "isTombstone": false
+    },
+    {
+      "entityId": "tx-dead",
+      "accountId": "acc-chk",
+      "date": "2026-11-22",
+      "amount": -99.0,
+      "isTombstone": true
+    }
+  ],
+  "monthlyBudgets": [
+    {
+      "month": "2026-11-01",
+      "monthlySubCategoryBudgets": [
+        {
+          "categoryId": "sc-groc",
+          "budgeted": 400.0,
+          "overspendingHandling": "Confined"
+        },
+        {
+          "categoryId": "sc-home",
+          "budgeted": 100.0,
+          "overspendingHandling": null
+        }
+      ]
+    }
+  ]
+}

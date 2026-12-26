@@ -405,6 +405,20 @@ surfaces:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
   setting:budget_sync_locked_title:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
+  setting:fresh_start_clear_bank_links:
+    internal: Fresh Start sheet toggle; user guide docs follow-up
+  setting:fresh_start_keep_categories:
+    internal: Fresh Start sheet toggle; user guide docs follow-up
+  setting:fresh_start_keep_closed_accounts:
+    internal: Fresh Start sheet toggle; user guide docs follow-up
+  setting:fresh_start_keep_current_month:
+    internal: Fresh Start sheet toggle; user guide docs follow-up
+  setting:fresh_start_keep_payees_rules:
+    internal: Fresh Start sheet toggle; user guide docs follow-up
+  setting:migration_option_run_rules:
+    internal: Migration wizard toggle; user guide docs follow-up
+  setting:migration_option_unreviewed:
+    internal: Migration wizard toggle; user guide docs follow-up
   setting:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   setting:notification_capture_switch:
