@@ -201,35 +201,63 @@ internal fun YearReviewTotals(
 ) {
     BoxWithConstraints {
         val stackTiles = maxWidth < 560.dp || LocalDensity.current.fontScale >= 1.3f
-        StatTileRow {
-            val tileModifier = if (stackTiles) Modifier.fillMaxWidth() else Modifier.weight(1f)
-            StatTile(
-                stringResource(Res.string.insights_year_review_income),
-                state.maskedCurrency(report.incomeMinor),
-                stringResource(Res.string.insights_year_review_income_detail),
-                tileModifier,
-                amount = true,
-                valueFontSize = TandemTypography.compactBody,
-                valueMaxLines = 1,
+        val tiles =
+            listOf(
+                YearReviewTotalTile(
+                    stringResource(Res.string.insights_year_review_income),
+                    state.maskedCurrency(report.incomeMinor),
+                    stringResource(Res.string.insights_year_review_income_detail),
+                    amount = true,
+                ),
+                YearReviewTotalTile(
+                    stringResource(Res.string.insights_year_review_spending),
+                    state.maskedCurrency(report.spendingMinor),
+                    stringResource(Res.string.insights_year_review_spending_detail),
+                    amount = true,
+                ),
+                YearReviewTotalTile(
+                    stringResource(Res.string.insights_year_review_payments),
+                    report.purchaseCount.toString(),
+                    report.savingsRatePercent?.let { stringResource(Res.string.insights_year_review_savings_rate, it) }
+                        ?: stringResource(Res.string.insights_year_review_zero),
+                ),
             )
-            StatTile(
-                stringResource(Res.string.insights_year_review_spending),
-                state.maskedCurrency(report.spendingMinor),
-                stringResource(Res.string.insights_year_review_spending_detail),
-                tileModifier,
-                amount = true,
-                valueFontSize = TandemTypography.compactBody,
-                valueMaxLines = 1,
-            )
-            StatTile(
-                stringResource(Res.string.insights_year_review_payments),
-                report.purchaseCount.toString(),
-                report.savingsRatePercent?.let { stringResource(Res.string.insights_year_review_savings_rate, it) }
-                    ?: stringResource(Res.string.insights_year_review_zero),
-                tileModifier,
-            )
+        if (stackTiles) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            ) {
+                tiles.forEach { tile -> YearReviewTotalCard(tile, Modifier.fillMaxWidth()) }
+            }
+        } else {
+            StatTileRow {
+                tiles.forEach { tile -> YearReviewTotalCard(tile, Modifier.weight(1f)) }
+            }
         }
     }
+}
+
+private data class YearReviewTotalTile(
+    val label: String,
+    val value: String,
+    val detail: String,
+    val amount: Boolean = false,
+)
+
+@Composable
+private fun YearReviewTotalCard(
+    tile: YearReviewTotalTile,
+    modifier: Modifier,
+) {
+    StatTile(
+        tile.label,
+        tile.value,
+        tile.detail,
+        modifier,
+        amount = tile.amount,
+        valueFontSize = if (tile.amount) TandemTypography.compactBody else TandemTypography.cardTitle,
+        valueMaxLines = if (tile.amount) 1 else Int.MAX_VALUE,
+    )
 }
 
 @Composable
