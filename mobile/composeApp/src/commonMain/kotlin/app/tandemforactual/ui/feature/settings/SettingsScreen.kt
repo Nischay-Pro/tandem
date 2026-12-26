@@ -156,7 +156,7 @@ internal fun SettingsScreen(
                     navigation,
                 ) { query = "" }
             }.takeIf { searching },
-        ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample),
+        ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample, onOpenBudget),
     )
 }
 
@@ -165,6 +165,7 @@ private fun settingsCards(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
     sample: Boolean,
+    onOpenBudget: (BudgetCatalogItem) -> Unit,
 ): List<DashboardCard> =
     listOfNotNull(
         DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }

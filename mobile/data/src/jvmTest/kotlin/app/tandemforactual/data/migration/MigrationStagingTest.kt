@@ -268,6 +268,43 @@ class MigrationStagingTest {
             assertEquals(-8950L, fireflyRows[0].amountMinor)
             assertEquals(240000L, fireflyRows[1].amountMinor)
             assertEquals("Checking", fireflyRows[1].accountName)
+
+            // Edge cases for Mint, Firefly, Simplifi, YNAB4 dispatch, default readPage, and staging rollback
+            val mintAdapter =
+                MintCsvAdapter(
+                    listOf(
+                        "Date",
+                        "Description",
+                        "Original Description",
+                        "Amount",
+                        "Transaction Type",
+                        "Category",
+                        "Account Name",
+                        "Labels",
+                        "Notes",
+                    ),
+                )
+            val mintRow = listOf("11/20/2026", "Adj", "ADJ", "12.50", "other", "Misc", "Chk", "", "")
+            val mintOther = (mintAdapter.parse(mintRow) as RowParseResult.Ok).row
+            assertEquals(1250L, mintOther.amountMinor)
+            val ffOtherRow = listOf("opening balance", "2026-11-20", "100.00", "USD", "Checking", "Opening")
+            val ffOther = (ffAdapter.parse(ffOtherRow) as RowParseResult.Ok).row
+            assertEquals(10000L, ffOther.amountMinor)
+            assertEquals(
+                RowParseResult.Skip("date_before_1995"),
+                simplifiAdapter.parse(listOf("1990-01-01", "Checking", "Old", "Misc", "-1.00", "Cleared", "", "")),
+            )
+            assertTrue(store.readPage(0L).isNotEmpty())
+            assertFailsWith<UnsupportedOperationException> {
+                store.stageCsv(streamingCsvReaderOf("a,b\n1,2"), source = MigrationSource.YNAB4)
+            }
+            assertFailsWith<IllegalArgumentException> {
+                store.stageCsv(
+                    streamingCsvReaderOf("Date,Amount\n" + "x".repeat(40), maxRecordChars = 16),
+                    source = MigrationSource.MINT,
+                )
+            }
+            assertTrue(store.readPage(0L).isEmpty())
         } finally {
             db.close()
             file.delete()

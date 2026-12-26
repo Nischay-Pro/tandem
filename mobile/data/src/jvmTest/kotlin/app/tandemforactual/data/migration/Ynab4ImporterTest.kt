@@ -78,6 +78,49 @@ class Ynab4ImporterTest {
             assertFalse(Ynab4Importer.isSafeZipPath("../a/Budget.yfull"))
             assertFalse(Ynab4Importer.isSafeZipPath("/abs/Budget.yfull"))
             assertTrue(Ynab4Importer.isSafeZipPath("MyBudget.ynab4/data1/dev/Budget.yfull"))
+
+            // Budget.ymeta picks matching relativeDataFolderName
+            val ymeta = """{"relativeDataFolderName":"data1~dev"}""".encodeToByteArray()
+            val withMeta =
+                ZipArchive.write(
+                    linkedMapOf(
+                        "MyBudget.ynab4/Budget.ymeta" to ymeta,
+                        "MyBudget.ynab4/data1~dev/dev-guid/Budget.yfull" to sampleBytes,
+                        "MyBudget.ynab4/other/dev-guid/Budget.yfull" to "{}".encodeToByteArray(),
+                    ),
+                )
+            assertEquals(3, Ynab4Importer.stageZipArchive(withMeta, staging).transactionCount)
+
+            // Missing accountId and invalid amount warnings + rollback on malformed JSON
+            val edgeYfull =
+                """
+                {
+                  "accounts": [],
+                  "masterCategories": [],
+                  "payees": [],
+                  "transactions": [
+                    {"entityId":"e1","date":"2026-11-20","amount":-10.0,"isTombstone":false},
+                    {"entityId":"e2","accountId":"a1","date":"2026-11-20","amount":"not-a-num","isTombstone":false},
+                    {"entityId":"e3","accountId":"a1","date":"2026-11-20","amount":null,"isTombstone":false,
+                     "subTransactions":[{"entityId":"s1","amount":"bad","isTombstone":false}]}
+                  ]
+                }
+                """.trimIndent()
+            val edgeSummary = Ynab4Importer.stageBudgetYfull(edgeYfull, staging)
+            assertTrue(edgeSummary.warnings.any { it.reason == "missing_account" })
+            assertTrue(edgeSummary.warnings.any { it.reason == "invalid_amount" })
+            assertFailsWith<Exception> { Ynab4Importer.stageBudgetYfull("{not valid json", staging) }
+            // Verify clearRows() works explicitly and rollback handles a closed staging DB cleanly
+            val (closedDb, closedFile) = tempDb()
+            val closedStaging = MigrationStagingStore(closedDb).also { it.initSchema() }
+            closedDb.close()
+            try {
+                assertFailsWith<Exception> { Ynab4Importer.stageBudgetYfull(edgeYfull, closedStaging) }
+            } finally {
+                closedFile.delete()
+            }
+            staging.clearRows()
+            assertTrue(staging.readPage(0L).isEmpty())
         } finally {
             db.close()
             file.delete()

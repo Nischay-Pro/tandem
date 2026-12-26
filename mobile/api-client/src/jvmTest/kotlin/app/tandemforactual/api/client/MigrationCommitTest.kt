@@ -121,6 +121,13 @@ class MigrationCommitTest {
                 }.errorCode,
             )
 
+            // Failure during importMigrationAsNewBudget cleans up the newly created server budget
+            val beforeDeletes = server.deletes.size
+            assertFailsWith<Exception> {
+                client.importMigrationAsNewBudget(emptyDb, "Will Fail", MigrationSource.YNAB4, "not-a-zip".encodeToByteArray())
+            }
+            assertEquals(beforeDeletes + 1, server.deletes.size)
+
             assertEquals(
                 "not_supported",
                 assertFailsWith<TandemApiException> {

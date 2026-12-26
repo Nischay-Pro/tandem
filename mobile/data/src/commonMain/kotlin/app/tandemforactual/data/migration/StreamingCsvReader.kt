@@ -108,12 +108,7 @@ fun streamingCsvReaderOf(
     var cursor = 0
     return StreamingCsvReader(
         nextLine = {
-            if (cursor >= end && text.isEmpty()) {
-                null
-            } else if (cursor > end) {
-                null
-            } else if (cursor == end) {
-                cursor = end + 1
+            if (cursor >= end) {
                 null
             } else {
                 val nl = text.indexOf('\n', cursor)

@@ -338,10 +338,11 @@ class FreshStartBudgetTest {
                     "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) VALUES ('t1', 0, 0, 'a1', 500, 20261001, 1, 0)",
                 )
                 empty.db.execute("INSERT INTO payees (id, name, tombstone) VALUES ('p-sb', 'Starting Balance', 0)")
+                empty.db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-sb', 'stale-target')")
             }
             val withFallback = applyFreshStartTransform(empty.db, date, FreshStartOptions(), nextId)
             assertEquals(1, withFallback.startingBalancesCreated)
-            assertEquals(1L, empty.db.first("SELECT count(*) AS n FROM payee_mapping WHERE id = 'p-sb'")!!["n"])
+            assertEquals("p-sb", empty.db.first("SELECT targetId FROM payee_mapping WHERE id = 'p-sb'")!!["targetId"])
 
             // Missing Starting Balance payee and renamed income category (fallback path + auto-created mapping)
             empty.db.transaction {
