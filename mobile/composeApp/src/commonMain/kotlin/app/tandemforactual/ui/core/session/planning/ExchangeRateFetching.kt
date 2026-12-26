@@ -149,25 +149,49 @@ internal suspend fun PlanningController.fetchExchangeRates(
 ) {
     if (writeLock.reasonFor(budgetId) != null) return
     val store = planningStore(budgetId) ?: return
-    val crypto = if (store.cryptoHoldings().first().isEmpty()) emptyList() else listOf(CryptoMath.USD)
-    val foreign =
-        (store.accountCurrencies().first().map { it.currency } + crypto)
-            .filter { it.isNotBlank() && it != budgetCurrency }
-            .toSet()
+    val foreign = foreignCurrenciesFor(store, budgetCurrency)
     if (foreign.isEmpty()) return
     val stored = store.exchangeRates().first()
     val unfetched = foreign.filter { code -> stored.none { it.fetched && it.from == budgetCurrency && it.to == code } }.toSet()
     val history =
         if (unfetched.isNotEmpty() && historyStart != null && historyStart < today) {
-            source.range(budgetCurrency, unfetched, historyStart, today)
+            fetchPerCurrencyFallback(unfetched) { codes -> source.range(budgetCurrency, codes, historyStart, today) }
         } else {
             emptyList()
         }
-    val latest = source.latest(budgetCurrency, foreign)
+    val latest = fetchPerCurrencyFallback(foreign) { codes -> listOf(source.latest(budgetCurrency, codes)) }
+    if (history.isEmpty() && latest.isEmpty()) throw ExchangeRateException.UnknownCurrency()
     val changes = fetchedRateChanges((history + latest).flatMap { it.toRates() }, stored)
     changes.remove.forEach { store.deleteExchangeRate(it) }
     changes.save.forEach { store.save(it) }
 }
+
+private suspend fun foreignCurrenciesFor(
+    store: app.tandemforactual.data.planning.PlanningStore,
+    budgetCurrency: String,
+): Set<String> {
+    val crypto = if (store.cryptoHoldings().first().isEmpty()) emptyList() else listOf(CryptoMath.USD)
+    return (store.accountCurrencies().first().map { it.currency } + crypto)
+        .filter { it.isNotBlank() && it != budgetCurrency }
+        .toSet()
+}
+
+private suspend fun <T> fetchPerCurrencyFallback(
+    currencies: Set<String>,
+    request: suspend (Set<String>) -> List<T>,
+): List<T> =
+    try {
+        request(currencies)
+    } catch (_: ExchangeRateException.UnknownCurrency) {
+        if (currencies.size <= 1) return emptyList()
+        currencies.flatMap { code ->
+            try {
+                request(setOf(code))
+            } catch (_: ExchangeRateException.UnknownCurrency) {
+                emptyList()
+            }
+        }
+    }
 
 private fun ExchangeRateDay.toRates() =
     rates.map { (code, rate) -> ExchangeRate(base, code, rate, date, source = ExchangeRateFetching.SOURCE) }

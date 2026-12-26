@@ -54,15 +54,17 @@ class ActualTransactions(
         transactions: List<Map<String, Any?>>,
         runTransfers: Boolean,
         keepCategory: Boolean = false,
-    ): List<String> = batchRules { writer.batch { add(accountId, transactions, runTransfers, keepCategory) } }
+        runRules: Boolean = true,
+    ): List<String> = batchRules { writer.batch { add(accountId, transactions, runTransfers, keepCategory, runRules) } }
 
     private fun add(
         accountId: String,
         transactions: List<Map<String, Any?>>,
         runTransfers: Boolean,
         keepCategory: Boolean,
+        runRules: Boolean,
     ): List<String> {
-        val batch = NewTransactions(accountId, keepCategory)
+        val batch = NewTransactions(accountId, keepCategory, runRules)
         transactions.forEach(batch::add)
         val added = batch.added
         val used = added.map { it["payee"] }.toSet()
@@ -81,6 +83,7 @@ class ActualTransactions(
     private inner class NewTransactions(
         private val accountId: String,
         private val keepCategory: Boolean,
+        private val applyRules: Boolean,
     ) {
         val payeesToCreate = LinkedHashMap<String, Pair<String, String>>()
         val added = mutableListOf<MutableMap<String, Any?>>()
@@ -98,15 +101,19 @@ class ActualTransactions(
             val chosen = trans["category"]?.takeIf { keepCategory }
             val preSplitPayee = trans["payee"]
             val ruled =
-                runRules(trans).let {
-                    if (chosen == null) {
-                        it
-                    } else {
-                        val cleaned = it - setOf("subtransactions", "is_parent", "error") + ("category" to chosen)
-                        if (truthy(it["is_parent"]) && cleaned["payee"] == null && preSplitPayee != null) {
-                            cleaned + ("payee" to preSplitPayee)
+                if (!applyRules) {
+                    trans
+                } else {
+                    runRules(trans).let {
+                        if (chosen == null) {
+                            it
                         } else {
-                            cleaned
+                            val cleaned = it - setOf("subtransactions", "is_parent", "error") + ("category" to chosen)
+                            if (truthy(it["is_parent"]) && cleaned["payee"] == null && preSplitPayee != null) {
+                                cleaned + ("payee" to preSplitPayee)
+                            } else {
+                                cleaned
+                            }
                         }
                     }
                 }

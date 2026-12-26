@@ -1,0 +1,5 @@
+Date,Account,Payee,Category,Amount,State,Tags,Notes
+2026-11-20,Checking,Target,Shopping,-65.00,Cleared,home,Parent split row
+,, ,Groceries,-40.00,Cleared,,Child groceries
+,,,Household,-25.00,Pending,essentials,Child household
+2026-11-21,Checking,Employer,Income,3000.00,Cleared,,Paycheck

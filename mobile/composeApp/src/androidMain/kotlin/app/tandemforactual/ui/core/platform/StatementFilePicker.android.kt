@@ -50,7 +50,15 @@ internal fun pickableMimeTypes(binary: Boolean): Array<String> =
     if (binary) {
         arrayOf("*/*")
     } else {
-        arrayOf("text/*", "application/json", BINARY_MIME_TYPE, OFX_MIME_TYPE, QFX_MIME_TYPE, INTUIT_QFX_MIME_TYPE)
+        arrayOf(
+            "text/*",
+            "application/csv",
+            "application/json",
+            BINARY_MIME_TYPE,
+            OFX_MIME_TYPE,
+            QFX_MIME_TYPE,
+            INTUIT_QFX_MIME_TYPE,
+        )
     }
 
 internal fun readStatementFile(

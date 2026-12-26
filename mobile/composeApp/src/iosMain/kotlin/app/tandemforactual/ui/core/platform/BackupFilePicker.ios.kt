@@ -41,8 +41,11 @@ private class BackupPickerDelegate(
         controller: UIDocumentPickerViewController,
         didPickDocumentsAtURLs: List<*>,
     ) {
-        val path = (didPickDocumentsAtURLs.firstOrNull() as? NSURL)?.path ?: return
-        onPicked(BackupIntake.take(path, scratchDirectory()))
+        val url = didPickDocumentsAtURLs.firstOrNull() as? NSURL ?: return
+        val path = url.path ?: return
+        val taken = BackupIntake.take(path, scratchDirectory())
+        val name = url.lastPathComponent
+        onPicked(if (taken is PickedBackup.Copied && name != null) taken.copy(displayName = name) else taken)
     }
 
     override fun documentPickerWasCancelled(controller: UIDocumentPickerViewController) = Unit

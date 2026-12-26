@@ -1,0 +1,85 @@
+direction: down
+
+settings: "Settings → Your data" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+}
+
+migrate: "Import from another app" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+
+  source: "1. Choose source\n& target budget" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  pick: "2. Pick export file\n(CSV or .ynab4 zip)" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  options: "3. Review & options\n(Rules off, #unreviewed)" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  stage: "Read & import file\non this device" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  commit: "4. Review summary" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  source -> pick -> options -> stage -> commit
+}
+
+fresh: "Start fresh" {
+  style: {
+    stroke-width: 2
+    border-radius: 10
+  }
+
+  name: "Name new budget &\npick what to keep" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  clone: "Clone structure &\ntoday's balances" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  clean: "Clear old transactions\n(bank sync links optional)" {
+    style: {
+      border-radius: 10
+    }
+  }
+
+  done: "Open new budget\n(original untouched)" {
+    style: {
+      stroke-width: 2
+      border-radius: 10
+    }
+  }
+
+  name -> clone -> clean -> done
+}
+
+settings -> migrate.source
+settings -> fresh.name

@@ -104,6 +104,7 @@ private fun PlainTextFieldCard(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = options.enabled,
         singleLine = options.singleLine,
         keyboardOptions = textFieldKeyboardOptions(options),
         keyboardActions = textFieldKeyboardActions(options),
@@ -126,6 +127,7 @@ internal fun TextFieldCard(
     BasicTextField(
         value = value,
         onValueChange = onValueChange,
+        enabled = options.enabled,
         singleLine = options.singleLine,
         keyboardOptions = textFieldKeyboardOptions(options),
         keyboardActions = textFieldKeyboardActions(options),

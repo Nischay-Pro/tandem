@@ -90,6 +90,7 @@ internal data class TextFieldOptions(
     val monospace: Boolean = false,
     val onClear: (() -> Unit)? = null,
     val searchField: Boolean = false,
+    val enabled: Boolean = true,
 )
 
 internal fun currencySymbolTransformation(

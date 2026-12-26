@@ -16,6 +16,7 @@ sealed interface PickedBackup {
     /** The file is now at [path] in the scratch folder, for whoever holds it to delete with [BackupArchive.discard]. */
     data class Copied(
         val path: String,
+        val displayName: String? = null,
     ) : PickedBackup
 
     data object TooLarge : PickedBackup

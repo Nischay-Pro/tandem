@@ -69,11 +69,12 @@ class ActualImport(
         bankSync: Boolean = false,
         reviewed: Boolean = false,
         tagNewForReview: Boolean = false,
+        runRules: Boolean = true,
     ): ImportResult {
         val payees = ImportPayees(titleCasePayees)
         val matched = HashSet<String>()
         val exactParents = HashSet<String>()
-        val matching = ImportMatching(reimportDeleted, strictIdChecking, reviewed)
+        val matching = ImportMatching(reimportDeleted, strictIdChecking, reviewed, runRules)
         val steps =
             transactions.batchRules(preview) {
                 rows.map { row ->
@@ -222,6 +223,7 @@ class ActualImport(
         val reimportDeleted: Boolean,
         val strictIdChecking: Boolean,
         val reviewed: Boolean,
+        val runRules: Boolean,
     )
 
     /** The account's transactions between two dates, split children excluded, with their payee names. */
@@ -269,20 +271,19 @@ class ActualImport(
         matched: MutableSet<String>,
         matching: ImportMatching,
     ): Step {
-        val trans =
-            transactions.runRules(
-                linkedMapOf(
-                    "date" to row.date,
-                    "amount" to row.amount,
-                    "payee" to payee,
-                    "account" to accountId,
-                    "notes" to row.notes,
-                    "imported_id" to row.importedId,
-                    "imported_payee" to payeeName,
-                    "category" to row.category,
-                    "cleared" to row.cleared,
-                ).apply { row.rawSyncedData?.let { put("raw_synced_data", it) } },
-            )
+        val raw =
+            linkedMapOf(
+                "date" to row.date,
+                "amount" to row.amount,
+                "payee" to payee,
+                "account" to accountId,
+                "notes" to row.notes,
+                "imported_id" to row.importedId,
+                "imported_payee" to payeeName,
+                "category" to row.category,
+                "cleared" to row.cleared,
+            ).apply { row.rawSyncedData?.let { put("raw_synced_data", it) } }
+        val trans = if (matching.runRules) transactions.runRules(raw) else raw
         if (matching.reviewed) {
             val chosen = row.matchId?.let { db.first("SELECT * FROM v_transactions WHERE id = ? AND account = ?", it, accountId) }
             chosen?.let { matched += it["id"] as String }

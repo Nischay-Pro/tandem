@@ -98,6 +98,8 @@ These choices change Home, the account list's net worth, the Spending, Income, B
 ## Your data
 
 - **Export and backup**: backups, restore and exports. See [Backups and export](../bank-sync/backups.md).
+- **Import from another app**: migrate history from YNAB4, YNAB, Mint, Monarch, Simplifi, or Firefly III on this device. See [Import from another app and Start fresh](../bank-sync/migrations.md#import-from-another-app).
+- **Start fresh**: clone your current budget with today's balances and no old transactions. See [Import from another app and Start fresh](../bank-sync/migrations.md#start-fresh).
 - **Local data and storage**: see [below](#local-data-and-storage).
 - **Receipt photos**: shows for your own budgets. The row sums up what Tandem keeps, such as **Greyscale · Deleted after 12 months**, then how many photos the budget has and the space they take. With photos off it reads **Photos aren’t kept**. Tap it to open the **Receipt photos** page. See [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
 

@@ -1,6 +1,6 @@
 package app.tandemforactual.data.planning
 
-import kotlin.math.roundToLong
+import app.tandemforactual.data.actual.ActualAmounts
 
 /**
  * A total in the budget's currency built from balances in several currencies. It's a reporting view only: Actual's own
@@ -41,19 +41,19 @@ fun rateHistory(
         rates
             .filter { it.from == to && it.to == from }
             .mapNotNull { entry ->
-                val value = entry.value ?: return@mapNotNull null
-                ExchangeRate(from, to, (1.0 / value).toString(), entry.asOf, source = entry.source).takeIf { it.value != null }
+                val inverted = invertExchangeRate(entry.rate) ?: return@mapNotNull null
+                ExchangeRate(from, to, inverted, entry.asOf, source = entry.source).takeIf { it.value != null }
             }
     return (inverse.map { it to 0 } + direct.map { it to 1 })
         .sortedWith(compareBy({ it.first.asOf }, { it.second }))
         .map { it.first }
 }
 
-/** [amountMinor] at [rate], or null when the rate has no usable value. */
+/** [amountMinor] at [rate] using exact string-decimal math (half away from zero), or null on invalid rate or overflow. */
 fun convertMinor(
     amountMinor: Long,
     rate: ExchangeRate,
-): Long? = rate.value?.let { (amountMinor * it).roundToLong() }
+): Long? = convertAtRate(amountMinor, ActualAmounts.DECIMALS, rate.rate, ActualAmounts.DECIMALS)
 
 /** Adds up balances given as (amount, currency or null for the budget's own currency) in [budgetCurrency]. */
 fun convertedTotal(
@@ -106,16 +106,22 @@ fun movementsIn(
         movements.mapNotNull { (accountId, list) ->
             val from = accountCurrencies[accountId]
             if (from == null || from == currency) return@mapNotNull accountId to list
-            val history = rateHistory(from, currency, rates).map { it.asOf to it.value!! }
+            val history = rateHistory(from, currency, rates)
             if (history.isEmpty()) {
                 missing += from
                 return@mapNotNull null
             }
-            accountId to
-                list.map { movement ->
-                    val value = (history.lastOrNull { it.first <= movement.date } ?: history.first()).second
-                    movement.copy(amountMinor = (movement.amountMinor * value).roundToLong())
+            val rows = mutableListOf<AccountMovement>()
+            for (movement in list) {
+                val chosen = history.lastOrNull { it.asOf <= movement.date } ?: history.first()
+                val amount = convertMinor(movement.amountMinor, chosen)
+                if (amount == null) {
+                    missing += from
+                    return@mapNotNull null
                 }
+                rows += movement.copy(amountMinor = amount)
+            }
+            accountId to rows
         }
     return ConvertedMovements(converted.toMap(), missing)
 }

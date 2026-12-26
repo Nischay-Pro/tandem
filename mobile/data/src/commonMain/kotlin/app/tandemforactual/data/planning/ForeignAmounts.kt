@@ -52,26 +52,26 @@ fun rateFromCharged(
     return rounded(text.substring(leading), whole.length - leading + foreignDigits - chargedDigits)
 }
 
-private const val RATE_DIGITS = 10
+internal const val RATE_DIGITS = 10
 private const val MAX_DIGITS = 40
 
 private val ZERO_DECIMAL_CURRENCIES =
-    setOf("BIF", "CLP", "DJF", "GNF", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF")
+    setOf("BIF", "CLP", "DJF", "GNF", "IRR", "ISK", "JPY", "KMF", "KRW", "PYG", "RWF", "UGX", "UYI", "VND", "VUV", "XAF", "XOF", "XPF")
 private val THREE_DECIMAL_CURRENCIES = setOf("BHD", "IQD", "JOD", "KWD", "LYD", "OMR", "TND")
 private val FOUR_DECIMAL_CURRENCIES = setOf("CLF", "UYW")
 private val MINOR_DIGITS =
     ZERO_DECIMAL_CURRENCIES.associateWith { 0 } + THREE_DECIMAL_CURRENCIES.associateWith { 3 } + FOUR_DECIMAL_CURRENCIES.associateWith { 4 }
 private const val DEFAULT_MINOR_DIGITS = 2
-private const val DECIMAL_BASE = 10
+internal const val DECIMAL_BASE = 10
 private val DECIMAL = Regex("""^(\d*)(?:\.(\d*))?(?:[eE]([+-]?\d{1,2}))?$""")
 
 /** A number above zero as its digits, without leading zeros, and how many of them follow the point. */
-private class Decimal(
+internal class Decimal(
     val digits: String,
     val scale: Int,
 )
 
-private fun parseDecimal(text: String): Decimal? {
+internal fun parseDecimal(text: String): Decimal? {
     val match = DECIMAL.matchEntire(text.trim().replace(',', '.')) ?: return null
     val (whole, fraction, exponent) = match.destructured
     val digits = (whole + fraction).trimStart('0')
@@ -80,7 +80,7 @@ private fun parseDecimal(text: String): Decimal? {
 }
 
 /** [digits] with [pointAt] of them before the point, rounded half up to [RATE_DIGITS] significant digits. */
-private fun rounded(
+internal fun rounded(
     digits: String,
     pointAt: Int,
 ): String {

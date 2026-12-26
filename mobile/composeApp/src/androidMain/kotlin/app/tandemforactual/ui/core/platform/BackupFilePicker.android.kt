@@ -79,7 +79,12 @@ internal fun copyPickedBackup(
         } catch (_: IOException) {
             // Closing the provider's stream after a good copy can fail; the copy is still whole.
         }
-        copied
+        if (copied is PickedBackup.Copied) {
+            val name = resolver.displayName(uri)
+            if (name != null) copied.copy(displayName = name) else copied
+        } else {
+            copied
+        }
     } catch (_: SecurityException) {
         PickedBackup.Unreadable
     }

@@ -6,5 +6,6 @@ For anyone connecting bank accounts, importing bank statements, scanning paper r
 
 - [Bank sync](bank-connections.md): link accounts through your Actual server's bank sync.
 - [Statement imports](statement-imports.md): import CSV, TSV, OFX, QFX, and QIF files on this device.
+- [Import from another app and Start fresh](migrations.md): migrate from YNAB4, YNAB, Mint, Monarch, Simplifi, or Firefly III, or clone a budget with today's balances.
 - [Receipt scanning](receipt-scanning.md): scan paper receipts and share order confirmations.
 - [Backups and export](backups.md): full backups, WebDAV uploads, restores, and CSV export.

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -13,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.automation.LocalNotificationAccess
@@ -44,7 +46,9 @@ import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
+import app.tandemforactual.ui.generated.resources.fresh_start_title
 import app.tandemforactual.ui.generated.resources.home_customize
+import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
 import app.tandemforactual.ui.generated.resources.session_dot_pair
@@ -58,8 +62,10 @@ import app.tandemforactual.ui.generated.resources.settings_budget_rules_detail
 import app.tandemforactual.ui.generated.resources.settings_connected_services
 import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_export_backup_detail
+import app.tandemforactual.ui.generated.resources.settings_fresh_start_detail
 import app.tandemforactual.ui.generated.resources.settings_getting_started
 import app.tandemforactual.ui.generated.resources.settings_getting_started_detail
+import app.tandemforactual.ui.generated.resources.settings_import_app_detail
 import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_local_data_detail
 import app.tandemforactual.ui.generated.resources.settings_manage_payees
@@ -111,9 +117,24 @@ internal fun SettingsScreen(
     state: AppState,
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
+    onOpenBudget: (BudgetCatalogItem) -> Unit = {},
 ) {
     val sample = isDemoBudgetId(state.selectedBudgetId)
+    val showFreshStart = !sample && state.selectedBudgetId.isNotBlank()
     var query by rememberSaveable { mutableStateOf("") }
+    var freshStartOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
+    var migrationOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
+    LaunchedEffect(state.migrationSheetRequested, state.freshStartSheetRequested) {
+        val openMigration = state.migrationSheetRequested
+        val openFreshStart = state.freshStartSheetRequested
+        if (!openMigration && !openFreshStart) return@LaunchedEffect
+        state.migrationSheetRequested = false
+        state.freshStartSheetRequested = false
+        if (showFreshStart) {
+            query = ""
+            if (openMigration) migrationOpen = true else freshStartOpen = true
+        }
+    }
     val searching = query.isNotBlank()
     PageGrid(
         listOfNotNull(
@@ -131,27 +152,21 @@ internal fun SettingsScreen(
             },
             DashboardCard("settings-search", fullWidth = true) { SettingsSearchField(query) { query = it } },
             DashboardCard("settings-search-results", fullWidth = true) {
-                SettingsSearchResults(
-                    query,
-                    SettingsSearchScope(
-                        watch = watchPageShown(),
-                        budget = !sample,
-                        recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
-                        receipts = receiptPhotosAvailable(state.selectedBudgetId),
-                        resetPersonalization = state.experience != null,
-                        encrypted = state.selectedBudgetEncrypted,
-                        platform =
-                            SettingsSearchPlatform(
-                                automationApps = LocalAutomationApps.current != null,
-                                notificationCapture = LocalNotificationAccess.current != null,
-                                watchLinking = LocalWatchLinking.current?.canLink == true,
-                            ),
-                    ),
-                    navigation,
-                ) { query = "" }
+                SettingsSearchResultsPanel(query, state, mobileSession, sample, navigation) { query = "" }
             }.takeIf { searching },
-        ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample),
+        ) +
+            if (searching) {
+                emptyList()
+            } else {
+                settingsCards(state, navigation, mobileSession, sample) { isFreshStart ->
+                    if (isFreshStart) freshStartOpen = true else migrationOpen = true
+                }
+            },
     )
+    if (showFreshStart) {
+        FreshStartSheet(freshStartOpen, state, mobileSession, onDismiss = { freshStartOpen = false }, onCreated = onOpenBudget)
+        MigrationWizardSheet(migrationOpen, state, mobileSession, onDismiss = { migrationOpen = false }, onOpenBudget = onOpenBudget)
+    }
 }
 
 private fun settingsCards(
@@ -159,6 +174,7 @@ private fun settingsCards(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
     sample: Boolean,
+    onOpenDataSheet: (Boolean) -> Unit,
 ): List<DashboardCard> =
     listOfNotNull(
         DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }
@@ -169,7 +185,14 @@ private fun settingsCards(
         DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
         DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
         DashboardCard("settings-data") {
-            YourDataSection(state, navigation, mobileSession, showReceipts = receiptPhotosAvailable(state.selectedBudgetId))
+            YourDataSection(
+                state,
+                navigation,
+                mobileSession,
+                showReceipts = receiptPhotosAvailable(state.selectedBudgetId),
+                showFreshStart = !sample && state.selectedBudgetId.isNotBlank(),
+                onOpenDataSheet = onOpenDataSheet,
+            )
         },
         DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
         DashboardCard("settings-support") { SupportSection(navigation) },
@@ -338,6 +361,8 @@ private fun YourDataSection(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
     showReceipts: Boolean,
+    showFreshStart: Boolean,
+    onOpenDataSheet: (Boolean) -> Unit,
 ) {
     SectionCard(stringResource(Res.string.settings_section_your_data)) {
         SettingsPageRow(
@@ -347,6 +372,22 @@ private fun YourDataSection(
             AppRoute.EXPORT,
             navigation,
         )
+        if (showFreshStart) {
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.migration_title),
+                stringResource(Res.string.settings_import_app_detail),
+                leading = RowLeading.Icon(Lucide.FileDown),
+                onClick = { onOpenDataSheet(false) },
+            )
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.fresh_start_title),
+                stringResource(Res.string.settings_fresh_start_detail),
+                leading = RowLeading.Icon(Lucide.Sparkles),
+                onClick = { onOpenDataSheet(true) },
+            )
+        }
         DividerLine()
         SettingsPageRow(
             stringResource(Res.string.settings_local_data),
@@ -366,6 +407,36 @@ private fun YourDataSection(
             )
         }
     }
+}
+
+@Composable
+private fun SettingsSearchResultsPanel(
+    query: String,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    sample: Boolean,
+    navigation: AppNavigation,
+    onClear: () -> Unit,
+) {
+    SettingsSearchResults(
+        query,
+        SettingsSearchScope(
+            watch = watchPageShown(),
+            budget = !sample,
+            recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+            receipts = receiptPhotosAvailable(state.selectedBudgetId),
+            resetPersonalization = state.experience != null,
+            encrypted = state.selectedBudgetEncrypted,
+            platform =
+                SettingsSearchPlatform(
+                    automationApps = LocalAutomationApps.current != null,
+                    notificationCapture = LocalNotificationAccess.current != null,
+                    watchLinking = LocalWatchLinking.current?.canLink == true,
+                ),
+        ),
+        navigation,
+        onClear,
+    )
 }
 
 /** Automation apps and the opt-in services Tandem can contact, each with what is on. */

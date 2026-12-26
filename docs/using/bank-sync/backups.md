@@ -135,3 +135,5 @@ The file has the columns **Date**, **Account**, **Payee**, **Category**, **Amoun
 - Text that starts with `=`, `+`, `-` or `@` gets a leading `'` so spreadsheets don't run it as a formula.
 
 A CSV export isn't a backup and can't be restored.
+
+To migrate historical data from another budgeting app or clone a budget with today's balances, see [Import from another app and Start fresh](migrations.md).

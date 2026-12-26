@@ -1,0 +1,8 @@
+﻿Date,Description,Original Description,Amount,Transaction Type,Category,Account Name,Labels,Notes
+11/20/2026,"Trader Joe's, Store #42",TRADER JOES #042,84.50,debit,Groceries,Main Checking,"food, weekly","Dinner
+and snacks"
+11/21/2026,Acme Payroll,ACME INC PAYROLL,2500.00,credit,Paycheck,Main Checking,,Biweekly pay
+11/22/2026,Zero Dollar Hold,HOLD CHECK,0.00,debit,,Main Checking,,Placeholder row
+01/01/1994,Old Record,LEGACY ENTRY,10.00,debit,Misc,Main Checking,,Pre-1995 should skip
+bad-date,Broken Row,BROKEN,5.00,debit,Misc,Main Checking,,Bad date
+11/23/2026,Bad Amount,BROKEN,abc,debit,Misc,Main Checking,,Bad amount
