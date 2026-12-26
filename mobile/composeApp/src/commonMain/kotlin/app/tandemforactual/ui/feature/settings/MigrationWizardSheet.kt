@@ -380,7 +380,7 @@ private fun handlePickedMigrationFile(
         }
 
         PickedBackup.Cancelled -> {
-            Unit
+            return
         }
 
         PickedBackup.TooLarge, PickedBackup.NotEnoughStorage, PickedBackup.Unreadable -> {
