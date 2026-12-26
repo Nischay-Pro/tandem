@@ -1,16 +1,25 @@
 #!/usr/bin/env bash
 # Captures Tandem feature-gallery screenshots on the running Android phone emulator.
-# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|pages-review|batch-accents|widgets> [server url]
+# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|pages-review|batch-accents|widgets> [server url] [device]
 # The page batches capture screen specs from docs/features.yml; pages-review runs only the Year in review specs.
 set -euo pipefail
 apk="$1"
 out="$2"
 batch="$3"
 server="${4:-http://10.0.2.2:19753}"
+device="${5:-gallery}"
 package=app.tandemforactual.android.localtest
 mkdir -p "$out"
 
 adb install -r "$apk" >/dev/null
+if [[ "$device" == zflip-cover || "$device" == zflip-cover-large-text ]]; then
+  # A 720 x 748 display at 320 dpi gives the review a short, 360 x 374 dp cover-sized viewport.
+  adb shell wm size 720x748
+  adb shell wm density 320
+fi
+if [[ "$device" == zflip-cover-large-text ]]; then
+  adb shell settings put system font_scale 1.5
+fi
 if [[ "$server" == http://localhost:* ]]; then adb reverse "tcp:${server##*:}" "tcp:${server##*:}" >/dev/null; fi
 adb shell settings put global sysui_demo_allowed 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
@@ -117,7 +126,7 @@ for mode in light dark; do
     sleep "$wait"
     wait=22
     if [ "$screen" = year-review ]; then
-      size="$(adb shell wm size | awk -F': ' '/Physical size/ {print $2; exit}' | tr -d '\r')"
+      size="$(adb shell wm size | awk -F': ' '/Override size:/ {size=$2} /Physical size:/ && !size {size=$2} END {print size}' | tr -d '\r')"
       width="${size%x*}"
       height="${size#*x}"
       if [ "$scroll" = end ]; then
