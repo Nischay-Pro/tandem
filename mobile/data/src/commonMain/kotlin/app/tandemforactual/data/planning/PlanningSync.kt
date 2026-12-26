@@ -111,7 +111,7 @@ class PlanningSync(
     ): ByteArray {
         val wrapped = PlanningKeys.wrap(localKey, secret, budgetId, wrapping)
         if (transport.putKey(wrapped, null)) return localKey.also { agreed = wrapped }
-        val stored = checkNotNull(transport.key())
+        val stored = transport.key() ?: throw PlanningFileNotReadyException("planning.key")
         return PlanningKeys.unwrap(stored, secret, budgetId).also { agreed = stored }
     }
 

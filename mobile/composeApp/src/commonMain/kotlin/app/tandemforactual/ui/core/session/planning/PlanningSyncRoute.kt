@@ -18,7 +18,9 @@ import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
+import app.tandemforactual.ui.core.session.HttpStatus
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import io.ktor.http.Url
 
 /** Where this device syncs planning details. Each device chooses for itself; the choice never syncs. */
 enum class PlanningSyncBackend {
@@ -162,7 +164,12 @@ internal fun folderFailureStatus(error: Exception): PlanningSyncStatus? =
         }
 
         is WebDavException -> {
-            if (error.problem == WebDavProblem.SIGN_IN_REJECTED) PlanningSyncStatus.FOLDER_REJECTED else PlanningSyncStatus.WAITING
+            when {
+                error.problem == WebDavProblem.SIGN_IN_REJECTED -> PlanningSyncStatus.FOLDER_REJECTED
+                error.status == HttpStatus.FORBIDDEN -> PlanningSyncStatus.FOLDER_ACCESS_LOST
+                error.status == HttpStatus.NOT_FOUND -> PlanningSyncStatus.FOLDER_MISSING
+                else -> PlanningSyncStatus.WAITING
+            }
         }
 
         else -> {
@@ -184,4 +191,12 @@ private class PreferenceFolderMemory(
 private fun memoryKey(
     budgetId: String,
     folder: String,
-) = "internal:planning-folder:$budgetId:${folder.hashCode().toUInt().toString(HEX_RADIX)}"
+): String {
+    val normalized =
+        runCatching {
+            val parsed = Url(folder.trim())
+            val port = if (parsed.port == parsed.protocol.defaultPort) "" else ":${parsed.port}"
+            "${parsed.protocol.name}://${parsed.host.lowercase()}$port${parsed.encodedPath.trimEnd('/')}"
+        }.getOrElse { folder.trim().trimEnd('/') }
+    return "internal:planning-folder:$budgetId:${normalized.hashCode().toUInt().toString(HEX_RADIX)}"
+}

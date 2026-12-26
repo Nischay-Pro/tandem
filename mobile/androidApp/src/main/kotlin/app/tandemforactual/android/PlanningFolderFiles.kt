@@ -4,7 +4,9 @@ import android.content.Context
 import android.net.Uri
 import android.provider.DocumentsContract
 import app.tandemforactual.data.planning.DeviceFolderFiles
+import app.tandemforactual.data.planning.PlanningFolderException
 import app.tandemforactual.data.planning.PlanningFolderProblem
+import java.io.FileNotFoundException
 
 /**
  * The folder picked for planning sync, reached through the storage framework with the permission kept at picking time.
@@ -36,26 +38,87 @@ internal class PlanningFolderFiles(
             PlanningFolderProblem.MISSING
         }
 
-    override fun names(): List<String> = entries().keys.toList()
+    override fun names(): List<String> = guard { entries().keys.toList() }
 
     override fun downloaded(name: String) = true
 
     override fun startDownload(name: String) = Unit
 
     override fun read(name: String): ByteArray? =
-        entries()[name]?.let { document -> resolver.openInputStream(document)?.use { stream -> stream.readBytes() } }
+        guard {
+            val document = entries()[name] ?: return@guard null
+            try {
+                resolver.openInputStream(document)?.use { stream -> stream.readBytes() }
+            } catch (_: FileNotFoundException) {
+                null
+            }
+        }
 
     override fun write(
         name: String,
         bytes: ByteArray,
-    ) {
-        val document = entries()[name] ?: checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, name))
-        checkNotNull(resolver.openOutputStream(document, "wt")).use { it.write(bytes) }
+    ) = guard {
+        val existing = entries()[name]
+        if (existing != null) {
+            checkNotNull(resolver.openOutputStream(existing, "wt")).use { it.write(bytes) }
+            return@guard
+        }
+        // Prefix matches Syncthing's natively ignored temp pattern so partial writes aren't synced.
+        val tempName = ".syncthing.$name.tmp"
+        entries()[tempName]?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
+        val temp = checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, tempName))
+        var renamed = false
+        try {
+            checkNotNull(resolver.openOutputStream(temp, "wt")).use { it.write(bytes) }
+            val target = checkNotNull(DocumentsContract.renameDocument(resolver, temp, name))
+            renamed = true
+            val actualName = displayName(target)
+            if (actualName != null && actualName != name) {
+                runCatching { DocumentsContract.deleteDocument(resolver, target) }
+                error("Planning file name was deduplicated to $actualName")
+            }
+        } finally {
+            if (!renamed) runCatching { DocumentsContract.deleteDocument(resolver, temp) }
+        }
     }
 
     override fun delete(name: String) {
-        entries()[name]?.let { DocumentsContract.deleteDocument(resolver, it) }
+        guard {
+            entries()[name]?.let {
+                try {
+                    DocumentsContract.deleteDocument(resolver, it)
+                } catch (_: FileNotFoundException) {
+                    folderProblem()?.let { problem -> throw PlanningFolderException(problem) }
+                }
+            }
+        }
     }
+
+    private fun displayName(document: Uri): String? =
+        runCatching {
+            resolver
+                .query(document, arrayOf(DocumentsContract.Document.COLUMN_DISPLAY_NAME), null, null, null)
+                ?.use { cursor ->
+                    val index = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                    if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+                }
+        }.getOrNull()
+
+    private fun <T> guard(block: () -> T): T =
+        try {
+            block()
+        } catch (_: SecurityException) {
+            throw PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)
+        } catch (error: FileNotFoundException) {
+            folderProblem()?.let { throw PlanningFolderException(it) }
+            throw error
+        } catch (error: IllegalArgumentException) {
+            folderProblem()?.let { throw PlanningFolderException(it) }
+            throw error
+        } catch (error: UnsupportedOperationException) {
+            folderProblem()?.let { throw PlanningFolderException(it) }
+            throw error
+        }
 
     private fun entries(): Map<String, Uri> =
         resolver
@@ -66,9 +129,14 @@ internal class PlanningFolderFiles(
                 null,
                 null,
             )?.use { cursor ->
+                val nameIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DISPLAY_NAME)
+                val idIndex = cursor.getColumnIndex(DocumentsContract.Document.COLUMN_DOCUMENT_ID)
+                if (nameIndex < 0 || idIndex < 0) return@use emptyMap()
                 buildMap {
                     while (cursor.moveToNext()) {
-                        put(cursor.getString(0), DocumentsContract.buildDocumentUriUsingTree(parent, cursor.getString(1)))
+                        val name = cursor.getString(nameIndex)
+                        val id = cursor.getString(idIndex)
+                        if (name != null && id != null) put(name, DocumentsContract.buildDocumentUriUsingTree(tree, id))
                     }
                 }
             }.orEmpty()

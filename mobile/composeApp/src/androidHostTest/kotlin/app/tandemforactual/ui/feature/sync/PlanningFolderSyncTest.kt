@@ -30,6 +30,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
+import io.ktor.http.decodeURLPart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -62,20 +63,62 @@ class PlanningFolderSyncTest {
                 }
 
                 "PUT" -> {
-                    files[request.url.encodedPath.substringAfterLast('/')] = (request.body as OutgoingContent.ByteArrayContent).bytes()
+                    files[pathName(request)] = (request.body as OutgoingContent.ByteArrayContent).bytes()
                     respond("", HttpStatusCode.Created)
                 }
 
+                "MOVE" -> {
+                    handleMove(request)
+                }
+
                 "GET" -> {
-                    files[request.url.encodedPath.substringAfterLast('/')]?.let { respond(it, HttpStatusCode.OK) }
+                    files[pathName(request)]?.let { respond(it, HttpStatusCode.OK) }
                         ?: respond("", HttpStatusCode.NotFound)
                 }
 
-                else -> {
-                    files.remove(request.url.encodedPath.substringAfterLast('/'))
+                "DELETE" -> {
+                    files.remove(pathName(request))
                     respond("", HttpStatusCode.NoContent)
                 }
+
+                else -> {
+                    respond("", HttpStatusCode.MethodNotAllowed)
+                }
             }
+
+        private fun MockRequestHandleScope.handleMove(request: HttpRequestData) =
+            run {
+                val destination = request.headers["Destination"]?.takeIf { it.isNotBlank() }
+                val to = destination?.substringAfterLast('/')?.decodeURLPart().orEmpty()
+                val exists = to in files
+                when {
+                    to.isEmpty() -> {
+                        respond("", HttpStatusCode.BadRequest)
+                    }
+
+                    exists && request.headers["Overwrite"] == "F" -> {
+                        respond("", HttpStatusCode.PreconditionFailed)
+                    }
+
+                    else -> {
+                        val moved = files.remove(pathName(request))
+                        if (moved != null) files[to] = moved
+                        respond(
+                            "",
+                            when {
+                                moved == null -> HttpStatusCode.NotFound
+                                exists -> HttpStatusCode.NoContent
+                                else -> HttpStatusCode.Created
+                            },
+                        )
+                    }
+                }
+            }
+
+        private fun pathName(request: HttpRequestData): String =
+            request.url.encodedPath
+                .substringAfterLast('/')
+                .decodeURLPart()
     }
 
     @get:Rule(order = 0)

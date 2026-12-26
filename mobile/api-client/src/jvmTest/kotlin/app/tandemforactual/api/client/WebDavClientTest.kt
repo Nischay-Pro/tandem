@@ -112,9 +112,204 @@ class WebDavClientTest {
             val folder = WebDavClient(dav.http, "https://cloud.example/dav/backups", "sam", "secret")
             folder.write("tandem-planning-a.key", byteArrayOf(7, 8))
             assertContentEquals(byteArrayOf(7, 8), folder.read("tandem-planning-a.key"))
+            assertTrue(dav.seen.any { it.startsWith("PUT /dav/backups/tandem-planning-a.key.") && ".partial" in it })
+            assertTrue(dav.seen.any { it.startsWith("MOVE /dav/backups/tandem-planning-a.key.") && ".partial" in it })
             assertNull(folder.read("missing"))
             dav.rejectSignIn = true
             assertEquals(WebDavProblem.SIGN_IN_REJECTED, assertFailsWith<WebDavException> { folder.read("tandem-planning-a.key") }.problem)
+        }
+
+    @Test
+    fun fallsBackToDirectPutWhenMoveIsRejected(): Unit =
+        runBlocking {
+            val files = linkedMapOf<String, ByteArray>()
+            val methods = mutableListOf<String>()
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        val name = request.url.encodedPath.substringAfterLast('/')
+                        methods += "${request.method.value} $name"
+                        when (request.method.value) {
+                            "PUT" -> {
+                                files[name] = (request.body as io.ktor.http.content.OutgoingContent.ByteArrayContent).bytes()
+                                respond("", HttpStatusCode.Created)
+                            }
+
+                            "MOVE" -> {
+                                respond("", HttpStatusCode.MethodNotAllowed)
+                            }
+
+                            "DELETE" -> {
+                                files.remove(name)
+                                respond("", HttpStatusCode.NoContent)
+                            }
+
+                            else -> {
+                                respond("", HttpStatusCode.MethodNotAllowed)
+                            }
+                        }
+                    },
+                )
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "sam", "secret")
+            client.write("tandem-planning-a.batch", byteArrayOf(9, 10))
+            assertContentEquals(byteArrayOf(9, 10), files["tandem-planning-a.batch"])
+            assertEquals(setOf("tandem-planning-a.batch"), files.keys)
+            assertTrue(methods.any { it.startsWith("PUT tandem-planning-a.batch.") && it.endsWith(".partial") })
+            assertTrue(methods.any { it.startsWith("MOVE tandem-planning-a.batch.") && it.endsWith(".partial") })
+            assertTrue(methods.any { it == "PUT tandem-planning-a.batch" })
+        }
+
+    @Test
+    fun failedAtomicWriteCleansUpThePartialFile(): Unit =
+        runBlocking {
+            val files = linkedMapOf<String, ByteArray>()
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        when (request.method.value) {
+                            "PUT" -> {
+                                files[request.url.encodedPath.substringAfterLast('/')] = byteArrayOf(1)
+                                respond("", HttpStatusCode.Created)
+                            }
+
+                            "MOVE" -> {
+                                respond("", HttpStatusCode.InternalServerError)
+                            }
+
+                            "DELETE" -> {
+                                files.remove(request.url.encodedPath.substringAfterLast('/'))
+                                respond("", HttpStatusCode.NoContent)
+                            }
+
+                            else -> {
+                                respond("", HttpStatusCode.MethodNotAllowed)
+                            }
+                        }
+                    },
+                )
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "sam", "secret")
+            assertFailsWith<WebDavException> { client.write("tandem-planning-a.batch", byteArrayOf(1, 2)) }
+            assertTrue(files.isEmpty())
+        }
+
+    @Test
+    fun rejectsPlainOkResponsesForPropfind(): Unit =
+        runBlocking {
+            val http = HttpClient(MockEngine { respond("<html>login</html>", HttpStatusCode.OK) })
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "sam", "secret")
+            assertEquals(WebDavProblem.OPEN_FOLDER, assertFailsWith<WebDavException> { client.check() }.problem)
+            assertEquals(WebDavProblem.LIST_FOLDER, assertFailsWith<WebDavException> { client.list() }.problem)
+        }
+
+    @Test
+    fun doesNotFallBackToDirectPutOn502(): Unit =
+        runBlocking {
+            val methods = mutableListOf<String>()
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        val name = request.url.encodedPath.substringAfterLast('/')
+                        methods += "${request.method.value} $name"
+                        when (request.method.value) {
+                            "PUT" -> respond("", HttpStatusCode.Created)
+                            "MOVE" -> respond("", HttpStatusCode.BadGateway)
+                            "DELETE" -> respond("", HttpStatusCode.NoContent)
+                            else -> respond("", HttpStatusCode.MethodNotAllowed)
+                        }
+                    },
+                )
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "sam", "secret")
+            val error = assertFailsWith<WebDavException> { client.write("tandem-planning-a.key", byteArrayOf(1, 2)) }
+            assertEquals(502, error.status)
+            assertTrue(methods.none { it == "PUT tandem-planning-a.key" })
+        }
+
+    @Test
+    fun checksRejectsNonCreatedMkcolAndAcceptsConcurrent405(): Unit =
+        runBlocking {
+            val bad =
+                WebDavClient(
+                    HttpClient(
+                        MockEngine { request ->
+                            if (request.method.value == "PROPFIND") {
+                                respond("", HttpStatusCode.NotFound)
+                            } else {
+                                respond("ok", HttpStatusCode.OK)
+                            }
+                        },
+                    ),
+                    "https://cloud.example/dav/backups",
+                    "sam",
+                    "secret",
+                )
+            assertEquals(WebDavProblem.CREATE_FOLDER, assertFailsWith<WebDavException> { bad.check() }.problem)
+
+            var propfindCount = 0
+            val raced =
+                WebDavClient(
+                    HttpClient(
+                        MockEngine { request ->
+                            when (request.method.value) {
+                                "PROPFIND" -> {
+                                    propfindCount++
+                                    respond("", if (propfindCount == 1) HttpStatusCode.NotFound else HttpStatusCode.MultiStatus)
+                                }
+
+                                "MKCOL" -> {
+                                    respond("", HttpStatusCode.MethodNotAllowed)
+                                }
+
+                                else -> {
+                                    respond("", HttpStatusCode.MethodNotAllowed)
+                                }
+                            }
+                        },
+                    ),
+                    "https://cloud.example/dav/backups",
+                    "sam",
+                    "secret",
+                )
+            raced.check()
+            assertEquals(2, propfindCount)
+
+            val readOnly =
+                WebDavClient(
+                    HttpClient(
+                        MockEngine { request ->
+                            when (request.method.value) {
+                                "PROPFIND" -> respond("", HttpStatusCode.NotFound)
+                                "MKCOL" -> respond("", HttpStatusCode.MethodNotAllowed)
+                                else -> respond("", HttpStatusCode.MethodNotAllowed)
+                            }
+                        },
+                    ),
+                    "https://cloud.example/dav/backups",
+                    "sam",
+                    "secret",
+                )
+            assertEquals(405, assertFailsWith<WebDavException> { readOnly.check() }.status)
+        }
+
+    @Test
+    fun cleansUpPartialOnServerUploadErrorAndSkipsCleanupOn401(): Unit =
+        runBlocking {
+            val methods = mutableListOf<String>()
+            var failStatus = HttpStatusCode.InternalServerError
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        methods += request.method.value
+                        if (request.method.value == "PUT") respond("", failStatus) else respond("", HttpStatusCode.InternalServerError)
+                    },
+                )
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "sam", "secret")
+            assertFailsWith<WebDavException> { client.write("a.batch", byteArrayOf(1)) }
+            assertEquals(listOf("PUT", "DELETE"), methods)
+
+            methods.clear()
+            failStatus = HttpStatusCode.Unauthorized
+            assertFailsWith<WebDavException> { client.write("a.batch", byteArrayOf(1)) }
+            assertEquals(listOf("PUT"), methods)
         }
 
     @Test
@@ -122,10 +317,33 @@ class WebDavClientTest {
         runBlocking {
             val body =
                 "<d:multistatus><d:href>https://cloud.example/dav/My%20Backups/</d:href>" +
-                    "<d:href>/dav/My%20Backups/My%20Backups</d:href><d:href>/dav/My%20Backups/a%20b.zip</d:href></d:multistatus>"
+                    "<d:href>https://other.example/dav/My%20Backups/evil.zip</d:href>" +
+                    "<d:href>//other.example/dav/My%20Backups/proto.zip</d:href>" +
+                    "<d:href>/dav/My%20Backups/My%20Backups</d:href>" +
+                    "<d_1:href xmlns:d_1=\"DAV:\">/dav/My%20Backups/a%20b&amp;c.zip</d_1:href>" +
+                    "<d:href>/dav/My%20Backups/slash%2Fname.zip</d:href>" +
+                    "<d:href>././rel.zip</d:href>" +
+                    "<d:href>/dav/My%20Backups/sub/nested.zip</d:href></d:multistatus>"
             val http = HttpClient(MockEngine { respond(body, HttpStatusCode.MultiStatus) })
             val client = WebDavClient(http, "https://cloud.example/dav/My%20Backups", "a", "b")
-            assertEquals(listOf("My Backups", "a b.zip"), client.list())
+            assertEquals(listOf("My Backups", "a b&c.zip", "slash/name.zip", "rel.zip"), client.list())
+        }
+
+    @Test
+    fun unescapesXmlEntitiesInSinglePassWithoutCrashing(): Unit =
+        runBlocking {
+            val body =
+                "<d:multistatus>" +
+                    "<d:href>/dav/backups/&#38;lt;literal&#38;gt;.zip</d:href>" +
+                    "<d:href>/dav/backups/a&lt;b&gt;&quot;c&quot;&apos;d&apos;.zip</d:href>" +
+                    "<d:href>/dav/backups/&#x1F4C1;.zip</d:href>" +
+                    "<d:href>/dav/backups/&#xD800;.zip</d:href>" +
+                    // Oversized numeric entity is kept verbatim without throwing; the unencoded '#' starts a URL fragment.
+                    "<d:href>/dav/backups/&#999999999999;.zip</d:href>" +
+                    "</d:multistatus>"
+            val http = HttpClient(MockEngine { respond(body, HttpStatusCode.MultiStatus) })
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "a", "b")
+            assertEquals(listOf("&lt;literal&gt;.zip", "a<b>\"c\"'d'.zip", "\uD83D\uDCC1.zip", "&"), client.list())
         }
 
     @Test
