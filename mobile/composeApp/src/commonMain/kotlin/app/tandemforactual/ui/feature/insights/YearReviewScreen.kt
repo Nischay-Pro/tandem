@@ -77,7 +77,12 @@ internal fun YearReviewScreen(
         Modifier.fillMaxSize().onGloballyPositioned { containerLeftPx = it.positionInWindow().x },
     ) {
         val split = hingeSplit(hinge, containerLeftPx, maxWidth.value * density, density)
-        val paneModifier = Modifier.fillMaxSize().then(split?.let { Modifier.padding(start = (it.first + it.second).dp) } ?: Modifier)
+        val panePadding =
+            split?.let {
+                val width = (it.first + it.second).dp
+                if (LocalLayoutDirection.current == LayoutDirection.Ltr) Modifier.padding(start = width) else Modifier.padding(end = width)
+            } ?: Modifier
+        val paneModifier = Modifier.fillMaxSize().then(panePadding)
         if (availableYears.isEmpty()) {
             YearReviewWaiting(currentYear, daysUntilUnlock, paneModifier)
         } else {
