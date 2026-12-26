@@ -27,8 +27,10 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.importMigrationAsNewBudget
 import app.tandemforactual.api.client.importMigrationToBudget
 import app.tandemforactual.data.migration.MigrationSource
-import app.tandemforactual.ui.core.platform.PickedStatementFile
-import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
+import app.tandemforactual.data.planning.BackupArchive
+import app.tandemforactual.data.planning.BackupIntake
+import app.tandemforactual.data.planning.PickedBackup
+import app.tandemforactual.ui.core.platform.rememberBackupFilePicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -101,7 +103,14 @@ import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.FileSpreadsheet
 import com.composables.icons.lucide.Lucide
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -133,7 +142,7 @@ internal fun MigrationWizardSheet(
     var runRules by rememberSaveable { mutableStateOf(false) }
     var markUnreviewed by rememberSaveable { mutableStateOf(false) }
     var pickedFile by remember { mutableStateOf<String?>(null) }
-    var pickedBytes by remember { mutableStateOf<ByteArray?>(null) }
+    var pickedPath by remember { mutableStateOf<String?>(null) }
     var createdBudget by remember { mutableStateOf<BudgetCatalogItem?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -143,14 +152,17 @@ internal fun MigrationWizardSheet(
     val readOnlyText = stringResource(Res.string.read_only_change_not_saved)
     val unlockErrorText = stringResource(Res.string.migration_error_password)
     val readErrorText = stringResource(Res.string.migration_error_generic)
+    val scratchDirectory = { mobileSession.apiClient.budgetFiles?.scratchDirectory ?: BackupIntake.temporaryDirectory }
     val pickFile =
-        rememberStatementFilePicker { file: PickedStatementFile ->
-            pickedFile = file.name
-            pickedBytes = file.contents?.encodeToByteArray()
-            error = file.errorMessage?.let { readErrorText }
+        rememberBackupFilePicker(scratchDirectory, onCopying = {}) { picked ->
+            handlePickedMigrationFile(picked, pickedPath, readErrorText) { name, path, err ->
+                pickedFile = name
+                pickedPath = path
+                error = err
+            }
         }
     val rawStep = WizardStep.entries.firstOrNull { it.name == stepName } ?: WizardStep.SOURCE
-    val step = if (rawStep == WizardStep.REVIEW && pickedBytes == null) WizardStep.FILE else rawStep
+    val step = if (rawStep == WizardStep.REVIEW && pickedPath == null) WizardStep.FILE else rawStep
     val source = MigrationSource.entries.firstOrNull { it.name == sourceName } ?: MigrationSource.YNAB
     val reduceMotion = tandemReduceMotion
 
@@ -165,13 +177,14 @@ internal fun MigrationWizardSheet(
         visible = visible,
         onDismissRequest = { if (!busy) finishWizard() },
         onDismissed = {
+            BackupArchive.discard(pickedPath)
             stepName = WizardStep.SOURCE.name
             sourceName = MigrationSource.YNAB.name
             intoNewBudget = true
             runRules = false
             markUnreviewed = false
             pickedFile = null
-            pickedBytes = null
+            pickedPath = null
             createdBudget = null
             busy = false
             error = null
@@ -208,11 +221,11 @@ internal fun MigrationWizardSheet(
                             }
 
                             WizardStep.FILE -> {
-                                if (pickedBytes != null) stepName = WizardStep.REVIEW.name else pickFile()
+                                if (pickedPath != null) stepName = WizardStep.REVIEW.name else pickFile()
                             }
 
                             WizardStep.REVIEW -> {
-                                val bytes = pickedBytes ?: return@WizardActions
+                                val path = pickedPath ?: return@WizardActions
                                 if (busy) return@WizardActions
                                 if (state.readOnlyMode) {
                                     error = readOnlyText
@@ -236,7 +249,7 @@ internal fun MigrationWizardSheet(
                                             budgetName = budgetName,
                                             password = password,
                                             source = source,
-                                            bytes = bytes,
+                                            filePath = path,
                                             runRules = runRules,
                                             markUnreviewed = markUnreviewed,
                                             onProgress = { progressCount = it },
@@ -345,6 +358,28 @@ private fun WizardBodyContent(
     }
 }
 
+private fun handlePickedMigrationFile(
+    picked: PickedBackup,
+    previousPath: String?,
+    readErrorText: String,
+    onUpdate: (name: String?, path: String?, error: String?) -> Unit,
+) {
+    when (picked) {
+        is PickedBackup.Copied -> {
+            BackupArchive.discard(previousPath)
+            onUpdate(picked.path.substringAfterLast('/').substringAfterLast('\\'), picked.path, null)
+        }
+
+        PickedBackup.Cancelled -> {
+            Unit
+        }
+
+        PickedBackup.TooLarge, PickedBackup.NotEnoughStorage, PickedBackup.Unreadable -> {
+            onUpdate(null, previousPath, readErrorText)
+        }
+    }
+}
+
 private suspend fun executeMigration(
     mobileSession: TandemMobileSession,
     intoNewBudget: Boolean,
@@ -352,12 +387,13 @@ private suspend fun executeMigration(
     budgetName: String,
     password: String?,
     source: MigrationSource,
-    bytes: ByteArray,
+    filePath: String,
     runRules: Boolean,
     markUnreviewed: Boolean,
     onProgress: (Int) -> Unit,
 ): Result<Pair<String, BudgetCatalogItem?>> =
     try {
+        val bytes = withContext(Dispatchers.IO) { SystemFileSystem.source(Path(filePath)).buffered().use { it.readByteArray() } }
         val res: MigrationCommitResult =
             if (intoNewBudget) {
                 val emptyBytes = Res.readBytes("files/empty-budget.sqlite")
