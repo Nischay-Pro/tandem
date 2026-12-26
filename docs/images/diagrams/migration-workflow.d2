@@ -31,13 +31,13 @@ migrate: "Import from another app" {
     }
   }
 
-  stage: "Stream, parse & stage\nin target budget DB" {
+  stage: "Read & import file\non this device" {
     style: {
       border-radius: 10
     }
   }
 
-  commit: "Commit rows & clear\nmigration_staging" {
+  commit: "4. Review summary" {
     style: {
       stroke-width: 2
       border-radius: 10
