@@ -176,7 +176,8 @@ private fun ensureStartingBalancePayeeAndCategory(
     newId: () -> String,
 ): Pair<String, String?> {
     val categoryId =
-        db.first("SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0")
+        db
+            .first("SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0")
             ?.get("id") as? String
             ?: db.first("SELECT id FROM categories WHERE is_income = 1 AND tombstone = 0")?.get("id") as? String
     if (categoryId != null) ensureMapping(db, "category_mapping", "transferId", categoryId)
@@ -233,7 +234,9 @@ private fun deleteNonIncomeCategories(
     if ("zero_budgets" in tables) db.execute("DELETE FROM zero_budgets WHERE category IN ($nonIncomeSubquery)")
     if ("reflect_budgets" in tables) db.execute("DELETE FROM reflect_budgets WHERE category IN ($nonIncomeSubquery)")
     db.execute("DELETE FROM categories WHERE is_income = 0")
-    db.execute("DELETE FROM category_groups WHERE is_income = 0 AND id NOT IN (SELECT cat_group FROM categories WHERE cat_group IS NOT NULL)")
+    db.execute(
+        "DELETE FROM category_groups WHERE is_income = 0 AND id NOT IN (SELECT cat_group FROM categories WHERE cat_group IS NOT NULL)",
+    )
 }
 
 private fun clearPayeesRulesSchedules(

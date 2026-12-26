@@ -108,13 +108,11 @@ class TenYearSoakTest {
                 expectedSum += signed
                 val abs = kotlin.math.abs(signed)
                 val sign = if (signed < 0) "-" else ""
+                val date = dateFor(i)
+                val cents = (abs % 100).toString().padStart(2, '0')
                 sb.append(
-                    "${dateFor(
-                        i,
-                    )},Merchant $i,${categories[i % 40]},${accounts[i % 8]},RAW $i,Note $i,$sign${abs / 100}.${(abs % 100).toString().padStart(
-                        2,
-                        '0',
-                    )},t$i,mon-$i\n",
+                    "$date,Merchant $i,${categories[i % 40]},${accounts[i % 8]}," +
+                        "RAW $i,Note $i,$sign${abs / 100}.$cents,t$i,mon-$i\n",
                 )
             }
             val staging = MigrationStagingStore(db)

@@ -31,8 +31,6 @@ import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import kotlin.coroutines.cancellation.CancellationException
-import kotlinx.coroutines.launch
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -98,11 +96,13 @@ import app.tandemforactual.ui.generated.resources.migration_target_new
 import app.tandemforactual.ui.generated.resources.migration_target_title
 import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
-import org.jetbrains.compose.resources.getString
 import com.composables.icons.lucide.ArrowRightLeft
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.FileSpreadsheet
 import com.composables.icons.lucide.Lucide
+import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 private enum class WizardStep(
@@ -202,8 +202,14 @@ internal fun MigrationWizardSheet(
                     },
                     onNext = {
                         when (step) {
-                            WizardStep.SOURCE -> stepName = WizardStep.FILE.name
-                            WizardStep.FILE -> if (pickedBytes != null) stepName = WizardStep.REVIEW.name else pickFile()
+                            WizardStep.SOURCE -> {
+                                stepName = WizardStep.FILE.name
+                            }
+
+                            WizardStep.FILE -> {
+                                if (pickedBytes != null) stepName = WizardStep.REVIEW.name else pickFile()
+                            }
+
                             WizardStep.REVIEW -> {
                                 val bytes = pickedBytes ?: return@WizardActions
                                 if (busy) return@WizardActions
@@ -279,7 +285,10 @@ internal fun MigrationWizardSheet(
                                     }
                                 }
                             }
-                            WizardStep.DONE -> finishWizard()
+
+                            WizardStep.DONE -> {
+                                finishWizard()
+                            }
                         }
                     },
                     onDone = finishWizard,
@@ -302,7 +311,7 @@ internal fun MigrationWizardSheet(
             ) { current ->
                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                     when (current) {
-                        WizardStep.SOURCE ->
+                        WizardStep.SOURCE -> {
                             SourceStepContent(
                                 selected = source,
                                 intoNewBudget = intoNewBudget,
@@ -310,8 +319,13 @@ internal fun MigrationWizardSheet(
                                 onSelectSource = { sourceName = it.name },
                                 onSelectTarget = { intoNewBudget = it },
                             )
-                        WizardStep.FILE -> FileStepContent(source, pickedFile, pickFile)
-                        WizardStep.REVIEW ->
+                        }
+
+                        WizardStep.FILE -> {
+                            FileStepContent(source, pickedFile, pickFile)
+                        }
+
+                        WizardStep.REVIEW -> {
                             ReviewStepContent(
                                 source = source,
                                 intoNewBudget = intoNewBudget,
@@ -321,7 +335,11 @@ internal fun MigrationWizardSheet(
                                 onRunRulesChange = { runRules = it },
                                 onMarkUnreviewedChange = { markUnreviewed = it },
                             )
-                        WizardStep.DONE -> DoneStepContent(resultSummary, source, intoNewBudget)
+                        }
+
+                        WizardStep.DONE -> {
+                            DoneStepContent(resultSummary, source, intoNewBudget)
+                        }
                     }
                     if (busy && progressCount > 0) {
                         InlineMessage(stringResource(Res.string.migration_progress, progressCount), InlineMessageKind.INFO)

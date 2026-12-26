@@ -37,11 +37,21 @@ class FreshStartBudgetTest {
         includeExtraTables: Boolean = true,
     ) {
         db.transaction {
-            db.execute("INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-exp', 'Bills', 0, 1, 0, 0)")
-            db.execute("INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-inc', 'Income', 1, 2, 0, 0)")
-            db.execute("INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) VALUES ('c-rent', 'Rent', 0, 'g-exp', 1, 0, 0)")
+            db.execute(
+                "INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-exp', 'Bills', 0, 1, 0, 0)",
+            )
+            db.execute(
+                "INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-inc', 'Income', 1, 2, 0, 0)",
+            )
+            db.execute(
+                "INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) " +
+                    "VALUES ('c-rent', 'Rent', 0, 'g-exp', 1, 0, 0)",
+            )
             db.execute("INSERT INTO category_mapping (id, transferId) VALUES ('c-rent', 'c-rent')")
-            db.execute("INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) VALUES ('c-start', 'Starting Balances', 1, 'g-inc', 1, 0, 0)")
+            db.execute(
+                "INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) " +
+                    "VALUES ('c-start', 'Starting Balances', 1, 'g-inc', 1, 0, 0)",
+            )
             db.execute("INSERT INTO category_mapping (id, transferId) VALUES ('c-start', 'c-start')")
 
             // Open on-budget, open off-budget, zero-balance open, and closed accounts
@@ -96,18 +106,34 @@ class FreshStartBudgetTest {
             if (includeExtraTables) {
                 db.execute("INSERT INTO banks (id, bank_id, name, tombstone) VALUES ('b-1', 'sf-1', 'Main Bank', 0)")
                 db.execute("INSERT INTO pending_transactions (id, acct, amount, date) VALUES ('pend-1', 'a-chk', -100, '2026-11-20')")
-                db.execute("INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 1000, 1)")
-                db.execute("INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 2000, 1)")
-                db.execute("INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 500, 1)")
-                db.execute("INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 700, 1)")
+                db.execute(
+                    "INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 1000, 1)",
+                )
+                db.execute(
+                    "INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 2000, 1)",
+                )
+                db.execute(
+                    "INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 500, 1)",
+                )
+                db.execute(
+                    "INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 700, 1)",
+                )
                 db.execute("INSERT INTO zero_budget_months (id, buffered) VALUES ('2026-10', 300)")
                 db.execute("INSERT INTO zero_budget_months (id, buffered) VALUES ('2026-11', 400)")
                 db.execute("INSERT INTO created_budgets (month) VALUES ('2026-10')")
                 db.execute("INSERT INTO created_budgets (month) VALUES ('2026-11')")
-                db.execute("INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('r-1', 'pre', 'and', '[]', '[]', 0)")
-                db.execute("INSERT INTO schedules (id, rule, active, completed, posts_transaction, tombstone) VALUES ('s-1', 'r-1', 1, 0, 0, 0)")
-                db.execute("INSERT INTO schedules_next_date (id, schedule_id, local_next_date, base_next_date, tombstone) VALUES ('sn-1', 's-1', 20261201, 20261201, 0)")
-                db.execute("INSERT INTO schedules_json_paths (schedule_id, payee, account, amount) VALUES ('s-1', 'p-shop', 'a-chk', '-100')")
+                db.execute(
+                    "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('r-1', 'pre', 'and', '[]', '[]', 0)",
+                )
+                db.execute(
+                    "INSERT INTO schedules (id, rule, active, completed, posts_transaction, tombstone) VALUES ('s-1', 'r-1', 1, 0, 0, 0)",
+                )
+                db.execute(
+                    "INSERT INTO schedules_next_date (id, schedule_id, local_next_date, base_next_date, tombstone) VALUES ('sn-1', 's-1', 20261201, 20261201, 0)",
+                )
+                db.execute(
+                    "INSERT INTO schedules_json_paths (schedule_id, payee, account, amount) VALUES ('s-1', 'p-shop', 'a-chk', '-100')",
+                )
             }
         }
     }
@@ -153,7 +179,9 @@ class FreshStartBudgetTest {
                 assertEquals("a-chk", txs[0]["acct"])
                 assertEquals(50000L, txs[0]["amount"])
                 val expectedStartCat =
-                    live.db.first("SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0")!!["id"]
+                    live.db.first(
+                        "SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0",
+                    )!!["id"]
                 assertEquals(expectedStartCat, txs[0]["category"])
                 assertEquals(20261121L, (txs[0]["date"] as Number).toLong())
                 assertEquals(1L, (txs[0]["cleared"] as Number).toLong())
@@ -213,7 +241,15 @@ class FreshStartBudgetTest {
                     ),
             )
 
-            val (cloned, file) = openTempDb(ZipArchive.read(server.uploaded.values.single().body).getValue("db.sqlite"))
+            val (cloned, file) =
+                openTempDb(
+                    ZipArchive
+                        .read(
+                            server.uploaded.values
+                                .single()
+                                .body,
+                        ).getValue("db.sqlite"),
+                )
             try {
                 // Closed account & bank links kept
                 assertEquals(1L, cloned.first("SELECT count(*) AS n FROM accounts WHERE id = 'a-old'")!!["n"])
@@ -295,7 +331,9 @@ class FreshStartBudgetTest {
             empty.db.transaction {
                 empty.db.execute("DELETE FROM payees WHERE LOWER(name) = 'starting balance'")
                 empty.db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a1', 'Cash', 0, 0, 0)")
-                empty.db.execute("INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) VALUES ('t1', 0, 0, 'a1', 500, 20261001, 1, 0)")
+                empty.db.execute(
+                    "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) VALUES ('t1', 0, 0, 'a1', 500, 20261001, 1, 0)",
+                )
                 empty.db.execute("INSERT INTO payees (id, name, tombstone) VALUES ('p-sb', 'Starting Balance', 0)")
             }
             val withFallback = applyFreshStartTransform(empty.db, date, FreshStartOptions(), nextId)
@@ -308,7 +346,9 @@ class FreshStartBudgetTest {
                 empty.db.execute("DELETE FROM payees")
                 empty.db.execute("DELETE FROM category_mapping")
                 empty.db.execute("UPDATE categories SET name = 'Other Income' WHERE is_income = 1")
-                empty.db.execute("INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) VALUES ('t2', 0, 0, 'a1', 750, 20261002, 1, 0)")
+                empty.db.execute(
+                    "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) VALUES ('t2', 0, 0, 'a1', 750, 20261002, 1, 0)",
+                )
             }
             val createdPayee = applyFreshStartTransform(empty.db, date, FreshStartOptions(), nextId)
             assertEquals(1, createdPayee.startingBalancesCreated)

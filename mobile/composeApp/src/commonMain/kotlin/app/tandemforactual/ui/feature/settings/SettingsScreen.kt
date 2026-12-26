@@ -45,7 +45,9 @@ import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
+import app.tandemforactual.ui.generated.resources.fresh_start_title
 import app.tandemforactual.ui.generated.resources.home_customize
+import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
 import app.tandemforactual.ui.generated.resources.session_dot_pair
@@ -57,14 +59,12 @@ import app.tandemforactual.ui.generated.resources.settings_budget_preferences_de
 import app.tandemforactual.ui.generated.resources.settings_budget_rules
 import app.tandemforactual.ui.generated.resources.settings_budget_rules_detail
 import app.tandemforactual.ui.generated.resources.settings_connected_services
-import app.tandemforactual.ui.generated.resources.fresh_start_title
-import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_export_backup_detail
 import app.tandemforactual.ui.generated.resources.settings_fresh_start_detail
-import app.tandemforactual.ui.generated.resources.settings_import_app_detail
 import app.tandemforactual.ui.generated.resources.settings_getting_started
 import app.tandemforactual.ui.generated.resources.settings_getting_started_detail
+import app.tandemforactual.ui.generated.resources.settings_import_app_detail
 import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_local_data_detail
 import app.tandemforactual.ui.generated.resources.settings_manage_payees

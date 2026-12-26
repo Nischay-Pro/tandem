@@ -51,7 +51,10 @@ class MigrationCommitTest {
             assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("migrate-") })
 
             val live = client.budget("group", null)
-            val imported = live.db.query("SELECT imported_id, amount, notes FROM v_transactions WHERE imported_id IN ('monarch:mon-1', 'monarch:mon-2', 'monarch:mon-3') ORDER BY imported_id")
+            val imported =
+                live.db.query(
+                    "SELECT imported_id, amount, notes FROM v_transactions WHERE imported_id IN ('monarch:mon-1', 'monarch:mon-2', 'monarch:mon-3') ORDER BY imported_id",
+                )
             assertEquals(3, imported.size)
             assertEquals(-650L, imported[0]["amount"])
             assertTrue((imported[0]["notes"] as String).contains("#unreviewed"))
