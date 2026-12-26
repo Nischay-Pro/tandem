@@ -121,8 +121,7 @@ private class MigrationWizardState(
     var stepName by mutableStateOf(WizardStep.SOURCE.name)
     var sourceName by mutableStateOf(MigrationSource.YNAB.name)
     var intoNewBudget by mutableStateOf(true)
-    var runRules by mutableStateOf(false)
-    var markUnreviewed by mutableStateOf(false)
+    var reviewOptions by mutableStateOf(MigrationReviewOptions())
     var pickedFile by mutableStateOf<String?>(null)
     var pickedPath by mutableStateOf<String?>(null)
     var copying by mutableStateOf<CopyingBackup?>(null)
@@ -154,8 +153,7 @@ private class MigrationWizardState(
         stepName = WizardStep.SOURCE.name
         sourceName = MigrationSource.YNAB.name
         intoNewBudget = true
-        runRules = false
-        markUnreviewed = false
+        reviewOptions = MigrationReviewOptions()
         pickedFile = null
         createdBudget = null
         busy = false
@@ -194,8 +192,7 @@ private fun MigrationWizardSheetCard(
             budgetName = state.selectedBudget,
             pickedFile = wizard.pickedFile,
             busy = wizard.busy || wizard.copying != null,
-            runRules = wizard.runRules,
-            markUnreviewed = wizard.markUnreviewed,
+            options = wizard.reviewOptions,
             resultSummary = wizard.resultSummary,
             progressCount = wizard.progressCount,
             error = wizard.error,
@@ -203,8 +200,7 @@ private fun MigrationWizardSheetCard(
             onSelectSource = { wizard.sourceName = it.name },
             onSelectTarget = { wizard.intoNewBudget = it },
             onPickFile = wizard.pickFile,
-            onRunRulesChange = { wizard.runRules = it },
-            onMarkUnreviewedChange = { wizard.markUnreviewed = it },
+            onOptionsChange = { wizard.reviewOptions = it },
         )
     }
 }
@@ -273,8 +269,7 @@ private fun startWizardImport(
                 password = password,
                 source = source,
                 filePath = path,
-                runRules = wizard.runRules,
-                markUnreviewed = wizard.markUnreviewed,
+                options = wizard.reviewOptions,
                 onProgress = { wizard.progressCount = it },
             )
         wizard.busy = false
@@ -297,8 +292,7 @@ private fun WizardBodyContent(
     budgetName: String,
     pickedFile: String?,
     busy: Boolean,
-    runRules: Boolean,
-    markUnreviewed: Boolean,
+    options: MigrationReviewOptions,
     resultSummary: String?,
     progressCount: Int,
     error: String?,
@@ -306,8 +300,7 @@ private fun WizardBodyContent(
     onSelectSource: (MigrationSource) -> Unit,
     onSelectTarget: (Boolean) -> Unit,
     onPickFile: () -> Unit,
-    onRunRulesChange: (Boolean) -> Unit,
-    onMarkUnreviewedChange: (Boolean) -> Unit,
+    onOptionsChange: (MigrationReviewOptions) -> Unit,
 ) {
     Text(
         stringResource(Res.string.migration_step_label, step.number, WizardStep.entries.size),
@@ -334,7 +327,7 @@ private fun WizardBodyContent(
                 }
 
                 WizardStep.REVIEW -> {
-                    ReviewStepContent(source, intoNewBudget, busy, runRules, markUnreviewed, onRunRulesChange, onMarkUnreviewedChange)
+                    ReviewStepContent(source, intoNewBudget, busy, options, onOptionsChange)
                 }
 
                 WizardStep.DONE -> {
@@ -383,8 +376,7 @@ private suspend fun executeMigration(
     password: String?,
     source: MigrationSource,
     filePath: String,
-    runRules: Boolean,
-    markUnreviewed: Boolean,
+    options: MigrationReviewOptions,
     onProgress: (Int) -> Unit,
 ): Result<Pair<String, BudgetCatalogItem?>> =
     try {
@@ -396,8 +388,9 @@ private suspend fun executeMigration(
                     newBudgetName = "$budgetName (${getString(sourceLabelRes(source))})",
                     source = source,
                     filePath = filePath,
-                    runRules = runRules,
-                    markUnreviewed = markUnreviewed,
+                    runRules = options.runRules,
+                    markUnreviewed = options.markUnreviewed,
+                    dateOrder = options.dateOrder,
                     onProgress = onProgress,
                 )
             } else {
@@ -406,8 +399,9 @@ private suspend fun executeMigration(
                     encryptionPassword = password,
                     source = source,
                     filePath = filePath,
-                    runRules = runRules,
-                    markUnreviewed = markUnreviewed,
+                    runRules = options.runRules,
+                    markUnreviewed = options.markUnreviewed,
+                    dateOrder = options.dateOrder,
                     onProgress = onProgress,
                 )
             }

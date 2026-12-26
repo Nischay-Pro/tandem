@@ -37,10 +37,11 @@ class MigrationStagingStore(
         source: MigrationSource? = null,
         maxWarnings: Int = 50,
         expectedCurrency: String? = null,
+        dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
     ): MigrationSummary {
         val headers = reader.readRow() ?: error("Empty CSV file")
         val resolved = source ?: detectAnyMigrationSource(headers) ?: error("Unrecognized CSV format")
-        val parseRow = rowParserFor(resolved, headers, expectedCurrency)
+        val parseRow = rowParserFor(resolved, headers, expectedCurrency, dateOrder)
         initSchema()
         val counters = StageCounters(maxWarnings)
         var succeeded = false
@@ -198,12 +199,13 @@ private fun rowParserFor(
     source: MigrationSource,
     headers: List<String>,
     expectedCurrency: String?,
+    dateOrder: MigrationDateOrder,
 ): (List<String>) -> RowParseResult =
     when (source) {
-        MigrationSource.MINT -> MintCsvAdapter(headers)::parse
-        MigrationSource.MONARCH -> MonarchCsvAdapter(headers)::parse
-        MigrationSource.YNAB -> YnabRegisterCsvAdapter(headers)::parse
+        MigrationSource.MINT -> MintCsvAdapter(headers, dateOrder)::parse
+        MigrationSource.MONARCH -> MonarchCsvAdapter(headers, dateOrder)::parse
+        MigrationSource.YNAB -> YnabRegisterCsvAdapter(headers, dateOrder)::parse
         MigrationSource.YNAB4 -> throw UnsupportedOperationException("Use Ynab4Importer for .ynab4 archives")
-        MigrationSource.SIMPLIFI -> SimplifiCsvAdapter(headers)::parse
-        MigrationSource.FIREFLY -> FireflyCsvAdapter(headers, expectedCurrency)::parse
+        MigrationSource.SIMPLIFI -> SimplifiCsvAdapter(headers, dateOrder)::parse
+        MigrationSource.FIREFLY -> FireflyCsvAdapter(headers, expectedCurrency, dateOrder)::parse
     }

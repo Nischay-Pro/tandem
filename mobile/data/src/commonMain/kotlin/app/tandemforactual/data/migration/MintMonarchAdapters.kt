@@ -35,12 +35,13 @@ sealed interface RowParseResult {
 /** Builds a Mint row adapter from the CSV header row. */
 class MintCsvAdapter(
     headers: List<String>,
+    private val dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
 ) {
     private val index = headerIndex(headers)
     private val occurrences = mutableMapOf<String, Int>()
 
     fun parse(cells: List<String>): RowParseResult {
-        val date = parseMigrationDate(cell(cells, "date")) ?: return RowParseResult.Skip("invalid_date")
+        val date = parseMigrationDate(cell(cells, "date"), dateOrder) ?: return RowParseResult.Skip("invalid_date")
         if (date < MIN_ACTUAL_DATE) return RowParseResult.Skip("date_before_1995")
         val rawAmount = parseMinorUnits(cell(cells, "amount")) ?: return RowParseResult.Skip("invalid_amount")
         val amount =
@@ -79,12 +80,13 @@ class MintCsvAdapter(
 /** Builds a Monarch Money row adapter from the CSV header row. */
 class MonarchCsvAdapter(
     headers: List<String>,
+    private val dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
 ) {
     private val index = headerIndex(headers)
     private val occurrences = mutableMapOf<String, Int>()
 
     fun parse(cells: List<String>): RowParseResult {
-        val date = parseMigrationDate(cell(cells, "date")) ?: return RowParseResult.Skip("invalid_date")
+        val date = parseMigrationDate(cell(cells, "date"), dateOrder) ?: return RowParseResult.Skip("invalid_date")
         if (date < MIN_ACTUAL_DATE) return RowParseResult.Skip("date_before_1995")
         val amount = parseMinorUnits(cell(cells, "amount")) ?: return RowParseResult.Skip("invalid_amount")
         val account = cell(cells, "account").ifEmpty { "Imported Account" }

@@ -124,7 +124,7 @@ class MigrationStagingTest {
     }
 
     @Test
-    fun dateAndAmountHelpersHandleEdgeCases() {
+    fun dateHelpersHandleEdgeCases() {
         assertNull(parseMigrationDate("2026-13-01"))
         assertNull(parseMigrationDate("2026-01-40"))
         assertNull(parseMigrationDate("2026-02-31"))
@@ -137,19 +137,23 @@ class MigrationStagingTest {
         assertNull(parseMigrationDate("19/01/20"))
         assertNull(parseMigrationDate("not-a-date"))
         assertEquals("2026-03-05", parseMigrationDate("3/5/2026"))
-        assertEquals("2026-05-03", parseMigrationDate("3/5/2026", dayFirst = true))
+        assertEquals("2026-05-03", parseMigrationDate("3/5/2026", MigrationDateOrder.DAY_FIRST))
+        assertEquals("2026-03-05", parseMigrationDate("3-5-2026", MigrationDateOrder.MONTH_FIRST))
         assertEquals("2026-11-25", parseMigrationDate("25.11.2026"))
         assertEquals("2026-03-05", parseMigrationDate("5.3.2026"))
         assertEquals("2026-11-25", parseMigrationDate("25-11-2026"))
         assertEquals("2026-11-25", parseMigrationDate("25/11/2026"))
         assertEquals("2026-11-25", parseMigrationDate("11/25/2026"))
-        assertEquals("2026-11-25", parseMigrationDate("11/25/2026", dayFirst = true))
+        assertEquals("2026-11-25", parseMigrationDate("11/25/2026", MigrationDateOrder.DAY_FIRST))
         assertEquals("2026-11-25", parseMigrationDate("11-25-2026"))
         assertNull(parseMigrationDate("ab/01/2026"))
         assertNull(parseMigrationDate("01/ab/2026"))
         assertNull(parseMigrationDate("32.01.2026"))
         assertNull(parseMigrationDate("29.02.2025"))
+    }
 
+    @Test
+    fun amountHelpersHandleEdgeCases() {
         assertEquals(0L, parseMinorUnits(".00"))
         assertEquals(100000L, parseMinorUnits("1,000"))
         assertEquals(-250000L, parseMinorUnits("-2,500"))

@@ -27,12 +27,13 @@ private fun isSimplifiHeader(cols: Set<String>): Boolean =
  */
 class YnabRegisterCsvAdapter(
     headers: List<String>,
+    private val dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
 ) {
     private val index = headerIndexOf(headers)
     private val occurrences = mutableMapOf<String, Int>()
 
     fun parse(cells: List<String>): RowParseResult {
-        val date = parseMigrationDate(cell(cells, "date")) ?: return RowParseResult.Skip("invalid_date")
+        val date = parseMigrationDate(cell(cells, "date"), dateOrder) ?: return RowParseResult.Skip("invalid_date")
         if (date < MIN_ACTUAL_DATE) return RowParseResult.Skip("date_before_1995")
         val outflow = parseMinorUnits(cell(cells, "outflow").ifEmpty { "0" }) ?: return RowParseResult.Skip("invalid_amount")
         val inflow = parseMinorUnits(cell(cells, "inflow").ifEmpty { "0" }) ?: return RowParseResult.Skip("invalid_amount")
@@ -74,6 +75,7 @@ class YnabRegisterCsvAdapter(
  */
 class SimplifiCsvAdapter(
     headers: List<String>,
+    private val dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
 ) {
     private val index = headerIndexOf(headers)
     private val occurrences = mutableMapOf<String, Int>()
@@ -95,7 +97,7 @@ class SimplifiCsvAdapter(
         cells: List<String>,
         rawDate: String,
     ): ResolvedRow {
-        val parsed = parseMigrationDate(rawDate)
+        val parsed = parseMigrationDate(rawDate, dateOrder)
         return when {
             parsed == null -> {
                 clearParent()
@@ -187,6 +189,7 @@ class SimplifiCsvAdapter(
 class FireflyCsvAdapter(
     headers: List<String>,
     private val expectedCurrency: String? = null,
+    private val dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
 ) {
     private val index = headerIndexOf(headers)
     private val occurrences = mutableMapOf<String, Int>()
@@ -194,7 +197,7 @@ class FireflyCsvAdapter(
 
     fun parse(cells: List<String>): RowParseResult {
         val rawDate = cell(cells, "date").take(ISO_DATE_LENGTH)
-        val date = parseMigrationDate(rawDate)
+        val date = parseMigrationDate(rawDate, dateOrder)
         val skipReason =
             when {
                 date == null -> "invalid_date"

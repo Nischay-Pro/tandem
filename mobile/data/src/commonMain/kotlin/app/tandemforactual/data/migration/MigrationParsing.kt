@@ -19,7 +19,7 @@ private val SHORT_MONTHS = setOf(4, 6, 9, 11)
 
 internal fun parseMigrationDate(
     raw: String,
-    dayFirst: Boolean = false,
+    dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
 ): String? {
     val trimmed = raw.trim()
     if (trimmed.length == ISO_DATE_LENGTH && trimmed[ISO_FIRST_DASH] == '-' && trimmed[ISO_SECOND_DASH] == '-') {
@@ -28,9 +28,11 @@ internal fun parseMigrationDate(
         val d = trimmed.substring(ISO_SECOND_DASH + 1, ISO_DATE_LENGTH)
         return trimmed.takeIf { isValidDateParts(y, m, d) }
     }
-    return parseDelimitedDate(trimmed, '.', preferDayFirst = true)
-        ?: parseDelimitedDate(trimmed, '-', preferDayFirst = true)
-        ?: parseDelimitedDate(trimmed, '/', preferDayFirst = dayFirst)
+    val dotPreferDay = dateOrder != MigrationDateOrder.MONTH_FIRST
+    val slashPreferDay = dateOrder == MigrationDateOrder.DAY_FIRST
+    return parseDelimitedDate(trimmed, '.', preferDayFirst = dotPreferDay)
+        ?: parseDelimitedDate(trimmed, '-', preferDayFirst = dotPreferDay)
+        ?: parseDelimitedDate(trimmed, '/', preferDayFirst = slashPreferDay)
 }
 
 private fun parseDelimitedDate(

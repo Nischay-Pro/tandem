@@ -6,6 +6,7 @@ import app.tandemforactual.data.actual.createAccount
 import app.tandemforactual.data.actual.setBudgetAmount
 import app.tandemforactual.data.actual.setBudgetCarryover
 import app.tandemforactual.data.migration.MIGRATION_BATCH_SIZE
+import app.tandemforactual.data.migration.MigrationDateOrder
 import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.data.migration.MigrationStagingStore
 import app.tandemforactual.data.migration.StagedTransaction
@@ -55,6 +56,7 @@ suspend fun TandemApiClient.importMigrationAsNewBudget(
     runRules: Boolean = false,
     markUnreviewed: Boolean = false,
     expectedCurrency: String? = null,
+    dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
     onProgress: (Int) -> Unit = {},
 ): MigrationCommitResult =
     call {
@@ -75,6 +77,7 @@ suspend fun TandemApiClient.importMigrationAsNewBudget(
                     runRules = runRules,
                     markUnreviewed = markUnreviewed,
                     expectedCurrency = expectedCurrency,
+                    dateOrder = dateOrder,
                     onProgress = onProgress,
                 )
             succeeded = true
@@ -101,6 +104,7 @@ suspend fun TandemApiClient.importMigrationToBudget(
     runRules: Boolean = false,
     markUnreviewed: Boolean = false,
     expectedCurrency: String? = null,
+    dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
     onProgress: (Int) -> Unit = {},
 ): MigrationCommitResult =
     call {
@@ -122,6 +126,7 @@ suspend fun TandemApiClient.importMigrationToBudget(
                             reader = streamingCsvReaderOf(bytes.decodeToString()),
                             source = source,
                             expectedCurrency = expectedCurrency,
+                            dateOrder = dateOrder,
                         ).skippedCount
                 }
             val committed =
@@ -154,6 +159,7 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
     markUnreviewed: Boolean = false,
     expectedCurrency: String? = null,
     maxZipBytes: Long = MAX_MIGRATION_ZIP_BYTES,
+    dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
     onProgress: (Int) -> Unit = {},
 ): MigrationCommitResult =
     call {
@@ -175,7 +181,13 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
                 val skipped =
                     SystemFileSystem.source(path).buffered().use { buffered ->
                         val reader = StreamingCsvReader(nextLine = { buffered.readLine() })
-                        staging.stageCsv(reader = reader, source = source, expectedCurrency = expectedCurrency).skippedCount
+                        staging
+                            .stageCsv(
+                                reader = reader,
+                                source = source,
+                                expectedCurrency = expectedCurrency,
+                                dateOrder = dateOrder,
+                            ).skippedCount
                     }
                 val committed =
                     commitStagedPages(target, today(), staging, runRules, markUnreviewed, emptyList(), emptyMap(), onProgress)
@@ -195,6 +207,7 @@ suspend fun TandemApiClient.importMigrationFileAsNewBudget(
     runRules: Boolean = false,
     markUnreviewed: Boolean = false,
     expectedCurrency: String? = null,
+    dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
     onProgress: (Int) -> Unit = {},
 ): MigrationCommitResult =
     call {
@@ -215,6 +228,7 @@ suspend fun TandemApiClient.importMigrationFileAsNewBudget(
                     runRules = runRules,
                     markUnreviewed = markUnreviewed,
                     expectedCurrency = expectedCurrency,
+                    dateOrder = dateOrder,
                     onProgress = onProgress,
                 )
             succeeded = true

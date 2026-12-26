@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.migration.MigrationDateOrder
 import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -18,6 +19,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -25,6 +27,10 @@ import app.tandemforactual.ui.generated.resources.migration_back
 import app.tandemforactual.ui.generated.resources.migration_change_file
 import app.tandemforactual.ui.generated.resources.migration_choose_file
 import app.tandemforactual.ui.generated.resources.migration_continue
+import app.tandemforactual.ui.generated.resources.migration_date_format_auto
+import app.tandemforactual.ui.generated.resources.migration_date_format_day_first
+import app.tandemforactual.ui.generated.resources.migration_date_format_month_first
+import app.tandemforactual.ui.generated.resources.migration_date_format_title
 import app.tandemforactual.ui.generated.resources.migration_destination_current
 import app.tandemforactual.ui.generated.resources.migration_destination_new
 import app.tandemforactual.ui.generated.resources.migration_done_button
@@ -141,10 +147,8 @@ internal fun ReviewStepContent(
     source: MigrationSource,
     intoNewBudget: Boolean,
     busy: Boolean,
-    runRules: Boolean,
-    markUnreviewed: Boolean,
-    onRunRulesChange: (Boolean) -> Unit,
-    onMarkUnreviewedChange: (Boolean) -> Unit,
+    options: MigrationReviewOptions,
+    onOptionsChange: (MigrationReviewOptions) -> Unit,
 ) {
     val destination = stringResource(if (intoNewBudget) Res.string.migration_destination_new else Res.string.migration_destination_current)
     BodyText(stringResource(Res.string.migration_review_note, stringResource(sourceLabelRes(source)), destination))
@@ -152,17 +156,35 @@ internal fun ReviewStepContent(
         ToggleRow(
             stringResource(Res.string.migration_option_run_rules),
             stringResource(Res.string.migration_option_run_rules_detail),
-            checked = runRules,
+            checked = options.runRules,
             enabled = !busy,
-            onChange = onRunRulesChange,
+            onChange = { onOptionsChange(options.copy(runRules = it)) },
         )
         DividerLine()
         ToggleRow(
             stringResource(Res.string.migration_option_unreviewed),
-            checked = markUnreviewed,
+            checked = options.markUnreviewed,
             enabled = !busy,
-            onChange = onMarkUnreviewedChange,
+            onChange = { onOptionsChange(options.copy(markUnreviewed = it)) },
         )
+    }
+    if (source != MigrationSource.YNAB4) {
+        SectionCard(stringResource(Res.string.migration_date_format_title)) {
+            val choices =
+                listOf(
+                    MigrationDateOrder.AUTO to Res.string.migration_date_format_auto,
+                    MigrationDateOrder.MONTH_FIRST to Res.string.migration_date_format_month_first,
+                    MigrationDateOrder.DAY_FIRST to Res.string.migration_date_format_day_first,
+                )
+            choices.forEachIndexed { index, (order, labelRes) ->
+                if (index > 0) DividerLine()
+                ChoiceRow(
+                    title = stringResource(labelRes),
+                    selected = options.dateOrder == order,
+                    onClick = { if (!busy) onOptionsChange(options.copy(dateOrder = order)) },
+                )
+            }
+        }
     }
 }
 

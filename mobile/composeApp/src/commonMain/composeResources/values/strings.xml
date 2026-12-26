@@ -2681,6 +2681,10 @@
     <string name="migration_change_file">Change file (%1$s)</string>
     <string name="migration_choose_file">Choose file</string>
     <string name="migration_continue">Continue</string>
+    <string name="migration_date_format_auto">Auto-detect</string>
+    <string name="migration_date_format_day_first">Day first (DD/MM/YYYY)</string>
+    <string name="migration_date_format_month_first">Month first (MM/DD/YYYY)</string>
+    <string name="migration_date_format_title">Date format</string>
     <string name="migration_destination_current">current budget</string>
     <string name="migration_destination_new">new budget</string>
     <string name="migration_done_button">Done</string>

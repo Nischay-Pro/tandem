@@ -2,6 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.migration.MigrationDateOrder
 import app.tandemforactual.data.migration.MigrationSource
 import java.io.File
 import kotlin.test.Test
@@ -268,8 +269,8 @@ class MigrationCommitTest {
         csvFile.writeText(
             """
             type,date,amount,currency_code,source_name,destination_name,category_name,internal_reference
-            withdrawal,2026-11-20,12.00,USD,FF Checking,Coffee,Dining,ff-usd
-            withdrawal,2026-11-20,99.00,EUR,FF Checking,Hotel,Travel,ff-eur
+            withdrawal,03/04/2026,12.00,USD,FF Checking,Coffee,Dining,ff-usd
+            withdrawal,03/04/2026,99.00,EUR,FF Checking,Hotel,Travel,ff-eur
             """.trimIndent() + "\n",
         )
         val result =
@@ -279,9 +280,12 @@ class MigrationCommitTest {
                 source = MigrationSource.FIREFLY,
                 filePath = csvFile.absolutePath,
                 expectedCurrency = "USD",
+                dateOrder = MigrationDateOrder.DAY_FIRST,
             )
         assertEquals(1, result.transactionsImported)
         assertEquals(1, result.skippedCount)
+        val date = client.budget("group", null).db.first("SELECT date FROM v_transactions WHERE imported_id = 'firefly:ff-usd'")!!["date"]
+        assertEquals(20260403L, (date as Number).toLong())
     }
 
     private suspend fun verifyMigrationFileErrors(

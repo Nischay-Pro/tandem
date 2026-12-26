@@ -28,12 +28,13 @@ Open **Settings → Your data → Import from another app** to walk through the 
 
 - **Run existing budget rules:** off by default so your existing rules don't overwrite imported history.
 - **Mark imported transactions as #unreviewed:** optionally tags imported entries so you can review them later.
+- **Date format (CSV imports):** defaults to **Auto-detect** (ISO, European dot/dash dates, and unambiguous slash dates work automatically), or choose **Month first (MM/DD/YYYY)** or **Day first (DD/MM/YYYY)** when your file has ambiguous dates like `03/04/2026`.
 
 ### Good to know before importing
 
 - **Re-importing into the same budget:** rows whose imported ID already exists in that account are skipped and counted in the skipped total. Choose **New budget** when you want a separate copy to review before switching.
 - **File size limits:** CSV exports are read line by line on this device (very long rows over 64 KB or 256 columns are rejected). YNAB4 zip files can be up to **50 MiB** (**256 MiB** unpacked).
-- **Dates and numbers:** ISO dates (`YYYY-MM-DD`), European dot/dash dates (`DD.MM.YYYY`, `DD-MM-YYYY`), and unambiguous slash dates (`25/11/2026` or `11/25/2026`) between **1995** and **2100** work automatically. Both US amounts (`1,234.56`) and European amounts (`12,50`, `1.234,56`, `1 234,56`) are supported, with `$`/`€`/`£`/`¥` symbols ignored (note: `1.234` with no comma is read as a decimal, not thousands). Ambiguous slash dates where both numbers are 12 or under (like `03/04/2026`) default to month-first `MM/DD/YYYY`, and ambiguous dash dates default to day-first `DD-MM-YYYY`; use [Statement imports](statement-imports.md) if you need to choose day-first for ambiguous slash dates.
+- **Dates and numbers:** ISO dates (`YYYY-MM-DD`), European dot/dash dates (`DD.MM.YYYY`, `DD-MM-YYYY`), and unambiguous slash dates (`25/11/2026` or `11/25/2026`) between **1995** and **2100** work automatically. Use the **Date format** option in step 3 if your CSV uses ambiguous dates like `03/04/2026`. Both US amounts (`1,234.56`) and European amounts (`12,50`, `1.234,56`, `1 234,56`) are supported, with `$`/`€`/`£`/`¥` symbols ignored (note: `1.234` with no comma is read as a decimal, not thousands).
 - **Currencies:** amounts with more than two decimal places are rounded to two decimals, including zero-decimal currencies like JPY.
 - **Encryption:** importing into a **New budget** creates an unencrypted budget. To import into an encrypted **Current budget**, unlock it first.
 - **Single-account statements:** for CSV, TSV, OFX, QFX, or QIF statements with date-format selection, use [Statement imports](statement-imports.md) from the account screen instead.
