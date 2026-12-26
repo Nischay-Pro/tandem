@@ -87,7 +87,14 @@ internal fun SessionQueueEffects(
         if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
     }
     DraftPhotoUpkeep(state, mobileSession)
-    LocalAlertEffects(env.postLocalAlert, state, mobileSession, appPreferencesStore)
+    LocalAlertEffects(
+        env.postLocalAlert,
+        state,
+        mobileSession,
+        appPreferencesStore,
+        env.appResumeEvents,
+        env.notificationPermissionEnabled,
+    )
     CancelAlertsOnBudgetSwitch(state.selectedBudgetId, env.onBudgetClosed)
 }
 
@@ -230,6 +237,7 @@ private val QUICK_DESTINATION_ROUTES =
         QuickAction.SUBSCRIPTIONS to AppRoute.SUBSCRIPTIONS,
         QuickAction.READ_ONLY to AppRoute.SECURITY_PRIVACY,
         QuickAction.RECEIPT_PHOTOS to AppRoute.RECEIPT_PHOTOS,
+        QuickAction.YEAR_REVIEW to AppRoute.YEAR_REVIEW,
         QuickAction.SYNC_CENTER to AppRoute.SYNC_CENTER,
         QuickAction.BUDGET to AppRoute.BUDGET,
         QuickAction.ACTIVITY to AppRoute.ACTIVITY,

@@ -173,6 +173,9 @@ surfaces:
   notification:UPCOMING_BILLS:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
     label: Upcoming schedules
+  notification:YEAR_REVIEW:
+    docs: using/features/appearance.md#money
+    label: Year in review
   qs-tile:QuickAddTileService:
     docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
   report-insight:AGE_OF_MONEY:
@@ -385,6 +388,8 @@ surfaces:
     label: welcome screen
   route:WHAT_IF:
     docs: using/features/what-if.md
+  route:YEAR_REVIEW:
+    docs: using/features/insights.md#year-in-review
   rule-action:*:
     docs: using/features/rules.md#actions
   setting:appearance_high_contrast:
@@ -439,6 +444,8 @@ surfaces:
     docs: using/features/appearance.md#sync-and-safety
   setting:notifications_sync_reminders:
     docs: using/features/appearance.md#sync-and-safety
+  setting:notifications_year_review:
+    docs: using/features/appearance.md#money
   setting:payment_format_write_pattern:
     docs: using/automations/payment-messages.md#writing-the-pattern-yourself
   setting:security_biometric_unlock:
@@ -702,6 +709,7 @@ pages:
   using/features/index.md:
     images: hero-{mode}
   using/features/insights.md:
+    screens: year-review
     images: features/insights-reports-{mode}
   using/features/loans-and-deposits.md:
     screens: account-detail:Car loan@end

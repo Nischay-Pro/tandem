@@ -84,6 +84,8 @@ import app.tandemforactual.ui.generated.resources.notifications_sync_and_safety
 import app.tandemforactual.ui.generated.resources.notifications_sync_reminders
 import app.tandemforactual.ui.generated.resources.notifications_sync_reminders_detail
 import app.tandemforactual.ui.generated.resources.notifications_turn_on
+import app.tandemforactual.ui.generated.resources.notifications_year_review
+import app.tandemforactual.ui.generated.resources.notifications_year_review_detail
 import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.setup_alerts_bills
 import app.tandemforactual.ui.generated.resources.setup_alerts_overspending_detail
@@ -117,8 +119,28 @@ internal fun NotificationsScreen(
         val switches = AlertSwitches(alertsEnabled, alertsEnabled && backgroundSyncSupported && state.backgroundSyncEnabled, askOnEnable)
         SyncAndSafetySection(state, switches)
         MoneyAlertsSection(state, switches)
+        AnnualReviewAlertsSection(state, switches)
         QuietHoursSection(state)
         if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
+    }
+}
+
+/** The yearly reminder that opens this budget's annual review. */
+@Composable
+private fun AnnualReviewAlertsSection(
+    state: AppState,
+    switches: AlertSwitches,
+) {
+    SectionCard(stringResource(Res.string.notifications_year_review)) {
+        ToggleRow(
+            stringResource(Res.string.notifications_year_review),
+            stringResource(Res.string.notifications_year_review_detail),
+            state.yearReviewAlerts,
+            enabled = switches.enabled,
+        ) {
+            state.yearReviewAlerts = it
+            switches.askOnEnable(it)
+        }
     }
 }
 

@@ -27,7 +27,7 @@ Tandem is available in English, English (UK), Czech, Danish, German, Spanish, Fr
 
 ## Granular notifications and quiet hours
 
-Open **Settings → Notifications** to choose which alerts you want. Every alert starts off. Turning one on asks for permission to send notifications if Tandem doesn't have it yet. Alerts on Home and in the app still show for anything that needs attention.
+Open **Settings → Notifications** to choose which alerts you want. Alerts start off, except **Year in review**, which starts on so Tandem can remind you each December. Turn that switch off if you don't want the annual reminder. Turning an alert on asks for permission to send notifications if Tandem doesn't have it yet. Alerts on Home and in the app still show for anything that needs attention.
 
 **Allow notifications** at the top shows whether your device lets Tandem send notifications. Switch it to change that in the system's notification settings. Where Tandem can't read that, it shows **Turn on** or a button to open the system **Settings** instead. While notifications are off, the alert switches below are dimmed and a note says they can't arrive until you turn on **Allow notifications**.
 
@@ -44,7 +44,7 @@ The other switches are dimmed until you turn background sync on. An alert that w
 
 ### Where an alert opens
 
-Tapping an alert opens the matching screen, also when Tandem was closed or locked: it waits behind the app lock. Sync, review and rejected-edit alerts open Sync Center. Bank sync failures open Bank connections. Upcoming schedules open Schedules. Card payments open Accounts. Overspending opens the Budget. Large transactions open Activity. Changes from other devices open Change history. New transactions to categorize open Review transactions. The screen shown is the open budget's.
+Tapping an alert opens the matching screen, also when Tandem was closed or locked: it waits behind the app lock. Sync, review and rejected-edit alerts open Sync Center. Bank sync failures open Bank connections. Upcoming schedules open Schedules. Card payments open Accounts. Overspending opens the Budget. Large transactions open Activity. Changes from other devices open Change history. New transactions to categorize open Review transactions. **Year in review** opens that budget's annual recap. The screen shown is the open budget's.
 
 When you switch to another budget, the alerts about the first one leave your notification tray, so a tap never opens the wrong budget.
 
@@ -61,6 +61,7 @@ When you switch to another budget, the alerts about the first one leave your not
 - **Upcoming schedules**: before a scheduled bill is due. Choose **1 day ahead**, **3 days ahead** (the default) or **7 days ahead**. Each payment is announced once. A skipped or moved payment is announced again for its new date. With several due, one alert names the first and counts the rest. A bill due today says so.
 - **Break through Focus** (iPhone and iPad): shows while **Upcoming schedules** is on. Bills due today arrive as time-sensitive notifications.
 - **Card payments due**: credit cards with a due day and a balance owed, as many days ahead as Upcoming schedules.
+- **Year in review**: on the first app open during December, Tandem posts a dismissible reminder to see this budget's current-year recap. It posts once per budget per year and follows Quiet hours.
 - **Receipt photo clean-up**: when old receipt photos are deleted to keep within your [receipt photo settings](../bank-sync/receipt-scanning.md#receipt-photos). The alert opens the **Receipt photos** page.
 - **Overspending alerts**: when a category goes over budget this month.
 - **Subscription price went up**: when a subscription charges more than before. Each rise is announced once, and the alert opens Subscriptions.

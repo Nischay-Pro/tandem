@@ -16,6 +16,7 @@ import app.tandemforactual.ui.feature.insights.MonthlyReviewScreen
 import app.tandemforactual.ui.feature.insights.SpendingForecastScreen
 import app.tandemforactual.ui.feature.insights.SpendingTrendsScreen
 import app.tandemforactual.ui.feature.insights.SubscriptionsScreen
+import app.tandemforactual.ui.feature.insights.YearReviewScreen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_bill_calendar
 import app.tandemforactual.ui.generated.resources.menu_bill_calendar_hint
@@ -29,8 +30,11 @@ import app.tandemforactual.ui.generated.resources.menu_spending_trends
 import app.tandemforactual.ui.generated.resources.menu_spending_trends_hint
 import app.tandemforactual.ui.generated.resources.menu_subscriptions
 import app.tandemforactual.ui.generated.resources.menu_subscriptions_hint
+import app.tandemforactual.ui.generated.resources.menu_year_review
+import app.tandemforactual.ui.generated.resources.menu_year_review_hint
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.ChartSpline
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
@@ -75,11 +79,20 @@ internal val insightsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     SpendingForecastScreen(state, mobileSession, liveBudgetMonth)
                 }
             },
+        AppRoute.YEAR_REVIEW to
+            @Composable { ctx -> with(ctx) { YearReviewScreen(state, navigation, mobileSession, liveAccounts, liveBudgetMonth) } },
     )
 
 /** This feature's entries in the full-screen menu. */
 internal val insightsMenu: List<MenuEntry> =
     listOf(
+        MenuEntry(125) { ctx ->
+            with(ctx) {
+                AppMenuItem(Lucide.ChartNoAxesCombined, uiText(Res.string.menu_year_review), uiText(Res.string.menu_year_review_hint)) {
+                    open(AppRoute.YEAR_REVIEW)
+                }
+            }
+        },
         MenuEntry(130) { ctx ->
             with(ctx) {
                 AppMenuItem(Lucide.CalendarCheck, uiText(Res.string.menu_monthly_review), uiText(Res.string.menu_monthly_review_hint)) {

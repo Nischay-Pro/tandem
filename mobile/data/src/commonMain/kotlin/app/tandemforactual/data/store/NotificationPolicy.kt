@@ -20,6 +20,7 @@ enum class AlertKind(
     PRICE_RISE("priceRiseAlerts"),
     OTHER_DEVICE_CHANGES("otherDeviceChangeAlerts"),
     RECEIPT_PHOTOS("receiptPhotoAlerts"),
+    YEAR_REVIEW("yearReviewAlerts"),
 }
 
 /** A daily window, in minutes after midnight, when notifications stay silent. It may wrap past midnight. */
@@ -124,6 +125,7 @@ private fun privateAlertMessage(
         AlertKind.LARGE_TRANSACTION, AlertKind.UNCATEGORIZED -> "New transaction to review."
         AlertKind.BANK_SYNC_FAILURE -> "A bank connection needs attention."
         AlertKind.PRICE_RISE -> "A subscription costs more now."
+        AlertKind.YEAR_REVIEW -> "Your annual money recap is ready to explore."
         else -> "Open Tandem to see what changed."
     }
 
@@ -136,6 +138,21 @@ data class LocalAlert(
     val urgent: Boolean = false,
     val dueToday: Boolean = false,
 )
+
+/** Once each December, on the first app open for this budget, invite the person to its year review. */
+suspend fun yearReviewReminderAlert(
+    preferences: AppPreferencesStore,
+    budgetId: String,
+    today: String,
+): LocalAlert? {
+    if (budgetId.isBlank() || today.getOrNull(5) != '1' || today.getOrNull(6) != '2') return null
+    val year = today.take(4)
+    val key = "internal:year-review-reminders:$budgetId"
+    val announced = preferences.announcedIds(key).orEmpty()
+    if (year in announced) return null
+    preferences.putValue(key, (announced + year).sorted().joinToString(","))
+    return LocalAlert(AlertKind.YEAR_REVIEW, "Your year in Tandem", "Your annual money recap is ready to explore.")
+}
 
 internal suspend fun AppPreferencesStore.announcedIds(key: String): Set<String>? =
     read()[key]
