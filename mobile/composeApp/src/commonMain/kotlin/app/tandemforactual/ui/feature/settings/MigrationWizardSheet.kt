@@ -141,10 +141,10 @@ internal fun MigrationWizardSheet(
     var resultSummary by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val pickFile =
-        rememberStatementFilePicker(binary = true) { file: PickedStatementFile ->
+        rememberStatementFilePicker { file: PickedStatementFile ->
             pickedFile = file.name
-            pickedBytes = file.bytes
-            error = null
+            pickedBytes = file.contents?.encodeToByteArray()
+            error = file.errorMessage?.let { readErrorText }
         }
     val rawStep = WizardStep.entries.firstOrNull { it.name == stepName } ?: WizardStep.SOURCE
     val step = if (rawStep == WizardStep.REVIEW && pickedBytes == null) WizardStep.FILE else rawStep
@@ -152,6 +152,7 @@ internal fun MigrationWizardSheet(
     val reduceMotion = tandemReduceMotion
     val readOnlyText = stringResource(Res.string.read_only_change_not_saved)
     val unlockErrorText = stringResource(Res.string.migration_error_password)
+    val readErrorText = stringResource(Res.string.migration_error_generic)
 
     val finishWizard: () -> Unit = {
         val pendingOpen = createdBudget

@@ -31,7 +31,7 @@ class StreamingCsvReader(
                     return fields
                 }
                 val continuation = readPhysicalLine() ?: return (fields + field.toString())
-                require(continuation.length < maxRecordChars - totalChars) {
+                require(continuation.length <= maxRecordChars - totalChars) {
                     "CSV record exceeds $maxRecordChars characters (possible unclosed quote)"
                 }
                 totalChars += continuation.length + 1

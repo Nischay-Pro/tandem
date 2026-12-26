@@ -85,8 +85,7 @@ fun parseOrderAmount(raw: String): Long? {
         mark >= 0 &&
             decimals == 3 &&
             number[mark] == '.' &&
-            number.substring(0, mark).indexOf('.') < 0 &&
-            number.substring(mark + 1).indexOf(',') < 0
+            number.substring(0, mark).indexOf('.') < 0
     val hundredths =
         if (mark >= 0 && (decimals in 1..ActualAmounts.DECIMALS || isThreeDecimal)) {
             val whole =

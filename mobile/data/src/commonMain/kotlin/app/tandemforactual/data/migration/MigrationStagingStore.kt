@@ -117,7 +117,7 @@ class MigrationStagingStore(
         )
     }
 
-    internal fun clearRows() {
+    fun clearRows() {
         runCatching { db.execute("DELETE FROM migration_staging") }
     }
 

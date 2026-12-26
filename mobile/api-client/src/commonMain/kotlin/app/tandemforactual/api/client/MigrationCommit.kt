@@ -15,7 +15,6 @@ import app.tandemforactual.data.migration.StagedTransaction
 import app.tandemforactual.data.migration.Ynab4Importer
 import app.tandemforactual.data.migration.Ynab4MonthlyAllocation
 import app.tandemforactual.data.migration.streamingCsvReaderOf
-import kotlin.uuid.Uuid
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
@@ -97,51 +96,40 @@ suspend fun TandemApiClient.importMigrationToBudget(
     onProgress: (Int) -> Unit = {},
 ): MigrationCommitResult =
     call {
-        val files = budgetFiles ?: throw TandemApiException("not_supported")
-        val scratch = "migrate-${newId()}"
+        budgetFiles ?: throw TandemApiException("not_supported")
+        val target = budget(budgetId, encryptionPassword)
+        val staging = MigrationStagingStore(target.db)
         try {
-            val db =
-                if (files.canSeal) {
-                    files.installSealed(scratch, ByteArray(0), Uuid.random().toByteArray() + Uuid.random().toByteArray(), "{}")
+            var ynab4Allocations: List<Ynab4MonthlyAllocation> = emptyList()
+            var ynab4CategoryNames: Map<String, String> = emptyMap()
+            val skipped =
+                if (source == MigrationSource.YNAB4) {
+                    val y4 = Ynab4Importer.stageZipArchive(bytes, staging)
+                    ynab4Allocations = y4.allocations
+                    ynab4CategoryNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }
+                    y4.skippedCount
                 } else {
-                    files.install(scratch, ByteArray(0))
+                    staging
+                        .stageCsv(
+                            reader = streamingCsvReaderOf(bytes.decodeToString()),
+                            source = source,
+                            expectedCurrency = expectedCurrency,
+                        ).skippedCount
                 }
-            try {
-                val staging = MigrationStagingStore(db)
-                var ynab4Allocations: List<Ynab4MonthlyAllocation> = emptyList()
-                var ynab4CategoryNames: Map<String, String> = emptyMap()
-                val skipped =
-                    if (source == MigrationSource.YNAB4) {
-                        val y4 = Ynab4Importer.stageZipArchive(bytes, staging)
-                        ynab4Allocations = y4.allocations
-                        ynab4CategoryNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }
-                        y4.skippedCount
-                    } else {
-                        staging
-                            .stageCsv(
-                                reader = streamingCsvReaderOf(bytes.decodeToString()),
-                                source = source,
-                                expectedCurrency = expectedCurrency,
-                            ).skippedCount
-                    }
-                val target = budget(budgetId, encryptionPassword)
-                val committed =
-                    commitStagedPages(
-                        target = target,
-                        todayIso = today(),
-                        staging = staging,
-                        runRules = runRules,
-                        markUnreviewed = markUnreviewed,
-                        ynab4Allocations = ynab4Allocations,
-                        ynab4CategoryNames = ynab4CategoryNames,
-                        onProgress = onProgress,
-                    )
-                committed.copy(source = source, skippedCount = skipped, budgetId = budgetId)
-            } finally {
-                db.close()
-            }
+            val committed =
+                commitStagedPages(
+                    target = target,
+                    todayIso = today(),
+                    staging = staging,
+                    runRules = runRules,
+                    markUnreviewed = markUnreviewed,
+                    ynab4Allocations = ynab4Allocations,
+                    ynab4CategoryNames = ynab4CategoryNames,
+                    onProgress = onProgress,
+                )
+            committed.copy(source = source, skippedCount = skipped, budgetId = budgetId)
         } finally {
-            files.remove(scratch)
+            staging.clearRows()
         }
     }
 
@@ -168,7 +156,7 @@ private suspend fun commitStagedPages(
     while (true) {
         val page = staging.readPage(afterSeq, MIGRATION_BATCH_SIZE)
         if (page.isEmpty()) break
-        target.edit(todayIso) { edits ->
+        target.edit(todayIso, once = null) { edits ->
             val tx = ActualTransactions(target.writer)
             val byAccount = page.groupBy(StagedTransaction::accountName)
             byAccount.forEach { (accountName, rows) ->
@@ -216,7 +204,7 @@ private suspend fun commitStagedPages(
     var allocationsImported = 0
     if (ynab4Allocations.isNotEmpty()) {
         ynab4Allocations.chunked(MIGRATION_BATCH_SIZE).forEach { chunk ->
-            target.edit(todayIso) { edits ->
+            target.edit(todayIso, once = null) { edits ->
                 chunk.forEach { alloc ->
                     if (alloc.budgetedMinor == 0L && !alloc.carryover) return@forEach
                     val rawCat = ynab4CategoryNames[alloc.categoryId] ?: return@forEach
