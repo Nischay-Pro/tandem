@@ -258,36 +258,81 @@ private fun YearReviewMonthBars(
     highestMonth: YearReviewMonth?,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium)) {
-        Row(
-            Modifier.fillMaxWidth().height(116.dp),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-            verticalAlignment = Alignment.Bottom,
-        ) {
-            report.months.forEach { month ->
-                val fraction = (month.spendingMinor.coerceAtLeast(0L).toFloat() / max.toFloat()).coerceIn(0f, 1f)
-                val barDescription =
-                    stringResource(
-                        Res.string.insights_year_review_category_month,
-                        formatShortMonthName(month.month),
-                        state.maskedCurrency(month.spendingMinor),
-                    )
-                Column(Modifier.weight(1f).fillMaxHeight(), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
-                        Box(
-                            Modifier
-                                .semantics { contentDescription = barDescription }
-                                .width(12.dp)
-                                .height((88.dp * fraction).coerceAtLeast(3.dp))
-                                .clip(RoundedCornerShape(TandemShapes.small))
-                                .background(monthBarColor(month, highestMonth)),
+        if (LocalDensity.current.fontScale >= 1.3f) {
+            Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                report.months.forEach { month ->
+                    val fraction = (month.spendingMinor.coerceAtLeast(0L).toFloat() / max.toFloat()).coerceIn(0f, 1f)
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            formatShortMonthName(month.month),
+                            color = tandemPalette.text,
+                            fontSize = TandemTypography.body,
+                        )
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                            Text(
+                                state.maskedCurrency(month.spendingMinor),
+                                color = tandemPalette.text,
+                                fontSize = TandemTypography.compactBody,
+                                style = tabularTextStyle,
+                            )
+                            Box(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .height(8.dp)
+                                    .clip(RoundedCornerShape(TandemShapes.small))
+                                    .background(tandemPalette.raised),
+                            ) {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth(fraction)
+                                        .fillMaxHeight()
+                                        .background(monthBarColor(month, highestMonth)),
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        } else {
+            Row(
+                Modifier.fillMaxWidth().height(116.dp),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+                verticalAlignment = Alignment.Bottom,
+            ) {
+                report.months.forEach { month ->
+                    val fraction = (month.spendingMinor.coerceAtLeast(0L).toFloat() / max.toFloat()).coerceIn(0f, 1f)
+                    val barDescription =
+                        stringResource(
+                            Res.string.insights_year_review_category_month,
+                            formatShortMonthName(month.month),
+                            state.maskedCurrency(month.spendingMinor),
+                        )
+                    Column(
+                        Modifier.weight(1f).fillMaxHeight().semantics(mergeDescendants = true) {
+                            contentDescription = barDescription
+                        },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+                            Box(
+                                Modifier
+                                    .width(12.dp)
+                                    .height((88.dp * fraction).coerceAtLeast(3.dp))
+                                    .clip(RoundedCornerShape(TandemShapes.small))
+                                    .background(monthBarColor(month, highestMonth)),
+                            )
+                        }
+                        Text(
+                            formatShortMonthName(month.month),
+                            color = tandemPalette.muted,
+                            fontSize = TandemTypography.label,
+                            maxLines = 1,
                         )
                     }
-                    Text(
-                        formatShortMonthName(month.month),
-                        color = tandemPalette.muted,
-                        fontSize = TandemTypography.label,
-                        maxLines = 1,
-                    )
                 }
             }
         }
