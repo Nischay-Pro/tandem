@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.HEX_RADIX
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
+import app.tandemforactual.ui.core.session.HttpStatus
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
 /** Where this device syncs planning details. Each device chooses for itself; the choice never syncs. */
@@ -162,7 +163,14 @@ internal fun folderFailureStatus(error: Exception): PlanningSyncStatus? =
         }
 
         is WebDavException -> {
-            if (error.problem == WebDavProblem.SIGN_IN_REJECTED) PlanningSyncStatus.FOLDER_REJECTED else PlanningSyncStatus.WAITING
+            val forbiddenAccess =
+                error.status == HttpStatus.FORBIDDEN &&
+                    error.problem in setOf(WebDavProblem.OPEN_FOLDER, WebDavProblem.LIST_FOLDER, WebDavProblem.CREATE_FOLDER)
+            if (error.problem == WebDavProblem.SIGN_IN_REJECTED || forbiddenAccess) {
+                PlanningSyncStatus.FOLDER_REJECTED
+            } else {
+                PlanningSyncStatus.WAITING
+            }
         }
 
         else -> {

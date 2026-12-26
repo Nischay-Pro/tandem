@@ -2,11 +2,14 @@ package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
+import app.tandemforactual.api.client.WebDavException
+import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.data.planning.FolderPlanningTransport
 import app.tandemforactual.data.planning.PlanningFolder
 import app.tandemforactual.data.planning.PlanningTransport
 import app.tandemforactual.ui.URL
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import app.tandemforactual.ui.newPlanningTestDatabase
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -98,5 +101,25 @@ class PlanningSyncRouteTest {
     @Test
     fun withoutASavedChoiceTheExtensionServiceIsTheDefault() {
         assertEquals(PlanningSyncBackend.GATEWAY, planningSyncAccess(emptyMap(), { null }, null).backend)
+    }
+
+    @Test
+    fun forbiddenWebDavResponseIsReportedAsRejected() {
+        assertEquals(
+            PlanningSyncStatus.FOLDER_REJECTED,
+            folderFailureStatus(WebDavException(403, WebDavProblem.OPEN_FOLDER)),
+        )
+        assertEquals(
+            PlanningSyncStatus.WAITING,
+            folderFailureStatus(WebDavException(403, WebDavProblem.UPLOAD)),
+        )
+        assertEquals(
+            PlanningSyncStatus.FOLDER_REJECTED,
+            folderFailureStatus(WebDavException(401, WebDavProblem.SIGN_IN_REJECTED)),
+        )
+        assertEquals(
+            PlanningSyncStatus.WAITING,
+            folderFailureStatus(WebDavException(500, WebDavProblem.UPLOAD)),
+        )
     }
 }

@@ -5,6 +5,7 @@ import app.tandemforactual.data.store.UnlockedWriteLock
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
@@ -290,5 +291,55 @@ class FolderPlanningSyncTest {
             tablet.sync()
             assertEquals(listOf("Holiday"), tablet.goals().map { it.name })
             assertFalse(phone.sync.rotate(oldKey, PlanningCipher.newKey(), newSecret) {})
+        }
+
+    @Test
+    fun aCorruptOrPartialKeyFileWaitsInsteadOfBeingOverwritten() =
+        folderDevices(1) { folder, (phone) ->
+            val secret = ByteArray(32) { 6 }
+            phone.sync.agreeOnKey(phone.key, secret, PlanningKeyWrapping.RECOVERY_KEY)
+            val keyName = folder.files.keys.single { it.endsWith(".key") }
+            val original = folder.files.getValue(keyName)
+            folder.files[keyName] = "{".encodeToByteArray()
+
+            assertFailsWith<PlanningFileNotReadyException> {
+                phone.sync.agreeOnKey(PlanningCipher.newKey(), secret, PlanningKeyWrapping.RECOVERY_KEY)
+            }
+            assertContentEquals("{".encodeToByteArray(), folder.files.getValue(keyName))
+
+            folder.files[keyName] = original
+            assertContentEquals(phone.key, phone.sync.agreeOnKey(PlanningCipher.newKey(), secret, PlanningKeyWrapping.RECOVERY_KEY))
+        }
+
+    @Test
+    fun compactionPersistsTheSnapshotBeforeDeletingOldBatches() =
+        folderDevices(1) { folder, (phone) ->
+            repeat(7) { round ->
+                phone.store.save(SavingsGoal("g$round", "Goal", 1_000, "USD"))
+                phone.sync()
+            }
+            val failing =
+                object : PlanningFolder by folder {
+                    override suspend fun delete(name: String) {
+                        error("delete interrupted")
+                    }
+                }
+            val transport = FolderPlanningTransport(failing, "b", { phone.key }, phone.memory)
+            val sync = PlanningSync(phone.dao, "b", transport) { phone.time }
+            phone.store.save(SavingsGoal("last", "Goal", 1_000, "USD"))
+
+            assertFailsWith<IllegalStateException> { sync.sync(PlanningCipher(phone.key)) }
+            val snapshotSeq =
+                folder
+                    .named(".snapshot")
+                    .single()
+                    .substringAfterLast('-')
+                    .substringBefore('.')
+                    .toLong()
+            assertTrue(phone.memory.value!!.contains("\"written\":$snapshotSeq"))
+
+            // Next sync must not create another snapshot when old batches couldn't be deleted.
+            sync.sync(PlanningCipher(phone.key))
+            assertEquals(1, folder.named(".snapshot").size)
         }
 }

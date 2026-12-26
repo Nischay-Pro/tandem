@@ -21,6 +21,8 @@ import io.ktor.http.isSuccess
 import io.ktor.http.takeFrom
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlin.random.Random
+import kotlinx.coroutines.CancellationException
 
 /** Which step with the WebDAV server failed, so the app can explain it in the person's language. */
 enum class WebDavProblem {
@@ -66,7 +68,7 @@ class WebDavClient(
         if (found.status == HttpStatusCode.NotFound) {
             val created = send(MKCOL, folder)
             if (!created.status.isSuccess()) fail(created, WebDavProblem.CREATE_FOLDER)
-        } else if (!found.status.isSuccess()) {
+        } else if (found.status != HttpStatusCode.MultiStatus) {
             fail(found, WebDavProblem.OPEN_FOLDER)
         }
     }
@@ -83,7 +85,32 @@ class WebDavClient(
     override suspend fun write(
         name: String,
         bytes: ByteArray,
-    ) = upload(name, bytes)
+    ) {
+        val temp = "$name.${tempTag()}.partial"
+        try {
+            upload(temp, bytes)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Throwable) {
+            runCatching { delete(temp) }
+            throw error
+        }
+        try {
+            move(temp, name)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: WebDavException) {
+            runCatching { delete(temp) }
+            if (error.status in MOVE_FALLBACK_STATUSES) {
+                upload(name, bytes)
+            } else {
+                throw error
+            }
+        } catch (error: Throwable) {
+            runCatching { delete(temp) }
+            throw error
+        }
+    }
 
     override suspend fun read(name: String): ByteArray? {
         val response = send(HttpMethod.Get, file(name))
@@ -108,20 +135,26 @@ class WebDavClient(
     /** The names of the files directly inside the folder. */
     override suspend fun list(): List<String> {
         val response = send(PROPFIND, folder) { header("Depth", "1") }
-        if (!response.status.isSuccess()) fail(response, WebDavProblem.LIST_FOLDER)
-        val own = Url(folder).encodedPath.trimEnd('/').decodeURLPart()
+        if (response.status != HttpStatusCode.MultiStatus) fail(response, WebDavProblem.LIST_FOLDER)
+        val own = Url(folder).encodedPath.trimEnd('/')
         return hrefs(response.bodyAsText())
-            .map {
-                URLBuilder(folder)
-                    .takeFrom(it)
-                    .build()
-                    .encodedPath
-                    .trimEnd('/')
-            }.filter { it.decodeURLPart() != own }
+            .mapNotNull { resolveHref(it) }
+            .filter { it != own && it.substringBeforeLast('/') == own }
             .map { it.substringAfterLast('/').decodeURLPart() }
             .filter { it.isNotEmpty() }
             .distinct()
     }
+
+    private fun resolveHref(href: String): String? =
+        runCatching {
+            val resolved =
+                if (href.startsWith("/") || "://" in href) {
+                    URLBuilder(folder).takeFrom(href).build()
+                } else {
+                    URLBuilder(folder).takeFrom(folder + href.removePrefix("./")).build()
+                }
+            resolved.encodedPath.trimEnd('/')
+        }.getOrNull()
 
     override suspend fun delete(name: String) {
         val response = send(HttpMethod.Delete, file(name))
@@ -165,12 +198,48 @@ class WebDavClient(
         private val PROPFIND = HttpMethod("PROPFIND")
         private val MKCOL = HttpMethod("MKCOL")
         private val MOVE = HttpMethod("MOVE")
+        private val MOVE_FALLBACK_STATUSES = setOf(400, 403, 405, 412, 501, 502)
+        private val ENTITY_REGEX = Regex("&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);")
+
+        private fun tempTag(): String =
+            Random
+                .nextBytes(4)
+                .joinToString("") { (it.toInt() and 0xff).toString(16).padStart(2, '0') }
 
         private fun hrefs(xml: String): List<String> =
-            Regex("<(?:[A-Za-z0-9]+:)?href>([^<]*)</(?:[A-Za-z0-9]+:)?href>", RegexOption.IGNORE_CASE)
+            Regex("<(?:[A-Za-z_][A-Za-z0-9._-]*:)?href(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z_][A-Za-z0-9._-]*:)?href>", RegexOption.IGNORE_CASE)
                 .findAll(xml)
-                .map {
-                    it.groupValues[1].trim()
-                }.toList()
+                .map { unescapeXml(it.groupValues[1].trim()) }
+                .toList()
+
+        private fun unescapeXml(text: String): String =
+            ENTITY_REGEX.replace(text) { match ->
+                when (val entity = match.groupValues[1]) {
+                    "amp" -> "&"
+                    "lt" -> "<"
+                    "gt" -> ">"
+                    "quot" -> "\""
+                    "apos" -> "'"
+                    else -> decodeNumericEntity(entity) ?: match.value
+                }
+            }
+
+        private fun decodeNumericEntity(entity: String): String? {
+            val codePoint =
+                if (entity.startsWith("#x")) {
+                    entity.substring(2).toIntOrNull(16)
+                } else {
+                    entity.substring(1).toIntOrNull(10)
+                } ?: return null
+            if (codePoint !in 0..0x10FFFF) return null
+            return if (codePoint <= 0xFFFF) {
+                codePoint.toChar().toString()
+            } else {
+                val adjusted = codePoint - 0x10000
+                val high = (0xD800 + (adjusted shr 10)).toChar()
+                val low = (0xDC00 + (adjusted and 0x3FF)).toChar()
+                charArrayOf(high, low).concatToString()
+            }
+        }
     }
 }

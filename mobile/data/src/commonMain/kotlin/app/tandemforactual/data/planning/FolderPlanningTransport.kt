@@ -150,15 +150,18 @@ class FolderPlanningTransport(
     }
 
     /**
-     * Once this device has written enough batches, folds all its files into one snapshot holding each cell's newest
-     * message, then deletes the files it covers. Nothing is deleted unless every one of them could be read.
+     * Once this device has written enough batches past its newest snapshot, folds all its files into one snapshot
+     * holding each cell's newest message, then deletes the files it covers. Nothing is deleted unless every one of them
+     * could be read. Counting only batches newer than the newest snapshot prevents unbounded snapshot growth if a server
+     * refuses deletes.
      */
     private suspend fun compact(
         cipher: PlanningCipher,
         state: FolderState,
         own: List<FolderFile>,
     ): FolderState {
-        if (own.count { !it.snapshot } < COMPACT_AFTER) return state
+        val newestSnapshot = own.filter { it.snapshot }.maxByOrNull { it.seq }?.seq ?: 0L
+        if (own.count { !it.snapshot && it.seq > newestSnapshot } < COMPACT_AFTER) return state
         val newest = linkedMapOf<String, SealedPlanningMessage>()
         for (file in own.sortedBy { it.seq }) {
             for (message in files.open(cipher, file) ?: return state) {
@@ -168,8 +171,10 @@ class FolderPlanningTransport(
         val seq = state.seq + 1
         save(state.copy(seq = seq))
         files.write(cipher, FolderFile(state.keyTag, state.device, seq, snapshot = true), newest.values.toList())
+        val updated = state.copy(seq = seq, written = seq)
+        save(updated)
         own.forEach { files.delete(it) }
-        return state.copy(seq = seq, written = seq)
+        return updated
     }
 
     /** What this device knows about the folder under the current key; a new key starts over, keeping the device and numbers. */
@@ -244,8 +249,11 @@ private class FolderFiles(
     private val pattern = Regex("${Regex.escape("$PREFIX$budgetTag-")}([0-9a-f]{8})-([0-9a-f]{16})-(\\d{10})\\.(batch|snapshot)")
 
     suspend fun readKey(): WrappedPlanningKey? {
-        val body = Json.parseToJsonElement(folder.read(keyName)?.decodeToString() ?: return null).jsonObject
-        return WrappedPlanningKey(body.text("keyId"), body.bytes("wrappedKey"), body.bytes("wrapSalt"), body.bytes("keyCheck"))
+        val raw = folder.read(keyName) ?: return null
+        return runCatching {
+            val body = Json.parseToJsonElement(raw.decodeToString()).jsonObject
+            WrappedPlanningKey(body.text("keyId"), body.bytes("wrappedKey"), body.bytes("wrapSalt"), body.bytes("keyCheck"))
+        }.getOrElse { throw PlanningFileNotReadyException(keyName) }
     }
 
     suspend fun writeKey(key: WrappedPlanningKey) {

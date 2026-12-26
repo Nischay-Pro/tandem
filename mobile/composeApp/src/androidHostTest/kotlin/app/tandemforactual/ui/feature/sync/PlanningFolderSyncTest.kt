@@ -66,6 +66,34 @@ class PlanningFolderSyncTest {
                     respond("", HttpStatusCode.Created)
                 }
 
+                "MOVE" -> {
+                    val destination = request.headers["Destination"]?.takeIf { it.isNotBlank() }
+                    val to = destination?.substringAfterLast('/').orEmpty()
+                    val exists = to in files
+                    when {
+                        to.isEmpty() -> {
+                            respond("", HttpStatusCode.BadRequest)
+                        }
+
+                        exists && request.headers["Overwrite"] == "F" -> {
+                            respond("", HttpStatusCode.PreconditionFailed)
+                        }
+
+                        else -> {
+                            val moved = files.remove(request.url.encodedPath.substringAfterLast('/'))
+                            if (moved != null) files[to] = moved
+                            respond(
+                                "",
+                                when {
+                                    moved == null -> HttpStatusCode.NotFound
+                                    exists -> HttpStatusCode.NoContent
+                                    else -> HttpStatusCode.Created
+                                },
+                            )
+                        }
+                    }
+                }
+
                 "GET" -> {
                     files[request.url.encodedPath.substringAfterLast('/')]?.let { respond(it, HttpStatusCode.OK) }
                         ?: respond("", HttpStatusCode.NotFound)
