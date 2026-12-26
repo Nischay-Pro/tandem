@@ -31,7 +31,6 @@ import app.tandemforactual.ui.generated.resources.insights_year_review_crypto_ho
 import app.tandemforactual.ui.generated.resources.insights_year_review_debt_plan_partial
 import app.tandemforactual.ui.generated.resources.insights_year_review_debt_plan_ready
 import app.tandemforactual.ui.generated.resources.insights_year_review_debt_plan_unavailable
-import app.tandemforactual.ui.generated.resources.insights_year_review_retirement_profiles
 import app.tandemforactual.ui.generated.resources.insights_year_review_savings_goal_progress
 import app.tandemforactual.ui.generated.resources.insights_year_review_snapshot_today
 import app.tandemforactual.ui.generated.resources.insights_year_review_tandem_snapshot
@@ -93,7 +92,7 @@ internal data class YearReviewTandemSnapshot(
     val cryptoTotalMinor: Long?,
 ) {
     val hasContent: Boolean
-        get() = goals + debtAccounts + retirementPlans + investmentHoldings + cryptoHoldings > 0
+        get() = goals + debtAccounts + investmentHoldings + cryptoHoldings > 0
 }
 
 @Composable
@@ -117,11 +116,6 @@ internal fun YearReviewTandemSnapshotCard(
                     )
                 }
                 if (snapshot.debtAccounts > 0) YearReviewDebtLine(snapshot)
-                if (snapshot.retirementPlans > 0) {
-                    SnapshotLine(
-                        stringResource(Res.string.insights_year_review_retirement_profiles, snapshot.retirementPlans),
-                    )
-                }
                 if (snapshot.investmentHoldings > 0) {
                     SnapshotLine(
                         stringResource(Res.string.insights_year_review_brokerage_holdings, snapshot.investmentHoldings),

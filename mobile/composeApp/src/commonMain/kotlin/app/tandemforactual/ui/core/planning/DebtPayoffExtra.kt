@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.planning
+package app.tandemforactual.ui.core.planning
 
 import app.tandemforactual.ui.core.HUNDREDTHS_PER_UNIT
 

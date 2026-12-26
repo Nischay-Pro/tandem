@@ -62,7 +62,6 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.retirement.RetirementGlance
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.insights_year_review_empty
 import app.tandemforactual.ui.generated.resources.insights_year_review_empty_detail
@@ -229,7 +228,6 @@ private fun YearReviewLoadedScreen(
                         mobileSession,
                         liveAccounts,
                         liveBudgetMonth,
-                        currentYear,
                         report,
                     )
                 }
@@ -272,10 +270,9 @@ private fun YearReviewFiguresContent(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
     liveBudgetMonth: LiveBudgetMonthSummary?,
-    currentYear: Int,
     report: YearReviewFigures,
 ) {
-    var storyPageNumber = 1
+    val pages = YearReviewPageCounter()
     val tandemSnapshot = rememberYearReviewTandemSnapshot(state, mobileSession, liveAccounts, liveBudgetMonth)
     if (!report.hasCountedActivity) {
         EmptyStateCard(
@@ -283,109 +280,156 @@ private fun YearReviewFiguresContent(
             stringResource(Res.string.insights_year_review_empty_detail),
         )
     } else {
-        YearReviewStoryPage(
-            number = storyPageNumber++,
-            title = stringResource(Res.string.insights_year_review_story_start),
-        ) {
-            Text(
-                report.year.toString(),
-                color = tandemPalette.accent,
-                fontSize = TandemTypography.amountField,
-                fontFamily = tandemAlloFamily(),
-                fontWeight = FontWeight.Medium,
-            )
-            if (report.throughDate < "${report.year}-12-31") {
-                Text(
-                    stringResource(Res.string.insights_year_review_through_date, formatLiveDate(report.throughDate)),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.body,
-                )
-            }
-        }
-        YearReviewStoryPage(
-            number = storyPageNumber++,
-            title = stringResource(Res.string.insights_year_review_story_money),
-        ) {
-            YearReviewHero(state, report)
-            YearReviewTotals(state, report)
-        }
-        YearReviewStoryPage(
-            number = storyPageNumber++,
-            title = stringResource(Res.string.insights_year_review_story_rhythm),
-        ) {
-            YearReviewMonthly(state, report)
-        }
-        if (
-            report.netWorthChangeMinor != null ||
-            report.accountClassChanges.any { it.accountClass != AccountClass.EVERYDAY }
-        ) {
-            YearReviewStoryPage(
-                number = storyPageNumber++,
-                title = stringResource(Res.string.insights_year_review_story_movement),
-            ) {
-                YearReviewNetWorth(state, report)
-                YearReviewAccountClasses(state, report)
-            }
-        }
-        if (report.categories.isNotEmpty() || report.payees.isNotEmpty()) {
-            YearReviewStoryPage(
-                number = storyPageNumber++,
-                title = stringResource(Res.string.insights_year_review_story_categories),
-            ) {
-                YearReviewBreakdown(state, report)
-            }
-        }
-        if (report.biggestPurchase != null || report.busiestDay != null) {
-            YearReviewStoryPage(
-                number = storyPageNumber++,
-                title = stringResource(Res.string.insights_year_review_story_highlights),
-            ) {
-                YearReviewHighlights(state, report)
-                InlineMessage(stringResource(Res.string.insights_year_review_note), InlineMessageKind.INFO)
-            }
-        }
-        YearReviewStoryPage(
-            number = storyPageNumber++,
-            title = stringResource(Res.string.insights_year_review_trivia_title),
-        ) {
-            YearReviewTrivia(report, tandemSnapshot)
-        }
+        YearReviewMainStory(state, report, tandemSnapshot, pages)
     }
     MissingRatesMessage(report.missingRateCurrencies.sorted())
-    if (tandemSnapshot.hasContent) {
-        YearReviewStoryPage(
-            number = storyPageNumber++,
-            title = stringResource(Res.string.insights_year_review_story_snapshot),
-            description = stringResource(Res.string.insights_year_review_snapshot_today),
-        ) {
-            YearReviewTandemSnapshot(state, tandemSnapshot)
-        }
-    }
-    mobileSession.planning.retirementProfiles.takeIf { it.isNotEmpty() }?.let { profiles ->
-        YearReviewStoryPage(
-            number = storyPageNumber++,
-            title = stringResource(Res.string.insights_year_review_story_retirement),
-            description = stringResource(Res.string.insights_year_review_snapshot_today),
-        ) {
-            RetirementGlance(state, mobileSession, liveAccounts, profiles, currentYear) {
-                navigation.open(AppRoute.RETIREMENT_SETUP)
-            }
-        }
-    }
-    if (report.hasCountedActivity) {
-        YearReviewStoryPage(
-            number = storyPageNumber,
-            title = stringResource(Res.string.insights_year_review_next_year, report.year + 1),
-            description = stringResource(Res.string.insights_year_review_year, report.year),
-        ) {
+    YearReviewTandemStory(state, tandemSnapshot, pages)
+    YearReviewRetirementStory(tandemSnapshot, navigation, pages)
+    if (report.hasCountedActivity) YearReviewClosingStory(report, pages)
+}
+
+private class YearReviewPageCounter {
+    private var value = 1
+
+    fun next(): Int = value++
+}
+
+@Composable
+private fun YearReviewMainStory(
+    state: AppState,
+    report: YearReviewFigures,
+    snapshot: YearReviewTandemSnapshot,
+    pages: YearReviewPageCounter,
+) {
+    YearReviewOpeningStory(state, report, pages)
+    YearReviewMovementStory(state, report, pages)
+    YearReviewCategoriesAndHighlightsStory(state, report, pages)
+    YearReviewTriviaStory(report, snapshot, pages)
+}
+
+@Composable
+private fun YearReviewOpeningStory(
+    state: AppState,
+    report: YearReviewFigures,
+    pages: YearReviewPageCounter,
+) {
+    YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_story_start)) {
+        Text(
+            report.year.toString(),
+            color = tandemPalette.accent,
+            fontSize = TandemTypography.amountField,
+            fontFamily = tandemAlloFamily(),
+            fontWeight = FontWeight.Medium,
+        )
+        if (report.throughDate < "${report.year}-12-31") {
             Text(
-                report.year.toString(),
-                color = tandemPalette.accent,
-                fontSize = TandemTypography.amountField,
-                fontFamily = tandemAlloFamily(),
-                fontWeight = FontWeight.Medium,
+                stringResource(Res.string.insights_year_review_through_date, formatLiveDate(report.throughDate)),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.body,
             )
         }
+    }
+    YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_story_money)) {
+        YearReviewHero(state, report)
+        YearReviewTotals(state, report)
+    }
+    YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_story_rhythm)) {
+        YearReviewMonthly(state, report)
+    }
+}
+
+@Composable
+private fun YearReviewMovementStory(
+    state: AppState,
+    report: YearReviewFigures,
+    pages: YearReviewPageCounter,
+) {
+    if (report.netWorthChangeMinor == null && report.accountClassChanges.none { it.accountClass != AccountClass.EVERYDAY }) return
+    YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_story_movement)) {
+        YearReviewNetWorth(state, report)
+        YearReviewAccountClasses(state, report)
+    }
+}
+
+@Composable
+private fun YearReviewCategoriesAndHighlightsStory(
+    state: AppState,
+    report: YearReviewFigures,
+    pages: YearReviewPageCounter,
+) {
+    if (report.categories.isNotEmpty() || report.payees.isNotEmpty()) {
+        YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_story_categories)) {
+            YearReviewBreakdown(state, report)
+        }
+    }
+    if (report.biggestPurchase != null || report.busiestDay != null) {
+        YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_story_highlights)) {
+            YearReviewHighlights(state, report)
+            InlineMessage(stringResource(Res.string.insights_year_review_note), InlineMessageKind.INFO)
+        }
+    }
+}
+
+@Composable
+private fun YearReviewTriviaStory(
+    report: YearReviewFigures,
+    snapshot: YearReviewTandemSnapshot,
+    pages: YearReviewPageCounter,
+) {
+    YearReviewStoryPage(pages.next(), stringResource(Res.string.insights_year_review_trivia_title)) {
+        YearReviewTrivia(report, snapshot)
+    }
+}
+
+@Composable
+private fun YearReviewTandemStory(
+    state: AppState,
+    snapshot: YearReviewTandemSnapshot,
+    pages: YearReviewPageCounter,
+) {
+    if (!snapshot.hasContent) return
+    YearReviewStoryPage(
+        number = pages.next(),
+        title = stringResource(Res.string.insights_year_review_story_snapshot),
+        description = stringResource(Res.string.insights_year_review_snapshot_today),
+    ) {
+        YearReviewTandemSnapshot(state, snapshot)
+    }
+}
+
+@Composable
+private fun YearReviewRetirementStory(
+    snapshot: YearReviewTandemSnapshot,
+    navigation: AppNavigation,
+    pages: YearReviewPageCounter,
+) {
+    if (snapshot.retirementPlans == 0) return
+    YearReviewStoryPage(
+        number = pages.next(),
+        title = stringResource(Res.string.insights_year_review_story_retirement),
+        description = stringResource(Res.string.insights_year_review_snapshot_today),
+    ) {
+        YearReviewRetirementSummary(snapshot, navigation)
+    }
+}
+
+@Composable
+private fun YearReviewClosingStory(
+    report: YearReviewFigures,
+    pages: YearReviewPageCounter,
+) {
+    YearReviewStoryPage(
+        number = pages.next(),
+        title = stringResource(Res.string.insights_year_review_next_year, report.year + 1),
+        description = stringResource(Res.string.insights_year_review_year, report.year),
+    ) {
+        Text(
+            report.year.toString(),
+            color = tandemPalette.accent,
+            fontSize = TandemTypography.amountField,
+            fontFamily = tandemAlloFamily(),
+            fontWeight = FontWeight.Medium,
+        )
     }
 }
 

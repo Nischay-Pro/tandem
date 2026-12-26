@@ -87,75 +87,84 @@ internal fun YearReviewTrivia(
                 selectedLens,
             ) { selectedLens = it }
         }
-        Column(
-            Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        ) {
-            when (selectedLens) {
-                YearReviewLens.DEBT -> {
-                    if (snapshot.debtAccounts > 0) {
-                        Text(
-                            stringResource(Res.string.insights_year_review_trivia_debt_fact, snapshot.debtAccounts),
-                            color = tandemPalette.text,
-                            fontSize = TandemTypography.sectionTitle,
-                            fontWeight = FontWeight.Medium,
-                        )
-                        snapshot.payoffMonths?.let { months ->
-                            Text(
-                                pluralStringResource(Res.plurals.planning_debt_months, months, months),
-                                color = tandemPalette.muted,
-                                fontSize = TandemTypography.body,
-                            )
-                        }
-                    } else {
-                        Text(
-                            stringResource(Res.string.insights_year_review_trivia_debt_empty),
-                            color = tandemPalette.muted,
-                            fontSize = TandemTypography.body,
-                        )
-                    }
-                }
+        YearReviewLensFact(selectedLens, report, snapshot)
+    }
+}
 
-                YearReviewLens.WEALTH -> {
-                    if (snapshot.investmentHoldings + snapshot.cryptoHoldings > 0) {
-                        Text(
-                            stringResource(
-                                Res.string.insights_year_review_trivia_wealth_fact,
-                                snapshot.investmentHoldings,
-                                snapshot.cryptoHoldings,
-                            ),
-                            color = tandemPalette.text,
-                            fontSize = TandemTypography.sectionTitle,
-                            fontWeight = FontWeight.Medium,
-                        )
-                    } else {
-                        Text(
-                            stringResource(Res.string.insights_year_review_trivia_wealth_empty),
-                            color = tandemPalette.muted,
-                            fontSize = TandemTypography.body,
-                        )
-                    }
-                }
-
-                YearReviewLens.OPTIMIZER -> {
-                    val fact =
-                        if (report.purchaseCount > 0) {
-                            stringResource(Res.string.insights_year_review_trivia_optimizer_fact, report.purchaseCount)
-                        } else {
-                            stringResource(Res.string.insights_year_review_trivia_optimizer_empty)
-                        }
-                    Text(
-                        fact,
-                        color = tandemPalette.text,
-                        fontSize = TandemTypography.sectionTitle,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-
-                null -> {}
-            }
+@Composable
+private fun YearReviewLensFact(
+    lens: YearReviewLens?,
+    report: YearReviewFigures,
+    snapshot: YearReviewTandemSnapshot,
+) {
+    Column(
+        Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
+        when (lens) {
+            YearReviewLens.DEBT -> YearReviewDebtFact(snapshot)
+            YearReviewLens.WEALTH -> YearReviewWealthFact(snapshot)
+            YearReviewLens.OPTIMIZER -> YearReviewOptimizerFact(report)
+            null -> Unit
         }
     }
+}
+
+@Composable
+private fun YearReviewDebtFact(snapshot: YearReviewTandemSnapshot) {
+    if (snapshot.debtAccounts > 0) {
+        Text(
+            stringResource(Res.string.insights_year_review_trivia_debt_fact, snapshot.debtAccounts),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.sectionTitle,
+            fontWeight = FontWeight.Medium,
+        )
+        snapshot.payoffMonths?.let { months ->
+            Text(
+                pluralStringResource(Res.plurals.planning_debt_months, months, months),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.body,
+            )
+        }
+    } else {
+        Text(
+            stringResource(Res.string.insights_year_review_trivia_debt_empty),
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.body,
+        )
+    }
+}
+
+@Composable
+private fun YearReviewWealthFact(snapshot: YearReviewTandemSnapshot) {
+    val hasHoldings = snapshot.investmentHoldings + snapshot.cryptoHoldings > 0
+    val text =
+        if (hasHoldings) {
+            stringResource(
+                Res.string.insights_year_review_trivia_wealth_fact,
+                snapshot.investmentHoldings,
+                snapshot.cryptoHoldings,
+            )
+        } else {
+            stringResource(Res.string.insights_year_review_trivia_wealth_empty)
+        }
+    Text(
+        text,
+        color = if (hasHoldings) tandemPalette.text else tandemPalette.muted,
+        fontSize = if (hasHoldings) TandemTypography.sectionTitle else TandemTypography.body,
+        fontWeight = if (hasHoldings) FontWeight.Medium else FontWeight.Normal,
+    )
+}
+
+@Composable
+private fun YearReviewOptimizerFact(report: YearReviewFigures) {
+    val fact =
+        if (report.purchaseCount > 0) {
+            stringResource(Res.string.insights_year_review_trivia_optimizer_fact, report.purchaseCount)
+        } else {
+            stringResource(Res.string.insights_year_review_trivia_optimizer_empty)
+        }
+    Text(fact, color = tandemPalette.text, fontSize = TandemTypography.sectionTitle, fontWeight = FontWeight.Medium)
 }
 
 @Composable

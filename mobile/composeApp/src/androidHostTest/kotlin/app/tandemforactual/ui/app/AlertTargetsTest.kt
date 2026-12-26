@@ -30,6 +30,7 @@ class AlertTargetsTest {
             AlertKind.PRICE_RISE to AppRoute.SUBSCRIPTIONS,
             AlertKind.OTHER_DEVICE_CHANGES to AppRoute.CHANGE_HISTORY,
             AlertKind.RECEIPT_PHOTOS to AppRoute.RECEIPT_PHOTOS,
+            AlertKind.YEAR_REVIEW to AppRoute.YEAR_REVIEW,
         )
 
     @Test

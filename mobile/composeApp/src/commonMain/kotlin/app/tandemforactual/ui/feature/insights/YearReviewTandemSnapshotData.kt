@@ -45,6 +45,8 @@ import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.planning.debtPayoffExtra
+import app.tandemforactual.ui.core.planning.debtPayoffExtraSteps
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -82,9 +84,6 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.planning.debtPayoffExtra
-import app.tandemforactual.ui.feature.planning.debtPayoffExtraSteps
-import app.tandemforactual.ui.feature.retirement.RetirementGlance
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.insights_year_review_biggest_purchase
 import app.tandemforactual.ui.generated.resources.insights_year_review_brokerage

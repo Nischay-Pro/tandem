@@ -87,7 +87,7 @@ internal fun YearReviewStoryPage(
     Column(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 420.dp)
+            .heightIn(min = 480.dp)
             .padding(vertical = TandemSpacing.extraLarge),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraLarge),
     ) {
