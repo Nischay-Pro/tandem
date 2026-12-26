@@ -149,11 +149,7 @@ internal suspend fun PlanningController.fetchExchangeRates(
 ) {
     if (writeLock.reasonFor(budgetId) != null) return
     val store = planningStore(budgetId) ?: return
-    val crypto = if (store.cryptoHoldings().first().isEmpty()) emptyList() else listOf(CryptoMath.USD)
-    val foreign =
-        (store.accountCurrencies().first().map { it.currency } + crypto)
-            .filter { it.isNotBlank() && it != budgetCurrency }
-            .toSet()
+    val foreign = foreignCurrenciesFor(store, budgetCurrency)
     if (foreign.isEmpty()) return
     val stored = store.exchangeRates().first()
     val unfetched = foreign.filter { code -> stored.none { it.fetched && it.from == budgetCurrency && it.to == code } }.toSet()
@@ -168,6 +164,16 @@ internal suspend fun PlanningController.fetchExchangeRates(
     val changes = fetchedRateChanges((history + latest).flatMap { it.toRates() }, stored)
     changes.remove.forEach { store.deleteExchangeRate(it) }
     changes.save.forEach { store.save(it) }
+}
+
+private suspend fun foreignCurrenciesFor(
+    store: app.tandemforactual.data.planning.PlanningStore,
+    budgetCurrency: String,
+): Set<String> {
+    val crypto = if (store.cryptoHoldings().first().isEmpty()) emptyList() else listOf(CryptoMath.USD)
+    return (store.accountCurrencies().first().map { it.currency } + crypto)
+        .filter { it.isNotBlank() && it != budgetCurrency }
+        .toSet()
 }
 
 private suspend fun <T> fetchPerCurrencyFallback(

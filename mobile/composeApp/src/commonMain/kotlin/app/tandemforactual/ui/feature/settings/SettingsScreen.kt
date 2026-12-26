@@ -366,20 +366,7 @@ private fun YourDataSection(
             navigation,
         )
         if (showFreshStart) {
-            DividerLine()
-            ListRow(
-                stringResource(Res.string.migration_title),
-                stringResource(Res.string.settings_import_app_detail),
-                leading = RowLeading.Icon(Lucide.FileDown),
-                onClick = { migrationOpen = true },
-            )
-            DividerLine()
-            ListRow(
-                stringResource(Res.string.fresh_start_title),
-                stringResource(Res.string.settings_fresh_start_detail),
-                leading = RowLeading.Icon(Lucide.Sparkles),
-                onClick = { freshStartOpen = true },
-            )
+            MigrationAndFreshStartRows(onImport = { migrationOpen = true }, onFreshStart = { freshStartOpen = true })
         }
         DividerLine()
         SettingsPageRow(
@@ -416,6 +403,27 @@ private fun YourDataSection(
             onOpenBudget = onOpenBudget,
         )
     }
+}
+
+@Composable
+private fun MigrationAndFreshStartRows(
+    onImport: () -> Unit,
+    onFreshStart: () -> Unit,
+) {
+    DividerLine()
+    ListRow(
+        stringResource(Res.string.migration_title),
+        stringResource(Res.string.settings_import_app_detail),
+        leading = RowLeading.Icon(Lucide.FileDown),
+        onClick = onImport,
+    )
+    DividerLine()
+    ListRow(
+        stringResource(Res.string.fresh_start_title),
+        stringResource(Res.string.settings_fresh_start_detail),
+        leading = RowLeading.Icon(Lucide.Sparkles),
+        onClick = onFreshStart,
+    )
 }
 
 /** Automation apps and the opt-in services Tandem can contact, each with what is on. */

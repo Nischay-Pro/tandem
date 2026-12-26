@@ -1,4 +1,4 @@
-@file:Suppress("ktlint:standard:function-naming")
+@file:Suppress("ktlint:standard:function-naming", "TooManyFunctions")
 
 package app.tandemforactual.ui.feature.settings
 
@@ -116,13 +116,14 @@ import kotlinx.io.readByteArray
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-private enum class WizardStep(
-    val number: Int,
-) {
-    SOURCE(1),
-    FILE(2),
-    REVIEW(3),
-    DONE(4),
+private enum class WizardStep {
+    SOURCE,
+    FILE,
+    REVIEW,
+    DONE,
+    ;
+
+    val number: Int get() = ordinal + 1
 }
 
 /**
