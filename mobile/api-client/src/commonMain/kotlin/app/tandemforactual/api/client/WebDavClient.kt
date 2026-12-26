@@ -219,7 +219,6 @@ private suspend fun WebDavClient.deleteQuietly(name: String) {
 }
 
 private const val TEMP_TAG_BYTES = 4
-private const val HEX_RADIX = 16
 private const val DECIMAL_RADIX = 10
 private const val MAX_CODE_POINT = 0x10FFFF
 private const val BMP_MAX = 0xFFFF
