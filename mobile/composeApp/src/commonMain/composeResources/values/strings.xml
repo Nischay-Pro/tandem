@@ -2496,7 +2496,7 @@
     <string name="insights_year_review_brokerage_holdings_total">Latest saved holding value: %1$s</string>
     <string name="insights_year_review_by_category">Your biggest categories</string>
     <string name="insights_year_review_by_payee">Where you spent</string>
-    <string name="insights_year_review_category_month">%1$s: %2$s in category spending</string>
+    <string name="insights_year_review_category_month">Spending in %1$s: %2$s</string>
     <string name="insights_year_review_crypto_accounts">Crypto accounts</string>
     <string name="insights_year_review_crypto_holdings">Crypto holdings tracked: %1$d</string>
     <string name="insights_year_review_crypto_holdings_total">Latest saved crypto value: %1$s</string>
