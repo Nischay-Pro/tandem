@@ -96,47 +96,6 @@ class WebDavClient(
         moveOrFallback(temp, name, bytes)
     }
 
-    private suspend fun uploadTemp(
-        temp: String,
-        bytes: ByteArray,
-    ) {
-        try {
-            upload(temp, bytes)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: WebDavException) {
-            if (error.problem != WebDavProblem.UNREACHABLE && error.problem != WebDavProblem.SIGN_IN_REJECTED) {
-                deleteQuietly(temp)
-            }
-            throw error
-        }
-    }
-
-    private suspend fun moveOrFallback(
-        temp: String,
-        name: String,
-        bytes: ByteArray,
-    ) {
-        try {
-            move(temp, name)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: WebDavException) {
-            deleteQuietly(temp)
-            if (error.status in MOVE_FALLBACK_STATUSES) upload(name, bytes) else throw error
-        }
-    }
-
-    private suspend fun deleteQuietly(name: String) {
-        try {
-            delete(name)
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: WebDavException) {
-            // Best-effort temp cleanup.
-        }
-    }
-
     override suspend fun read(name: String): ByteArray? {
         val response = send(HttpMethod.Get, file(name))
         if (response.status == HttpStatusCode.NotFound) return null
@@ -164,37 +123,12 @@ class WebDavClient(
         val base = Url(folder)
         val own = normalizePercentEncoding(base.encodedPath.trimEnd('/'))
         return hrefs(response.bodyAsText())
-            .mapNotNull { resolveHref(base, it) }
+            .mapNotNull { resolveHref(base, folder, it) }
             .filter { it != own && it.substringBeforeLast('/') == own }
             .map { it.substringAfterLast('/').decodeURLPart() }
             .filter { it.isNotEmpty() }
             .distinct()
     }
-
-    private fun resolveHref(
-        base: Url,
-        href: String,
-    ): String? =
-        runCatching {
-            val trimmed = href.trim()
-            val absolute = SCHEME_PREFIX.containsMatchIn(trimmed)
-            val relative = trimmed.replace(LEADING_DOT_SLASH, "")
-            val resolved =
-                if (trimmed.startsWith("/") || absolute) {
-                    URLBuilder(folder).takeFrom(trimmed).build()
-                } else {
-                    URLBuilder(folder).takeFrom(folder + relative).build()
-                }
-            if (!sameOrigin(base, resolved)) return null
-            normalizePercentEncoding(resolved.encodedPath.trimEnd('/'))
-        }.getOrNull()
-
-    private fun sameOrigin(
-        a: Url,
-        b: Url,
-    ): Boolean = a.protocol == b.protocol && a.host.equals(b.host, ignoreCase = true) && a.port == b.port
-
-    private fun normalizePercentEncoding(path: String): String = PERCENT_HEX.replace(path) { it.value.uppercase() }
 
     override suspend fun delete(name: String) {
         val response = send(HttpMethod.Delete, file(name))
@@ -218,15 +152,6 @@ class WebDavClient(
 
     override fun close() = http.close()
 
-    private fun fail(
-        response: HttpResponse,
-        problem: WebDavProblem,
-    ): Nothing =
-        throw WebDavException(
-            response.status.value,
-            if (response.status == HttpStatusCode.Unauthorized) WebDavProblem.SIGN_IN_REJECTED else problem,
-        )
-
     companion object {
         /** A client with the platform's default HTTP engine; close it when done. */
         fun connect(
@@ -238,60 +163,138 @@ class WebDavClient(
         private val PROPFIND = HttpMethod("PROPFIND")
         private val MKCOL = HttpMethod("MKCOL")
         private val MOVE = HttpMethod("MOVE")
-        private val MOVE_FALLBACK_STATUSES = setOf(405, 501)
-        private val ENTITY_REGEX = Regex("&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);")
-        private val SCHEME_PREFIX = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
-        private val LEADING_DOT_SLASH = Regex("^(?:\\./)+")
-        private val PERCENT_HEX = Regex("%[0-9a-fA-F]{2}")
+    }
+}
 
-        private const val TEMP_TAG_BYTES = 4
-        private const val HEX_RADIX = 16
-        private const val DECIMAL_RADIX = 10
-        private const val MAX_CODE_POINT = 0x10FFFF
-        private const val BMP_MAX = 0xFFFF
-        private const val SUPPLEMENTARY_OFFSET = 0x10000
-        private const val SURROGATE_HIGH_START = 0xD800
-        private const val SURROGATE_LOW_START = 0xDC00
-        private const val SURROGATE_END = 0xDFFF
-        private const val SURROGATE_SHIFT = 10
-        private const val SURROGATE_MASK = 0x3FF
+private fun fail(
+    response: HttpResponse,
+    problem: WebDavProblem,
+): Nothing =
+    throw WebDavException(
+        response.status.value,
+        if (response.status == HttpStatusCode.Unauthorized) WebDavProblem.SIGN_IN_REJECTED else problem,
+    )
 
-        private fun tempTag(): String = Random.nextBytes(TEMP_TAG_BYTES).toHexString()
+private val MOVE_FALLBACK_STATUSES = setOf(405, 501)
 
-        private fun hrefs(xml: String): List<String> =
-            Regex("<(?:[A-Za-z_][A-Za-z0-9._-]*:)?href(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z_][A-Za-z0-9._-]*:)?href>", RegexOption.IGNORE_CASE)
-                .findAll(xml)
-                .map { unescapeXml(it.groupValues[1].trim()) }
-                .toList()
-
-        private fun unescapeXml(text: String): String =
-            ENTITY_REGEX.replace(text) { match ->
-                when (val entity = match.groupValues[1]) {
-                    "amp" -> "&"
-                    "lt" -> "<"
-                    "gt" -> ">"
-                    "quot" -> "\""
-                    "apos" -> "'"
-                    else -> decodeNumericEntity(entity) ?: match.value
-                }
-            }
-
-        private fun decodeNumericEntity(entity: String): String? {
-            val codePoint =
-                if (entity.startsWith("#x")) {
-                    entity.substring(2).toIntOrNull(HEX_RADIX)
-                } else {
-                    entity.substring(1).toIntOrNull(DECIMAL_RADIX)
-                } ?: return null
-            if (codePoint !in 0..MAX_CODE_POINT || codePoint in SURROGATE_HIGH_START..SURROGATE_END) return null
-            return if (codePoint <= BMP_MAX) {
-                codePoint.toChar().toString()
-            } else {
-                val adjusted = codePoint - SUPPLEMENTARY_OFFSET
-                val high = (SURROGATE_HIGH_START + (adjusted shr SURROGATE_SHIFT)).toChar()
-                val low = (SURROGATE_LOW_START + (adjusted and SURROGATE_MASK)).toChar()
-                charArrayOf(high, low).concatToString()
-            }
+private suspend fun WebDavClient.uploadTemp(
+    temp: String,
+    bytes: ByteArray,
+) {
+    try {
+        upload(temp, bytes)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: WebDavException) {
+        if (error.problem != WebDavProblem.UNREACHABLE && error.problem != WebDavProblem.SIGN_IN_REJECTED) {
+            deleteQuietly(temp)
         }
+        throw error
+    }
+}
+
+private suspend fun WebDavClient.moveOrFallback(
+    temp: String,
+    name: String,
+    bytes: ByteArray,
+) {
+    try {
+        move(temp, name)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: WebDavException) {
+        deleteQuietly(temp)
+        if (error.status in MOVE_FALLBACK_STATUSES) upload(name, bytes) else throw error
+    }
+}
+
+private suspend fun WebDavClient.deleteQuietly(name: String) {
+    try {
+        delete(name)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: WebDavException) {
+        // Best-effort temp cleanup.
+    }
+}
+
+private const val TEMP_TAG_BYTES = 4
+private const val HEX_RADIX = 16
+private const val DECIMAL_RADIX = 10
+private const val MAX_CODE_POINT = 0x10FFFF
+private const val BMP_MAX = 0xFFFF
+private const val SUPPLEMENTARY_OFFSET = 0x10000
+private const val SURROGATE_HIGH_START = 0xD800
+private const val SURROGATE_LOW_START = 0xDC00
+private const val SURROGATE_END = 0xDFFF
+private const val SURROGATE_SHIFT = 10
+private const val SURROGATE_MASK = 0x3FF
+
+private val ENTITY_REGEX = Regex("&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);")
+private val SCHEME_PREFIX = Regex("^[A-Za-z][A-Za-z0-9+.-]*://")
+private val LEADING_DOT_SLASH = Regex("^(?:\\./)+")
+private val PERCENT_HEX = Regex("%[0-9a-fA-F]{2}")
+
+private fun tempTag(): String = Random.nextBytes(TEMP_TAG_BYTES).toHexString()
+
+private fun resolveHref(
+    base: Url,
+    folder: String,
+    href: String,
+): String? =
+    runCatching {
+        val trimmed = href.trim()
+        val absolute = SCHEME_PREFIX.containsMatchIn(trimmed)
+        val relative = trimmed.replace(LEADING_DOT_SLASH, "")
+        val resolved =
+            if (trimmed.startsWith("/") || absolute) {
+                URLBuilder(folder).takeFrom(trimmed).build()
+            } else {
+                URLBuilder(folder).takeFrom(folder + relative).build()
+            }
+        if (!sameOrigin(base, resolved)) return null
+        normalizePercentEncoding(resolved.encodedPath.trimEnd('/'))
+    }.getOrNull()
+
+private fun sameOrigin(
+    a: Url,
+    b: Url,
+): Boolean = a.protocol == b.protocol && a.host.equals(b.host, ignoreCase = true) && a.port == b.port
+
+private fun normalizePercentEncoding(path: String): String = PERCENT_HEX.replace(path) { it.value.uppercase() }
+
+private fun hrefs(xml: String): List<String> =
+    Regex("<(?:[A-Za-z_][A-Za-z0-9._-]*:)?href(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z_][A-Za-z0-9._-]*:)?href>", RegexOption.IGNORE_CASE)
+        .findAll(xml)
+        .map { unescapeXml(it.groupValues[1].trim()) }
+        .toList()
+
+private fun unescapeXml(text: String): String =
+    ENTITY_REGEX.replace(text) { match ->
+        when (val entity = match.groupValues[1]) {
+            "amp" -> "&"
+            "lt" -> "<"
+            "gt" -> ">"
+            "quot" -> "\""
+            "apos" -> "'"
+            else -> decodeNumericEntity(entity) ?: match.value
+        }
+    }
+
+private fun decodeNumericEntity(entity: String): String? {
+    val codePoint =
+        if (entity.startsWith("#x")) {
+            entity.substring(2).toIntOrNull(HEX_RADIX)
+        } else {
+            entity.substring(1).toIntOrNull(DECIMAL_RADIX)
+        } ?: return null
+    if (codePoint !in 0..MAX_CODE_POINT || codePoint in SURROGATE_HIGH_START..SURROGATE_END) return null
+    return if (codePoint <= BMP_MAX) {
+        codePoint.toChar().toString()
+    } else {
+        val adjusted = codePoint - SUPPLEMENTARY_OFFSET
+        val high = (SURROGATE_HIGH_START + (adjusted shr SURROGATE_SHIFT)).toChar()
+        val low = (SURROGATE_LOW_START + (adjusted and SURROGATE_MASK)).toChar()
+        charArrayOf(high, low).concatToString()
     }
 }
