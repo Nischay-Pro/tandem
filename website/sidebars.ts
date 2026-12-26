@@ -277,6 +277,11 @@ const sidebars: SidebarsConfig = {
             },
             {
               type: "doc",
+              id: "using/bank-sync/migrations",
+              label: "Import and Start fresh",
+            },
+            {
+              type: "doc",
               id: "using/bank-sync/receipt-scanning",
               label: "Receipt scanning",
             },
