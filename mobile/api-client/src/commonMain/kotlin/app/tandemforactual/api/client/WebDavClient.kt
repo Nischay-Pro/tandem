@@ -1,6 +1,5 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.inbox.toHex
 import app.tandemforactual.data.planning.PlanningFolder
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
@@ -230,7 +229,7 @@ class WebDavClient(
         private val LEADING_DOT_SLASH = Regex("^(?:\\./)+")
         private val PERCENT_HEX = Regex("%[0-9a-fA-F]{2}")
 
-        private fun tempTag(): String = Random.nextBytes(4).toHex()
+        private fun tempTag(): String = Random.nextBytes(4).toHexString()
 
         private fun hrefs(xml: String): List<String> =
             Regex("<(?:[A-Za-z_][A-Za-z0-9._-]*:)?href(?:\\s[^>]*)?>([^<]*)</(?:[A-Za-z_][A-Za-z0-9._-]*:)?href>", RegexOption.IGNORE_CASE)
