@@ -1,5 +1,3 @@
-@file:Suppress("CyclomaticComplexMethod")
-
 package app.tandemforactual.data.orders
 
 import app.tandemforactual.data.actual.ActualAmounts
@@ -83,27 +81,39 @@ fun parseOrderAmount(raw: String): Long? {
     val negative = '-' in text || (text.startsWith("(") && text.endsWith(")"))
     val mark = number.indexOfLast { it == '.' || it == ',' }
     val decimals = if (mark >= 0) number.length - mark - 1 else 0
-    val isThreeDecimal =
-        mark >= 0 &&
-            decimals == 3 &&
-            number[mark] == '.' &&
-            number.substring(0, mark).indexOf('.') < 0
     val hundredths =
-        if (mark >= 0 && (decimals in 1..ActualAmounts.DECIMALS || isThreeDecimal)) {
-            val whole =
-                number
-                    .substring(0, mark)
-                    .filter(Char::isDigit)
-                    .ifEmpty { "0" }
-                    .toLong()
-            val frac = number.substring(mark + 1)
-            val baseCents = frac.padEnd(ActualAmounts.DECIMALS, '0').substring(0, ActualAmounts.DECIMALS).toLong()
-            val roundUp = if (frac.length > ActualAmounts.DECIMALS && frac[ActualAmounts.DECIMALS] >= '5') 1L else 0L
-            whole * ActualAmounts.MINOR_PER_MAJOR + baseCents + roundUp
+        if (hasDecimalMark(number, mark, decimals)) {
+            scaledHundredths(number, mark)
         } else {
             number.filter(Char::isDigit).toLong() * ActualAmounts.MINOR_PER_MAJOR
         }
     return if (negative) -hundredths else hundredths
+}
+
+private fun hasDecimalMark(
+    number: String,
+    mark: Int,
+    decimals: Int,
+): Boolean {
+    if (mark < 0) return false
+    val threeDecimalDot = decimals == 3 && number[mark] == '.' && number.substring(0, mark).indexOf('.') < 0
+    return decimals in 1..ActualAmounts.DECIMALS || threeDecimalDot
+}
+
+private fun scaledHundredths(
+    number: String,
+    mark: Int,
+): Long {
+    val whole =
+        number
+            .substring(0, mark)
+            .filter(Char::isDigit)
+            .ifEmpty { "0" }
+            .toLong()
+    val frac = number.substring(mark + 1)
+    val baseCents = frac.padEnd(ActualAmounts.DECIMALS, '0').substring(0, ActualAmounts.DECIMALS).toLong()
+    val roundUp = if (frac.length > ActualAmounts.DECIMALS && frac[ActualAmounts.DECIMALS] >= '5') 1L else 0L
+    return whole * ActualAmounts.MINOR_PER_MAJOR + baseCents + roundUp
 }
 
 private val isoDate = Regex("""^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})""")

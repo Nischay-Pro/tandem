@@ -1,5 +1,3 @@
-@file:Suppress("LongMethod")
-
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ZipArchive
@@ -105,38 +103,36 @@ class MigrationCommitTest {
             assertEquals(25000L, budgetRow["amount"])
             assertEquals(1L, (budgetRow["carryover"] as Number).toLong())
             assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("migrate-") })
-
-            // Verify importMigrationAsNewBudget uploads a brand-new budget leaving original untouched
-            val emptyDb = live.snapshot(files, "group")
-            val created =
-                client.importMigrationAsNewBudget(
-                    emptyDatabase = emptyDb,
-                    newBudgetName = "Migrated YNAB4",
-                    source = MigrationSource.YNAB4,
-                    bytes = zip,
-                )
-            assertEquals("Migrated YNAB4", created.budgetName)
-            assertTrue(created.budgetId != null && created.budgetId != "group")
-            assertEquals(1, created.monthlyAllocationsImported)
-            assertEquals(
-                "invalid_budget_name",
-                assertFailsWith<TandemApiException> {
-                    client.importMigrationAsNewBudget(emptyDb, "   ", MigrationSource.YNAB4, zip)
-                }.errorCode,
-            )
-
-            // Failure during importMigrationAsNewBudget cleans up the newly created server budget
-            val beforeDeletes = server.deletes.size
-            assertFailsWith<Exception> {
-                client.importMigrationAsNewBudget(emptyDb, "Will Fail", MigrationSource.YNAB4, "not-a-zip".encodeToByteArray())
-            }
-            assertEquals(beforeDeletes + 1, server.deletes.size)
-
-            assertEquals(
-                "not_supported",
-                assertFailsWith<TandemApiException> {
-                    signedIn(server, files).apply { budgetFiles = null }.importMigrationToBudget("group", null, MigrationSource.YNAB4, zip)
-                }.errorCode,
-            )
+            verifyYnab4NewBudgetAndValidation(server, files, client, live.snapshot(files, "group"), zip)
         }
+
+    private suspend fun verifyYnab4NewBudgetAndValidation(
+        server: FakeActualServer,
+        files: TempBudgetFiles,
+        client: TandemApiClient,
+        emptyDb: ByteArray,
+        zip: ByteArray,
+    ) {
+        val created = client.importMigrationAsNewBudget(emptyDb, "Migrated YNAB4", MigrationSource.YNAB4, zip)
+        assertEquals("Migrated YNAB4", created.budgetName)
+        assertTrue(created.budgetId != null && created.budgetId != "group")
+        assertEquals(1, created.monthlyAllocationsImported)
+        assertEquals(
+            "invalid_budget_name",
+            assertFailsWith<TandemApiException> {
+                client.importMigrationAsNewBudget(emptyDb, "   ", MigrationSource.YNAB4, zip)
+            }.errorCode,
+        )
+        val beforeDeletes = server.deletes.size
+        assertFailsWith<Exception> {
+            client.importMigrationAsNewBudget(emptyDb, "Will Fail", MigrationSource.YNAB4, "not-a-zip".encodeToByteArray())
+        }
+        assertEquals(beforeDeletes + 1, server.deletes.size)
+        assertEquals(
+            "not_supported",
+            assertFailsWith<TandemApiException> {
+                signedIn(server, files).apply { budgetFiles = null }.importMigrationToBudget("group", null, MigrationSource.YNAB4, zip)
+            }.errorCode,
+        )
+    }
 }

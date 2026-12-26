@@ -12,13 +12,20 @@ import app.tandemforactual.data.migration.MIGRATION_BATCH_SIZE
 import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.data.migration.MigrationStagingStore
 import app.tandemforactual.data.migration.StagedTransaction
+import app.tandemforactual.data.migration.StreamingCsvReader
 import app.tandemforactual.data.migration.Ynab4Importer
 import app.tandemforactual.data.migration.Ynab4MonthlyAllocation
 import app.tandemforactual.data.migration.streamingCsvReaderOf
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
+import kotlinx.io.buffered
+import kotlinx.io.files.Path
+import kotlinx.io.files.SystemFileSystem
+import kotlinx.io.readByteArray
+import kotlinx.io.readLine
 
 private const val MAX_BUDGET_NAME_LENGTH = 100
+private const val MAX_MIGRATION_ZIP_BYTES = 50L * 1024 * 1024
 
 /** Summary returned after staging and committing a migration file into a budget. */
 data class MigrationCommitResult(
@@ -30,6 +37,7 @@ data class MigrationCommitResult(
     val budgetId: String? = null,
     val budgetName: String? = null,
     val monthlyAllocationsImported: Int = 0,
+    val monthlyAllocationsSkipped: Int = 0,
 )
 
 private data class GroupLookup(
@@ -136,6 +144,93 @@ suspend fun TandemApiClient.importMigrationToBudget(
         }
     }
 
+/**
+ * Streams a migration file at [filePath] into [budgetId] without buffering CSV exports in memory.
+ * For YNAB4 zip archives, reads bounded zip bytes up to [maxZipBytes] before extracting `Budget.yfull`.
+ */
+suspend fun TandemApiClient.importMigrationFileToBudget(
+    budgetId: String,
+    encryptionPassword: String?,
+    source: MigrationSource,
+    filePath: String,
+    runRules: Boolean = false,
+    markUnreviewed: Boolean = false,
+    expectedCurrency: String? = null,
+    maxZipBytes: Long = MAX_MIGRATION_ZIP_BYTES,
+    onProgress: (Int) -> Unit = {},
+): MigrationCommitResult =
+    call {
+        budgetFiles ?: throw TandemApiException("not_supported")
+        val target = budget(budgetId, encryptionPassword)
+        val staging = MigrationStagingStore(target.db)
+        try {
+            val path = Path(filePath)
+            val size = SystemFileSystem.metadataOrNull(path)?.size ?: throw IllegalArgumentException("Migration file is unavailable")
+            if (source == MigrationSource.YNAB4) {
+                require(size <= maxZipBytes) { "Migration archive exceeds $maxZipBytes bytes" }
+                val bytes = SystemFileSystem.source(path).buffered().use { it.readByteArray() }
+                val y4 = Ynab4Importer.stageZipArchive(bytes, staging)
+                val catNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }
+                val committed =
+                    commitStagedPages(target, today(), staging, runRules, markUnreviewed, y4.allocations, catNames, onProgress)
+                committed.copy(source = source, skippedCount = y4.skippedCount, budgetId = budgetId)
+            } else {
+                val skipped =
+                    SystemFileSystem.source(path).buffered().use { buffered ->
+                        val reader = StreamingCsvReader(nextLine = { buffered.readLine() })
+                        staging.stageCsv(reader = reader, source = source, expectedCurrency = expectedCurrency).skippedCount
+                    }
+                val committed =
+                    commitStagedPages(target, today(), staging, runRules, markUnreviewed, emptyList(), emptyMap(), onProgress)
+                committed.copy(source = source, skippedCount = skipped, budgetId = budgetId)
+            }
+        } finally {
+            staging.clearRows()
+        }
+    }
+
+/** Imports a migration file at [filePath] into a brand-new server budget seeded from [emptyDatabase]. */
+suspend fun TandemApiClient.importMigrationFileAsNewBudget(
+    emptyDatabase: ByteArray,
+    newBudgetName: String,
+    source: MigrationSource,
+    filePath: String,
+    runRules: Boolean = false,
+    markUnreviewed: Boolean = false,
+    expectedCurrency: String? = null,
+    onProgress: (Int) -> Unit = {},
+): MigrationCommitResult =
+    call {
+        budgetFiles ?: throw TandemApiException("not_supported")
+        val trimmed = newBudgetName.trim()
+        if (trimmed.isEmpty() || trimmed.length > MAX_BUDGET_NAME_LENGTH) {
+            throw TandemApiException("invalid_budget_name")
+        }
+        val restored = restoreBudgetAsNew(emptyDatabase, null, trimmed, null)
+        var succeeded = false
+        try {
+            val result =
+                importMigrationFileToBudget(
+                    budgetId = restored.budgetId,
+                    encryptionPassword = null,
+                    source = source,
+                    filePath = filePath,
+                    runRules = runRules,
+                    markUnreviewed = markUnreviewed,
+                    expectedCurrency = expectedCurrency,
+                    onProgress = onProgress,
+                )
+            succeeded = true
+            result.copy(budgetId = restored.budgetId, budgetName = restored.name)
+        } finally {
+            if (!succeeded) {
+                withContext(NonCancellable) {
+                    runCatching { deleteBudgetFromServer(restored.budgetId) }
+                }
+            }
+        }
+    }
+
 private suspend fun commitStagedPages(
     target: ActualDirectBudget,
     todayIso: String,
@@ -169,16 +264,17 @@ private suspend fun commitStagedPages(
         categoriesCreated += pageCount.second
         afterSeq = page.last().seq
     }
-    val (allocCategories, allocationsImported) =
+    val allocResult =
         commitYnab4Allocations(target, todayIso, ynab4Allocations, ynab4CategoryNames, categoryIds, groups)
-    categoriesCreated += allocCategories
+    categoriesCreated += allocResult.categoriesCreated
     return MigrationCommitResult(
         source = MigrationSource.MINT,
         accountsCreated = accountsCreated,
         categoriesCreated = categoriesCreated,
         transactionsImported = imported,
         skippedCount = 0,
-        monthlyAllocationsImported = allocationsImported,
+        monthlyAllocationsImported = allocResult.imported,
+        monthlyAllocationsSkipped = allocResult.skipped,
     )
 }
 
@@ -305,6 +401,12 @@ private fun toTransactionMap(
     )
 }
 
+private data class AllocationCommitStats(
+    val categoriesCreated: Int,
+    val imported: Int,
+    val skipped: Int,
+)
+
 private suspend fun commitYnab4Allocations(
     target: ActualDirectBudget,
     todayIso: String,
@@ -312,10 +414,11 @@ private suspend fun commitYnab4Allocations(
     ynab4CategoryNames: Map<String, String>,
     categoryIds: MutableMap<String, String>,
     groups: MutableMap<String, GroupLookup>,
-): Pair<Int, Int> {
-    if (ynab4Allocations.isEmpty()) return 0 to 0
+): AllocationCommitStats {
+    if (ynab4Allocations.isEmpty()) return AllocationCommitStats(0, 0, 0)
     var categoriesCreated = 0
     var allocationsImported = 0
+    var allocationsSkipped = 0
     ynab4Allocations.chunked(MIGRATION_BATCH_SIZE).forEach { chunk ->
         target.edit(todayIso, once = null) { edits ->
             chunk.forEach { alloc ->
@@ -329,10 +432,11 @@ private suspend fun commitYnab4Allocations(
                     if (alloc.carryover) edits.setBudgetCarryover(categoryId = catId, month = alloc.month, enabled = true)
                     allocationsImported++
                 } catch (_: ActualEditException) {
-                    // Skip historical months outside Actual's createdMonths window instead of aborting post-commit.
+                    // Historical months outside Actual's createdMonths window are counted in skipped.
+                    allocationsSkipped++
                 }
             }
         }
     }
-    return categoriesCreated to allocationsImported
+    return AllocationCommitStats(categoriesCreated, allocationsImported, allocationsSkipped)
 }

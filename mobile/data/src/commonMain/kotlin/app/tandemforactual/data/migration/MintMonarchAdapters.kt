@@ -1,11 +1,13 @@
-@file:Suppress("ComplexCondition", "CyclomaticComplexMethod", "MagicNumber", "ReturnCount", "StringShouldBeRawString")
-
 package app.tandemforactual.data.migration
 
-private val WHITESPACE_REGEX = Regex("\\s+")
-private val CURRENCY_SYMBOLS_REGEX = Regex("[$€£¥￥\\s]")
-private val US_GROUPED_NUMBER_REGEX = Regex("^\\d{1,3}(,\\d{3})+(\\.\\d*)?$")
+private val WHITESPACE_REGEX = Regex("""\s+""")
+private val CURRENCY_SYMBOLS_REGEX = Regex("""[$€£¥￥\s]""")
+private val US_GROUPED_NUMBER_REGEX = Regex("""^\d{1,3}(,\d{3})+(\.\d*)?$""")
 private const val MAX_WHOLE_MINOR = Long.MAX_VALUE / 100L - 1L
+private const val MINOR_SCALE = 100L
+private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325uL
+private const val FNV_PRIME = 0x100000001b3uL
+private const val HEX_RADIX = 16
 
 /** Detects Mint or Monarch CSV exports from normalized header names. */
 fun detectMigrationSource(headers: List<String>): MigrationSource? {
@@ -119,47 +121,6 @@ class MonarchCsvAdapter(
 private fun headerIndex(headers: List<String>): Map<String, Int> =
     headers.mapIndexed { idx, name -> name.trim().lowercase() to idx }.toMap()
 
-internal fun parseMigrationDate(raw: String): String? {
-    val trimmed = raw.trim()
-    if (trimmed.length == 10 && trimmed[4] == '-' && trimmed[7] == '-') {
-        val y = trimmed.substring(0, 4)
-        val m = trimmed.substring(5, 7)
-        val d = trimmed.substring(8, 10)
-        return trimmed.takeIf { isValidDateParts(y, m, d) }
-    }
-    val parts = trimmed.split('/')
-    if (parts.size == 3 && parts[0].length in 1..2 && parts[1].length in 1..2 && parts[2].length == 4) {
-        val m = parts[0].padStart(2, '0')
-        val d = parts[1].padStart(2, '0')
-        val y = parts[2]
-        if (isValidDateParts(y, m, d)) return "$y-$m-$d"
-    }
-    return null
-}
-
-private fun isValidDateParts(
-    year: String,
-    month: String,
-    day: String,
-): Boolean {
-    if (!year.all(Char::isDigit) || !month.all(Char::isDigit) || !day.all(Char::isDigit)) return false
-    val y = year.toIntOrNull() ?: return false
-    val m = month.toIntOrNull() ?: return false
-    val d = day.toIntOrNull() ?: return false
-    if (y !in 1900..2100 || m !in 1..12) return false
-    return d in 1..daysInMonth(y, m)
-}
-
-private fun daysInMonth(
-    year: Int,
-    month: Int,
-): Int =
-    when (month) {
-        2 -> if ((year % 4 == 0 && year % 100 != 0) || year % 400 == 0) 29 else 28
-        4, 6, 9, 11 -> 30
-        else -> 31
-    }
-
 /**
  * Strict decimal-to-hundredths parser (no floating point drift).
  * Supports valid US comma grouping (including whole dollars like `"1,000"`).
@@ -167,35 +128,44 @@ private fun daysInMonth(
  * Rounds half-up when a value has more than 2 fractional digits.
  */
 internal fun parseMinorUnits(raw: String): Long? {
-    var cleaned = raw.trim().replace(CURRENCY_SYMBOLS_REGEX, "")
+    val cleaned = raw.trim().replace(CURRENCY_SYMBOLS_REGEX, "")
+    val (negative, unsignedRaw) = stripAmountSign(cleaned) ?: return null
+    val normalized = normalizeGroupedNumber(unsignedRaw) ?: return null
+    val absMinor = parseUnsignedMinor(normalized) ?: return null
+    return if (negative) -absMinor else absMinor
+}
+
+private fun stripAmountSign(cleaned: String): Pair<Boolean, String>? {
     if (cleaned.isEmpty()) return null
-    var negative = false
-    if (cleaned.startsWith('(') && cleaned.endsWith(')')) {
-        negative = true
-        cleaned = cleaned.substring(1, cleaned.length - 1)
-    } else if (cleaned.startsWith('-')) {
-        negative = true
-        cleaned = cleaned.substring(1)
-    } else if (cleaned.startsWith('+')) {
-        cleaned = cleaned.substring(1)
+    val result =
+        when {
+            cleaned.startsWith('(') && cleaned.endsWith(')') -> true to cleaned.substring(1, cleaned.length - 1)
+            cleaned.startsWith('-') -> true to cleaned.substring(1)
+            cleaned.startsWith('+') -> false to cleaned.substring(1)
+            else -> false to cleaned
+        }
+    val body = result.second
+    return if (body.isEmpty() || body.startsWith('-') || body.startsWith('+')) null else result
+}
+
+private fun normalizeGroupedNumber(value: String): String? =
+    when {
+        !value.contains(',') -> value
+        US_GROUPED_NUMBER_REGEX.matches(value) -> value.replace(",", "")
+        else -> null
     }
-    if (cleaned.isEmpty() || cleaned.startsWith('-') || cleaned.startsWith('+')) return null
-    if (cleaned.contains(',')) {
-        if (!US_GROUPED_NUMBER_REGEX.matches(cleaned)) return null
-        cleaned = cleaned.replace(",", "")
-    }
+
+private fun parseUnsignedMinor(cleaned: String): Long? {
     val dot = cleaned.indexOf('.')
-    if (dot >= 0 && cleaned.indexOf('.', dot + 1) >= 0) return null
+    val hasExtraDot = dot >= 0 && cleaned.indexOf('.', dot + 1) >= 0
     val wholeStr = if (dot >= 0) cleaned.substring(0, dot) else cleaned
     val fracStr = if (dot >= 0) cleaned.substring(dot + 1) else ""
-    if (wholeStr.isEmpty() && fracStr.isEmpty()) return null
-    if (!wholeStr.all(Char::isDigit) || !fracStr.all(Char::isDigit)) return null
-    val whole = wholeStr.ifEmpty { "0" }.toLongOrNull() ?: return null
-    if (whole > MAX_WHOLE_MINOR) return null
+    val validDigits = (wholeStr.isNotEmpty() || fracStr.isNotEmpty()) && wholeStr.all(Char::isDigit) && fracStr.all(Char::isDigit)
+    val whole = if (!hasExtraDot && validDigits) wholeStr.ifEmpty { "0" }.toLongOrNull() else null
+    if (whole == null || whole > MAX_WHOLE_MINOR) return null
     val baseCents = fracStr.padEnd(2, '0').substring(0, 2).toLong()
     val roundUp = if (fracStr.length > 2 && fracStr[2] >= '5') 1L else 0L
-    val absMinor = whole * 100L + baseCents + roundUp
-    return if (negative) -absMinor else absMinor
+    return whole * MINOR_SCALE + baseCents + roundUp
 }
 
 internal fun combineNotesAndTags(
@@ -212,7 +182,7 @@ internal fun combineNotesAndTags(
     return combined.ifEmpty { null }
 }
 
-private fun occurrenceImportedId(
+internal fun occurrenceImportedId(
     prefix: String,
     account: String,
     date: String,
@@ -224,10 +194,10 @@ private fun occurrenceImportedId(
     val index = occurrences.getOrPut(key) { 0 }
     occurrences[key] = index + 1
     val normalized = "$key\u0000$index"
-    var hash = 0xcbf29ce484222325uL
+    var hash = FNV_OFFSET_BASIS
     for (ch in normalized) {
         hash = hash xor ch.code.toULong()
-        hash *= 0x100000001b3uL
+        hash *= FNV_PRIME
     }
-    return "$prefix-${hash.toString(16)}"
+    return "$prefix-${hash.toString(HEX_RADIX)}"
 }

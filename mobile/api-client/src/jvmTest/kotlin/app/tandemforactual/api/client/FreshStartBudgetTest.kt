@@ -1,5 +1,3 @@
-@file:Suppress("LongMethod")
-
 package app.tandemforactual.api.client
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -39,108 +37,104 @@ class FreshStartBudgetTest {
         includeExtraTables: Boolean = true,
     ) {
         db.transaction {
-            db.execute(
-                "INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-exp', 'Bills', 0, 1, 0, 0)",
-            )
-            db.execute(
-                "INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-inc', 'Income', 1, 2, 0, 0)",
-            )
-            db.execute(
-                "INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) " +
-                    "VALUES ('c-rent', 'Rent', 0, 'g-exp', 1, 0, 0)",
-            )
-            db.execute("INSERT INTO category_mapping (id, transferId) VALUES ('c-rent', 'c-rent')")
-            db.execute(
-                "INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) " +
-                    "VALUES ('c-start', 'Starting Balances', 1, 'g-inc', 1, 0, 0)",
-            )
-            db.execute("INSERT INTO category_mapping (id, transferId) VALUES ('c-start', 'c-start')")
-
-            // Open on-budget, open off-budget, zero-balance open, and closed accounts
-            db.execute(
-                "INSERT INTO accounts (id, name, offbudget, closed, tombstone, bank, account_id, " +
-                    "balance_current, balance_available, balance_limit, account_sync_source, " +
-                    "bank_sync_status, last_sync, last_reconciled) " +
-                    "VALUES ('a-chk', 'Checking', 0, 0, 0, 'b-1', 'ext-1', 1000, 900, 5000, " +
-                    "'simplefin', 'ok', '2026-11-20', '2026-11-19')",
-            )
-            db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-inv', '401k', 1, 0, 0)")
-            db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-zero', 'Empty', 0, 0, 0)")
-            db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-old', 'Old Card', 0, 1, 0)")
-
-            // Payees: normal + transfer payees for open and closed accounts
-            db.execute("INSERT INTO payees (id, name, tombstone) VALUES ('p-shop', 'Corner Shop', 0)")
-            db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-shop', 'p-shop')")
-            db.execute("INSERT INTO payees (id, name, transfer_acct, tombstone) VALUES ('p-t-chk', '', 'a-chk', 0)")
-            db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-t-chk', 'p-t-chk')")
-            db.execute("INSERT INTO payees (id, name, transfer_acct, tombstone) VALUES ('p-t-old', '', 'a-old', 0)")
-            db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-t-old', 'p-t-old')")
-
-            // Split parent (non-zero amount that must NOT be double counted!) + 2 children
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-parent', 1, 0, 'a-chk', 50000, 20261001, 1, 0)",
-            )
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, parent_id, acct, category, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-c1', 0, 1, 't-parent', 'a-chk', 'c-rent', 30000, 20261001, 1, 0)",
-            )
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, parent_id, acct, category, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-c2', 0, 1, 't-parent', 'a-chk', 'c-rent', 20000, 20261001, 1, 0)",
-            )
-            // Orphaned child of tombstoned parent — must NOT count!
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-dead-p', 1, 0, 'a-chk', 99999, 20261002, 1, 1)",
-            )
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, parent_id, acct, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-orphan', 0, 1, 't-dead-p', 'a-chk', 99999, 20261002, 1, 0)",
-            )
-            // Off-budget account balance (-25000) and closed account balance (12345)
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-inv', 0, 0, 'a-inv', -25000, 20261005, 1, 0)",
-            )
-            db.execute(
-                "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
-                    "VALUES ('t-old', 0, 0, 'a-old', 12345, 20260101, 1, 0)",
-            )
-
-            if (includeExtraTables) {
-                db.execute("INSERT INTO banks (id, bank_id, name, tombstone) VALUES ('b-1', 'sf-1', 'Main Bank', 0)")
-                db.execute("INSERT INTO pending_transactions (id, acct, amount, date) VALUES ('pend-1', 'a-chk', -100, '2026-11-20')")
-                db.execute(
-                    "INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 1000, 1)",
-                )
-                db.execute(
-                    "INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 2000, 1)",
-                )
-                db.execute(
-                    "INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 500, 1)",
-                )
-                db.execute(
-                    "INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 700, 1)",
-                )
-                db.execute("INSERT INTO zero_budget_months (id, buffered) VALUES ('2026-10', 300)")
-                db.execute("INSERT INTO zero_budget_months (id, buffered) VALUES ('2026-11', 400)")
-                db.execute("INSERT INTO created_budgets (month) VALUES ('2026-10')")
-                db.execute("INSERT INTO created_budgets (month) VALUES ('2026-11')")
-                db.execute(
-                    "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('r-1', 'pre', 'and', '[]', '[]', 0)",
-                )
-                db.execute(
-                    "INSERT INTO schedules (id, rule, active, completed, posts_transaction, tombstone) VALUES ('s-1', 'r-1', 1, 0, 0, 0)",
-                )
-                db.execute(
-                    "INSERT INTO schedules_next_date (id, schedule_id, local_next_date, base_next_date, tombstone) VALUES ('sn-1', 's-1', 20261201, 20261201, 0)",
-                )
-                db.execute(
-                    "INSERT INTO schedules_json_paths (schedule_id, payee, account, amount) VALUES ('s-1', 'p-shop', 'a-chk', '-100')",
-                )
-            }
+            seedCategoriesAccountsAndPayees(db)
+            seedTransactions(db)
+            if (includeExtraTables) seedExtraTables(db)
         }
+    }
+
+    private fun seedCategoriesAccountsAndPayees(db: ActualDatabase) {
+        db.execute(
+            "INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-exp', 'Bills', 0, 1, 0, 0)",
+        )
+        db.execute(
+            "INSERT INTO category_groups (id, name, is_income, sort_order, hidden, tombstone) VALUES ('g-inc', 'Income', 1, 2, 0, 0)",
+        )
+        db.execute(
+            "INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) " +
+                "VALUES ('c-rent', 'Rent', 0, 'g-exp', 1, 0, 0)",
+        )
+        db.execute("INSERT INTO category_mapping (id, transferId) VALUES ('c-rent', 'c-rent')")
+        db.execute(
+            "INSERT INTO categories (id, name, is_income, cat_group, sort_order, hidden, tombstone) " +
+                "VALUES ('c-start', 'Starting Balances', 1, 'g-inc', 1, 0, 0)",
+        )
+        db.execute("INSERT INTO category_mapping (id, transferId) VALUES ('c-start', 'c-start')")
+        db.execute(
+            "INSERT INTO accounts (id, name, offbudget, closed, tombstone, bank, account_id, " +
+                "balance_current, balance_available, balance_limit, account_sync_source, " +
+                "bank_sync_status, last_sync, last_reconciled) " +
+                "VALUES ('a-chk', 'Checking', 0, 0, 0, 'b-1', 'ext-1', 1000, 900, 5000, " +
+                "'simplefin', 'ok', '2026-11-20', '2026-11-19')",
+        )
+        db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-inv', '401k', 1, 0, 0)")
+        db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-zero', 'Empty', 0, 0, 0)")
+        db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-old', 'Old Card', 0, 1, 0)")
+        db.execute("INSERT INTO payees (id, name, tombstone) VALUES ('p-shop', 'Corner Shop', 0)")
+        db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-shop', 'p-shop')")
+        db.execute("INSERT INTO payees (id, name, transfer_acct, tombstone) VALUES ('p-t-chk', '', 'a-chk', 0)")
+        db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-t-chk', 'p-t-chk')")
+        db.execute("INSERT INTO payees (id, name, transfer_acct, tombstone) VALUES ('p-t-old', '', 'a-old', 0)")
+        db.execute("INSERT INTO payee_mapping (id, targetId) VALUES ('p-t-old', 'p-t-old')")
+    }
+
+    private fun seedTransactions(db: ActualDatabase) {
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
+                "VALUES ('t-parent', 1, 0, 'a-chk', 50000, 20261001, 1, 0)",
+        )
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, parent_id, acct, category, amount, date, cleared, tombstone) " +
+                "VALUES ('t-c1', 0, 1, 't-parent', 'a-chk', 'c-rent', 30000, 20261001, 1, 0)",
+        )
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, parent_id, acct, category, amount, date, cleared, tombstone) " +
+                "VALUES ('t-c2', 0, 1, 't-parent', 'a-chk', 'c-rent', 20000, 20261001, 1, 0)",
+        )
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
+                "VALUES ('t-dead-p', 1, 0, 'a-chk', 99999, 20261002, 1, 1)",
+        )
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, parent_id, acct, amount, date, cleared, tombstone) " +
+                "VALUES ('t-orphan', 0, 1, 't-dead-p', 'a-chk', 99999, 20261002, 1, 0)",
+        )
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
+                "VALUES ('t-inv', 0, 0, 'a-inv', -25000, 20261005, 1, 0)",
+        )
+        db.execute(
+            "INSERT INTO transactions (id, isParent, isChild, acct, amount, date, cleared, tombstone) " +
+                "VALUES ('t-old', 0, 0, 'a-old', 12345, 20260101, 1, 0)",
+        )
+    }
+
+    private fun seedExtraTables(db: ActualDatabase) {
+        db.execute("INSERT INTO banks (id, bank_id, name, tombstone) VALUES ('b-1', 'sf-1', 'Main Bank', 0)")
+        db.execute("INSERT INTO pending_transactions (id, acct, amount, date) VALUES ('pend-1', 'a-chk', -100, '2026-11-20')")
+        db.execute("INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 1000, 1)")
+        db.execute("INSERT INTO zero_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 2000, 1)")
+        db.execute(
+            "INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202610-c-rent', 202610, 'c-rent', 500, 1)",
+        )
+        db.execute(
+            "INSERT INTO reflect_budgets (id, month, category, amount, carryover) VALUES ('202611-c-rent', 202611, 'c-rent', 700, 1)",
+        )
+        db.execute("INSERT INTO zero_budget_months (id, buffered) VALUES ('2026-10', 300)")
+        db.execute("INSERT INTO zero_budget_months (id, buffered) VALUES ('2026-11', 400)")
+        db.execute("INSERT INTO created_budgets (month) VALUES ('2026-10')")
+        db.execute("INSERT INTO created_budgets (month) VALUES ('2026-11')")
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('r-1', 'pre', 'and', '[]', '[]', 0)",
+        )
+        db.execute(
+            "INSERT INTO schedules (id, rule, active, completed, posts_transaction, tombstone) VALUES ('s-1', 'r-1', 1, 0, 0, 0)",
+        )
+        db.execute(
+            "INSERT INTO schedules_next_date (id, schedule_id, local_next_date, base_next_date, tombstone) " +
+                "VALUES ('sn-1', 's-1', 20261201, 20261201, 0)",
+        )
+        db.execute("INSERT INTO schedules_json_paths (schedule_id, payee, account, amount) VALUES ('s-1', 'p-shop', 'a-chk', '-100')")
     }
 
     @Test
@@ -171,57 +165,56 @@ class FreshStartBudgetTest {
                 ),
                 result,
             )
-            val archive = ZipArchive.read(upload.body)
-            val (cloned, file) = openTempDb(archive.getValue("db.sqlite"))
+            val (cloned, file) = openTempDb(ZipArchive.read(upload.body).getValue("db.sqlite"))
             try {
-                // Only 2 starting balance rows for the seeded accounts (zero-balance and closed account skipped)
-                val txs =
-                    cloned.query(
-                        "SELECT acct, category, amount, date, cleared, starting_balance_flag, description " +
-                            "FROM transactions WHERE acct IN ('a-chk', 'a-inv', 'a-zero', 'a-old') ORDER BY acct",
-                    )
-                assertEquals(2, txs.size)
-                assertEquals("a-chk", txs[0]["acct"])
-                assertEquals(50000L, txs[0]["amount"])
-                val expectedStartCat =
-                    live.db.first(
-                        "SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0",
-                    )!!["id"]
-                assertEquals(expectedStartCat, txs[0]["category"])
-                assertEquals(20261121L, (txs[0]["date"] as Number).toLong())
-                assertEquals(1L, (txs[0]["cleared"] as Number).toLong())
-                assertEquals(1L, (txs[0]["starting_balance_flag"] as Number).toLong())
-                assertEquals("a-inv", txs[1]["acct"])
-                assertEquals(-25000L, txs[1]["amount"])
-                assertNull(txs[1]["category"])
-
-                // Closed account and its transfer payee removed
-                assertNull(cloned.first("SELECT id FROM accounts WHERE id = 'a-old'"))
-                assertNull(cloned.first("SELECT id FROM payees WHERE id = 'p-t-old'"))
-                // Bank links, pending, and budget history cleared
-                assertEquals(0L, cloned.first("SELECT count(*) AS n FROM banks")!!["n"])
-                assertEquals(0L, cloned.first("SELECT count(*) AS n FROM pending_transactions")!!["n"])
-                assertEquals(0L, cloned.first("SELECT count(*) AS n FROM zero_budgets")!!["n"])
-                assertEquals(0L, cloned.first("SELECT count(*) AS n FROM reflect_budgets")!!["n"])
-                assertEquals(0L, cloned.first("SELECT count(*) AS n FROM zero_budget_months")!!["n"])
-                assertEquals(0L, cloned.first("SELECT count(*) AS n FROM created_budgets")!!["n"])
-                val chk = cloned.first("SELECT bank, account_id, last_sync, last_reconciled FROM accounts WHERE id = 'a-chk'")!!
-                assertNull(chk["bank"])
-                assertNull(chk["account_id"])
-                assertNull(chk["last_sync"])
-                assertNull(chk["last_reconciled"])
-                // Kept categories, payees, rules, schedules
-                assertEquals(1L, cloned.first("SELECT count(*) AS n FROM categories WHERE id = 'c-rent'")!!["n"])
-                assertEquals(1L, cloned.first("SELECT count(*) AS n FROM schedules WHERE id = 's-1'")!!["n"])
-                // Source budget untouched
-                assertEquals(existingTxCount + 7L, live.db.first("SELECT count(*) AS n FROM transactions")!!["n"])
-                assertEquals(1L, live.db.first("SELECT count(*) AS n FROM banks")!!["n"])
+                assertStartingBalancesAndCleanedLinks(cloned, live.db, existingTxCount)
                 assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("fresh-start-") })
             } finally {
                 cloned.close()
                 file.delete()
             }
         }
+
+    private fun assertStartingBalancesAndCleanedLinks(
+        cloned: ActualDatabase,
+        sourceDb: ActualDatabase,
+        existingTxCount: Long,
+    ) {
+        val txs =
+            cloned.query(
+                "SELECT acct, category, amount, date, cleared, starting_balance_flag, description " +
+                    "FROM transactions WHERE acct IN ('a-chk', 'a-inv', 'a-zero', 'a-old') ORDER BY acct",
+            )
+        assertEquals(2, txs.size)
+        assertEquals("a-chk", txs[0]["acct"])
+        assertEquals(50000L, txs[0]["amount"])
+        val expectedStartCat =
+            sourceDb.first("SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0")!!["id"]
+        assertEquals(expectedStartCat, txs[0]["category"])
+        assertEquals(20261121L, (txs[0]["date"] as Number).toLong())
+        assertEquals(1L, (txs[0]["cleared"] as Number).toLong())
+        assertEquals(1L, (txs[0]["starting_balance_flag"] as Number).toLong())
+        assertEquals("a-inv", txs[1]["acct"])
+        assertEquals(-25000L, txs[1]["amount"])
+        assertNull(txs[1]["category"])
+        assertNull(cloned.first("SELECT id FROM accounts WHERE id = 'a-old'"))
+        assertNull(cloned.first("SELECT id FROM payees WHERE id = 'p-t-old'"))
+        assertEquals(0L, cloned.first("SELECT count(*) AS n FROM banks")!!["n"])
+        assertEquals(0L, cloned.first("SELECT count(*) AS n FROM pending_transactions")!!["n"])
+        assertEquals(0L, cloned.first("SELECT count(*) AS n FROM zero_budgets")!!["n"])
+        assertEquals(0L, cloned.first("SELECT count(*) AS n FROM reflect_budgets")!!["n"])
+        assertEquals(0L, cloned.first("SELECT count(*) AS n FROM zero_budget_months")!!["n"])
+        assertEquals(0L, cloned.first("SELECT count(*) AS n FROM created_budgets")!!["n"])
+        val chk = cloned.first("SELECT bank, account_id, last_sync, last_reconciled FROM accounts WHERE id = 'a-chk'")!!
+        assertNull(chk["bank"])
+        assertNull(chk["account_id"])
+        assertNull(chk["last_sync"])
+        assertNull(chk["last_reconciled"])
+        assertEquals(1L, cloned.first("SELECT count(*) AS n FROM categories WHERE id = 'c-rent'")!!["n"])
+        assertEquals(1L, cloned.first("SELECT count(*) AS n FROM schedules WHERE id = 's-1'")!!["n"])
+        assertEquals(existingTxCount + 7L, sourceDb.first("SELECT count(*) AS n FROM transactions")!!["n"])
+        assertEquals(1L, sourceDb.first("SELECT count(*) AS n FROM banks")!!["n"])
+    }
 
     @Test
     fun freshStartRespectsKeepAndClearToggles(): Unit =

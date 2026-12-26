@@ -1,5 +1,3 @@
-@file:Suppress("StringShouldBeRawString")
-
 package app.tandemforactual.data.migration
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -75,11 +73,14 @@ class TenYearSoakTest {
                 val minor = (i % 500 + 1) * 100L + (i % 99)
                 expectedSum += if (isCredit) minor else -minor
                 val amount = "${minor / 100}.${(minor % 100).toString().padStart(2, '0')}"
-                sb.append(
-                    "${dateFor(
-                        i,
-                    )},\"Merchant, #$i\",ORIG $i,$amount,${if (isCredit) "credit" else "debit"},${categories[i % 40]},${accounts[i % 8]},tag$i,Note $i\n",
-                )
+                val merchant = """"Merchant, #$i""""
+                sb
+                    .append(dateFor(i))
+                    .append(',')
+                    .append(merchant)
+                    .append(",ORIG $i,$amount,${if (isCredit) "credit" else "debit"},")
+                    .append("${categories[i % 40]},${accounts[i % 8]},tag$i,Note $i")
+                    .append('\n')
             }
             val staging = MigrationStagingStore(db)
             val elapsed =

@@ -1,5 +1,3 @@
-@file:Suppress("CyclomaticComplexMethod")
-
 package app.tandemforactual.data.migration
 
 import app.tandemforactual.data.actual.ActualDatabase
@@ -42,48 +40,51 @@ class MigrationStagingStore(
     ): MigrationSummary {
         val headers = reader.readRow() ?: error("Empty CSV file")
         val resolved = source ?: detectAnyMigrationSource(headers) ?: error("Unrecognized CSV format")
-        val parseRow: (List<String>) -> RowParseResult =
-            when (resolved) {
-                MigrationSource.MINT -> MintCsvAdapter(headers)::parse
-                MigrationSource.MONARCH -> MonarchCsvAdapter(headers)::parse
-                MigrationSource.YNAB -> YnabRegisterCsvAdapter(headers)::parse
-                MigrationSource.YNAB4 -> throw UnsupportedOperationException("Use Ynab4Importer for .ynab4 archives")
-                MigrationSource.SIMPLIFI -> SimplifiCsvAdapter(headers)::parse
-                MigrationSource.FIREFLY -> FireflyCsvAdapter(headers, expectedCurrency)::parse
-            }
+        val parseRow = rowParserFor(resolved, headers, expectedCurrency)
         initSchema()
+        val counters = StageCounters(maxWarnings)
+        var succeeded = false
+        try {
+            reader.forEachRow { cells -> processCsvRow(cells, parseRow, counters) }
+            if (counters.pending.isNotEmpty()) flush(counters.pending)
+            createIndex()
+            succeeded = true
+        } finally {
+            if (!succeeded) runCatching { db.execute("DELETE FROM migration_staging") }
+        }
+        return summarize(resolved, counters.staged, counters.skipped, counters.warnings)
+    }
+
+    private fun processCsvRow(
+        cells: List<String>,
+        parseRow: (List<String>) -> RowParseResult,
+        counters: StageCounters,
+    ) {
+        counters.rowNumber++
+        when (val result = parseRow(cells)) {
+            is RowParseResult.Ok -> {
+                counters.pending += result.row
+                counters.staged++
+                if (counters.pending.size >= MIGRATION_BATCH_SIZE) flush(counters.pending)
+            }
+
+            is RowParseResult.Skip -> {
+                counters.skipped++
+                if (counters.warnings.size < counters.maxWarnings) {
+                    counters.warnings += MigrationWarning(counters.rowNumber, result.reason)
+                }
+            }
+        }
+    }
+
+    private class StageCounters(
+        val maxWarnings: Int,
+    ) {
         var rowNumber = 1
         var staged = 0
         var skipped = 0
         val warnings = mutableListOf<MigrationWarning>()
         val pending = mutableListOf<StagedTransaction>()
-        var succeeded = false
-        try {
-            reader.forEachRow { cells ->
-                rowNumber++
-                when (val result = parseRow(cells)) {
-                    is RowParseResult.Ok -> {
-                        pending += result.row
-                        staged++
-                        if (pending.size >= MIGRATION_BATCH_SIZE) flush(pending)
-                    }
-
-                    is RowParseResult.Skip -> {
-                        skipped++
-                        if (warnings.size < maxWarnings) warnings += MigrationWarning(rowNumber, result.reason)
-                    }
-                }
-            }
-            if (pending.isNotEmpty()) flush(pending)
-            db.execute(
-                "CREATE INDEX IF NOT EXISTS idx_migration_staging_account_date " +
-                    "ON migration_staging (account_name, date_iso, amount_minor)",
-            )
-            succeeded = true
-        } finally {
-            if (!succeeded) runCatching { db.execute("DELETE FROM migration_staging") }
-        }
-        return summarize(resolved, staged, skipped, warnings)
     }
 
     /** Keyset-paginated reader matching `BudgetSnapshotDao.findPage` (`LIMIT 500`). */
@@ -192,3 +193,17 @@ class MigrationStagingStore(
             cleared = (row["cleared"] as Number).toLong() != 0L,
         )
 }
+
+private fun rowParserFor(
+    source: MigrationSource,
+    headers: List<String>,
+    expectedCurrency: String?,
+): (List<String>) -> RowParseResult =
+    when (source) {
+        MigrationSource.MINT -> MintCsvAdapter(headers)::parse
+        MigrationSource.MONARCH -> MonarchCsvAdapter(headers)::parse
+        MigrationSource.YNAB -> YnabRegisterCsvAdapter(headers)::parse
+        MigrationSource.YNAB4 -> throw UnsupportedOperationException("Use Ynab4Importer for .ynab4 archives")
+        MigrationSource.SIMPLIFI -> SimplifiCsvAdapter(headers)::parse
+        MigrationSource.FIREFLY -> FireflyCsvAdapter(headers, expectedCurrency)::parse
+    }

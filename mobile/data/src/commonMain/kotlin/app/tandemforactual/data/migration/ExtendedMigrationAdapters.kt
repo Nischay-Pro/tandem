@@ -1,5 +1,3 @@
-@file:Suppress("CyclomaticComplexMethod", "MagicNumber", "ReturnCount")
-
 package app.tandemforactual.data.migration
 
 /** Detects all supported migration CSV exports from normalized header names. */
@@ -7,12 +5,20 @@ fun detectAnyMigrationSource(headers: List<String>): MigrationSource? {
     detectMigrationSource(headers)?.let { return it }
     val cols = headers.map { it.trim().lowercase() }.toSet()
     return when {
-        "outflow" in cols && "inflow" in cols && "payee" in cols -> MigrationSource.YNAB
-        "currency_code" in cols && ("source_name" in cols || "destination_name" in cols) && "type" in cols -> MigrationSource.FIREFLY
-        "payee" in cols && "amount" in cols && "account" in cols && ("state" in cols && "tags" in cols) -> MigrationSource.SIMPLIFI
+        isYnabHeader(cols) -> MigrationSource.YNAB
+        isFireflyHeader(cols) -> MigrationSource.FIREFLY
+        isSimplifiHeader(cols) -> MigrationSource.SIMPLIFI
         else -> null
     }
 }
+
+private fun isYnabHeader(cols: Set<String>): Boolean = "outflow" in cols && "inflow" in cols && "payee" in cols
+
+private fun isFireflyHeader(cols: Set<String>): Boolean =
+    "currency_code" in cols && ("source_name" in cols || "destination_name" in cols) && "type" in cols
+
+private fun isSimplifiHeader(cols: Set<String>): Boolean =
+    "payee" in cols && "amount" in cols && "account" in cols && "state" in cols && "tags" in cols
 
 /**
  * YNAB `Register.csv` adapter.
@@ -38,7 +44,7 @@ class YnabRegisterCsvAdapter(
         val flagTag = flag?.let { "flag-${it.lowercase()}" }.orEmpty()
         val notes = combineNotesAndTags(cell(cells, "memo"), flagTag)
         val cleared = cell(cells, "cleared").lowercase() != "uncleared"
-        val importedId = occurrenceKeyId("ynab", account, date, amount, payee.orEmpty(), occurrences)
+        val importedId = occurrenceImportedId("ynab", account, date, amount, payee.orEmpty(), occurrences)
         return RowParseResult.Ok(
             StagedTransaction(
                 source = MigrationSource.YNAB,
@@ -78,29 +84,52 @@ class SimplifiCsvAdapter(
     fun parse(cells: List<String>): RowParseResult {
         val rawDate = cell(cells, "date")
         val isParent = rawDate.isNotEmpty()
-        val date: String
-        val account: String
-        val payee: String?
-        if (isParent) {
-            val parsed = parseMigrationDate(rawDate)
-            if (parsed == null) {
-                clearParent()
-                return RowParseResult.Skip("invalid_date")
-            }
-            if (parsed < MIN_ACTUAL_DATE) {
-                clearParent()
-                return RowParseResult.Skip("date_before_1995")
-            }
-            date = parsed
-            account = cell(cells, "account").ifEmpty { "Imported Account" }
-            payee = cell(cells, "payee").ifEmpty { null }
-        } else {
-            date = lastDate ?: return RowParseResult.Skip("invalid_date")
-            account = cell(cells, "account").ifEmpty { lastAccount ?: "Imported Account" }
-            payee = cell(cells, "payee").ifEmpty { lastPayee }
+        val resolved = if (isParent) resolveParentRow(cells, rawDate) else resolveChildRow(cells)
+        return when (resolved) {
+            is ResolvedRow.Skip -> resolved.result
+            is ResolvedRow.Ok -> buildRow(cells, isParent, resolved.date, resolved.account, resolved.payee)
         }
+    }
+
+    private fun resolveParentRow(
+        cells: List<String>,
+        rawDate: String,
+    ): ResolvedRow {
+        val parsed = parseMigrationDate(rawDate)
+        return when {
+            parsed == null -> {
+                clearParent()
+                ResolvedRow.Skip(RowParseResult.Skip("invalid_date"))
+            }
+
+            parsed < MIN_ACTUAL_DATE -> {
+                clearParent()
+                ResolvedRow.Skip(RowParseResult.Skip("date_before_1995"))
+            }
+
+            else -> {
+                ResolvedRow.Ok(parsed, cell(cells, "account").ifEmpty { "Imported Account" }, cell(cells, "payee").ifEmpty { null })
+            }
+        }
+    }
+
+    private fun resolveChildRow(cells: List<String>): ResolvedRow {
+        val inheritedDate = lastDate ?: return ResolvedRow.Skip(RowParseResult.Skip("invalid_date"))
+        val account = cell(cells, "account").ifEmpty { lastAccount ?: "Imported Account" }
+        val payee = cell(cells, "payee").ifEmpty { lastPayee }
+        return ResolvedRow.Ok(inheritedDate, account, payee)
+    }
+
+    private fun buildRow(
+        cells: List<String>,
+        isParent: Boolean,
+        date: String,
+        account: String,
+        payee: String?,
+    ): RowParseResult {
         val amount =
-            parseMinorUnits(cell(cells, "amount")) ?: return RowParseResult.Skip("invalid_amount").also { if (isParent) clearParent() }
+            parseMinorUnits(cell(cells, "amount"))
+                ?: return RowParseResult.Skip("invalid_amount").also { if (isParent) clearParent() }
         if (isParent) {
             lastDate = date
             lastAccount = account
@@ -109,7 +138,7 @@ class SimplifiCsvAdapter(
         val category = cell(cells, "category").ifEmpty { null }
         val notes = combineNotesAndTags(cell(cells, "notes").ifEmpty { cell(cells, "memo") }, cell(cells, "tags"))
         val cleared = cell(cells, "state").lowercase() != "pending"
-        val importedId = occurrenceKeyId("simplifi", account, date, amount, payee.orEmpty(), occurrences)
+        val importedId = occurrenceImportedId("simplifi", account, date, amount, payee.orEmpty(), occurrences)
         return RowParseResult.Ok(
             StagedTransaction(
                 source = MigrationSource.SIMPLIFI,
@@ -124,6 +153,18 @@ class SimplifiCsvAdapter(
                 cleared = cleared,
             ),
         )
+    }
+
+    private sealed interface ResolvedRow {
+        data class Ok(
+            val date: String,
+            val account: String,
+            val payee: String?,
+        ) : ResolvedRow
+
+        data class Skip(
+            val result: RowParseResult.Skip,
+        ) : ResolvedRow
     }
 
     private fun clearParent() {
@@ -152,34 +193,21 @@ class FireflyCsvAdapter(
     val seenCurrencies: MutableSet<String> = mutableSetOf()
 
     fun parse(cells: List<String>): RowParseResult {
-        val rawDate = cell(cells, "date").take(10)
-        val date = parseMigrationDate(rawDate) ?: return RowParseResult.Skip("invalid_date")
-        if (date < MIN_ACTUAL_DATE) return RowParseResult.Skip("date_before_1995")
-        val rowCurrency = cell(cells, "currency_code").uppercase()
-        if (rowCurrency.isNotEmpty()) {
-            seenCurrencies += rowCurrency
-            if (expectedCurrency != null && rowCurrency != expectedCurrency.uppercase()) {
-                return RowParseResult.Skip("currency_mismatch")
+        val rawDate = cell(cells, "date").take(ISO_DATE_LENGTH)
+        val date = parseMigrationDate(rawDate)
+        val skipReason =
+            when {
+                date == null -> "invalid_date"
+                date < MIN_ACTUAL_DATE -> "date_before_1995"
+                currencyMismatch(cell(cells, "currency_code")) -> "currency_mismatch"
+                else -> null
             }
-        }
+        if (skipReason != null) return RowParseResult.Skip(skipReason)
         val rawAmount = parseMinorUnits(cell(cells, "amount")) ?: return RowParseResult.Skip("invalid_amount")
         val type = cell(cells, "type").lowercase()
-        val amount =
-            when (type) {
-                "withdrawal", "transfer" -> -kotlin.math.abs(rawAmount)
-                "deposit" -> kotlin.math.abs(rawAmount)
-                else -> rawAmount
-            }
-        val account =
-            when (type) {
-                "deposit" -> cell(cells, "destination_name").ifEmpty { cell(cells, "source_name") }
-                else -> cell(cells, "source_name").ifEmpty { cell(cells, "destination_name") }
-            }.ifEmpty { "Imported Account" }
-        val payee =
-            when (type) {
-                "deposit" -> cell(cells, "source_name")
-                else -> cell(cells, "destination_name")
-            }.ifEmpty { cell(cells, "description") }.ifEmpty { null }
+        val amount = fireflyAmount(rawAmount, type)
+        val account = fireflyAccount(cells, type)
+        val payee = fireflyPayee(cells, type)
         val category = cell(cells, "category").ifEmpty { cell(cells, "category_name") }.ifEmpty { null }
         val notes = combineNotesAndTags(cell(cells, "notes").ifEmpty { cell(cells, "description") }, cell(cells, "tags"))
         val nativeId =
@@ -188,16 +216,12 @@ class FireflyCsvAdapter(
                 .ifEmpty { cell(cells, "internal_reference") }
                 .ifEmpty { null }
         val importedId =
-            if (nativeId != null) {
-                "firefly:$nativeId"
-            } else {
-                occurrenceKeyId("firefly", account, date, amount, payee.orEmpty(), occurrences)
-            }
+            nativeId?.let { "firefly:$it" } ?: occurrenceImportedId("firefly", account, date!!, amount, payee.orEmpty(), occurrences)
         return RowParseResult.Ok(
             StagedTransaction(
                 source = MigrationSource.FIREFLY,
                 accountName = account,
-                dateIso = date,
+                dateIso = date!!,
                 amountMinor = amount,
                 payeeName = payee,
                 importedPayee = payee,
@@ -208,6 +232,41 @@ class FireflyCsvAdapter(
         )
     }
 
+    private fun currencyMismatch(raw: String): Boolean {
+        val code = raw.uppercase()
+        if (code.isEmpty()) return false
+        seenCurrencies += code
+        return expectedCurrency != null && code != expectedCurrency.uppercase()
+    }
+
+    private fun fireflyAmount(
+        rawAmount: Long,
+        type: String,
+    ): Long =
+        when (type) {
+            "withdrawal", "transfer" -> -kotlin.math.abs(rawAmount)
+            "deposit" -> kotlin.math.abs(rawAmount)
+            else -> rawAmount
+        }
+
+    private fun fireflyAccount(
+        cells: List<String>,
+        type: String,
+    ): String =
+        when (type) {
+            "deposit" -> cell(cells, "destination_name").ifEmpty { cell(cells, "source_name") }
+            else -> cell(cells, "source_name").ifEmpty { cell(cells, "destination_name") }
+        }.ifEmpty { "Imported Account" }
+
+    private fun fireflyPayee(
+        cells: List<String>,
+        type: String,
+    ): String? =
+        when (type) {
+            "deposit" -> cell(cells, "source_name")
+            else -> cell(cells, "destination_name")
+        }.ifEmpty { cell(cells, "description") }.ifEmpty { null }
+
     private fun cell(
         cells: List<String>,
         name: String,
@@ -216,23 +275,3 @@ class FireflyCsvAdapter(
 
 private fun headerIndexOf(headers: List<String>): Map<String, Int> =
     headers.mapIndexed { idx, name -> name.trim().lowercase() to idx }.toMap()
-
-private fun occurrenceKeyId(
-    prefix: String,
-    account: String,
-    date: String,
-    amount: Long,
-    payee: String,
-    occurrences: MutableMap<String, Int>,
-): String {
-    val key = "$account\u0000$date\u0000$amount\u0000${payee.lowercase()}"
-    val index = occurrences.getOrPut(key) { 0 }
-    occurrences[key] = index + 1
-    val normalized = "$key\u0000$index"
-    var hash = 0xcbf29ce484222325uL
-    for (ch in normalized) {
-        hash = hash xor ch.code.toULong()
-        hash *= 0x100000001b3uL
-    }
-    return "$prefix-${hash.toString(16)}"
-}

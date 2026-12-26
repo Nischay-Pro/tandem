@@ -1,5 +1,3 @@
-@file:Suppress("LongMethod", "StringShouldBeRawString")
-
 package app.tandemforactual.data.migration
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
@@ -22,7 +20,15 @@ class MigrationStagingTest {
 
     @Test
     fun streamingCsvReaderHandlesBomMultilineQuotesEscapesAndZeroRows() {
-        val csv = "\uFEFFh1,h2,h3\r\n\"a,b\",\"c\"\"d\",\"line1\nline2\"\r\n\r\n0.00,plain,\"unclosed"
+        val csv =
+            "\uFEFF" +
+                """
+                h1,h2,h3
+                "a,b","c""d","line1
+                line2"
+
+                0.00,plain,"unclosed
+                """.trimIndent()
         val rows = mutableListOf<List<String>>()
         streamingCsvReaderOf(csv).forEachRow { rows += it }
         assertEquals(3, rows.size)
@@ -236,80 +242,83 @@ class MigrationStagingTest {
             assertEquals(-2500L, simplifiRows[2].amountMinor)
             assertEquals(false, simplifiRows[2].cleared)
 
-            // Invalid parent resets carryover so child rows don't attach to prior valid parent
             val simplifiAdapter = SimplifiCsvAdapter(listOf("Date", "Account", "Payee", "Category", "Amount", "State", "Tags", "Notes"))
             assertTrue(
                 simplifiAdapter.parse(listOf("2026-11-20", "Checking", "Store", "Food", "-10.00", "Cleared", "", "")) is RowParseResult.Ok,
             )
             assertTrue(simplifiAdapter.parse(listOf("bad-date", "Other", "Bad", "Misc", "-5.00", "Cleared", "", "")) is RowParseResult.Skip)
             assertTrue(simplifiAdapter.parse(listOf("", "", "", "Orphan", "-2.00", "Cleared", "", "")) is RowParseResult.Skip)
-
-            // Firefly transfer source leg must be negative outflow
-            val ffAdapter = FireflyCsvAdapter(listOf("type", "date", "amount", "currency_code", "source_name", "destination_name"))
-            val ffTransfer =
-                (
-                    ffAdapter.parse(
-                        listOf("transfer", "2026-11-20", "500.00", "USD", "Checking", "Savings"),
-                    ) as RowParseResult.Ok
-                ).row
-            assertEquals(-50000L, ffTransfer.amountMinor)
-            assertEquals("Checking", ffTransfer.accountName)
-
-            val firefly =
-                store.stageCsv(
-                    streamingCsvReaderOf(resourceText("firefly_sample.csv")),
-                    expectedCurrency = "USD",
-                )
-            assertEquals(MigrationSource.FIREFLY, firefly.source)
-            assertEquals(2, firefly.stagedCount)
-            assertEquals(1, firefly.skippedCount)
-            assertEquals(listOf("currency_mismatch"), firefly.warnings.map { it.reason })
-            val fireflyRows = mutableListOf<StagedTransaction>()
-            store.forEachPage { fireflyRows += it }
-            assertEquals("firefly:ff-101", fireflyRows[0].importedId)
-            assertEquals(-8950L, fireflyRows[0].amountMinor)
-            assertEquals(240000L, fireflyRows[1].amountMinor)
-            assertEquals("Checking", fireflyRows[1].accountName)
-
-            // Edge cases for Mint, Firefly, Simplifi, YNAB4 dispatch, default readPage, and staging rollback
-            val mintAdapter =
-                MintCsvAdapter(
-                    listOf(
-                        "Date",
-                        "Description",
-                        "Original Description",
-                        "Amount",
-                        "Transaction Type",
-                        "Category",
-                        "Account Name",
-                        "Labels",
-                        "Notes",
-                    ),
-                )
-            val mintRow = listOf("11/20/2026", "Adj", "ADJ", "12.50", "other", "Misc", "Chk", "", "")
-            val mintOther = (mintAdapter.parse(mintRow) as RowParseResult.Ok).row
-            assertEquals(1250L, mintOther.amountMinor)
-            val ffOtherRow = listOf("opening balance", "2026-11-20", "100.00", "USD", "Checking", "Opening")
-            val ffOther = (ffAdapter.parse(ffOtherRow) as RowParseResult.Ok).row
-            assertEquals(10000L, ffOther.amountMinor)
-            assertEquals(
-                RowParseResult.Skip("date_before_1995"),
-                simplifiAdapter.parse(listOf("1990-01-01", "Checking", "Old", "Misc", "-1.00", "Cleared", "", "")),
-            )
-            assertTrue(store.readPage(0L).isNotEmpty())
-            assertFailsWith<UnsupportedOperationException> {
-                store.stageCsv(streamingCsvReaderOf("a,b\n1,2"), source = MigrationSource.YNAB4)
-            }
-            assertFailsWith<IllegalArgumentException> {
-                store.stageCsv(
-                    streamingCsvReaderOf("Date,Amount\n" + "x".repeat(40), maxRecordChars = 16),
-                    source = MigrationSource.MINT,
-                )
-            }
-            assertTrue(store.readPage(0L).isEmpty())
+            assertFireflyAndEdgeCases(store, simplifiAdapter)
         } finally {
             db.close()
             file.delete()
         }
+    }
+
+    private fun assertFireflyAndEdgeCases(
+        store: MigrationStagingStore,
+        simplifiAdapter: SimplifiCsvAdapter,
+    ) {
+        val ffAdapter = FireflyCsvAdapter(listOf("type", "date", "amount", "currency_code", "source_name", "destination_name"))
+        val ffTransfer =
+            (
+                ffAdapter.parse(
+                    listOf("transfer", "2026-11-20", "500.00", "USD", "Checking", "Savings"),
+                ) as RowParseResult.Ok
+            ).row
+        assertEquals(-50000L, ffTransfer.amountMinor)
+        assertEquals("Checking", ffTransfer.accountName)
+
+        val firefly = store.stageCsv(streamingCsvReaderOf(resourceText("firefly_sample.csv")), expectedCurrency = "USD")
+        assertEquals(MigrationSource.FIREFLY, firefly.source)
+        assertEquals(2, firefly.stagedCount)
+        assertEquals(1, firefly.skippedCount)
+        assertEquals(listOf("currency_mismatch"), firefly.warnings.map { it.reason })
+        val fireflyRows = mutableListOf<StagedTransaction>()
+        store.forEachPage { fireflyRows += it }
+        assertEquals("firefly:ff-101", fireflyRows[0].importedId)
+        assertEquals(-8950L, fireflyRows[0].amountMinor)
+        assertEquals(240000L, fireflyRows[1].amountMinor)
+        assertEquals("Checking", fireflyRows[1].accountName)
+
+        val mintAdapter =
+            MintCsvAdapter(
+                listOf(
+                    "Date",
+                    "Description",
+                    "Original Description",
+                    "Amount",
+                    "Transaction Type",
+                    "Category",
+                    "Account Name",
+                    "Labels",
+                    "Notes",
+                ),
+            )
+        val mintOtherRow =
+            mintAdapter.parse(
+                listOf("11/20/2026", "Adj", "ADJ", "12.50", "other", "Misc", "Chk", "", ""),
+            ) as RowParseResult.Ok
+        assertEquals(1250L, mintOtherRow.row.amountMinor)
+        val ffOtherRow =
+            ffAdapter.parse(
+                listOf("opening balance", "2026-11-20", "100.00", "USD", "Checking", "Opening"),
+            ) as RowParseResult.Ok
+        assertEquals(10000L, ffOtherRow.row.amountMinor)
+        assertEquals(
+            RowParseResult.Skip("date_before_1995"),
+            simplifiAdapter.parse(listOf("1990-01-01", "Checking", "Old", "Misc", "-1.00", "Cleared", "", "")),
+        )
+        assertTrue(store.readPage(0L).isNotEmpty())
+        assertFailsWith<UnsupportedOperationException> {
+            store.stageCsv(streamingCsvReaderOf("a,b\n1,2"), source = MigrationSource.YNAB4)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            store.stageCsv(
+                streamingCsvReaderOf("Date,Amount\n" + "x".repeat(40), maxRecordChars = 16),
+                source = MigrationSource.MINT,
+            )
+        }
+        assertTrue(store.readPage(0L).isEmpty())
     }
 }

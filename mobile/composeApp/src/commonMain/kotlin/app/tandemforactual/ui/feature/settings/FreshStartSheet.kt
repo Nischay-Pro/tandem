@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -77,7 +78,7 @@ internal fun FreshStartSheet(
     val defaultName = stringResource(Res.string.fresh_start_default_name, state.selectedBudget)
     val budgetId = state.selectedBudgetId
     var name by rememberSaveable(budgetId, visible) { mutableStateOf(defaultName) }
-    var options by remember(budgetId, visible) { mutableStateOf(FreshStartOptions()) }
+    var options by rememberSaveable(budgetId, visible, stateSaver = FreshStartOptionsSaver) { mutableStateOf(FreshStartOptions()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember(budgetId, visible) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -253,3 +254,25 @@ private suspend fun freshStartErrorMessage(errorCode: String): String =
         "budget_password_required", "budget_password_incorrect" -> getString(Res.string.fresh_start_error_password)
         else -> getString(Res.string.fresh_start_error_generic)
     }
+
+private val FreshStartOptionsSaver =
+    listSaver<FreshStartOptions, Boolean>(
+        save = {
+            listOf(
+                it.keepCategories,
+                it.keepPayeesRulesSchedules,
+                it.keepClosedAccounts,
+                it.keepCurrentMonthBudget,
+                it.clearBankLinks,
+            )
+        },
+        restore = {
+            FreshStartOptions(
+                keepCategories = it[0],
+                keepPayeesRulesSchedules = it[1],
+                keepClosedAccounts = it[2],
+                keepCurrentMonthBudget = it[3],
+                clearBankLinks = it[4],
+            )
+        },
+    )

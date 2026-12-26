@@ -1,14 +1,9 @@
-@file:Suppress("CyclomaticComplexMethod", "TooManyFunctions")
-
 package app.tandemforactual.data.migration
 
 import app.tandemforactual.data.actual.ZipArchive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.booleanOrNull
-import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 
 /** Parsed YNAB4 account metadata. */
@@ -48,7 +43,6 @@ data class Ynab4ImportSummary(
     val warnings: List<MigrationWarning>,
 )
 
-private val MONTH_REGEX = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
 private const val MAX_WARNINGS = 50
 private val BUILTIN_INCOME_CATEGORIES =
     mapOf(
@@ -78,9 +72,11 @@ object Ynab4Importer {
             safeEntries
                 .filter { (name, _) -> name.endsWith("/Budget.ymeta", ignoreCase = true) || name.equals("Budget.ymeta", ignoreCase = true) }
                 .minByOrNull { (name, _) -> name.count { it == '/' || it == '\\' } }
+        var ymetaWarning: MigrationWarning? = null
         val dataFolder =
             ymeta?.let { entry ->
-                runCatching { json.parseToJsonElement(decodeUtf8NoBom(entry.value)).jsonObject.text("relativeDataFolderName") }
+                runCatching { json.parseToJsonElement(decodeUtf8NoBom(entry.value)).jsonObject.ynab4Text("relativeDataFolderName") }
+                    .onFailure { ymetaWarning = MigrationWarning(0, "invalid_ymeta") }
                     .getOrNull()
                     ?.takeIf(::isSafeFolderSegment)
             }
@@ -101,7 +97,8 @@ object Ynab4Importer {
         val budgetEntry =
             preferred.maxByOrNull { (_, bytes) -> bytes.size }
                 ?: throw IllegalArgumentException("No Budget.yfull found inside YNAB4 zip archive")
-        return stageBudgetYfull(decodeUtf8NoBom(budgetEntry.value), staging)
+        val summary = stageBudgetYfull(decodeUtf8NoBom(budgetEntry.value), staging)
+        return ymetaWarning?.let { summary.copy(warnings = listOf(it) + summary.warnings) } ?: summary
     }
 
     /** Parses a YNAB4 `Budget.yfull` JSON payload and stages alive transactions into [staging]. */
@@ -110,13 +107,13 @@ object Ynab4Importer {
         staging: MigrationStagingStore,
     ): Ynab4ImportSummary {
         val root = json.parseToJsonElement(yfullJson.removePrefix("\uFEFF")).jsonObject
-        val accounts = parseAccounts(root["accounts"] as? JsonArray)
+        val accounts = parseYnab4Accounts(root["accounts"] as? JsonArray)
         val accountNames = accounts.associate { it.entityId to it.name }
-        val categories = parseCategories(root["masterCategories"] as? JsonArray)
+        val categories = parseYnab4Categories(root["masterCategories"] as? JsonArray)
         val categoryNames = categories.associate { it.entityId to "${it.groupName}: ${it.name}" } + BUILTIN_INCOME_CATEGORIES
         val liveCategoryIds = categories.map { it.entityId }.toSet()
-        val payees = parsePayees(root["payees"] as? JsonArray)
-        val allocations = parseMonthlyBudgets(root["monthlyBudgets"] as? JsonArray, liveCategoryIds)
+        val payees = parseYnab4Payees(root["payees"] as? JsonArray)
+        val allocations = parseYnab4MonthlyBudgets(root["monthlyBudgets"] as? JsonArray, liveCategoryIds)
 
         staging.initSchema()
         val state = Ynab4StageState(accountNames, categoryNames, payees, staging)
@@ -175,8 +172,8 @@ object Ynab4Importer {
         rowNum: Int,
         state: Ynab4StageState,
     ) {
-        if (obj.bool("isTombstone")) return
-        val date = parseMigrationDate(obj.text("date").orEmpty())
+        if (obj.ynab4Bool("isTombstone")) return
+        val date = parseMigrationDate(obj.ynab4Text("date").orEmpty())
         if (date == null || date < MIN_ACTUAL_DATE) {
             state.skipped++
             if (state.warnings.size < MAX_WARNINGS) {
@@ -185,30 +182,30 @@ object Ynab4Importer {
             return
         }
         val accountName =
-            state.accountNames[obj.text("accountId")] ?: run {
+            state.accountNames[obj.ynab4Text("accountId")] ?: run {
                 if (state.warnings.size < MAX_WARNINGS) state.warnings += MigrationWarning(rowNum, "missing_account")
                 "Imported Account"
             }
         val ctx =
             ParentTxContext(
                 rowNum = rowNum,
-                entityId = obj.text("entityId") ?: "row-$rowNum",
+                entityId = obj.ynab4Text("entityId") ?: "row-$rowNum",
                 accountName = accountName,
                 date = date,
-                payeeName = obj.text("payeeId")?.let(state.payees::get),
-                cleared = obj.text("cleared")?.lowercase() != "uncleared",
+                payeeName = obj.ynab4Text("payeeId")?.let(state.payees::get),
+                cleared = obj.ynab4Text("cleared")?.lowercase() != "uncleared",
                 flagTag =
                     obj
-                        .text("flag")
+                        .ynab4Text("flag")
                         ?.takeIf { it.isNotBlank() }
                         ?.let { "flag-${it.lowercase()}" }
                         .orEmpty(),
-                memo = obj.text("memo").orEmpty(),
+                memo = obj.ynab4Text("memo").orEmpty(),
             )
         val subTx =
             (obj["subTransactions"] as? JsonArray)
                 ?.mapNotNull { it as? JsonObject }
-                ?.filterNot { it.bool("isTombstone") }
+                ?.filterNot { it.ynab4Bool("isTombstone") }
                 .orEmpty()
         if (subTx.isNotEmpty()) stageSplitChildren(subTx, ctx, state) else stagePlainTransaction(obj, ctx, state)
     }
@@ -220,15 +217,15 @@ object Ynab4Importer {
     ) {
         state.splits++
         subTx.forEachIndexed { childIdx, child ->
-            val childAmount = parseMinorUnits(child.numberText("amount").orEmpty())
+            val childAmount = parseMinorUnits(child.ynab4Text("amount").orEmpty())
             if (childAmount == null) {
                 state.skipped++
                 if (state.warnings.size < MAX_WARNINGS) state.warnings += MigrationWarning(ctx.rowNum, "invalid_amount")
                 return@forEachIndexed
             }
-            val childId = child.text("entityId") ?: "${ctx.entityId}-sub-$childIdx"
-            val childPayee = child.text("payeeId")?.let(state.payees::get) ?: ctx.payeeName
-            if (child.text("transferTransactionId") != null) state.transfers++
+            val childId = child.ynab4Text("entityId") ?: "${ctx.entityId}-sub-$childIdx"
+            val childPayee = child.ynab4Text("payeeId")?.let(state.payees::get) ?: ctx.payeeName
+            if (child.ynab4Text("transferTransactionId") != null) state.transfers++
             appendStaged(
                 state,
                 StagedTransaction(
@@ -238,8 +235,8 @@ object Ynab4Importer {
                     amountMinor = childAmount,
                     payeeName = childPayee,
                     importedPayee = childPayee,
-                    categoryName = child.text("categoryId")?.let(state.categoryNames::get),
-                    notes = combineNotesAndTags(child.text("memo") ?: ctx.memo, ctx.flagTag),
+                    categoryName = child.ynab4Text("categoryId")?.let(state.categoryNames::get),
+                    notes = combineNotesAndTags(child.ynab4Text("memo") ?: ctx.memo, ctx.flagTag),
                     importedId = "ynab4:$childId",
                     cleared = ctx.cleared,
                 ),
@@ -252,8 +249,8 @@ object Ynab4Importer {
         ctx: ParentTxContext,
         state: Ynab4StageState,
     ) {
-        if (obj.text("transferTransactionId") != null) state.transfers++
-        val amount = parseMinorUnits(obj.numberText("amount").orEmpty())
+        if (obj.ynab4Text("transferTransactionId") != null) state.transfers++
+        val amount = parseMinorUnits(obj.ynab4Text("amount").orEmpty())
         if (amount == null) {
             state.skipped++
             if (state.warnings.size < MAX_WARNINGS) state.warnings += MigrationWarning(ctx.rowNum, "invalid_amount")
@@ -268,7 +265,7 @@ object Ynab4Importer {
                 amountMinor = amount,
                 payeeName = ctx.payeeName,
                 importedPayee = ctx.payeeName,
-                categoryName = obj.text("categoryId")?.let(state.categoryNames::get),
+                categoryName = obj.ynab4Text("categoryId")?.let(state.categoryNames::get),
                 notes = combineNotesAndTags(ctx.memo, ctx.flagTag),
                 importedId = "ynab4:${ctx.entityId}",
                 cleared = ctx.cleared,
@@ -292,75 +289,4 @@ object Ynab4Importer {
             !name.startsWith('\\') &&
             !(name.length >= 2 && name[0].isLetter() && name[1] == ':') &&
             !name.split('/', '\\').contains("..")
-
-    private fun isSafeFolderSegment(segment: String): Boolean =
-        segment.isNotBlank() && segment != "." && segment != ".." && !segment.contains('/') && !segment.contains('\\') &&
-            !segment.contains('\u0000')
-
-    private fun decodeUtf8NoBom(bytes: ByteArray): String = bytes.decodeToString().removePrefix("\uFEFF")
-
-    private fun parseAccounts(array: JsonArray?): List<Ynab4Account> =
-        array
-            ?.mapNotNull { it as? JsonObject }
-            ?.filterNot { it.bool("isTombstone") }
-            ?.mapNotNull { obj ->
-                val id = obj.text("entityId") ?: return@mapNotNull null
-                val name = obj.text("accountName") ?: return@mapNotNull null
-                Ynab4Account(id, name, onBudget = obj.bool("onBudget"), hidden = obj.bool("hidden"))
-            }.orEmpty()
-
-    private fun parseCategories(array: JsonArray?): List<Ynab4Category> {
-        val out = mutableListOf<Ynab4Category>()
-        array?.mapNotNull { it as? JsonObject }?.filterNot { it.bool("isTombstone") }?.forEach { group ->
-            val groupName = group.text("name") ?: return@forEach
-            val isIncome = group.text("type").equals("INFLOW", ignoreCase = true)
-            (group["subCategories"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?.filterNot { it.bool("isTombstone") }
-                ?.forEach { sub ->
-                    val id = sub.text("entityId") ?: return@forEach
-                    val name = sub.text("name") ?: return@forEach
-                    out += Ynab4Category(id, groupName, name, isIncome)
-                }
-        }
-        return out
-    }
-
-    private fun parsePayees(array: JsonArray?): Map<String, String> =
-        array
-            ?.mapNotNull { it as? JsonObject }
-            ?.filterNot { it.bool("isTombstone") }
-            ?.mapNotNull { obj ->
-                val id = obj.text("entityId") ?: return@mapNotNull null
-                val name = obj.text("name") ?: return@mapNotNull null
-                id to name
-            }?.toMap()
-            .orEmpty()
-
-    private fun parseMonthlyBudgets(
-        array: JsonArray?,
-        liveCategoryIds: Set<String>,
-    ): List<Ynab4MonthlyAllocation> {
-        val dedup = LinkedHashMap<Pair<String, String>, Ynab4MonthlyAllocation>()
-        array?.mapNotNull { it as? JsonObject }?.filterNot { it.bool("isTombstone") }?.forEach { monthObj ->
-            val month = monthObj.text("month")?.take(7)?.takeIf { MONTH_REGEX.matches(it) } ?: return@forEach
-            (monthObj["monthlySubCategoryBudgets"] as? JsonArray)
-                ?.mapNotNull { it as? JsonObject }
-                ?.filterNot { it.bool("isTombstone") }
-                ?.forEach { sub ->
-                    val catId = sub.text("categoryId") ?: return@forEach
-                    if (catId !in liveCategoryIds) return@forEach
-                    val amount = parseMinorUnits(sub.numberText("budgeted").orEmpty()) ?: return@forEach
-                    val carryover = sub.text("overspendingHandling").equals("Confined", ignoreCase = true)
-                    dedup[month to catId] = Ynab4MonthlyAllocation(month, catId, amount, carryover)
-                }
-        }
-        return dedup.values.toList()
-    }
-
-    private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
-
-    private fun JsonObject.numberText(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
-
-    private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull ?: false
 }

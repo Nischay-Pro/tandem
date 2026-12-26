@@ -1,5 +1,3 @@
-@file:Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
-
 package app.tandemforactual.data.migration
 
 /**
@@ -20,59 +18,80 @@ class StreamingCsvReader(
     fun readRow(): List<String>? {
         val first = readPhysicalLine() ?: return null
         require(first.length <= maxRecordChars) { "CSV record exceeds $maxRecordChars characters" }
+        val state = RowReadState(first)
+        while (!state.done) {
+            if (state.index >= state.line.length) {
+                advanceLine(state)
+            } else {
+                consumeChar(state)
+            }
+        }
+        return state.fields
+    }
+
+    private fun advanceLine(state: RowReadState) {
+        state.fields += state.field.toString()
+        if (!state.inQuotes) {
+            state.done = true
+            return
+        }
+        val continuation = readPhysicalLine()
+        if (continuation == null) {
+            state.done = true
+            return
+        }
+        state.fields.removeAt(state.fields.lastIndex)
+        require(continuation.length <= maxRecordChars - state.totalChars) {
+            "CSV record exceeds $maxRecordChars characters (possible unclosed quote)"
+        }
+        state.totalChars += continuation.length + 1
+        state.field.append('\n')
+        state.line = continuation
+        state.index = 0
+    }
+
+    private fun consumeChar(state: RowReadState) {
+        val ch = state.line[state.index]
+        if (state.inQuotes) {
+            if (ch == '"') {
+                if (state.index + 1 < state.line.length && state.line[state.index + 1] == '"') {
+                    state.field.append('"')
+                    state.index += 2
+                    return
+                }
+                state.inQuotes = false
+            } else {
+                state.field.append(ch)
+            }
+        } else {
+            when (ch) {
+                '"' -> {
+                    if (state.field.isEmpty()) state.inQuotes = true else state.field.append(ch)
+                }
+
+                delimiter -> {
+                    require(state.fields.size + 1 < maxFields) { "CSV record exceeds $maxFields fields" }
+                    state.fields += state.field.toString()
+                    state.field.setLength(0)
+                }
+
+                else -> {
+                    state.field.append(ch)
+                }
+            }
+        }
+        state.index++
+    }
+
+    private class RowReadState(
+        var line: String,
+    ) {
         val fields = mutableListOf<String>()
         val field = StringBuilder()
         var inQuotes = false
-        var line = first
         var index = 0
-        var totalChars = first.length
-        while (true) {
-            if (index >= line.length) {
-                if (!inQuotes) {
-                    fields += field.toString()
-                    return fields
-                }
-                val continuation = readPhysicalLine() ?: return (fields + field.toString())
-                require(continuation.length <= maxRecordChars - totalChars) {
-                    "CSV record exceeds $maxRecordChars characters (possible unclosed quote)"
-                }
-                totalChars += continuation.length + 1
-                field.append('\n')
-                line = continuation
-                index = 0
-                continue
-            }
-            val ch = line[index]
-            if (inQuotes) {
-                if (ch == '"') {
-                    if (index + 1 < line.length && line[index + 1] == '"') {
-                        field.append('"')
-                        index += 2
-                        continue
-                    }
-                    inQuotes = false
-                } else {
-                    field.append(ch)
-                }
-            } else {
-                when (ch) {
-                    '"' -> {
-                        if (field.isEmpty()) inQuotes = true else field.append(ch)
-                    }
-
-                    delimiter -> {
-                        require(fields.size + 1 < maxFields) { "CSV record exceeds $maxFields fields" }
-                        fields += field.toString()
-                        field.setLength(0)
-                    }
-
-                    else -> {
-                        field.append(ch)
-                    }
-                }
-            }
-            index++
-        }
+        var totalChars = line.length
+        var done = false
     }
 
     /** Streams every non-blank record to [onRow], keeping only one row in memory at a time. */

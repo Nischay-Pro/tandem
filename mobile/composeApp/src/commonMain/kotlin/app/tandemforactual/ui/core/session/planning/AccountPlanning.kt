@@ -48,6 +48,9 @@ internal interface AccountPlanning {
     /** The accounts that hold coins in the crypto list. */
     val cryptoAccountIds: Set<String>
 
+    /** True when the budget has any crypto holdings, linked to an account or not. */
+    val hasCryptoHoldings: Boolean
+
     suspend fun saveAccountCurrency(
         budgetId: String,
         accountId: String,
@@ -119,6 +122,8 @@ internal class AccountPlanningState(
     override var recentCurrencies by mutableStateOf<List<String>>(emptyList())
         private set
     override var cryptoAccountIds by mutableStateOf<Set<String>>(emptySet())
+        private set
+    override var hasCryptoHoldings by mutableStateOf(false)
         private set
 
     override suspend fun saveAccountCurrency(
@@ -215,6 +220,11 @@ internal class AccountPlanningState(
         scope.launch { store.recentCurrencies().collect { recentCurrencies = it } }
         scope.launch { store.deviceNames().collect { list -> deviceNames = list.associate { it.node to it.name } } }
         scope.launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
-        scope.launch { store.cryptoHoldings().collect { list -> cryptoAccountIds = list.mapNotNullTo(HashSet()) { it.accountId } } }
+        scope.launch {
+            store.cryptoHoldings().collect { list ->
+                hasCryptoHoldings = list.isNotEmpty()
+                cryptoAccountIds = list.mapNotNullTo(HashSet()) { it.accountId }
+            }
+        }
     }
 }
