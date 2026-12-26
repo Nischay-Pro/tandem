@@ -167,6 +167,7 @@ class MigrationCommitTest {
                 assertEquals(1, csvResult.categoriesCreated)
                 assertEquals(MigrationSource.MONARCH, csvResult.source)
                 assertEquals(listOf(1), progress)
+                verifyReimportSkipsDuplicates(client, csvFile)
 
                 val live = client.budget("group", null)
                 val tx = live.db.first("SELECT amount, notes FROM v_transactions WHERE imported_id = 'monarch:disk-1'")!!
@@ -196,6 +197,30 @@ class MigrationCommitTest {
                 zipFile?.delete()
             }
         }
+
+    private suspend fun verifyReimportSkipsDuplicates(
+        client: TandemApiClient,
+        csvFile: File,
+    ) {
+        val reimport =
+            client.importMigrationFileToBudget(
+                budgetId = "group",
+                encryptionPassword = null,
+                source = MigrationSource.MONARCH,
+                filePath = csvFile.absolutePath,
+            )
+        assertEquals(0, reimport.transactionsImported)
+        assertEquals(1, reimport.skippedCount)
+        assertEquals(0, reimport.accountsCreated)
+        assertEquals(0, reimport.categoriesCreated)
+        val count =
+            client
+                .budget("group", null)
+                .db
+                .query("SELECT id FROM v_transactions WHERE imported_id = 'monarch:disk-1'")
+                .size
+        assertEquals(1, count)
+    }
 
     private suspend fun verifyYnab4FileImport(
         client: TandemApiClient,

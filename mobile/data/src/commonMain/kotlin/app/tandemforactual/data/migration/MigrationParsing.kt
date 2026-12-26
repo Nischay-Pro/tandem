@@ -17,7 +17,10 @@ private const val LEAP_DIV_100 = 100
 private const val LEAP_DIV_400 = 400
 private val SHORT_MONTHS = setOf(4, 6, 9, 11)
 
-internal fun parseMigrationDate(raw: String): String? {
+internal fun parseMigrationDate(
+    raw: String,
+    dayFirst: Boolean = false,
+): String? {
     val trimmed = raw.trim()
     if (trimmed.length == ISO_DATE_LENGTH && trimmed[ISO_FIRST_DASH] == '-' && trimmed[ISO_SECOND_DASH] == '-') {
         val y = trimmed.substring(0, ISO_FIRST_DASH)
@@ -25,14 +28,30 @@ internal fun parseMigrationDate(raw: String): String? {
         val d = trimmed.substring(ISO_SECOND_DASH + 1, ISO_DATE_LENGTH)
         return trimmed.takeIf { isValidDateParts(y, m, d) }
     }
-    val parts = trimmed.split('/')
-    if (isValidSlashParts(parts)) {
-        val m = parts[0].padStart(2, '0')
-        val d = parts[1].padStart(2, '0')
-        val y = parts[2]
-        if (isValidDateParts(y, m, d)) return "$y-$m-$d"
-    }
-    return null
+    return parseDelimitedDate(trimmed, '.', preferDayFirst = true)
+        ?: parseDelimitedDate(trimmed, '-', preferDayFirst = true)
+        ?: parseDelimitedDate(trimmed, '/', preferDayFirst = dayFirst)
+}
+
+private fun parseDelimitedDate(
+    trimmed: String,
+    delimiter: Char,
+    preferDayFirst: Boolean,
+): String? {
+    val parts = trimmed.split(delimiter)
+    if (!isValidSlashParts(parts)) return null
+    val first = parts[0].toIntOrNull() ?: return null
+    val second = parts[1].toIntOrNull() ?: return null
+    val readDayFirst =
+        when {
+            first > MONTHS_PER_YEAR && second <= MONTHS_PER_YEAR -> true
+            second > MONTHS_PER_YEAR && first <= MONTHS_PER_YEAR -> false
+            else -> preferDayFirst
+        }
+    val m = (if (readDayFirst) parts[1] else parts[0]).padStart(2, '0')
+    val d = (if (readDayFirst) parts[0] else parts[1]).padStart(2, '0')
+    val y = parts[2]
+    return "$y-$m-$d".takeIf { isValidDateParts(y, m, d) }
 }
 
 private fun isValidSlashParts(parts: List<String>): Boolean =

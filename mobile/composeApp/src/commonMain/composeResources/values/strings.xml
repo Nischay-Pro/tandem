@@ -2692,7 +2692,7 @@
     <string name="migration_error_password">Unlock this encrypted budget before importing.</string>
     <string name="migration_guide_firefly">1. Open Firefly III → Export data → Export transactions (CSV)\n2. Include type, date, amount, and account columns</string>
     <string name="migration_guide_mint">1. Open your saved Mint transactions CSV\n2. Make sure Date, Amount, and Transaction Type columns are present</string>
-    <string name="migration_guide_monarch">1. Open Monarch → Settings → Data → Download transactions CSV\n2. Keep Transaction ID if available (saved on imported rows)</string>
+    <string name="migration_guide_monarch">1. Open Monarch → Settings → Data → Download transactions CSV\n2. Keep Transaction ID for duplicate protection on re-import</string>
     <string name="migration_guide_simplifi">1. Open Simplifi → Transactions → Export CSV\n2. Split entries keep the date, account, and payee automatically</string>
     <string name="migration_guide_ynab">1. Open YNAB on the web\n2. Click your plan name → Export Plan\n3. Extract Register.csv and choose it here</string>
     <string name="migration_guide_ynab4">1. Locate your .ynab4 budget folder on desktop\n2. Compress it into a .zip archive\n3. Choose the .zip file (reads Budget.yfull)</string>

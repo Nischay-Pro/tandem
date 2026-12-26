@@ -61,16 +61,6 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
-internal enum class WizardStep {
-    SOURCE,
-    FILE,
-    REVIEW,
-    DONE,
-    ;
-
-    val number: Int get() = ordinal + 1
-}
-
 /**
  * 4-step guided migration wizard for YNAB, Mint, Monarch, Simplifi, and Firefly III exports.
  * Reuses the on-device streaming CSV reader and SQLite staging store (`MigrationStagingStore`).

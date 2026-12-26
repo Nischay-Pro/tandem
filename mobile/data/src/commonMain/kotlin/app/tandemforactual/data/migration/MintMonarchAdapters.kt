@@ -1,8 +1,10 @@
 package app.tandemforactual.data.migration
 
 private val WHITESPACE_REGEX = Regex("""\s+""")
-private val CURRENCY_SYMBOLS_REGEX = Regex("""[$€£¥￥\s]""")
+private val CURRENCY_SYMBOLS_REGEX = Regex("""[$€£¥￥\s\u00A0\u202F]""")
 private val US_GROUPED_NUMBER_REGEX = Regex("""^\d{1,3}(,\d{3})+(\.\d*)?$""")
+private val EU_GROUPED_NUMBER_REGEX = Regex("""^\d{1,3}(\.\d{3})+(,\d*)?$""")
+private val EU_PLAIN_DECIMAL_REGEX = Regex("""^\d*,\d{1,2}$""")
 private const val MAX_WHOLE_MINOR = Long.MAX_VALUE / 100L - 1L
 private const val MINOR_SCALE = 100L
 private const val FNV_OFFSET_BASIS = 0xcbf29ce484222325uL
@@ -123,8 +125,9 @@ private fun headerIndex(headers: List<String>): Map<String, Int> =
 
 /**
  * Strict decimal-to-hundredths parser (no floating point drift).
- * Supports valid US comma grouping (including whole dollars like `"1,000"`).
- * Rejects double signs, malformed groupings/separators, non-digit parts, European commas, and `Long` overflow.
+ * Supports US comma grouping (`"1,234.56"`, `"1,000"`) and European dot/space grouping or comma decimals
+ * (`"12,50"`, `"1.234,56"`, `"1 234,56"`, `"1.234,567"`).
+ * Rejects double signs, malformed groupings/separators, non-digit parts, and `Long` overflow.
  * Rounds half-up when a value has more than 2 fractional digits.
  */
 internal fun parseMinorUnits(raw: String): Long? {
@@ -152,6 +155,8 @@ private fun normalizeGroupedNumber(value: String): String? =
     when {
         !value.contains(',') -> value
         US_GROUPED_NUMBER_REGEX.matches(value) -> value.replace(",", "")
+        EU_GROUPED_NUMBER_REGEX.matches(value) -> value.replace(".", "").replace(",", ".")
+        EU_PLAIN_DECIMAL_REGEX.matches(value) -> value.replace(",", ".")
         else -> null
     }
 

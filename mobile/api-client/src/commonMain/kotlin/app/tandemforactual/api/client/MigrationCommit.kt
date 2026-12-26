@@ -1,11 +1,8 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualEditException
 import app.tandemforactual.data.actual.ActualTransactions
 import app.tandemforactual.data.actual.createAccount
-import app.tandemforactual.data.actual.createCategory
-import app.tandemforactual.data.actual.createCategoryGroup
 import app.tandemforactual.data.actual.setBudgetAmount
 import app.tandemforactual.data.actual.setBudgetCarryover
 import app.tandemforactual.data.migration.MIGRATION_BATCH_SIZE
@@ -40,7 +37,7 @@ data class MigrationCommitResult(
     val monthlyAllocationsSkipped: Int = 0,
 )
 
-private data class GroupLookup(
+internal data class GroupLookup(
     val id: String,
     val isIncome: Boolean,
     val hidden: Boolean,
@@ -138,7 +135,7 @@ suspend fun TandemApiClient.importMigrationToBudget(
                     ynab4CategoryNames = ynab4CategoryNames,
                     onProgress = onProgress,
                 )
-            committed.copy(source = source, skippedCount = skipped, budgetId = budgetId)
+            committed.copy(source = source, skippedCount = skipped + committed.skippedCount, budgetId = budgetId)
         } finally {
             staging.clearRows()
         }
@@ -173,7 +170,7 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
                 val catNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }
                 val committed =
                     commitStagedPages(target, today(), staging, runRules, markUnreviewed, y4.allocations, catNames, onProgress)
-                committed.copy(source = source, skippedCount = y4.skippedCount, budgetId = budgetId)
+                committed.copy(source = source, skippedCount = y4.skippedCount + committed.skippedCount, budgetId = budgetId)
             } else {
                 val skipped =
                     SystemFileSystem.source(path).buffered().use { buffered ->
@@ -182,7 +179,7 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
                     }
                 val committed =
                     commitStagedPages(target, today(), staging, runRules, markUnreviewed, emptyList(), emptyMap(), onProgress)
-                committed.copy(source = source, skippedCount = skipped, budgetId = budgetId)
+                committed.copy(source = source, skippedCount = skipped + committed.skippedCount, budgetId = budgetId)
             }
         } finally {
             staging.clearRows()
@@ -244,6 +241,7 @@ private suspend fun commitStagedPages(
     var accountsCreated = 0
     var categoriesCreated = 0
     var imported = 0
+    var skippedDuplicates = 0
     val accountIds = mutableMapOf<String, String>()
     val categoryIds = mutableMapOf<String, String>()
     val groups = mutableMapOf<String, GroupLookup>()
@@ -255,13 +253,14 @@ private suspend fun commitStagedPages(
     while (true) {
         val page = staging.readPage(afterSeq, MIGRATION_BATCH_SIZE)
         if (page.isEmpty()) break
-        val pageCount =
+        val pageStats =
             commitOnePage(target, todayIso, page, context, runRules, markUnreviewed) {
                 imported += it
                 onProgress(imported)
             }
-        accountsCreated += pageCount.first
-        categoriesCreated += pageCount.second
+        accountsCreated += pageStats.accountsCreated
+        categoriesCreated += pageStats.categoriesCreated
+        skippedDuplicates += pageStats.skippedDuplicates
         afterSeq = page.last().seq
     }
     val allocResult =
@@ -272,74 +271,22 @@ private suspend fun commitStagedPages(
         accountsCreated = accountsCreated,
         categoriesCreated = categoriesCreated,
         transactionsImported = imported,
-        skippedCount = 0,
+        skippedCount = skippedDuplicates,
         monthlyAllocationsImported = allocResult.imported,
         monthlyAllocationsSkipped = allocResult.skipped,
     )
-}
-
-private fun loadExistingLookups(
-    target: ActualDirectBudget,
-    accountIds: MutableMap<String, String>,
-    categoryIds: MutableMap<String, String>,
-    groups: MutableMap<String, GroupLookup>,
-) {
-    target.db.query("SELECT id, name FROM accounts WHERE tombstone = 0").forEach { row ->
-        accountIds[(row["name"] as String).trim().lowercase()] = row["id"] as String
-    }
-    target.db.query("SELECT id, name, is_income, hidden FROM category_groups WHERE tombstone = 0").forEach { row ->
-        groups[(row["name"] as String).trim().lowercase()] =
-            GroupLookup(
-                id = row["id"] as String,
-                isIncome = ((row["is_income"] as? Number)?.toLong() ?: 0L) != 0L,
-                hidden = ((row["hidden"] as? Number)?.toLong() ?: 0L) != 0L,
-            )
-    }
-    target.db.query("SELECT id, name, cat_group FROM categories WHERE tombstone = 0").forEach { row ->
-        val groupId = row["cat_group"] as? String ?: return@forEach
-        val key = categoryKey(groupId, row["name"] as String)
-        categoryIds[key] = row["id"] as String
-    }
-}
-
-private fun categoryKey(
-    groupId: String,
-    name: String,
-): String = "$groupId\u0000${name.trim().lowercase()}"
-
-private fun ensureCategory(
-    edits: ActualBudgetEdits,
-    rawName: String,
-    categoryIds: MutableMap<String, String>,
-    groups: MutableMap<String, GroupLookup>,
-    onCreated: () -> Unit,
-): String {
-    val parts = rawName.split(':', limit = 2).map { it.trim() }
-    val baseGroupName = if (parts.size == 2 && parts[0].isNotEmpty()) parts[0] else "Imported"
-    val catName = (if (parts.size == 2) parts[1].ifEmpty { parts[0] } else parts[0]).ifEmpty { "Uncategorized" }
-    val existingGroup = groups[baseGroupName.lowercase()]
-    val resolvedGroupName =
-        when {
-            existingGroup == null -> baseGroupName
-            existingGroup.isIncome || existingGroup.hidden -> "$baseGroupName (Imported)"
-            else -> baseGroupName
-        }
-    val group =
-        groups.getOrPut(resolvedGroupName.lowercase()) {
-            GroupLookup(edits.createCategoryGroup(resolvedGroupName, isIncome = false), isIncome = false, hidden = false)
-        }
-    val key = categoryKey(group.id, catName)
-    categoryIds[key]?.let { return it }
-    return edits.createCategory(groupId = group.id, name = catName).also {
-        categoryIds[key] = it
-        onCreated()
-    }
 }
 
 private data class MigrationLookups(
     val accountIds: MutableMap<String, String>,
     val categoryIds: MutableMap<String, String>,
     val groups: MutableMap<String, GroupLookup>,
+)
+
+private data class PageCommitStats(
+    val accountsCreated: Int,
+    val categoriesCreated: Int,
+    val skippedDuplicates: Int,
 )
 
 private suspend fun commitOnePage(
@@ -350,10 +297,11 @@ private suspend fun commitOnePage(
     runRules: Boolean,
     markUnreviewed: Boolean,
     onRowsImported: (Int) -> Unit,
-): Pair<Int, Int> {
+): PageCommitStats {
     var accountsCreated = 0
     var categoriesCreated = 0
     var rowCount = 0
+    var skippedDuplicates = 0
     target.edit(todayIso, once = null) { edits ->
         val tx = ActualTransactions(target.writer)
         page.groupBy(StagedTransaction::accountName).forEach { (accountName, rows) ->
@@ -362,20 +310,30 @@ private suspend fun commitOnePage(
                     accountsCreated++
                     edits.createAccount(accountName, offBudget = false, accountGroupId = null, balance = 0L)
                 }
-            val txMaps =
-                rows.map { row ->
-                    val catId =
-                        row.categoryName?.let { rawCat ->
-                            ensureCategory(edits, rawCat, lookups.categoryIds, lookups.groups) { categoriesCreated++ }
-                        }
-                    toTransactionMap(row, catId, markUnreviewed)
-                }
-            tx.addTransactions(accountId, txMaps, runTransfers = false, keepCategory = true, runRules = runRules)
-            rowCount += rows.size
+            val seenIds =
+                existingImportedIdsForAccount(
+                    target.db,
+                    accountId,
+                    rows.map(StagedTransaction::importedId).distinct(),
+                )
+            val newRows = rows.filter { seenIds.add(it.importedId) }
+            skippedDuplicates += rows.size - newRows.size
+            if (newRows.isNotEmpty()) {
+                val txMaps =
+                    newRows.map { row ->
+                        val catId =
+                            row.categoryName?.let { rawCat ->
+                                ensureCategory(edits, rawCat, lookups.categoryIds, lookups.groups) { categoriesCreated++ }
+                            }
+                        toTransactionMap(row, catId, markUnreviewed)
+                    }
+                tx.addTransactions(accountId, txMaps, runTransfers = false, keepCategory = true, runRules = runRules)
+                rowCount += newRows.size
+            }
         }
     }
     onRowsImported(rowCount)
-    return accountsCreated to categoriesCreated
+    return PageCommitStats(accountsCreated, categoriesCreated, skippedDuplicates)
 }
 
 private fun toTransactionMap(
