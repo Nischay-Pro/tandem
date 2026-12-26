@@ -33,7 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.counting.AccountClass
 import app.tandemforactual.ui.app.LocalWindowHinge
 import app.tandemforactual.ui.app.hingeSplit
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -99,7 +99,7 @@ internal fun YearReviewScreen(
     liveAccounts: List<LiveAccountSummary>,
     liveBudgetMonth: LiveBudgetMonthSummary?,
 ) {
-    val today = platformTodayIsoDate()
+    val today = rememberTodayIsoDate()
     val currentYear = today.take(4).toInt()
     val currentYearAvailable = today >= "$currentYear-12-01"
     val daysUntilUnlock = daysUntilDecemberFirst(today)
