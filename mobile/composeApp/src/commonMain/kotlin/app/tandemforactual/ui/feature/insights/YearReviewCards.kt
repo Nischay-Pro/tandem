@@ -191,7 +191,6 @@ private fun YearReviewTotalCard(
         modifier,
         amount = tile.amount,
         valueFontSize = if (tile.amount) TandemTypography.compactBody else TandemTypography.cardTitle,
-        valueMaxLines = if (tile.amount) 1 else Int.MAX_VALUE,
     )
 }
 
