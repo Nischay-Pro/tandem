@@ -195,9 +195,17 @@ internal fun buildYearReviewTandemSnapshot(
         investmentHoldings.size,
         investmentTotal,
         cryptoHoldings.size,
-        CryptoMath.totals(cryptoValues)[state.budgetCurrencyCode],
+        completeCryptoHoldingsTotal(cryptoValues, state.budgetCurrencyCode),
     )
 }
+
+internal fun completeCryptoHoldingsTotal(
+    values: List<app.tandemforactual.data.planning.CryptoValue>,
+    budgetCurrency: String,
+): Long? =
+    values
+        .takeIf { holdings -> holdings.isNotEmpty() && holdings.all { it.currency == budgetCurrency && it.valueMinor != null } }
+        ?.sumOf { it.valueMinor ?: 0L }
 
 private data class YearReviewDebtSnapshot(
     val accounts: Int,
