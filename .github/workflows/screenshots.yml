@@ -1,6 +1,16 @@
 name: "CI: app screenshots"
 
 on:
+  pull_request:
+    paths:
+      - ".github/workflows/screenshots.yml"
+      - "docs/features.yml"
+      - "docs/using/features/insights.md"
+      - "mobile/composeApp/src/commonMain/composeResources/values/strings.xml"
+      - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/app/routes/InsightsRoutes.kt"
+      - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/feature/insights/YearReview*.kt"
+      - "scripts/screenshots/capture-android-features.sh"
+      - "scripts/screenshots/page-captures.py"
   schedule:
     - cron: "0 9 2 * *"
   workflow_dispatch:
@@ -18,13 +28,13 @@ permissions:
 jobs:
   ios:
     name: Capture iPhone and iPad screenshots
-    if: ${{ contains(fromJSON('["both","ios","review","store"]'), inputs.platforms || 'store') }}
+    if: ${{ contains(fromJSON('["both","ios","review","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     runs-on: xcode-27
     timeout-minutes: 90
     env:
       ACTUAL_URL: http://localhost:5006
       DEMO_PASSWORD: demo-password
-      PLATFORMS: ${{ inputs.platforms }}
+      PLATFORMS: ${{ inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store') }}
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -123,7 +133,7 @@ jobs:
 
   apple_watch:
     name: Capture Apple Watch screenshots
-    if: ${{ contains(fromJSON('["both","ios","store"]'), inputs.platforms || 'store') }}
+    if: ${{ contains(fromJSON('["both","ios","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     runs-on: xcode-27
     timeout-minutes: 75
     steps:
@@ -186,7 +196,7 @@ jobs:
 
   ios_widgets:
     name: Render the iOS widgets
-    if: ${{ contains(fromJSON('["both","ios","features","store"]'), inputs.platforms || 'store') }}
+    if: ${{ contains(fromJSON('["both","ios","features","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     runs-on: xcode-27
     timeout-minutes: 45
     steps:
@@ -209,7 +219,7 @@ jobs:
 
   app_store_screenshots:
     name: Sort the App Store screenshot sets
-    if: ${{ !cancelled() && inputs.platforms != 'review' && needs.ios.result == 'success' }}
+    if: ${{ !cancelled() && (inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) != 'review' && needs.ios.result == 'success' }}
     needs: [ios, apple_watch]
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -250,7 +260,7 @@ jobs:
 
   android_build:
     name: Build the Android debug app for screenshots
-    if: ${{ inputs.platforms != 'ios' }}
+    if: ${{ (inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) != 'ios' }}
     runs-on: ubuntu-24.04
     environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
     timeout-minutes: 45
@@ -270,7 +280,7 @@ jobs:
       - name: Build the debug apps
         working-directory: mobile
         env:
-          PLATFORMS: ${{ inputs.platforms }}
+          PLATFORMS: ${{ inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store') }}
         run: |
           if [ "$PLATFORMS" = review ]; then
             ./gradlew :androidApp:assembleDebug
@@ -287,7 +297,7 @@ jobs:
           retention-days: 1
 
       - name: Upload the debug watch app
-        if: ${{ inputs.platforms != 'review' }}
+        if: ${{ (inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) != 'review' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wear-debug-apk
@@ -297,7 +307,7 @@ jobs:
 
   android:
     name: Capture Android ${{ matrix.set }} screenshots
-    if: ${{ contains(fromJSON('["both","android","store"]'), inputs.platforms || 'store') }}
+    if: ${{ contains(fromJSON('["both","android","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     needs: android_build
     runs-on: ubuntu-24.04
     environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
@@ -397,7 +407,7 @@ jobs:
 
   wear:
     name: Capture Wear OS ${{ matrix.set }} screenshots
-    if: ${{ contains(fromJSON('["both","android","store"]'), inputs.platforms || 'store') }}
+    if: ${{ contains(fromJSON('["both","android","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     needs: android_build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -449,7 +459,7 @@ jobs:
   screenshot_matrix:
     name: Choose the feature screenshot targets
     if: >-
-      ${{ contains(fromJSON('["features","review","store"]'), inputs.platforms || 'store') }}
+      ${{ contains(fromJSON('["features","review","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     runs-on: ubuntu-24.04
     outputs:
       matrix: ${{ steps.targets.outputs.matrix }}
@@ -457,7 +467,7 @@ jobs:
       - name: Select the requested screenshot targets
         id: targets
         env:
-          PLATFORMS: ${{ inputs.platforms }}
+          PLATFORMS: ${{ inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store') }}
         run: |
           if [ "$PLATFORMS" = review ]; then
             matrix='{"include":['
@@ -484,7 +494,7 @@ jobs:
     name: >-
       Capture Android feature screenshots (${{ matrix.device || matrix.batch }})
     if: >-
-      ${{ contains(fromJSON('["features","review","store"]'), inputs.platforms || 'store') }}
+      ${{ contains(fromJSON('["features","review","store"]'), inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) }}
     needs: [android_build, screenshot_matrix]
     runs-on: ubuntu-24.04
     environment: ${{ github.ref == 'refs/heads/main' && 'gradle-cache' || '' }}
@@ -567,7 +577,7 @@ jobs:
 
   store_listing:
     name: Frame the store listing and website screenshots
-    if: ${{ !cancelled() && (inputs.platforms || 'store') == 'store' && needs.android.result == 'success' && needs.wear.result == 'success' && needs.android_features.result == 'success' }}
+    if: ${{ !cancelled() && (inputs.platforms || (github.event_name == 'pull_request' && 'review' || 'store')) == 'store' && needs.android.result == 'success' && needs.wear.result == 'success' && needs.android_features.result == 'success' }}
     needs: [ios, apple_watch, ios_widgets, android, wear, android_features]
     runs-on: ubuntu-24.04
     timeout-minutes: 20
