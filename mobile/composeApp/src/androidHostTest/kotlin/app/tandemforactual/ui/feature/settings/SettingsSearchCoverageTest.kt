@@ -126,7 +126,7 @@ class SettingsSearchCoverageTest {
                 "automation_setup_shortcuts_title",
                 "automation_setup_tasker_title",
             )
-        val SHEET_FILES = listOf("/FreshStartSheet.kt", "/MigrationWizardSheet.kt", "/PaymentFormatSheet.kt")
+        val SHEET_FILES = listOf("/FreshStartSheet.kt", "/MigrationWizardSheet.kt", "/MigrationWizardSteps.kt", "/PaymentFormatSheet.kt")
         const val SAMPLE_CARD_FILE = "/ui/feature/settings/SampleBudgetCard.kt"
         val MESSAGE_ROWS = setOf("watch_pinned_empty", "backup_made_when_open", "about_crash_reports_none")
         val SUB_PAGE_FILES =

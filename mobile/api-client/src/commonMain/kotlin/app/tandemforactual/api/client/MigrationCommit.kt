@@ -165,9 +165,9 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
         val staging = MigrationStagingStore(target.db)
         try {
             val path = Path(filePath)
-            val size = SystemFileSystem.metadataOrNull(path)?.size ?: throw IllegalArgumentException("Migration file is unavailable")
+            val size = SystemFileSystem.metadataOrNull(path)?.size ?: throw TandemApiException("file_unavailable")
             if (source == MigrationSource.YNAB4) {
-                require(size <= maxZipBytes) { "Migration archive exceeds $maxZipBytes bytes" }
+                if (size > maxZipBytes) throw TandemApiException("archive_too_large")
                 val bytes = SystemFileSystem.source(path).buffered().use { it.readByteArray() }
                 val y4 = Ynab4Importer.stageZipArchive(bytes, staging)
                 val catNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }

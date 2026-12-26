@@ -1,0 +1,57 @@
+# Import from another app and Start fresh
+
+Move historical transactions from another budgeting app into Tandem, or clone an existing budget with today's balances and no old transactions. Both tools live under **Settings → Your data** (hidden for the sample budget and when no budget is open; unavailable in read-only mode) and process export files on this device without sending them to a Tandem service.
+
+![Workflow diagram for Import from another app and Start fresh](../../images/diagrams/migration-workflow-light.svg)
+
+## Import from another app
+
+Open **Settings → Your data → Import from another app** to run the four-step wizard:
+
+1. **Choose source and target:** pick **New budget** (leaves your open budget untouched, creates an unencrypted budget named `<current budget> (<source>)`) or **Current budget** (encrypted budgets must be unlocked first).
+2. **Pick your file:** choose the CSV export or zipped `.ynab4` folder on this device.
+3. **Review and options:** toggle options and tap Continue to parse, stage in the target budget's SQLite `migration_staging` table, and commit.
+4. **Done:** review the imported transaction, account, category, monthly budget (YNAB4), and skipped counts.
+
+### Supported importers
+
+| Source               | File / format                                                                                                                                        | What imports                                                                                                         | Notes and caveats                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    |
+| -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **YNAB4 (desktop)**  | Zipped `.ynab4` folder (`Budget.ymeta` and `Budget.yfull`)                                                                                           | Transactions, payees, categories with transactions or non-zero/carryover allocations, and monthly budget allocations | Accounts are created from transaction rows only (all on-budget; empty accounts and hidden flags are not preserved). Splits are flattened into standalone rows, transfers are not linked, and flags are appended as `#flag-<color>` in notes. Built-in `Income: ...` categories are placed under `Income (Imported)` when an income group already exists. Zip archives are limited to **50 MiB** compressed (**256 MiB** unpacked) and parsed in memory. Corrupt `Budget.ymeta` warnings, row skip warnings, and skipped out-of-range monthly allocations are not yet surfaced in the wizard summary. |
+| **YNAB (web / CSV)** | `Register.csv` exported from YNAB                                                                                                                    | Accounts, payees, outflow/inflow amounts, category groups, memos, flags, and cleared state                           | Flags are appended as `#flag-<color>` in notes. `Transfer : <Account>` rows remain plain payee strings (transfers are not linked). CSV records stream line-by-line from disk; skips invalid dates, invalid amounts, and dates outside `1995-01-01`–`2100-12-31`.                                                                                                                                                                                                                                                                                                                                     |
+| **Mint**             | Legacy transactions CSV (`Date`, `Description`, `Original Description`, `Amount`, `Transaction Type`, `Category`, `Account Name`, `Labels`, `Notes`) | Transactions, categories, accounts, labels, and notes                                                                | Historical Mint exports only (Mint is discontinued). Maps `debit` to negative, `credit` to positive, and preserves the signed amount for other values. Streams from disk; skips invalid dates, invalid amounts, and dates outside `1995-01-01`–`2100-12-31`.                                                                                                                                                                                                                                                                                                                                         |
+| **Monarch**          | Transactions CSV (`Date`, `Merchant`, `Category`, `Account`, `Original Statement`, `Notes`, `Amount`, `Tags`, and optional `Transaction ID`)         | Transactions, merchants, categories, accounts, notes, and tags                                                       | Stores optional `Transaction ID` as `imported_id` on inserted rows, but importing the same file twice into **Current budget** currently inserts duplicates rather than deduplicating against existing rows. Streams from disk; skips invalid dates, invalid amounts, and dates outside `1995-01-01`–`2100-12-31`.                                                                                                                                                                                                                                                                                    |
+| **Simplifi**         | Transactions CSV                                                                                                                                     | Transactions, accounts, payees, categories, notes, and splits                                                        | Splits are flattened into standalone rows. Rows with a blank date inherit date, account, and payee from the preceding parent row; if a parent row fails validation (`invalid_date`, `date_before_1995`, or `invalid_amount`), its following child rows are skipped. Streams from disk; skips invalid dates, invalid amounts, and dates outside `1995-01-01`–`2100-12-31`.                                                                                                                                                                                                                            |
+| **Firefly III**      | Transactions CSV                                                                                                                                     | Withdrawals, deposits, transfers, opening balances, categories, and accounts                                         | Transfers import only the source leg (`-abs(amount)`) without linking the destination leg. Programmatic API callers can filter by `expectedCurrency` (skipping mismatches as `currency_mismatch`), but the in-app wizard does **not** currently pass a target currency — mixed-currency Firefly III exports are imported without filtering. Streams from disk; skips invalid dates, invalid amounts, and dates outside `1995-01-01`–`2100-12-31`.                                                                                                                                                    |
+
+### Import options
+
+- **Run existing budget rules:** off by default so existing rules don't overwrite imported history.
+- **Mark imported transactions as #unreviewed:** optionally tags imported entries so you can review them later.
+
+### General notes and caveats
+
+- **On-device staging:** files are parsed and staged in a `migration_staging` table inside the target budget's own SQLite database; staged rows are cleared in a `finally` block once commit finishes or fails.
+- **Memory and file limits:** CSV exports stream line-by-line from disk (capped at **64 KiB** and **256 fields** per record), though CSV adapters track seen `(account, date, amount, payee)` tuples in memory during staging for deterministic `imported_id` suffixes. YNAB4 `.ynab4` zip archives are limited to **50 MiB** compressed (file-based import path) and **256 MiB** unpacked, and are loaded into memory while parsing `Budget.yfull`.
+- **Date and number formats:** dates accept only `YYYY-MM-DD` and US month-first `M/D/YYYY` (`1995-01-01` through `2100-12-31`); European `DD/MM/YYYY` dates are misread or skipped. Amounts accept only US comma grouping and `.` decimals (stripping `$`, `€`, `£`, `¥`, `￥`, and whitespace) — European comma decimals are skipped as `invalid_amount`.
+- **Multi-currency:** amounts are stored using Actual Budget's universal two-decimal hundredths contract across all currencies, including zero-decimal currencies such as JPY. Values with more than two fractional digits are rounded half-up.
+- **Duplicate protection on re-import:** `imported_id` is saved on inserted rows, but the commit step inserts rows directly without checking existing `imported_id` values in **Current budget**. Prefer **New budget** when testing or re-running an import.
+- **New budget encryption:** importing into a **New budget** always creates an unencrypted budget; importing into an encrypted **Current budget** requires unlocking it first.
+- **Per-account bank statements:** for single-account CSV, TSV, OFX, QFX, or QIF statement imports (with date-format selection), use [Statement imports](statement-imports.md) from the account screen instead.
+- **Brokerage holdings:** importing brokerage holdings-snapshot CSVs is not yet supported by this wizard.
+
+## Start fresh
+
+Open **Settings → Your data → Start fresh** to clone your current budget into a brand-new server budget with today's balances and no old transactions. Your original budget stays untouched.
+
+Pick a name for the new budget and choose what to keep:
+
+- **Categories, groups and goals:** **on** by default; keeps your category structure and goal templates.
+- **Payees, rules and schedules:** **on** by default; keeps recurring bills and automation rules.
+- **Closed accounts:** **off** by default so archived accounts stay in the original budget.
+- **Current month budget amounts:** **off** by default; when off, all budget months are deleted; when on, older months are cleared and carryover is reset.
+- **Clear old bank sync links:** **on** by default so the new copy doesn't duplicate live bank syncs.
+
+End-to-end encrypted budgets keep the same encryption key when unlocked before starting fresh.
+
+For full backups, restores, and CSV exports, see [Backups and export](backups.md).

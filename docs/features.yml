@@ -406,19 +406,19 @@ surfaces:
   setting:budget_sync_locked_title:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
   setting:fresh_start_clear_bank_links:
-    docs: using/bank-sync/backups.md#start-fresh
+    docs: using/bank-sync/migrations.md#start-fresh
   setting:fresh_start_keep_categories:
-    docs: using/bank-sync/backups.md#start-fresh
+    docs: using/bank-sync/migrations.md#start-fresh
   setting:fresh_start_keep_closed_accounts:
-    docs: using/bank-sync/backups.md#start-fresh
+    docs: using/bank-sync/migrations.md#start-fresh
   setting:fresh_start_keep_current_month:
-    docs: using/bank-sync/backups.md#start-fresh
+    docs: using/bank-sync/migrations.md#start-fresh
   setting:fresh_start_keep_payees_rules:
-    docs: using/bank-sync/backups.md#start-fresh
+    docs: using/bank-sync/migrations.md#start-fresh
   setting:migration_option_run_rules:
-    docs: using/bank-sync/backups.md#import-from-another-app
+    docs: using/bank-sync/migrations.md#import-from-another-app
   setting:migration_option_unreviewed:
-    docs: using/bank-sync/backups.md#import-from-another-app
+    docs: using/bank-sync/migrations.md#import-from-another-app
   setting:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   setting:notification_capture_switch:
@@ -522,11 +522,11 @@ surfaces:
   settings-entry:automation_title:
     docs: using/features/settings.md#automation-and-connections
   settings-entry:fresh_start_title:
-    docs: using/bank-sync/backups.md#start-fresh
+    docs: using/bank-sync/migrations.md#start-fresh
   settings-entry:home_customize:
     docs: using/features/home.md#personalize-home
   settings-entry:migration_title:
-    docs: using/bank-sync/backups.md#import-from-another-app
+    docs: using/bank-sync/migrations.md#import-from-another-app
   settings-entry:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   settings-entry:recovery_key_title:
@@ -675,6 +675,8 @@ pages:
     screens: bank-connections
   using/bank-sync/index.md:
     screens: sync-preferences
+  using/bank-sync/migrations.md:
+    exempt: Bottom sheets opened from Settings -> Your data; no dedicated screenshot capture yet.
   using/bank-sync/order-matching.md:
     screens: retail-orders
   using/bank-sync/receipt-scanning.md:

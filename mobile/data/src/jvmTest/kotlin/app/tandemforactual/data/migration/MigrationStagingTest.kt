@@ -246,8 +246,25 @@ class MigrationStagingTest {
             assertTrue(
                 simplifiAdapter.parse(listOf("2026-11-20", "Checking", "Store", "Food", "-10.00", "Cleared", "", "")) is RowParseResult.Ok,
             )
-            assertTrue(simplifiAdapter.parse(listOf("bad-date", "Other", "Bad", "Misc", "-5.00", "Cleared", "", "")) is RowParseResult.Skip)
-            assertTrue(simplifiAdapter.parse(listOf("", "", "", "Orphan", "-2.00", "Cleared", "", "")) is RowParseResult.Skip)
+            assertEquals(
+                RowParseResult.Skip("invalid_amount"),
+                simplifiAdapter.parse(listOf("2026-11-20", "Checking", "Store", "Food", "bad", "Cleared", "", "")),
+            )
+            assertEquals(
+                RowParseResult.Skip("invalid_date"),
+                simplifiAdapter.parse(listOf("", "", "", "OrphanAfterBadAmt", "-2.00", "Cleared", "", "")),
+            )
+            assertTrue(
+                simplifiAdapter.parse(listOf("2026-11-20", "Checking", "Store", "Food", "-10.00", "Cleared", "", "")) is RowParseResult.Ok,
+            )
+            assertEquals(
+                RowParseResult.Skip("invalid_date"),
+                simplifiAdapter.parse(listOf("bad-date", "Other", "Bad", "Misc", "-5.00", "Cleared", "", "")),
+            )
+            assertEquals(
+                RowParseResult.Skip("invalid_date"),
+                simplifiAdapter.parse(listOf("", "", "", "Orphan", "-2.00", "Cleared", "", "")),
+            )
             assertFireflyAndEdgeCases(store, simplifiAdapter)
         } finally {
             db.close()
@@ -305,9 +322,23 @@ class MigrationStagingTest {
                 listOf("opening balance", "2026-11-20", "100.00", "USD", "Checking", "Opening"),
             ) as RowParseResult.Ok
         assertEquals(10000L, ffOtherRow.row.amountMinor)
+        assertStagingGuards(store, simplifiAdapter)
+    }
+
+    private fun assertStagingGuards(
+        store: MigrationStagingStore,
+        simplifiAdapter: SimplifiCsvAdapter,
+    ) {
+        assertTrue(
+            simplifiAdapter.parse(listOf("2026-11-20", "Checking", "Store", "Food", "-10.00", "Cleared", "", "")) is RowParseResult.Ok,
+        )
         assertEquals(
             RowParseResult.Skip("date_before_1995"),
             simplifiAdapter.parse(listOf("1990-01-01", "Checking", "Old", "Misc", "-1.00", "Cleared", "", "")),
+        )
+        assertEquals(
+            RowParseResult.Skip("invalid_date"),
+            simplifiAdapter.parse(listOf("", "", "", "OrphanAfterOld", "-2.00", "Cleared", "", "")),
         )
         assertTrue(store.readPage(0L).isNotEmpty())
         assertFailsWith<UnsupportedOperationException> {

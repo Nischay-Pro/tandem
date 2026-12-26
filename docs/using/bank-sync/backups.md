@@ -136,34 +136,4 @@ The file has the columns **Date**, **Account**, **Payee**, **Category**, **Amoun
 
 A CSV export isn't a backup and can't be restored.
 
-## Import from another app
-
-Open **Settings → Your data → Import from another app** to bring historical data into Tandem on this device without sending your export files to a Tandem service.
-
-Supported sources:
-
-- **YNAB4 (desktop):** zipped `.ynab4` folder (`Budget.ymeta` and `Budget.yfull`), including accounts, categories, payees, splits, transfers, flags, and monthly budget allocations with carryover.
-- **YNAB (web / CSV):** `Register.csv` exported from YNAB, including outflow/inflow amounts, category groups, flags, and cleared state.
-- **Mint:** legacy transactions CSV (`Date`, `Description`, `Original Description`, `Amount`, `Transaction Type`, `Category`, `Account Name`, `Labels`, `Notes`).
-- **Monarch:** transactions CSV (`Date`, `Merchant`, `Category`, `Account`, `Original Statement`, `Notes`, `Amount`, `Tags`, and optional `Transaction ID`).
-- **Simplifi:** transactions CSV, carrying date, account, and payee forward across split entries.
-- **Firefly III:** transactions CSV, handling withdrawals, deposits, transfers, categories, and multi-currency filtering.
-
-Choose whether to import into a **New budget** (recommended, leaves your open budget untouched) or your **Current budget**, pick your file, and configure:
-
-- **Run existing budget rules:** off by default so existing rules don't overwrite imported history.
-- **Mark imported transactions as #unreviewed:** optionally tags imported entries so you can review them later.
-
-## Start fresh
-
-Open **Settings → Your data → Start fresh** to clone your current budget into a brand-new server budget with today's balances and no old transactions. Your original budget stays untouched.
-
-Pick a name for the new budget and choose what to keep:
-
-- **Categories, groups and goals:** keeps your category structure and goal templates.
-- **Payees, rules and schedules:** keeps recurring bills and automation rules.
-- **Closed accounts:** off by default so archived accounts stay in the original budget.
-- **Current month budget amounts:** off by default; when on, clears older months and resets carryover.
-- **Clear old bank sync links:** on by default so the new copy doesn't duplicate live bank syncs.
-
-End-to-end encrypted budgets keep the same encryption key when unlocked before starting fresh.
+To migrate historical data from another budgeting app or clone a budget with today's balances, see [Import from another app and Start fresh](migrations.md).

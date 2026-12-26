@@ -45,7 +45,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.accounts_import_too_large
+import app.tandemforactual.ui.generated.resources.migration_error_archive_too_large
 import app.tandemforactual.ui.generated.resources.migration_error_generic
 import app.tandemforactual.ui.generated.resources.migration_error_name
 import app.tandemforactual.ui.generated.resources.migration_error_not_supported
@@ -435,14 +435,8 @@ private suspend fun executeMigration(
         throw cancelled
     } catch (apiError: TandemApiException) {
         Result.failure(Exception(migrationErrorMessage(apiError.errorCode)))
-    } catch (argError: IllegalArgumentException) {
-        val message =
-            if (argError.message?.contains("exceeds") == true) {
-                getString(Res.string.accounts_import_too_large)
-            } else {
-                getString(Res.string.migration_error_generic)
-            }
-        Result.failure(Exception(message))
+    } catch (_: IllegalArgumentException) {
+        Result.failure(Exception(getString(Res.string.migration_error_generic)))
     } catch (_: kotlinx.io.IOException) {
         Result.failure(Exception(getString(Res.string.migration_error_generic)))
     } catch (_: ActualEditException) {
@@ -476,5 +470,6 @@ private suspend fun migrationErrorMessage(errorCode: String): String =
         "budget_password_required", "budget_password_incorrect" -> getString(Res.string.migration_error_password)
         "invalid_budget_name" -> getString(Res.string.migration_error_name)
         "not_supported" -> getString(Res.string.migration_error_not_supported)
+        "archive_too_large" -> getString(Res.string.migration_error_archive_too_large)
         else -> getString(Res.string.migration_error_generic)
     }
