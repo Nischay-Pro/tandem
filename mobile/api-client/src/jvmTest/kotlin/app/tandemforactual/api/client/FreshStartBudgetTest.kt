@@ -56,8 +56,11 @@ class FreshStartBudgetTest {
 
             // Open on-budget, open off-budget, zero-balance open, and closed accounts
             db.execute(
-                "INSERT INTO accounts (id, name, offbudget, closed, tombstone, bank, account_id, balance_current, balance_available, balance_limit, account_sync_source, bank_sync_status, last_sync, last_reconciled) " +
-                    "VALUES ('a-chk', 'Checking', 0, 0, 0, 'b-1', 'ext-1', 1000, 900, 5000, 'simplefin', 'ok', '2026-11-20', '2026-11-19')",
+                "INSERT INTO accounts (id, name, offbudget, closed, tombstone, bank, account_id, " +
+                    "balance_current, balance_available, balance_limit, account_sync_source, " +
+                    "bank_sync_status, last_sync, last_reconciled) " +
+                    "VALUES ('a-chk', 'Checking', 0, 0, 0, 'b-1', 'ext-1', 1000, 900, 5000, " +
+                    "'simplefin', 'ok', '2026-11-20', '2026-11-19')",
             )
             db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-inv', '401k', 1, 0, 0)")
             db.execute("INSERT INTO accounts (id, name, offbudget, closed, tombstone) VALUES ('a-zero', 'Empty', 0, 0, 0)")
