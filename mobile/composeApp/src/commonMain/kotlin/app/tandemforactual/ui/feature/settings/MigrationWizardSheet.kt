@@ -141,8 +141,8 @@ internal fun MigrationWizardSheet(
     var intoNewBudget by rememberSaveable { mutableStateOf(true) }
     var runRules by rememberSaveable { mutableStateOf(false) }
     var markUnreviewed by rememberSaveable { mutableStateOf(false) }
-    var pickedFile by remember { mutableStateOf<String?>(null) }
-    var pickedPath by remember { mutableStateOf<String?>(null) }
+    var pickedFile by rememberSaveable { mutableStateOf<String?>(null) }
+    var pickedPath by rememberSaveable { mutableStateOf<String?>(null) }
     var createdBudget by remember { mutableStateOf<BudgetCatalogItem?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -375,7 +375,8 @@ private fun handlePickedMigrationFile(
         }
 
         PickedBackup.TooLarge, PickedBackup.NotEnoughStorage, PickedBackup.Unreadable -> {
-            onUpdate(null, previousPath, readErrorText)
+            BackupArchive.discard(previousPath)
+            onUpdate(null, null, readErrorText)
         }
     }
 }
@@ -393,7 +394,13 @@ private suspend fun executeMigration(
     onProgress: (Int) -> Unit,
 ): Result<Pair<String, BudgetCatalogItem?>> =
     try {
-        val bytes = withContext(Dispatchers.IO) { SystemFileSystem.source(Path(filePath)).buffered().use { it.readByteArray() } }
+        val bytes =
+            withContext(Dispatchers.IO) {
+                val path = Path(filePath)
+                val size = SystemFileSystem.metadataOrNull(path)?.size
+                if (size == null || size > MAX_MIGRATION_BYTES) error("migration_too_large")
+                SystemFileSystem.source(path).buffered().use { it.readByteArray() }
+            }
         val res: MigrationCommitResult =
             if (intoNewBudget) {
                 val emptyBytes = Res.readBytes("files/empty-budget.sqlite")
@@ -620,3 +627,5 @@ private fun sourceLabelRes(source: MigrationSource) =
         MigrationSource.SIMPLIFI -> Res.string.migration_source_simplifi
         MigrationSource.FIREFLY -> Res.string.migration_source_firefly
     }
+
+private const val MAX_MIGRATION_BYTES = 50L * 1024 * 1024

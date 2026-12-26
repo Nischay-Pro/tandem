@@ -50,7 +50,7 @@ internal fun FetchExchangeRatesWhenOn(
                 .filter { MONTH.matches(it) && it <= monthIdOf(today) }
                 .minOrNull()
                 ?.let { "$it-01" }
-        val key = "$budgetId $today $budgetCurrency $foreign ${fetching.server}"
+        val key = "$budgetId $today $budgetCurrency $foreign ${fetching.server} ${historyStart.orEmpty()}"
         val result = state.exchangeRateFetching.update(mobileSession.planning, budgetId, budgetCurrency, source, today, historyStart, key)
         state.exchangeRateFetching =
             state.exchangeRateFetching.copy(checked = result.checked, fetchedOn = result.fetchedOn, error = result.error)

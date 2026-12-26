@@ -130,7 +130,7 @@ object Ynab4Importer {
             staging.createIndex()
             succeeded = true
         } finally {
-            if (!succeeded) staging.clearRows()
+            if (!succeeded) runCatching { staging.clearRows() }
         }
         return Ynab4ImportSummary(
             accounts = accounts,
