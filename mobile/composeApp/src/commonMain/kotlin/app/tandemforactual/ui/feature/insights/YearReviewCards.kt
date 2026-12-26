@@ -206,6 +206,8 @@ internal fun YearReviewTotals(
             stringResource(Res.string.insights_year_review_income_detail),
             Modifier.weight(1f),
             amount = true,
+            valueFontSize = TandemTypography.compactBody,
+            valueMaxLines = 1,
         )
         StatTile(
             stringResource(Res.string.insights_year_review_spending),
@@ -213,6 +215,8 @@ internal fun YearReviewTotals(
             stringResource(Res.string.insights_year_review_spending_detail),
             Modifier.weight(1f),
             amount = true,
+            valueFontSize = TandemTypography.compactBody,
+            valueMaxLines = 1,
         )
         StatTile(
             stringResource(Res.string.insights_year_review_payments),

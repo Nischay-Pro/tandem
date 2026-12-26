@@ -2,7 +2,7 @@
 
 ![Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens](../../images/screenshots/features/insights-reports-light.webp)
 
-![Year in review with the annual recap picker and Tandem account summaries](../../images/screenshots/pages/page-year-review-light.webp)
+![Year in review with the 2026 recap picker, annual totals, and monthly spending](../../images/screenshots/pages/page-year-review-light.webp)
 
 Insights are screens that look back at a month, compare it with earlier ones, or look ahead. Tandem works them all out on this device from your synced budget.
 
