@@ -30,6 +30,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.request.HttpRequestData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
+import io.ktor.http.decodeURLPart
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -62,13 +63,17 @@ class PlanningFolderSyncTest {
                 }
 
                 "PUT" -> {
-                    files[request.url.encodedPath.substringAfterLast('/')] = (request.body as OutgoingContent.ByteArrayContent).bytes()
+                    val key =
+                        request.url.encodedPath
+                            .substringAfterLast('/')
+                            .decodeURLPart()
+                    files[key] = (request.body as OutgoingContent.ByteArrayContent).bytes()
                     respond("", HttpStatusCode.Created)
                 }
 
                 "MOVE" -> {
                     val destination = request.headers["Destination"]?.takeIf { it.isNotBlank() }
-                    val to = destination?.substringAfterLast('/').orEmpty()
+                    val to = destination?.substringAfterLast('/')?.decodeURLPart().orEmpty()
                     val exists = to in files
                     when {
                         to.isEmpty() -> {
@@ -80,7 +85,11 @@ class PlanningFolderSyncTest {
                         }
 
                         else -> {
-                            val moved = files.remove(request.url.encodedPath.substringAfterLast('/'))
+                            val from =
+                                request.url.encodedPath
+                                    .substringAfterLast('/')
+                                    .decodeURLPart()
+                            val moved = files.remove(from)
                             if (moved != null) files[to] = moved
                             respond(
                                 "",
@@ -95,13 +104,25 @@ class PlanningFolderSyncTest {
                 }
 
                 "GET" -> {
-                    files[request.url.encodedPath.substringAfterLast('/')]?.let { respond(it, HttpStatusCode.OK) }
+                    val key =
+                        request.url.encodedPath
+                            .substringAfterLast('/')
+                            .decodeURLPart()
+                    files[key]?.let { respond(it, HttpStatusCode.OK) }
                         ?: respond("", HttpStatusCode.NotFound)
                 }
 
-                else -> {
-                    files.remove(request.url.encodedPath.substringAfterLast('/'))
+                "DELETE" -> {
+                    val key =
+                        request.url.encodedPath
+                            .substringAfterLast('/')
+                            .decodeURLPart()
+                    files.remove(key)
                     respond("", HttpStatusCode.NoContent)
+                }
+
+                else -> {
+                    respond("", HttpStatusCode.MethodNotAllowed)
                 }
             }
     }

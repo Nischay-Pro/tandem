@@ -163,7 +163,7 @@ class FolderPlanningTransport(
         val newestSnapshot = own.filter { it.snapshot }.maxByOrNull { it.seq }?.seq ?: 0L
         if (own.count { !it.snapshot && it.seq > newestSnapshot } < COMPACT_AFTER) return state
         val newest = linkedMapOf<String, SealedPlanningMessage>()
-        for (file in own.sortedBy { it.seq }) {
+        for (file in own.filter { it.seq >= newestSnapshot }.sortedBy { it.seq }) {
             for (message in files.open(cipher, file) ?: return state) {
                 if ((newest[message.cell]?.timestamp ?: "") < message.timestamp) newest[message.cell] = message
             }

@@ -110,8 +110,16 @@ class PlanningSyncRouteTest {
             folderFailureStatus(WebDavException(403, WebDavProblem.OPEN_FOLDER)),
         )
         assertEquals(
-            PlanningSyncStatus.WAITING,
+            PlanningSyncStatus.FOLDER_REJECTED,
             folderFailureStatus(WebDavException(403, WebDavProblem.UPLOAD)),
+        )
+        assertEquals(
+            PlanningSyncStatus.WAITING,
+            folderFailureStatus(WebDavException(403, WebDavProblem.DELETE_OLD)),
+        )
+        assertEquals(
+            PlanningSyncStatus.FOLDER_REJECTED,
+            folderFailureStatus(WebDavException(null, WebDavProblem.INSECURE_ADDRESS)),
         )
         assertEquals(
             PlanningSyncStatus.FOLDER_REJECTED,

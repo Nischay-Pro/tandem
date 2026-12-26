@@ -65,16 +65,18 @@ internal class PlanningFolderFiles(
         }
         // Prefix matches Syncthing's natively ignored temp pattern so partial writes aren't synced.
         val temp = checkNotNull(DocumentsContract.createDocument(resolver, parent, BINARY_MIME_TYPE, ".syncthing.$name.tmp"))
+        var renamed: Uri? = null
         try {
             checkNotNull(resolver.openOutputStream(temp, "wt")).use { it.write(bytes) }
-            val renamed = checkNotNull(DocumentsContract.renameDocument(resolver, temp, name))
-            val actualName = displayName(renamed)
+            val target = checkNotNull(DocumentsContract.renameDocument(resolver, temp, name))
+            renamed = target
+            val actualName = displayName(target)
             if (actualName != null && actualName != name) {
-                runCatching { DocumentsContract.deleteDocument(resolver, renamed) }
+                runCatching { DocumentsContract.deleteDocument(resolver, target) }
                 error("Planning file name was deduplicated to $actualName")
             }
         } catch (error: Throwable) {
-            runCatching { DocumentsContract.deleteDocument(resolver, temp) }
+            if (renamed == null) runCatching { DocumentsContract.deleteDocument(resolver, temp) }
             throw error
         }
     }
@@ -84,7 +86,8 @@ internal class PlanningFolderFiles(
             entries()[name]?.let {
                 try {
                     DocumentsContract.deleteDocument(resolver, it)
-                } catch (_: FileNotFoundException) {
+                } catch (error: FileNotFoundException) {
+                    folderProblem()?.let { problem -> throw PlanningFolderException(problem) }
                     // Already gone, matching PlanningFolder.delete.
                 }
             }
@@ -107,6 +110,12 @@ internal class PlanningFolderFiles(
         } catch (_: SecurityException) {
             throw PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)
         } catch (error: FileNotFoundException) {
+            folderProblem()?.let { throw PlanningFolderException(it) }
+            throw error
+        } catch (error: IllegalArgumentException) {
+            folderProblem()?.let { throw PlanningFolderException(it) }
+            throw error
+        } catch (error: UnsupportedOperationException) {
             folderProblem()?.let { throw PlanningFolderException(it) }
             throw error
         }

@@ -67,7 +67,12 @@ class WebDavClient(
         val found = send(PROPFIND, folder) { header("Depth", "0") }
         if (found.status == HttpStatusCode.NotFound) {
             val created = send(MKCOL, folder)
-            if (!created.status.isSuccess()) fail(created, WebDavProblem.CREATE_FOLDER)
+            if (created.status == HttpStatusCode.MethodNotAllowed) {
+                val rechecked = send(PROPFIND, folder) { header("Depth", "0") }
+                if (rechecked.status != HttpStatusCode.MultiStatus) fail(rechecked, WebDavProblem.CREATE_FOLDER)
+            } else if (created.status != HttpStatusCode.Created && created.status != HttpStatusCode.NoContent) {
+                fail(created, WebDavProblem.CREATE_FOLDER)
+            }
         } else if (found.status != HttpStatusCode.MultiStatus) {
             fail(found, WebDavProblem.OPEN_FOLDER)
         }
@@ -91,8 +96,13 @@ class WebDavClient(
             upload(temp, bytes)
         } catch (error: CancellationException) {
             throw error
+        } catch (error: WebDavException) {
+            if (error.problem != WebDavProblem.UNREACHABLE && error.problem != WebDavProblem.SIGN_IN_REJECTED) {
+                deleteQuietly(temp)
+            }
+            throw error
         } catch (error: Throwable) {
-            runCatching { delete(temp) }
+            deleteQuietly(temp)
             throw error
         }
         try {
@@ -100,15 +110,25 @@ class WebDavClient(
         } catch (error: CancellationException) {
             throw error
         } catch (error: WebDavException) {
-            runCatching { delete(temp) }
+            deleteQuietly(temp)
             if (error.status in MOVE_FALLBACK_STATUSES) {
                 upload(name, bytes)
             } else {
                 throw error
             }
         } catch (error: Throwable) {
-            runCatching { delete(temp) }
+            deleteQuietly(temp)
             throw error
+        }
+    }
+
+    private suspend fun deleteQuietly(name: String) {
+        try {
+            delete(name)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Throwable) {
+            // Best-effort temp cleanup.
         }
     }
 
@@ -136,25 +156,39 @@ class WebDavClient(
     override suspend fun list(): List<String> {
         val response = send(PROPFIND, folder) { header("Depth", "1") }
         if (response.status != HttpStatusCode.MultiStatus) fail(response, WebDavProblem.LIST_FOLDER)
-        val own = Url(folder).encodedPath.trimEnd('/')
+        val base = Url(folder)
+        val own = normalizePercentEncoding(base.encodedPath.trimEnd('/'))
         return hrefs(response.bodyAsText())
-            .mapNotNull { resolveHref(it) }
+            .mapNotNull { resolveHref(base, it) }
             .filter { it != own && it.substringBeforeLast('/') == own }
             .map { it.substringAfterLast('/').decodeURLPart() }
             .filter { it.isNotEmpty() }
             .distinct()
     }
 
-    private fun resolveHref(href: String): String? =
+    private fun resolveHref(
+        base: Url,
+        href: String,
+    ): String? =
         runCatching {
+            val absolute = "://" in href
+            val relative = href.trimStart().replace(LEADING_DOT_SLASH, "")
             val resolved =
-                if (href.startsWith("/") || "://" in href) {
+                if (href.startsWith("/") || absolute) {
                     URLBuilder(folder).takeFrom(href).build()
                 } else {
-                    URLBuilder(folder).takeFrom(folder + href.removePrefix("./")).build()
+                    URLBuilder(folder).takeFrom(folder + relative).build()
                 }
-            resolved.encodedPath.trimEnd('/')
+            if (absolute && !sameOrigin(base, resolved)) return null
+            normalizePercentEncoding(resolved.encodedPath.trimEnd('/'))
         }.getOrNull()
+
+    private fun sameOrigin(
+        a: Url,
+        b: Url,
+    ): Boolean = a.protocol == b.protocol && a.host.equals(b.host, ignoreCase = true) && a.port == b.port
+
+    private fun normalizePercentEncoding(path: String): String = PERCENT_HEX.replace(path) { it.value.uppercase() }
 
     override suspend fun delete(name: String) {
         val response = send(HttpMethod.Delete, file(name))
@@ -198,8 +232,10 @@ class WebDavClient(
         private val PROPFIND = HttpMethod("PROPFIND")
         private val MKCOL = HttpMethod("MKCOL")
         private val MOVE = HttpMethod("MOVE")
-        private val MOVE_FALLBACK_STATUSES = setOf(400, 403, 405, 412, 501, 502)
+        private val MOVE_FALLBACK_STATUSES = setOf(400, 403, 405, 412, 501)
         private val ENTITY_REGEX = Regex("&(amp|lt|gt|quot|apos|#x[0-9a-fA-F]+|#[0-9]+);")
+        private val LEADING_DOT_SLASH = Regex("^(?:\\./)+")
+        private val PERCENT_HEX = Regex("%[0-9a-fA-F]{2}")
 
         private fun tempTag(): String =
             Random
@@ -231,7 +267,7 @@ class WebDavClient(
                 } else {
                     entity.substring(1).toIntOrNull(10)
                 } ?: return null
-            if (codePoint !in 0..0x10FFFF) return null
+            if (codePoint !in 0..0x10FFFF || codePoint in 0xD800..0xDFFF) return null
             return if (codePoint <= 0xFFFF) {
                 codePoint.toChar().toString()
             } else {

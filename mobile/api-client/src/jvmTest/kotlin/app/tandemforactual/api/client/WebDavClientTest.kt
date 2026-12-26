@@ -202,14 +202,87 @@ class WebDavClientTest {
         }
 
     @Test
+    fun doesNotFallBackToDirectPutOn502(): Unit =
+        runBlocking {
+            val methods = mutableListOf<String>()
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        val name = request.url.encodedPath.substringAfterLast('/')
+                        methods += "${request.method.value} $name"
+                        when (request.method.value) {
+                            "PUT" -> respond("", HttpStatusCode.Created)
+                            "MOVE" -> respond("", HttpStatusCode.BadGateway)
+                            "DELETE" -> respond("", HttpStatusCode.NoContent)
+                            else -> respond("", HttpStatusCode.MethodNotAllowed)
+                        }
+                    },
+                )
+            val client = WebDavClient(http, "https://cloud.example/dav/backups", "sam", "secret")
+            val error = assertFailsWith<WebDavException> { client.write("tandem-planning-a.key", byteArrayOf(1, 2)) }
+            assertEquals(502, error.status)
+            assertTrue(methods.none { it == "PUT tandem-planning-a.key" })
+        }
+
+    @Test
+    fun checksRejectsNonCreatedMkcolAndAcceptsConcurrent405(): Unit =
+        runBlocking {
+            val bad =
+                WebDavClient(
+                    HttpClient(
+                        MockEngine { request ->
+                            if (request.method.value == "PROPFIND") {
+                                respond("", HttpStatusCode.NotFound)
+                            } else {
+                                respond("ok", HttpStatusCode.OK)
+                            }
+                        },
+                    ),
+                    "https://cloud.example/dav/backups",
+                    "sam",
+                    "secret",
+                )
+            assertEquals(WebDavProblem.CREATE_FOLDER, assertFailsWith<WebDavException> { bad.check() }.problem)
+
+            var propfindCount = 0
+            val raced =
+                WebDavClient(
+                    HttpClient(
+                        MockEngine { request ->
+                            when (request.method.value) {
+                                "PROPFIND" -> {
+                                    propfindCount++
+                                    respond("", if (propfindCount == 1) HttpStatusCode.NotFound else HttpStatusCode.MultiStatus)
+                                }
+
+                                "MKCOL" -> {
+                                    respond("", HttpStatusCode.MethodNotAllowed)
+                                }
+
+                                else -> {
+                                    respond("", HttpStatusCode.MethodNotAllowed)
+                                }
+                            }
+                        },
+                    ),
+                    "https://cloud.example/dav/backups",
+                    "sam",
+                    "secret",
+                )
+            raced.check()
+            assertEquals(2, propfindCount)
+        }
+
+    @Test
     fun listsOnlyTheFilesInsideTheFolder(): Unit =
         runBlocking {
             val body =
                 "<d:multistatus><d:href>https://cloud.example/dav/My%20Backups/</d:href>" +
+                    "<d:href>https://other.example/dav/My%20Backups/evil.zip</d:href>" +
                     "<d:href>/dav/My%20Backups/My%20Backups</d:href>" +
                     "<d_1:href xmlns:d_1=\"DAV:\">/dav/My%20Backups/a%20b&amp;c.zip</d_1:href>" +
                     "<d:href>/dav/My%20Backups/slash%2Fname.zip</d:href>" +
-                    "<d:href>rel.zip</d:href>" +
+                    "<d:href>././rel.zip</d:href>" +
                     "<d:href>/dav/My%20Backups/sub/nested.zip</d:href></d:multistatus>"
             val http = HttpClient(MockEngine { respond(body, HttpStatusCode.MultiStatus) })
             val client = WebDavClient(http, "https://cloud.example/dav/My%20Backups", "a", "b")
@@ -223,6 +296,7 @@ class WebDavClientTest {
                 "<d:multistatus>" +
                     "<d:href>/dav/backups/&#38;lt;literal&#38;gt;.zip</d:href>" +
                     "<d:href>/dav/backups/&#x1F4C1;.zip</d:href>" +
+                    "<d:href>/dav/backups/&#xD800;.zip</d:href>" +
                     // Oversized numeric entity is kept verbatim without throwing; the unencoded '#' starts a URL fragment.
                     "<d:href>/dav/backups/&#999999999999;.zip</d:href>" +
                     "</d:multistatus>"

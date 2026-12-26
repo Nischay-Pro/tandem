@@ -163,14 +163,11 @@ internal fun folderFailureStatus(error: Exception): PlanningSyncStatus? =
         }
 
         is WebDavException -> {
-            val forbiddenAccess =
-                error.status == HttpStatus.FORBIDDEN &&
-                    error.problem in setOf(WebDavProblem.OPEN_FOLDER, WebDavProblem.LIST_FOLDER, WebDavProblem.CREATE_FOLDER)
-            if (error.problem == WebDavProblem.SIGN_IN_REJECTED || forbiddenAccess) {
-                PlanningSyncStatus.FOLDER_REJECTED
-            } else {
-                PlanningSyncStatus.WAITING
-            }
+            val rejected =
+                error.problem == WebDavProblem.SIGN_IN_REJECTED ||
+                    error.problem == WebDavProblem.INSECURE_ADDRESS ||
+                    (error.status == HttpStatus.FORBIDDEN && error.problem != WebDavProblem.DELETE_OLD)
+            if (rejected) PlanningSyncStatus.FOLDER_REJECTED else PlanningSyncStatus.WAITING
         }
 
         else -> {
@@ -192,4 +189,4 @@ private class PreferenceFolderMemory(
 private fun memoryKey(
     budgetId: String,
     folder: String,
-) = "internal:planning-folder:$budgetId:${folder.hashCode().toUInt().toString(HEX_RADIX)}"
+) = "internal:planning-folder:$budgetId:${folder.trimEnd('/').hashCode().toUInt().toString(HEX_RADIX)}"
