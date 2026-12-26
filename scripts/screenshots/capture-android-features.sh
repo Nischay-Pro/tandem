@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Captures Tandem feature-gallery screenshots on the running Android phone emulator.
-# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|batch-accents|widgets> [server url]
-# The pages batches capture every screen scripts/screenshots/page-captures.py lists from docs/features.yml.
+# Usage: capture-android-features.sh <apk> <output dir> <pages-K-of-N|pages-review|batch-accents|widgets> [server url]
+# The page batches capture screen specs from docs/features.yml; pages-review runs only the Year in review specs.
 set -euo pipefail
 apk="$1"
 out="$2"
@@ -30,6 +30,10 @@ case "$batch" in
     shard="${batch#pages-}"
     mapfile -t screens < <(python3 "$(dirname "$0")/page-captures.py" list --shard "${shard%-of-*}" --of "${shard#*-of-}")
     [ "${#screens[@]}" -gt 0 ] || { echo "No screens for $batch" >&2; exit 2; }
+    ;;
+  pages-review)
+    mapfile -t screens < <(python3 "$(dirname "$0")/page-captures.py" list --screen year-review)
+    [ "${#screens[@]}" -gt 0 ] || { echo "No year review screens found" >&2; exit 2; }
     ;;
   batch-accents)
     accents=(
@@ -112,9 +116,24 @@ for mode in light dark; do
       ${select:+--es TANDEM_SCREENSHOT_SELECT "'$select'"} >/dev/null
     sleep "$wait"
     wait=22
-    if [ "$scroll" = end ]; then
-      for _ in 1 2 3 4 5 6 7 8; do adb shell input swipe 540 1900 540 500 250; sleep 0.5; done
-      sleep 2
+    if [ "$screen" = year-review ]; then
+      size="$(adb shell wm size | awk -F': ' '/Physical size/ {print $2; exit}' | tr -d '\r')"
+      width="${size%x*}"
+      height="${size#*x}"
+      if [ "$scroll" = end ]; then
+        start_y=$((height * 8 / 10))
+        end_y=$((height / 5))
+      else
+        start_y=$((height / 5))
+        end_y=$((height * 8 / 10))
+      fi
+      for _ in 1 2 3 4 5 6 7 8; do
+        adb shell input swipe "$((width / 2))" "$start_y" "$((width / 2))" "$end_y" 250
+        sleep 0.5
+      done
+      if [ "$scroll" = end ]; then
+        sleep 2
+      fi
     fi
     clean_status_bar
     sleep 2

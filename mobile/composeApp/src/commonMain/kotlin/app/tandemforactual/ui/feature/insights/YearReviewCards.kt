@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.insights
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -27,6 +28,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -168,13 +171,6 @@ internal fun YearReviewHero(
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
-            if (report.throughDate < "${report.year}-12-31") {
-                Text(
-                    stringResource(Res.string.insights_year_review_through_date, formatLiveDate(report.throughDate)),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.compactBody,
-                )
-            }
             Text(
                 state.maskedCurrency(abs(report.netAfterSpendingMinor)),
                 color = if (positive) tandemPalette.positive else tandemPalette.negative,
@@ -185,7 +181,11 @@ internal fun YearReviewHero(
             )
             Text(
                 stringResource(
-                    if (positive) Res.string.insights_year_review_left_after_spending else Res.string.insights_year_review_over_income,
+                    if (positive) {
+                        Res.string.insights_year_review_left_after_spending
+                    } else {
+                        Res.string.insights_year_review_over_income
+                    },
                 ),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.body,
@@ -199,32 +199,36 @@ internal fun YearReviewTotals(
     state: AppState,
     report: YearReviewFigures,
 ) {
-    StatTileRow {
-        StatTile(
-            stringResource(Res.string.insights_year_review_income),
-            state.maskedCurrency(report.incomeMinor),
-            stringResource(Res.string.insights_year_review_income_detail),
-            Modifier.weight(1f),
-            amount = true,
-            valueFontSize = TandemTypography.compactBody,
-            valueMaxLines = 1,
-        )
-        StatTile(
-            stringResource(Res.string.insights_year_review_spending),
-            state.maskedCurrency(report.spendingMinor),
-            stringResource(Res.string.insights_year_review_spending_detail),
-            Modifier.weight(1f),
-            amount = true,
-            valueFontSize = TandemTypography.compactBody,
-            valueMaxLines = 1,
-        )
-        StatTile(
-            stringResource(Res.string.insights_year_review_payments),
-            report.purchaseCount.toString(),
-            report.savingsRatePercent?.let { stringResource(Res.string.insights_year_review_savings_rate, it) }
-                ?: stringResource(Res.string.insights_year_review_zero),
-            Modifier.weight(1f),
-        )
+    BoxWithConstraints {
+        val stackTiles = maxWidth < 560.dp || LocalDensity.current.fontScale >= 1.3f
+        StatTileRow {
+            val tileModifier = if (stackTiles) Modifier.fillMaxWidth() else Modifier.weight(1f)
+            StatTile(
+                stringResource(Res.string.insights_year_review_income),
+                state.maskedCurrency(report.incomeMinor),
+                stringResource(Res.string.insights_year_review_income_detail),
+                tileModifier,
+                amount = true,
+                valueFontSize = TandemTypography.compactBody,
+                valueMaxLines = 1,
+            )
+            StatTile(
+                stringResource(Res.string.insights_year_review_spending),
+                state.maskedCurrency(report.spendingMinor),
+                stringResource(Res.string.insights_year_review_spending_detail),
+                tileModifier,
+                amount = true,
+                valueFontSize = TandemTypography.compactBody,
+                valueMaxLines = 1,
+            )
+            StatTile(
+                stringResource(Res.string.insights_year_review_payments),
+                report.purchaseCount.toString(),
+                report.savingsRatePercent?.let { stringResource(Res.string.insights_year_review_savings_rate, it) }
+                    ?: stringResource(Res.string.insights_year_review_zero),
+                tileModifier,
+            )
+        }
     }
 }
 
@@ -237,7 +241,9 @@ internal fun YearReviewMonthly(
     val highestMonth = report.months.maxByOrNull { it.spendingMinor }?.takeIf { it.spendingMinor > 0L }
     SectionCard(
         stringResource(Res.string.insights_year_review_monthly_spending),
-        highestMonth?.let { stringResource(Res.string.insights_year_review_highest_month, formatShortMonthName(it.month)) },
+        highestMonth?.let {
+            stringResource(Res.string.insights_year_review_highest_month, formatShortMonthName(it.month))
+        },
     ) {
         YearReviewMonthBars(state, report, max, highestMonth)
     }
@@ -276,7 +282,12 @@ private fun YearReviewMonthBars(
                                 .background(monthBarColor(month, highestMonth)),
                         )
                     }
-                    Text(formatShortMonthName(month.month), color = tandemPalette.muted, fontSize = TandemTypography.micro, maxLines = 1)
+                    Text(
+                        formatShortMonthName(month.month),
+                        color = tandemPalette.muted,
+                        fontSize = TandemTypography.label,
+                        maxLines = 1,
+                    )
                 }
             }
         }
@@ -287,7 +298,12 @@ private fun YearReviewMonthBars(
 private fun monthBarColor(
     month: YearReviewMonth,
     highestMonth: YearReviewMonth?,
-) = if (month == highestMonth) tandemPalette.accent else tandemPalette.categories[month.month % tandemPalette.categories.size]
+): Color =
+    if (month == highestMonth) {
+        tandemPalette.accent
+    } else {
+        tandemPalette.categories[month.month % tandemPalette.categories.size]
+    }
 
 @Composable
 private fun YearReviewYearComparison(
@@ -297,12 +313,12 @@ private fun YearReviewYearComparison(
 ) {
     val change = report.spendingMinor - previous.spendingMinor
     val reference = maxOf(abs(report.spendingMinor.toDouble()), abs(previous.spendingMinor.toDouble()))
-    val aboutSame = change == 0L || (reference > 0.0 && abs(change.toDouble()) <= reference * YEAR_REVIEW_SAME_SPENDING_SHARE)
+    val aboutSame =
+        change == 0L || (reference > 0.0 && abs(change.toDouble()) <= reference * YEAR_REVIEW_SAME_SPENDING_SHARE)
     val message = yearOverYearMessage(state, report.year, change, aboutSame)
+    val isPartialYear = report.throughDate < "${report.year}-12-31"
     val period =
-        if (report.throughDate <
-            "${report.year}-12-31"
-        ) {
+        if (isPartialYear) {
             Res.string.insights_year_review_same_period
         } else {
             Res.string.insights_year_review_full_year
@@ -322,9 +338,17 @@ private fun yearOverYearMessage(
     aboutSame: Boolean,
 ): String =
     when {
-        aboutSame -> stringResource(Res.string.insights_year_review_spending_about_same, year - 1)
-        change > 0L -> stringResource(Res.string.insights_year_review_spending_more, state.maskedCurrency(change), year - 1)
-        else -> stringResource(Res.string.insights_year_review_spending_less, state.maskedCurrency(abs(change)), year - 1)
+        aboutSame -> {
+            stringResource(Res.string.insights_year_review_spending_about_same, year - 1)
+        }
+
+        change > 0L -> {
+            stringResource(Res.string.insights_year_review_spending_more, state.maskedCurrency(change), year - 1)
+        }
+
+        else -> {
+            stringResource(Res.string.insights_year_review_spending_less, state.maskedCurrency(abs(change)), year - 1)
+        }
     }
 
 private const val YEAR_REVIEW_SAME_SPENDING_SHARE = 0.01
