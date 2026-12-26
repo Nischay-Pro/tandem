@@ -77,25 +77,34 @@ internal fun FreshStartSheet(
     val defaultName = stringResource(Res.string.fresh_start_default_name, state.selectedBudget)
     val budgetId = state.selectedBudgetId
     var name by rememberSaveable(budgetId, visible) { mutableStateOf(defaultName) }
-    var keepCategories by rememberSaveable(budgetId, visible) { mutableStateOf(true) }
-    var keepPayeesRules by rememberSaveable(budgetId, visible) { mutableStateOf(true) }
-    var keepClosedAccounts by rememberSaveable(budgetId, visible) { mutableStateOf(false) }
-    var keepCurrentMonth by rememberSaveable(budgetId, visible) { mutableStateOf(false) }
-    var clearBankLinks by rememberSaveable(budgetId, visible) { mutableStateOf(true) }
+    var options by remember(budgetId, visible) { mutableStateOf(FreshStartOptions()) }
     var busy by remember { mutableStateOf(false) }
     var error by remember(budgetId, visible) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val readOnlyText = stringResource(Res.string.read_only_change_not_saved)
     val unlockText = stringResource(Res.string.fresh_start_error_password)
 
-    val options =
-        FreshStartOptions(
-            keepCategories = keepCategories,
-            keepPayeesRulesSchedules = keepPayeesRules,
-            keepClosedAccounts = keepClosedAccounts,
-            keepCurrentMonthBudget = keepCurrentMonth,
-            clearBankLinks = clearBankLinks,
-        )
+    val submit: () -> Unit = {
+        val validationError = validateFreshStart(busy, state, readOnlyText, unlockText)
+        if (validationError != null) {
+            error = validationError
+        } else if (!busy) {
+            busy = true
+            error = null
+            scope.launch {
+                val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                val outcome = runFreshStart(mobileSession, state.selectedBudgetId, password, name.trim(), options)
+                busy = false
+                outcome.fold(
+                    onSuccess = {
+                        onDismiss()
+                        onCreated(it)
+                    },
+                    onFailure = { error = it.message },
+                )
+            }
+        }
+    }
 
     TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) onDismiss() }, onDismissed = {}) {
         SheetCard(
@@ -105,57 +114,27 @@ internal fun FreshStartSheet(
                     busy = busy,
                     canCreate = name.isNotBlank() && !state.readOnlyMode,
                     onCancel = onDismiss,
-                    onCreate = {
-                        if (busy) return@FreshStartActions
-                        if (state.readOnlyMode) {
-                            error = readOnlyText
-                            return@FreshStartActions
-                        }
-                        val snapshotBudgetId = state.selectedBudgetId
-                        val snapshotPassword = state.encryptedPassword.takeIf { it.isNotBlank() }
-                        val snapshotName = name.trim()
-                        if (state.selectedBudgetEncrypted && snapshotPassword == null) {
-                            error = unlockText
-                            return@FreshStartActions
-                        }
-                        busy = true
-                        error = null
-                        scope.launch {
-                            val outcome = runFreshStart(mobileSession, snapshotBudgetId, snapshotPassword, snapshotName, options)
-                            busy = false
-                            outcome.fold(
-                                onSuccess = {
-                                    onDismiss()
-                                    onCreated(it)
-                                },
-                                onFailure = { error = it.message },
-                            )
-                        }
-                    },
+                    onCreate = submit,
                 )
             },
         ) {
-            FreshStartBody(
-                budgetName = state.selectedBudget,
-                defaultName = defaultName,
-                name = name,
-                busy = busy,
-                keepCategories = keepCategories,
-                keepPayeesRules = keepPayeesRules,
-                keepClosedAccounts = keepClosedAccounts,
-                keepCurrentMonth = keepCurrentMonth,
-                clearBankLinks = clearBankLinks,
-                error = error,
-                onNameChange = { name = it },
-                onKeepCategoriesChange = { keepCategories = it },
-                onKeepPayeesRulesChange = { keepPayeesRules = it },
-                onKeepClosedAccountsChange = { keepClosedAccounts = it },
-                onKeepCurrentMonthChange = { keepCurrentMonth = it },
-                onClearBankLinksChange = { clearBankLinks = it },
-            )
+            FreshStartBody(state.selectedBudget, defaultName, name, busy, options, error, { name = it }, { options = it })
         }
     }
 }
+
+private fun validateFreshStart(
+    busy: Boolean,
+    state: AppState,
+    readOnlyText: String,
+    unlockText: String,
+): String? =
+    when {
+        busy -> null
+        state.readOnlyMode -> readOnlyText
+        state.selectedBudgetEncrypted && state.encryptedPassword.isBlank() -> unlockText
+        else -> null
+    }
 
 @Composable
 private fun FreshStartBody(
@@ -163,18 +142,10 @@ private fun FreshStartBody(
     defaultName: String,
     name: String,
     busy: Boolean,
-    keepCategories: Boolean,
-    keepPayeesRules: Boolean,
-    keepClosedAccounts: Boolean,
-    keepCurrentMonth: Boolean,
-    clearBankLinks: Boolean,
+    options: FreshStartOptions,
     error: String?,
     onNameChange: (String) -> Unit,
-    onKeepCategoriesChange: (Boolean) -> Unit,
-    onKeepPayeesRulesChange: (Boolean) -> Unit,
-    onKeepClosedAccountsChange: (Boolean) -> Unit,
-    onKeepCurrentMonthChange: (Boolean) -> Unit,
-    onClearBankLinksChange: (Boolean) -> Unit,
+    onOptionsChange: (FreshStartOptions) -> Unit,
 ) {
     BodyText(stringResource(Res.string.fresh_start_description, budgetName))
     TextFieldCard(
@@ -187,41 +158,41 @@ private fun FreshStartBody(
         ToggleRow(
             stringResource(Res.string.fresh_start_keep_categories),
             stringResource(Res.string.fresh_start_keep_categories_detail),
-            keepCategories,
+            options.keepCategories,
             enabled = !busy,
-            onChange = onKeepCategoriesChange,
+            onChange = { onOptionsChange(options.copy(keepCategories = it)) },
         )
         DividerLine()
         ToggleRow(
             stringResource(Res.string.fresh_start_keep_payees_rules),
             stringResource(Res.string.fresh_start_keep_payees_rules_detail),
-            keepPayeesRules,
+            options.keepPayeesRulesSchedules,
             enabled = !busy,
-            onChange = onKeepPayeesRulesChange,
+            onChange = { onOptionsChange(options.copy(keepPayeesRulesSchedules = it)) },
         )
         DividerLine()
         ToggleRow(
             stringResource(Res.string.fresh_start_keep_closed_accounts),
-            checked = keepClosedAccounts,
+            checked = options.keepClosedAccounts,
             enabled = !busy,
-            onChange = onKeepClosedAccountsChange,
+            onChange = { onOptionsChange(options.copy(keepClosedAccounts = it)) },
         )
         DividerLine()
         ToggleRow(
             stringResource(Res.string.fresh_start_keep_current_month),
             stringResource(Res.string.fresh_start_keep_current_month_detail),
-            keepCurrentMonth,
+            options.keepCurrentMonthBudget,
             enabled = !busy,
-            onChange = onKeepCurrentMonthChange,
+            onChange = { onOptionsChange(options.copy(keepCurrentMonthBudget = it)) },
         )
     }
     SectionCard("") {
         ToggleRow(
             stringResource(Res.string.fresh_start_clear_bank_links),
             stringResource(Res.string.fresh_start_clear_bank_links_detail),
-            clearBankLinks,
+            options.clearBankLinks,
             enabled = !busy,
-            onChange = onClearBankLinksChange,
+            onChange = { onOptionsChange(options.copy(clearBankLinks = it)) },
         )
     }
     error?.let { InlineMessage(it, InlineMessageKind.ERROR) }

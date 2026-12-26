@@ -12,11 +12,11 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -137,170 +137,219 @@ internal fun MigrationWizardSheet(
     onDismiss: () -> Unit,
     onOpenBudget: (BudgetCatalogItem) -> Unit = {},
 ) {
-    val budgetName = state.selectedBudget
-    var stepName by rememberSaveable { mutableStateOf(WizardStep.SOURCE.name) }
-    var sourceName by rememberSaveable { mutableStateOf(MigrationSource.YNAB.name) }
-    var intoNewBudget by rememberSaveable { mutableStateOf(true) }
-    var runRules by rememberSaveable { mutableStateOf(false) }
-    var markUnreviewed by rememberSaveable { mutableStateOf(false) }
-    var pickedFile by rememberSaveable { mutableStateOf<String?>(null) }
-    var pickedPath by rememberSaveable { mutableStateOf<String?>(null) }
-    var copying by remember { mutableStateOf<CopyingBackup?>(null) }
-    var createdBudget by remember { mutableStateOf<BudgetCatalogItem?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    var progressCount by remember { mutableStateOf(0) }
-    var resultSummary by remember { mutableStateOf<String?>(null) }
+    val wizard = rememberMigrationWizardState(state, mobileSession)
+    val finishWizard: () -> Unit = {
+        val pendingOpen = wizard.createdBudget
+        wizard.createdBudget = null
+        onDismiss()
+        if (pendingOpen != null) onOpenBudget(pendingOpen)
+    }
+    TandemTaskSheet(
+        visible = visible,
+        onDismissRequest = { if (!wizard.busy) finishWizard() },
+        onDismissed = wizard::reset,
+    ) {
+        MigrationWizardSheetCard(wizard, state, mobileSession, finishWizard)
+    }
+}
+
+@Composable
+private fun rememberMigrationWizardState(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): MigrationWizardState {
     val scope = rememberCoroutineScope()
     val readOnlyText = stringResource(Res.string.read_only_change_not_saved)
     val unlockErrorText = stringResource(Res.string.migration_error_password)
     val readErrorText = stringResource(Res.string.migration_error_generic)
-    val scratchDirectory = { mobileSession.apiClient.budgetFiles?.scratchDirectory ?: BackupIntake.temporaryDirectory }
-    val pickFile =
-        rememberBackupFilePicker(scratchDirectory, onCopying = { copying = it }) { picked ->
-            copying = null
-            handlePickedMigrationFile(picked, pickedPath, readErrorText) { name, path, err ->
-                pickedFile = name
-                pickedPath = path
-                error = err
+    val wizard = remember(state.selectedBudgetId) { MigrationWizardState(scope, readOnlyText, unlockErrorText) }
+    DisposableEffect(wizard) { onDispose { wizard.cleanup() } }
+    val scratch = { mobileSession.apiClient.budgetFiles?.scratchDirectory ?: BackupIntake.temporaryDirectory }
+    wizard.pickFile =
+        rememberBackupFilePicker(scratch, onCopying = { wizard.copying = it }) { picked ->
+            wizard.copying = null
+            handlePickedMigrationFile(picked, wizard.pickedPath, readErrorText) { name, path, err ->
+                wizard.pickedFile = name
+                wizard.pickedPath = path
+                wizard.error = err
             }
         }
-    val rawStep = WizardStep.entries.firstOrNull { it.name == stepName } ?: WizardStep.SOURCE
-    val step = if (rawStep == WizardStep.REVIEW && pickedPath == null) WizardStep.FILE else rawStep
-    val source = MigrationSource.entries.firstOrNull { it.name == sourceName } ?: MigrationSource.YNAB
-    val reduceMotion = tandemReduceMotion
+    return wizard
+}
 
-    val finishWizard: () -> Unit = {
-        val pendingOpen = createdBudget
-        createdBudget = null
-        onDismiss()
-        if (pendingOpen != null) onOpenBudget(pendingOpen)
+private class MigrationWizardState(
+    val scope: kotlinx.coroutines.CoroutineScope,
+    val readOnlyText: String,
+    val unlockErrorText: String,
+) {
+    var stepName by mutableStateOf(WizardStep.SOURCE.name)
+    var sourceName by mutableStateOf(MigrationSource.YNAB.name)
+    var intoNewBudget by mutableStateOf(true)
+    var runRules by mutableStateOf(false)
+    var markUnreviewed by mutableStateOf(false)
+    var pickedFile by mutableStateOf<String?>(null)
+    var pickedPath by mutableStateOf<String?>(null)
+    var copying by mutableStateOf<CopyingBackup?>(null)
+    var createdBudget by mutableStateOf<BudgetCatalogItem?>(null)
+    var busy by mutableStateOf(false)
+    var error by mutableStateOf<String?>(null)
+    var progressCount by mutableStateOf(0)
+    var resultSummary by mutableStateOf<String?>(null)
+    var pickFile: () -> Unit = {}
+
+    val currentStep: WizardStep
+        get() {
+            val raw = WizardStep.entries.firstOrNull { it.name == stepName } ?: WizardStep.SOURCE
+            return if (raw == WizardStep.REVIEW && pickedPath == null) WizardStep.FILE else raw
+        }
+
+    val currentSource: MigrationSource
+        get() = MigrationSource.entries.firstOrNull { it.name == sourceName } ?: MigrationSource.YNAB
+
+    fun cleanup() {
+        copying?.cancelled = true
+        copying = null
+        BackupArchive.discard(pickedPath)
+        pickedPath = null
     }
 
-    TandemTaskSheet(
-        visible = visible,
-        onDismissRequest = { if (!busy) finishWizard() },
-        onDismissed = {
-            copying?.cancelled = true
-            copying = null
-            BackupArchive.discard(pickedPath)
-            stepName = WizardStep.SOURCE.name
-            sourceName = MigrationSource.YNAB.name
-            intoNewBudget = true
-            runRules = false
-            markUnreviewed = false
-            pickedFile = null
-            pickedPath = null
-            createdBudget = null
-            busy = false
-            error = null
-            progressCount = 0
-            resultSummary = null
+    fun reset() {
+        cleanup()
+        stepName = WizardStep.SOURCE.name
+        sourceName = MigrationSource.YNAB.name
+        intoNewBudget = true
+        runRules = false
+        markUnreviewed = false
+        pickedFile = null
+        createdBudget = null
+        busy = false
+        error = null
+        progressCount = 0
+        resultSummary = null
+    }
+}
+
+@Composable
+private fun MigrationWizardSheetCard(
+    wizard: MigrationWizardState,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    finishWizard: () -> Unit,
+) {
+    val step = wizard.currentStep
+    val source = wizard.currentSource
+    val reduceMotion = tandemReduceMotion
+    SheetCard(
+        header = { TandemModalHeader(stringResource(Res.string.migration_title), enabled = !wizard.busy, onClose = finishWizard) },
+        actions = {
+            WizardActions(
+                step = step,
+                busy = wizard.busy || wizard.copying != null,
+                onBack = { if (!wizard.busy && wizard.copying == null) wizard.stepName = previousStep(step).name },
+                onNext = { advanceWizard(wizard, step, source, state, mobileSession, finishWizard) },
+                onDone = finishWizard,
+            )
         },
     ) {
-        SheetCard(
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.migration_title),
-                    enabled = !busy,
-                    onClose = finishWizard,
-                )
-            },
-            actions = {
-                WizardActions(
-                    step = step,
-                    busy = busy || copying != null,
-                    onBack = {
-                        if (busy) return@WizardActions
-                        stepName =
-                            when (step) {
-                                WizardStep.SOURCE -> WizardStep.SOURCE
-                                WizardStep.FILE -> WizardStep.SOURCE
-                                WizardStep.REVIEW -> WizardStep.FILE
-                                WizardStep.DONE -> WizardStep.REVIEW
-                            }.name
-                    },
-                    onNext = {
-                        when (step) {
-                            WizardStep.SOURCE -> {
-                                stepName = WizardStep.FILE.name
-                            }
+        WizardBodyContent(
+            step = step,
+            source = source,
+            intoNewBudget = wizard.intoNewBudget,
+            budgetName = state.selectedBudget,
+            pickedFile = wizard.pickedFile,
+            busy = wizard.busy || wizard.copying != null,
+            runRules = wizard.runRules,
+            markUnreviewed = wizard.markUnreviewed,
+            resultSummary = wizard.resultSummary,
+            progressCount = wizard.progressCount,
+            error = wizard.error,
+            reduceMotion = reduceMotion,
+            onSelectSource = { wizard.sourceName = it.name },
+            onSelectTarget = { wizard.intoNewBudget = it },
+            onPickFile = wizard.pickFile,
+            onRunRulesChange = { wizard.runRules = it },
+            onMarkUnreviewedChange = { wizard.markUnreviewed = it },
+        )
+    }
+}
 
-                            WizardStep.FILE -> {
-                                if (pickedPath != null) stepName = WizardStep.REVIEW.name else pickFile()
-                            }
+private fun previousStep(step: WizardStep): WizardStep =
+    when (step) {
+        WizardStep.SOURCE, WizardStep.FILE -> WizardStep.SOURCE
+        WizardStep.REVIEW -> WizardStep.FILE
+        WizardStep.DONE -> WizardStep.REVIEW
+    }
 
-                            WizardStep.REVIEW -> {
-                                val path = pickedPath ?: return@WizardActions
-                                if (busy) return@WizardActions
-                                if (state.readOnlyMode) {
-                                    error = readOnlyText
-                                    return@WizardActions
-                                }
-                                val budgetId = state.selectedBudgetId
-                                val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-                                if (!intoNewBudget && state.selectedBudgetEncrypted && password == null) {
-                                    error = unlockErrorText
-                                    return@WizardActions
-                                }
-                                busy = true
-                                error = null
-                                progressCount = 0
-                                scope.launch {
-                                    val outcome =
-                                        executeMigration(
-                                            mobileSession = mobileSession,
-                                            intoNewBudget = intoNewBudget,
-                                            budgetId = budgetId,
-                                            budgetName = budgetName,
-                                            password = password,
-                                            source = source,
-                                            filePath = path,
-                                            runRules = runRules,
-                                            markUnreviewed = markUnreviewed,
-                                            onProgress = { progressCount = it },
-                                        )
-                                    busy = false
-                                    outcome.fold(
-                                        onSuccess = { (summary, created) ->
-                                            resultSummary = summary
-                                            createdBudget = created
-                                            stepName = WizardStep.DONE.name
-                                        },
-                                        onFailure = { error = it.message },
-                                    )
-                                }
-                            }
-
-                            WizardStep.DONE -> {
-                                finishWizard()
-                            }
-                        }
-                    },
-                    onDone = finishWizard,
-                )
-            },
-        ) {
-            WizardBodyContent(
-                step = step,
-                source = source,
-                intoNewBudget = intoNewBudget,
-                budgetName = budgetName,
-                pickedFile = pickedFile,
-                busy = busy || copying != null,
-                runRules = runRules,
-                markUnreviewed = markUnreviewed,
-                resultSummary = resultSummary,
-                progressCount = progressCount,
-                error = error,
-                reduceMotion = reduceMotion,
-                onSelectSource = { sourceName = it.name },
-                onSelectTarget = { intoNewBudget = it },
-                onPickFile = pickFile,
-                onRunRulesChange = { runRules = it },
-                onMarkUnreviewedChange = { markUnreviewed = it },
-            )
+private fun advanceWizard(
+    wizard: MigrationWizardState,
+    step: WizardStep,
+    source: MigrationSource,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    finishWizard: () -> Unit,
+) {
+    when (step) {
+        WizardStep.SOURCE -> {
+            wizard.stepName = WizardStep.FILE.name
         }
+
+        WizardStep.FILE -> {
+            if (wizard.pickedPath != null) wizard.stepName = WizardStep.REVIEW.name else wizard.pickFile()
+        }
+
+        WizardStep.REVIEW -> {
+            startWizardImport(wizard, source, state, mobileSession)
+        }
+
+        WizardStep.DONE -> {
+            finishWizard()
+        }
+    }
+}
+
+private fun startWizardImport(
+    wizard: MigrationWizardState,
+    source: MigrationSource,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val path = wizard.pickedPath ?: return
+    if (wizard.busy) return
+    if (state.readOnlyMode) {
+        wizard.error = wizard.readOnlyText
+        return
+    }
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    if (!wizard.intoNewBudget && state.selectedBudgetEncrypted && password == null) {
+        wizard.error = wizard.unlockErrorText
+        return
+    }
+    wizard.busy = true
+    wizard.error = null
+    wizard.progressCount = 0
+    wizard.scope.launch {
+        val outcome =
+            executeMigration(
+                mobileSession = mobileSession,
+                intoNewBudget = wizard.intoNewBudget,
+                budgetId = state.selectedBudgetId,
+                budgetName = state.selectedBudget,
+                password = password,
+                source = source,
+                filePath = path,
+                runRules = wizard.runRules,
+                markUnreviewed = wizard.markUnreviewed,
+                onProgress = { wizard.progressCount = it },
+            )
+        wizard.busy = false
+        outcome.fold(
+            onSuccess = { (summary, created) ->
+                wizard.resultSummary = summary
+                wizard.createdBudget = created
+                wizard.stepName = WizardStep.DONE.name
+            },
+            onFailure = { wizard.error = it.message },
+        )
     }
 }
 
