@@ -158,6 +158,16 @@ private suspend fun openScriptedPage(
             navigation.open(AppRoute.PLANNING_RECOVERY_KEY)
         }
 
+        "migration-wizard" -> {
+            state.migrationSheetRequested = true
+            navigation.open(AppRoute.SETTINGS)
+        }
+
+        "fresh-start" -> {
+            state.freshStartSheetRequested = true
+            navigation.open(AppRoute.SETTINGS)
+        }
+
         else -> {
             scriptedRoute(screenshotScript.screen)?.let { navigation.open(it) }
         }

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -119,7 +120,21 @@ internal fun SettingsScreen(
     onOpenBudget: (BudgetCatalogItem) -> Unit = {},
 ) {
     val sample = isDemoBudgetId(state.selectedBudgetId)
+    val showFreshStart = !sample && state.selectedBudgetId.isNotBlank()
     var query by rememberSaveable { mutableStateOf("") }
+    var freshStartOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
+    var migrationOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
+    LaunchedEffect(state.migrationSheetRequested, state.freshStartSheetRequested) {
+        val openMigration = state.migrationSheetRequested
+        val openFreshStart = state.freshStartSheetRequested
+        if (!openMigration && !openFreshStart) return@LaunchedEffect
+        state.migrationSheetRequested = false
+        state.freshStartSheetRequested = false
+        if (showFreshStart) {
+            query = ""
+            if (openMigration) migrationOpen = true else freshStartOpen = true
+        }
+    }
     val searching = query.isNotBlank()
     PageGrid(
         listOfNotNull(
@@ -137,27 +152,21 @@ internal fun SettingsScreen(
             },
             DashboardCard("settings-search", fullWidth = true) { SettingsSearchField(query) { query = it } },
             DashboardCard("settings-search-results", fullWidth = true) {
-                SettingsSearchResults(
-                    query,
-                    SettingsSearchScope(
-                        watch = watchPageShown(),
-                        budget = !sample,
-                        recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
-                        receipts = receiptPhotosAvailable(state.selectedBudgetId),
-                        resetPersonalization = state.experience != null,
-                        encrypted = state.selectedBudgetEncrypted,
-                        platform =
-                            SettingsSearchPlatform(
-                                automationApps = LocalAutomationApps.current != null,
-                                notificationCapture = LocalNotificationAccess.current != null,
-                                watchLinking = LocalWatchLinking.current?.canLink == true,
-                            ),
-                    ),
-                    navigation,
-                ) { query = "" }
+                SettingsSearchResultsPanel(query, state, mobileSession, sample, navigation) { query = "" }
             }.takeIf { searching },
-        ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample, onOpenBudget),
+        ) +
+            if (searching) {
+                emptyList()
+            } else {
+                settingsCards(state, navigation, mobileSession, sample) { isFreshStart ->
+                    if (isFreshStart) freshStartOpen = true else migrationOpen = true
+                }
+            },
     )
+    if (showFreshStart) {
+        FreshStartSheet(freshStartOpen, state, mobileSession, onDismiss = { freshStartOpen = false }, onCreated = onOpenBudget)
+        MigrationWizardSheet(migrationOpen, state, mobileSession, onDismiss = { migrationOpen = false }, onOpenBudget = onOpenBudget)
+    }
 }
 
 private fun settingsCards(
@@ -165,7 +174,7 @@ private fun settingsCards(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
     sample: Boolean,
-    onOpenBudget: (BudgetCatalogItem) -> Unit,
+    onOpenDataSheet: (Boolean) -> Unit,
 ): List<DashboardCard> =
     listOfNotNull(
         DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }
@@ -182,7 +191,7 @@ private fun settingsCards(
                 mobileSession,
                 showReceipts = receiptPhotosAvailable(state.selectedBudgetId),
                 showFreshStart = !sample && state.selectedBudgetId.isNotBlank(),
-                onOpenBudget = onOpenBudget,
+                onOpenDataSheet = onOpenDataSheet,
             )
         },
         DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
@@ -353,10 +362,8 @@ private fun YourDataSection(
     mobileSession: TandemMobileSession,
     showReceipts: Boolean,
     showFreshStart: Boolean,
-    onOpenBudget: (BudgetCatalogItem) -> Unit,
+    onOpenDataSheet: (Boolean) -> Unit,
 ) {
-    var freshStartOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
-    var migrationOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
     SectionCard(stringResource(Res.string.settings_section_your_data)) {
         SettingsPageRow(
             stringResource(Res.string.settings_export_backup),
@@ -366,7 +373,20 @@ private fun YourDataSection(
             navigation,
         )
         if (showFreshStart) {
-            MigrationAndFreshStartRows(onImport = { migrationOpen = true }, onFreshStart = { freshStartOpen = true })
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.migration_title),
+                stringResource(Res.string.settings_import_app_detail),
+                leading = RowLeading.Icon(Lucide.FileDown),
+                onClick = { onOpenDataSheet(false) },
+            )
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.fresh_start_title),
+                stringResource(Res.string.settings_fresh_start_detail),
+                leading = RowLeading.Icon(Lucide.Sparkles),
+                onClick = { onOpenDataSheet(true) },
+            )
         }
         DividerLine()
         SettingsPageRow(
@@ -387,42 +407,35 @@ private fun YourDataSection(
             )
         }
     }
-    if (showFreshStart) {
-        FreshStartSheet(
-            visible = freshStartOpen,
-            state = state,
-            mobileSession = mobileSession,
-            onDismiss = { freshStartOpen = false },
-            onCreated = onOpenBudget,
-        )
-        MigrationWizardSheet(
-            visible = migrationOpen,
-            state = state,
-            mobileSession = mobileSession,
-            onDismiss = { migrationOpen = false },
-            onOpenBudget = onOpenBudget,
-        )
-    }
 }
 
 @Composable
-private fun MigrationAndFreshStartRows(
-    onImport: () -> Unit,
-    onFreshStart: () -> Unit,
+private fun SettingsSearchResultsPanel(
+    query: String,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    sample: Boolean,
+    navigation: AppNavigation,
+    onClear: () -> Unit,
 ) {
-    DividerLine()
-    ListRow(
-        stringResource(Res.string.migration_title),
-        stringResource(Res.string.settings_import_app_detail),
-        leading = RowLeading.Icon(Lucide.FileDown),
-        onClick = onImport,
-    )
-    DividerLine()
-    ListRow(
-        stringResource(Res.string.fresh_start_title),
-        stringResource(Res.string.settings_fresh_start_detail),
-        leading = RowLeading.Icon(Lucide.Sparkles),
-        onClick = onFreshStart,
+    SettingsSearchResults(
+        query,
+        SettingsSearchScope(
+            watch = watchPageShown(),
+            budget = !sample,
+            recoveryKey = usesPlanningRecoveryKey(state, mobileSession),
+            receipts = receiptPhotosAvailable(state.selectedBudgetId),
+            resetPersonalization = state.experience != null,
+            encrypted = state.selectedBudgetEncrypted,
+            platform =
+                SettingsSearchPlatform(
+                    automationApps = LocalAutomationApps.current != null,
+                    notificationCapture = LocalNotificationAccess.current != null,
+                    watchLinking = LocalWatchLinking.current?.canLink == true,
+                ),
+        ),
+        navigation,
+        onClear,
     )
 }
 

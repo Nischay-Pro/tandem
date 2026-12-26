@@ -209,7 +209,10 @@ class MigrationCommitTest {
               "masterCategories": [{"entityId":"m1","name":"Home","type":"OUTFLOW","isTombstone":false,"subCategories":[{"entityId":"c1","name":"Rent","isTombstone":false}]}],
               "payees": [{"entityId":"p1","name":"Landlord","isTombstone":false}],
               "transactions": [{"entityId":"t1","accountId":"a1","categoryId":"c1","payeeId":"p1","date":"2026-11-20","amount":-9.50,"cleared":"Cleared","isTombstone":false}],
-              "monthlyBudgets": [{"month":"2026-11-01","monthlySubCategoryBudgets":[{"categoryId":"c1","budgeted":50.00,"overspendingHandling":"Confined"}]}]
+              "monthlyBudgets": [
+                {"month":"2026-11-01","monthlySubCategoryBudgets":[{"categoryId":"c1","budgeted":50.00,"overspendingHandling":"Confined"}]},
+                {"month":"2099-01-01","monthlySubCategoryBudgets":[{"categoryId":"c1","budgeted":10.00,"overspendingHandling":"Confined"}]}
+              ]
             }
             """.trimIndent()
         zipFile.writeBytes(ZipArchive.write(linkedMapOf("Budget.yfull" to yfull.encodeToByteArray())))
@@ -225,6 +228,7 @@ class MigrationCommitTest {
         assertEquals(1, zipResult.categoriesCreated)
         assertEquals(1, zipResult.transactionsImported)
         assertEquals(1, zipResult.monthlyAllocationsImported)
+        assertEquals(1, zipResult.monthlyAllocationsSkipped)
         val live = client.budget("group", null)
         assertEquals(-950L, live.db.first("SELECT amount FROM v_transactions WHERE imported_id = 'ynab4:t1'")!!["amount"])
         assertEquals(5000L, live.db.first("SELECT amount FROM zero_budgets WHERE month = 202611 AND amount = 5000")!!["amount"])

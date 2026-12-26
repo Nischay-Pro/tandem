@@ -373,6 +373,8 @@ internal class AppState :
     val reduceMotion: Boolean get() = reduceMotionOverride ?: systemReduceMotionEnabled
     var appLanguage by mutableStateOf("")
     var budgetScrollToSummaryRequested by mutableStateOf(false)
+    var migrationSheetRequested by mutableStateOf(false)
+    var freshStartSheetRequested by mutableStateOf(false)
 
     /** Set once the permissions step has been shown, so it shows only once per install. */
     var permissionsReviewed by mutableStateOf(false)
@@ -443,6 +445,8 @@ internal class AppState :
         categoryIconOverrides = ""
         actualPassword = ""
         encryptedPassword = ""
+        migrationSheetRequested = false
+        freshStartSheetRequested = false
         forgetBudgetViews()
     }
 
