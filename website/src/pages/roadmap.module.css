@@ -142,6 +142,34 @@
   opacity: 0.92;
 }
 
+.compact .node {
+  width: 18px;
+  height: 18px;
+}
+
+.compact .checkIcon {
+  width: 10px;
+  height: 10px;
+}
+
+.compact .card {
+  padding: 0.9rem 1.1rem;
+  background: var(--surface-2);
+}
+
+.compact .meta {
+  margin-bottom: 0.35rem;
+}
+
+.compact .cardTitle {
+  font-size: 1rem;
+  margin-bottom: 0.2rem;
+}
+
+.compact .cardBody {
+  font-size: 0.85rem;
+}
+
 .meta {
   display: flex;
   align-items: center;
@@ -197,6 +225,18 @@
   color: var(--text-muted);
   font-size: 0.95rem;
   line-height: 1.5;
+}
+
+.footerNote {
+  margin: 3rem 0 0;
+  text-align: center;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.footerNote a {
+  color: var(--accent-text);
+  font-weight: 600;
 }
 
 @media (max-width: 760px) {
