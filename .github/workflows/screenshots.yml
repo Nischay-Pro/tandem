@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/screenshots.yml"
+      - ".github/workflows/ci.yml"
       - "docs/features.yml"
       - "docs/using/features/insights.md"
       - "mobile/composeApp/src/commonMain/composeResources/values/strings.xml"
@@ -11,6 +12,7 @@ on:
       - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/feature/insights/YearReview*.kt"
       - "scripts/screenshots/capture-android-features.sh"
       - "scripts/screenshots/page-captures.py"
+      - "scripts/download-ios-simulator-app.sh"
   schedule:
     - cron: "0 9 2 * *"
   workflow_dispatch:
