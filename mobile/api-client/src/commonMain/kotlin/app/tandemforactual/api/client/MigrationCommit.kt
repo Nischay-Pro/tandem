@@ -257,6 +257,7 @@ private suspend fun commitOnePage(
 ): Pair<Int, Int> {
     var accountsCreated = 0
     var categoriesCreated = 0
+    var rowCount = 0
     target.edit(todayIso, once = null) { edits ->
         val tx = ActualTransactions(target.writer)
         page.groupBy(StagedTransaction::accountName).forEach { (accountName, rows) ->
@@ -274,9 +275,10 @@ private suspend fun commitOnePage(
                     toTransactionMap(row, catId, markUnreviewed)
                 }
             tx.addTransactions(accountId, txMaps, runTransfers = false, keepCategory = true, runRules = runRules)
-            onRowsImported(rows.size)
+            rowCount += rows.size
         }
     }
+    onRowsImported(rowCount)
     return accountsCreated to categoriesCreated
 }
 

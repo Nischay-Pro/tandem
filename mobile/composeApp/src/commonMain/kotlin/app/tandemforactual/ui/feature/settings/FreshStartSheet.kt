@@ -180,8 +180,8 @@ private fun FreshStartBody(
     TextFieldCard(
         stringResource(Res.string.fresh_start_name_label),
         name,
-        { if (!busy) onNameChange(it) },
-        TextFieldOptions(placeholder = defaultName),
+        onNameChange,
+        TextFieldOptions(placeholder = defaultName, enabled = !busy),
     )
     SectionCard(stringResource(Res.string.fresh_start_what_to_keep)) {
         ToggleRow(

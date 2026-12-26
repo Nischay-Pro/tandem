@@ -1,4 +1,4 @@
-@file:Suppress("CyclomaticComplexMethod", "LongMethod", "TooManyFunctions")
+@file:Suppress("CyclomaticComplexMethod", "TooManyFunctions")
 
 package app.tandemforactual.data.migration
 

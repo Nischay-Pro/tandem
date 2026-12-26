@@ -30,6 +30,7 @@ import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.BackupIntake
 import app.tandemforactual.data.planning.PickedBackup
+import app.tandemforactual.ui.core.platform.CopyingBackup
 import app.tandemforactual.ui.core.platform.rememberBackupFilePicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -53,6 +54,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_too_large
 import app.tandemforactual.ui.generated.resources.migration_back
 import app.tandemforactual.ui.generated.resources.migration_change_file
 import app.tandemforactual.ui.generated.resources.migration_choose_file
@@ -143,6 +145,7 @@ internal fun MigrationWizardSheet(
     var markUnreviewed by rememberSaveable { mutableStateOf(false) }
     var pickedFile by rememberSaveable { mutableStateOf<String?>(null) }
     var pickedPath by rememberSaveable { mutableStateOf<String?>(null) }
+    var copying by remember { mutableStateOf<CopyingBackup?>(null) }
     var createdBudget by remember { mutableStateOf<BudgetCatalogItem?>(null) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -154,7 +157,8 @@ internal fun MigrationWizardSheet(
     val readErrorText = stringResource(Res.string.migration_error_generic)
     val scratchDirectory = { mobileSession.apiClient.budgetFiles?.scratchDirectory ?: BackupIntake.temporaryDirectory }
     val pickFile =
-        rememberBackupFilePicker(scratchDirectory, onCopying = {}) { picked ->
+        rememberBackupFilePicker(scratchDirectory, onCopying = { copying = it }) { picked ->
+            copying = null
             handlePickedMigrationFile(picked, pickedPath, readErrorText) { name, path, err ->
                 pickedFile = name
                 pickedPath = path
@@ -177,6 +181,8 @@ internal fun MigrationWizardSheet(
         visible = visible,
         onDismissRequest = { if (!busy) finishWizard() },
         onDismissed = {
+            copying?.cancelled = true
+            copying = null
             BackupArchive.discard(pickedPath)
             stepName = WizardStep.SOURCE.name
             sourceName = MigrationSource.YNAB.name
@@ -203,7 +209,7 @@ internal fun MigrationWizardSheet(
             actions = {
                 WizardActions(
                     step = step,
-                    busy = busy,
+                    busy = busy || copying != null,
                     onBack = {
                         if (busy) return@WizardActions
                         stepName =
@@ -281,7 +287,7 @@ internal fun MigrationWizardSheet(
                 intoNewBudget = intoNewBudget,
                 budgetName = budgetName,
                 pickedFile = pickedFile,
-                busy = busy,
+                busy = busy || copying != null,
                 runRules = runRules,
                 markUnreviewed = markUnreviewed,
                 resultSummary = resultSummary,
@@ -339,7 +345,7 @@ private fun WizardBodyContent(
                 }
 
                 WizardStep.FILE -> {
-                    FileStepContent(source, pickedFile, onPickFile)
+                    FileStepContent(source, pickedFile, enabled = !busy, onPickFile = onPickFile)
                 }
 
                 WizardStep.REVIEW -> {
@@ -367,7 +373,10 @@ private fun handlePickedMigrationFile(
     when (picked) {
         is PickedBackup.Copied -> {
             BackupArchive.discard(previousPath)
-            onUpdate(picked.path.substringAfterLast('/').substringAfterLast('\\'), picked.path, null)
+            val display =
+                picked.displayName?.takeIf { it.isNotBlank() }
+                    ?: picked.path.substringAfterLast('/').substringAfterLast('\\')
+            onUpdate(display, picked.path, null)
         }
 
         PickedBackup.Cancelled -> {
@@ -397,8 +406,8 @@ private suspend fun executeMigration(
         val bytes =
             withContext(Dispatchers.IO) {
                 val path = Path(filePath)
-                val size = SystemFileSystem.metadataOrNull(path)?.size
-                if (size == null || size > MAX_MIGRATION_BYTES) error("migration_too_large")
+                val size = SystemFileSystem.metadataOrNull(path)?.size ?: error("missing_migration_file")
+                if (size > MAX_MIGRATION_BYTES) throw MigrationTooLargeException()
                 SystemFileSystem.source(path).buffered().use { it.readByteArray() }
             }
         val res: MigrationCommitResult =
@@ -436,6 +445,8 @@ private suspend fun executeMigration(
         Result.success(summary to created)
     } catch (cancelled: CancellationException) {
         throw cancelled
+    } catch (_: MigrationTooLargeException) {
+        Result.failure(Exception(getString(Res.string.accounts_import_too_large)))
     } catch (apiError: TandemApiException) {
         Result.failure(Exception(migrationErrorMessage(apiError.errorCode)))
     } catch (_: Exception) {
@@ -510,6 +521,7 @@ private fun SourceStepContent(
 private fun FileStepContent(
     source: MigrationSource,
     pickedFile: String?,
+    enabled: Boolean,
     onPickFile: () -> Unit,
 ) {
     BodyText(stringResource(Res.string.migration_step_instructions, stringResource(sourceLabelRes(source))))
@@ -530,6 +542,7 @@ private fun FileStepContent(
         label = fileButtonLabel,
         tone = TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
+        enabled = enabled,
         onClick = onPickFile,
     )
 }
@@ -629,3 +642,5 @@ private fun sourceLabelRes(source: MigrationSource) =
     }
 
 private const val MAX_MIGRATION_BYTES = 50L * 1024 * 1024
+
+private class MigrationTooLargeException : Exception()

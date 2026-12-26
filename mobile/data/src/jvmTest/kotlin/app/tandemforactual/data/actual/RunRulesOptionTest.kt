@@ -1,4 +1,4 @@
-@file:Suppress("InvalidPackageDeclaration", "LongMethod")
+@file:Suppress("LongMethod")
 
 package app.tandemforactual.data.actual
 
