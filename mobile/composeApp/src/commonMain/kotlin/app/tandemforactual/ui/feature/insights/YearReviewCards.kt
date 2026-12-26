@@ -1,0 +1,249 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.insights
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.formatShortMonthName
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.design.cards.StatTile
+import app.tandemforactual.ui.design.cards.StatTileRow
+import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.money.tabularTextStyle
+import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemAlloFamily
+import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_year_review_full_year
+import app.tandemforactual.ui.generated.resources.insights_year_review_highest_month
+import app.tandemforactual.ui.generated.resources.insights_year_review_income
+import app.tandemforactual.ui.generated.resources.insights_year_review_income_detail
+import app.tandemforactual.ui.generated.resources.insights_year_review_left_after_spending
+import app.tandemforactual.ui.generated.resources.insights_year_review_monthly_spending
+import app.tandemforactual.ui.generated.resources.insights_year_review_over_income
+import app.tandemforactual.ui.generated.resources.insights_year_review_payments
+import app.tandemforactual.ui.generated.resources.insights_year_review_retirement_profiles
+import app.tandemforactual.ui.generated.resources.insights_year_review_same_period
+import app.tandemforactual.ui.generated.resources.insights_year_review_savings_rate
+import app.tandemforactual.ui.generated.resources.insights_year_review_spending
+import app.tandemforactual.ui.generated.resources.insights_year_review_spending_about_same
+import app.tandemforactual.ui.generated.resources.insights_year_review_spending_detail
+import app.tandemforactual.ui.generated.resources.insights_year_review_spending_less
+import app.tandemforactual.ui.generated.resources.insights_year_review_spending_more
+import app.tandemforactual.ui.generated.resources.insights_year_review_year
+import app.tandemforactual.ui.generated.resources.insights_year_review_year_over_year
+import app.tandemforactual.ui.generated.resources.insights_year_review_zero
+import app.tandemforactual.ui.generated.resources.retirement_glance_title
+import app.tandemforactual.ui.generated.resources.retirement_outlook_edit
+import kotlin.math.abs
+import org.jetbrains.compose.resources.stringResource
+
+@Composable
+internal fun YearReviewRetirementSummary(
+    snapshot: YearReviewTandemSnapshot,
+    navigation: AppNavigation,
+) {
+    SectionCard(
+        stringResource(Res.string.retirement_glance_title),
+        action = stringResource(Res.string.retirement_outlook_edit),
+        onClick = { navigation.open(AppRoute.RETIREMENT_SETUP) },
+    ) {
+        SectionCardBody {
+            Text(
+                stringResource(Res.string.insights_year_review_retirement_profiles, snapshot.retirementPlans),
+                color = tandemPalette.text,
+                fontSize = TandemTypography.sectionTitle,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun YearReviewHero(
+    state: AppState,
+    report: YearReviewFigures,
+) {
+    val positive = report.netAfterSpendingMinor >= 0L
+    SurfaceCard(highlighted = true) {
+        Column(
+            Modifier.fillMaxWidth().padding(TandemSpacing.extraLarge),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        ) {
+            Text(
+                stringResource(Res.string.insights_year_review_year, report.year),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.label,
+            )
+            Text(
+                state.maskedCurrency(abs(report.netAfterSpendingMinor)),
+                color = if (positive) tandemPalette.positive else tandemPalette.negative,
+                fontSize = TandemTypography.amount,
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = tandemAlloFamily(),
+                style = tabularTextStyle,
+            )
+            Text(
+                stringResource(
+                    if (positive) {
+                        Res.string.insights_year_review_left_after_spending
+                    } else {
+                        Res.string.insights_year_review_over_income
+                    },
+                ),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.body,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun YearReviewTotals(
+    state: AppState,
+    report: YearReviewFigures,
+) {
+    BoxWithConstraints {
+        val stackTiles = maxWidth < YEAR_REVIEW_STACKED_TILES_BELOW_DP.dp || LocalDensity.current.fontScale >= 1.3f
+        val tiles =
+            listOf(
+                YearReviewTotalTile(
+                    stringResource(Res.string.insights_year_review_income),
+                    state.maskedCurrency(report.incomeMinor),
+                    stringResource(Res.string.insights_year_review_income_detail),
+                    amount = true,
+                ),
+                YearReviewTotalTile(
+                    stringResource(Res.string.insights_year_review_spending),
+                    state.maskedCurrency(report.spendingMinor),
+                    stringResource(Res.string.insights_year_review_spending_detail),
+                    amount = true,
+                ),
+                YearReviewTotalTile(
+                    stringResource(Res.string.insights_year_review_payments),
+                    report.purchaseCount.toString(),
+                    report.savingsRatePercent?.let { stringResource(Res.string.insights_year_review_savings_rate, it) }
+                        ?: stringResource(Res.string.insights_year_review_zero),
+                ),
+            )
+        if (stackTiles) {
+            Column(
+                Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            ) {
+                tiles.forEach { tile -> YearReviewTotalCard(tile, Modifier.fillMaxWidth()) }
+            }
+        } else {
+            StatTileRow {
+                tiles.forEach { tile -> YearReviewTotalCard(tile, Modifier.weight(1f)) }
+            }
+        }
+    }
+}
+
+private data class YearReviewTotalTile(
+    val label: String,
+    val value: String,
+    val detail: String,
+    val amount: Boolean = false,
+)
+
+@Composable
+private fun YearReviewTotalCard(
+    tile: YearReviewTotalTile,
+    modifier: Modifier,
+) {
+    StatTile(
+        tile.label,
+        tile.value,
+        tile.detail,
+        modifier,
+        amount = tile.amount,
+        valueFontSize = if (tile.amount) TandemTypography.compactBody else TandemTypography.cardTitle,
+    )
+}
+
+@Composable
+internal fun YearReviewMonthly(
+    state: AppState,
+    report: YearReviewFigures,
+) {
+    val max = report.months.maxOfOrNull { it.spendingMinor.coerceAtLeast(0L) }?.coerceAtLeast(1L) ?: 1L
+    val highestMonth = report.months.maxByOrNull { it.spendingMinor }?.takeIf { it.spendingMinor > 0L }
+    SectionCard(
+        stringResource(Res.string.insights_year_review_monthly_spending),
+        highestMonth?.let {
+            stringResource(Res.string.insights_year_review_highest_month, formatShortMonthName(it.month))
+        },
+    ) {
+        YearReviewMonthBars(state, report, max, highestMonth)
+    }
+    report.previousYear?.let { YearReviewYearComparison(state, report, it) }
+}
+
+@Composable
+private fun YearReviewYearComparison(
+    state: AppState,
+    report: YearReviewFigures,
+    previous: YearReviewComparison,
+) {
+    val change = report.spendingMinor - previous.spendingMinor
+    val reference = maxOf(abs(report.spendingMinor.toDouble()), abs(previous.spendingMinor.toDouble()))
+    val aboutSame =
+        change == 0L || (reference > 0.0 && abs(change.toDouble()) <= reference * YEAR_REVIEW_SAME_SPENDING_SHARE)
+    val message = yearOverYearMessage(state, report.year, change, aboutSame)
+    val isPartialYear = report.throughDate < "${report.year}-12-31"
+    val period =
+        if (isPartialYear) {
+            Res.string.insights_year_review_same_period
+        } else {
+            Res.string.insights_year_review_full_year
+        }
+    SectionCard(stringResource(Res.string.insights_year_review_year_over_year), stringResource(period)) {
+        SectionCardBody {
+            Text(message, color = tandemPalette.text, fontSize = TandemTypography.body, style = tabularTextStyle)
+        }
+    }
+}
+
+@Composable
+private fun yearOverYearMessage(
+    state: AppState,
+    year: Int,
+    change: Long,
+    aboutSame: Boolean,
+): String =
+    when {
+        aboutSame -> {
+            stringResource(Res.string.insights_year_review_spending_about_same, year - 1)
+        }
+
+        change > 0L -> {
+            stringResource(Res.string.insights_year_review_spending_more, state.maskedCurrency(change), year - 1)
+        }
+
+        else -> {
+            stringResource(Res.string.insights_year_review_spending_less, state.maskedCurrency(abs(change)), year - 1)
+        }
+    }
+
+private const val YEAR_REVIEW_STACKED_TILES_BELOW_DP = 560
+private const val YEAR_REVIEW_SAME_SPENDING_SHARE = 0.01

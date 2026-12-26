@@ -63,6 +63,7 @@ def main() -> int:
     parser.add_argument("command", choices=["list", "site-images"])
     parser.add_argument("--shard", type=int, default=1)
     parser.add_argument("--of", type=int, default=1)
+    parser.add_argument("--screen", help="only list captures for this screen")
     parser.add_argument("--root", type=Path, default=ROOT)
     options = parser.parse_args()
     if options.command == "site-images":
@@ -70,7 +71,10 @@ def main() -> int:
         return 0
     if not 1 <= options.shard <= options.of:
         parser.error("--shard must be between 1 and --of")
-    for capture in captures(options.root)[options.shard - 1 :: options.of]:
+    listed = captures(options.root)
+    if options.screen:
+        listed = [capture for capture in listed if capture[1] == options.screen]
+    for capture in listed[options.shard - 1 :: options.of]:
         print("|".join(capture))
     return 0
 

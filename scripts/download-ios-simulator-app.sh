@@ -3,14 +3,18 @@ set -euo pipefail
 
 dest="$1"
 run_id="" status="" conclusion=""
+ci_event=push
+if [[ "${GITHUB_EVENT_NAME:-}" == pull_request ]]; then
+  ci_event=pull_request
+fi
 for _ in $(seq 1 50); do
   read -r run_id status conclusion < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" \
-    --event push --limit 1 --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"') || true
+    --event "$ci_event" --limit 1 --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"') || true
   if [[ "$status" == completed ]]; then break; fi
   sleep 60
 done
 if [[ "$conclusion" != success ]]; then
-  echo "::error::CI for $GITHUB_SHA did not pass (${conclusion:-no run}); capture from a commit whose CI passed."
+  echo "::error::The matching $ci_event CI run for $GITHUB_SHA did not pass (${conclusion:-no run}); capture from a commit whose CI passed."
   exit 1
 fi
 

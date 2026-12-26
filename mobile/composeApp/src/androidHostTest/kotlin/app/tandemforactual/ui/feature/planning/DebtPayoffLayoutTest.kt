@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.planning.debtPayoffExtra
+import app.tandemforactual.ui.core.planning.debtPayoffExtraSteps
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills

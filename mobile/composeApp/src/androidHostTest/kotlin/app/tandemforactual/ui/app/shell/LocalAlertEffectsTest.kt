@@ -44,7 +44,11 @@ class LocalAlertEffectsTest {
     private val vault = databases.open()
     private val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
     private val store = AppPreferencesStore(main)
-    private val state = AppState().apply { upcomingBillAlerts = true }
+    private val state =
+        AppState().apply {
+            upcomingBillAlerts = true
+            yearReviewAlerts = false
+        }
     private val posted = CopyOnWriteArrayList<LocalAlert>()
     private val today = platformTodayIsoDate()
     private val tomorrow = ActualDates.addDays(today, 1)

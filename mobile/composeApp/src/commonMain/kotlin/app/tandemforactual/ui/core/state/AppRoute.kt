@@ -99,6 +99,7 @@ import app.tandemforactual.ui.generated.resources.route_uncertain_write
 import app.tandemforactual.ui.generated.resources.route_watch
 import app.tandemforactual.ui.generated.resources.route_welcome
 import app.tandemforactual.ui.generated.resources.route_what_if
+import app.tandemforactual.ui.generated.resources.route_year_review
 import org.jetbrains.compose.resources.StringResource
 
 internal enum class AppRoute(
@@ -198,6 +199,7 @@ internal enum class AppRoute(
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
     TAGS(Res.string.route_tags),
     RETAIL_ORDERS(Res.string.route_retail_orders),
+    YEAR_REVIEW(Res.string.route_year_review),
 }
 
 internal fun AppRoute.isBeta(): Boolean = this == AppRoute.RETIREMENT

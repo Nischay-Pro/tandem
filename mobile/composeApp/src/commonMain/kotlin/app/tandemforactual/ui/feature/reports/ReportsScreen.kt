@@ -58,6 +58,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
+import app.tandemforactual.ui.generated.resources.menu_year_review_hint
 import app.tandemforactual.ui.generated.resources.report_load_failed
 import app.tandemforactual.ui.generated.resources.reports_add_transaction
 import app.tandemforactual.ui.generated.resources.reports_choose_budget
@@ -78,6 +79,7 @@ import app.tandemforactual.ui.generated.resources.route_dashboards
 import app.tandemforactual.ui.generated.resources.route_money_flow
 import app.tandemforactual.ui.generated.resources.route_spending_forecast
 import app.tandemforactual.ui.generated.resources.route_spending_trends
+import app.tandemforactual.ui.generated.resources.route_year_review
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChartColumnIncreasing
@@ -268,6 +270,13 @@ private fun ReportsMoreCard(
             stringResource(Res.string.reports_dashboards_detail),
             leading = RowLeading.Icon(Lucide.LayoutDashboard),
             onClick = { onOpenInsight(AppRoute.DASHBOARDS) },
+        )
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.route_year_review),
+            stringResource(Res.string.menu_year_review_hint),
+            leading = RowLeading.Icon(Lucide.ChartNoAxesCombined),
+            onClick = { onOpenInsight(AppRoute.YEAR_REVIEW) },
         )
         DividerLine()
         ListRow(

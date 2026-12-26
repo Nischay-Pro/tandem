@@ -2,10 +2,13 @@
 
 ![Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens](../../images/screenshots/features/insights-reports-light.webp)
 
+![The opening page of Your year with Tandem, with the recap year, story progress line, and annual money summary](../../images/screenshots/pages/page-year-review-light.webp)
+
 Insights are screens that look back at a month, compare it with earlier ones, or look ahead. Tandem works them all out on this device from your synced budget.
 
 Open each one from the App Menu:
 
+- **Year in review**: A local year-by-year recap of income, category spending, payees, and a few standout moments.
 - **Monthly review**: How this month went.
 - **Spending trends**: Compared with past months.
 - **Spending forecast**: Where this month lands.
@@ -16,6 +19,20 @@ Open each one from the App Menu:
 **Spending trends** and **Spending forecast** are also linked from the [Reports](reports.md) screen.
 
 With **Hide amounts** on, amounts are hidden. See [Privacy mode](../security/privacy-mode.md).
+
+## Year in review
+
+Open **Year in review** from the App Menu or the Reports screen. A year's recap unlocks on December 1, and stays available after that. Before December 1, earlier recaps remain selectable and Tandem shows how many days remain until the current year's recap opens. The year picker starts with the five most recent years; **All _n_ years** reveals older ones. It never offers a future year.
+
+The recap is a scrollable story, from **Where it started** through the year’s money, monthly rhythm, balance changes, spending details, and a closing **Next stop** chapter. A moving marker follows your place in the story. Section titles are headings for screen readers, and each monthly bar announces its month and amount. With enlarged text, totals and detail rows reflow and the monthly chart becomes a readable list. The story also stays scrollable on a small foldable cover display.
+
+It shows money in, category spending after refunds, what remained after spending, monthly spending, net-worth movement, the biggest categories and payees, the largest purchase, the most expensive day, and a comparison with the year before. For an unfinished year, the comparison uses the same dates from the previous year. A short optional prompt lets you pick whether debt payoff, investing and bucketing, or expense optimization sounds most like you; Tandem does not guess a financial persona.
+
+Tandem also shows account balance changes for brokerage and investment, retirement, crypto, and debt accounts when those classes are included in **What counts in totals**. This is ledger movement, not investment performance; the recap does not invent historical market prices. A separate **Tandem plans, today** card summarizes current savings goals, debt payoff estimates from entered APRs and minimums, retirement setup, and saved brokerage or crypto holding values. Those are today's settings and saved prices, not historical snapshots.
+
+The **Year in review** notification is its own setting under Settings → Notifications. When enabled, Tandem posts a dismissible reminder on the first app open during December, once per budget each year. Tapping it opens the recap.
+
+It uses Tandem's report counting rules: income categories and uncategorized deposits count as income; spending is net of refunds; transfers between on-budget accounts and uncategorized outflows are left out; and split transactions count by their category lines. Categorized transfers to off-budget accounts count as spending when the budget's report settings include them. Amounts and names follow [Privacy mode](../security/privacy-mode.md). Everything is calculated on this device from the synced budget.
 
 ## Monthly review
 
