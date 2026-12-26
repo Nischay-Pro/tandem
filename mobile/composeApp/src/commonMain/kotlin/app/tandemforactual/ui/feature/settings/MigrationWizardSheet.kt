@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.Text
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -140,6 +140,9 @@ internal fun MigrationWizardSheet(
     var progressCount by remember { mutableStateOf(0) }
     var resultSummary by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val readOnlyText = stringResource(Res.string.read_only_change_not_saved)
+    val unlockErrorText = stringResource(Res.string.migration_error_password)
+    val readErrorText = stringResource(Res.string.migration_error_generic)
     val pickFile =
         rememberStatementFilePicker { file: PickedStatementFile ->
             pickedFile = file.name
@@ -150,9 +153,6 @@ internal fun MigrationWizardSheet(
     val step = if (rawStep == WizardStep.REVIEW && pickedBytes == null) WizardStep.FILE else rawStep
     val source = MigrationSource.entries.firstOrNull { it.name == sourceName } ?: MigrationSource.YNAB
     val reduceMotion = tandemReduceMotion
-    val readOnlyText = stringResource(Res.string.read_only_change_not_saved)
-    val unlockErrorText = stringResource(Res.string.migration_error_password)
-    val readErrorText = stringResource(Res.string.migration_error_generic)
 
     val finishWizard: () -> Unit = {
         val pendingOpen = createdBudget
@@ -271,8 +271,10 @@ internal fun MigrationWizardSheet(
                                                     res.skippedCount,
                                                 )
                                             }
-                                        if (intoNewBudget && res.budgetId != null && res.budgetName != null) {
-                                            createdBudget = BudgetCatalogItem(res.budgetId, res.budgetName, encrypted = false)
+                                        val newId = res.budgetId
+                                        val newName = res.budgetName
+                                        if (intoNewBudget && newId != null && newName != null) {
+                                            createdBudget = BudgetCatalogItem(newId, newName, isEncrypted = false)
                                         }
                                         stepName = WizardStep.DONE.name
                                     } catch (cancelled: CancellationException) {
@@ -361,7 +363,7 @@ private fun SourceStepContent(
     onSelectTarget: (Boolean) -> Unit,
 ) {
     BodyText(stringResource(Res.string.migration_step_source))
-    SectionCard {
+    SectionCard("") {
         val entries =
             listOf(
                 Triple(MigrationSource.YNAB, Res.string.migration_source_ynab, Res.string.migration_source_ynab_detail),
@@ -413,8 +415,11 @@ private fun FileStepContent(
             MigrationSource.FIREFLY -> Res.string.migration_guide_firefly
         }
     InlineMessage(stringResource(guideRes), InlineMessageKind.INFO)
+    val fileButtonLabel =
+        pickedFile?.let { stringResource(Res.string.migration_change_file, it) }
+            ?: stringResource(Res.string.migration_choose_file)
     TandemActionButton(
-        text = pickedFile?.let { stringResource(Res.string.migration_change_file, it) } ?: stringResource(Res.string.migration_choose_file),
+        label = fileButtonLabel,
         tone = TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         onClick = onPickFile,
@@ -433,7 +438,7 @@ private fun ReviewStepContent(
 ) {
     val destination = stringResource(if (intoNewBudget) Res.string.migration_destination_new else Res.string.migration_destination_current)
     BodyText(stringResource(Res.string.migration_review_note, stringResource(sourceLabelRes(source)), destination))
-    SectionCard {
+    SectionCard("") {
         ToggleRow(
             stringResource(Res.string.migration_option_run_rules),
             stringResource(Res.string.migration_option_run_rules_detail),

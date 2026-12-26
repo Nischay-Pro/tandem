@@ -26,12 +26,12 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.inputs.TextFieldCard
-import app.tandemforactual.ui.design.inputs.TextFieldOptions
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -139,8 +139,8 @@ internal fun FreshStartSheet(
             TextFieldCard(
                 stringResource(Res.string.fresh_start_name_label),
                 name,
-                { name = it },
-                TextFieldOptions(placeholder = defaultName, enabled = !busy),
+                { if (!busy) name = it },
+                TextFieldOptions(placeholder = defaultName),
             )
             SectionCard(stringResource(Res.string.fresh_start_what_to_keep)) {
                 ToggleRow(
@@ -170,7 +170,7 @@ internal fun FreshStartSheet(
                     enabled = !busy,
                 ) { keepCurrentMonth = it }
             }
-            SectionCard {
+            SectionCard("") {
                 ToggleRow(
                     stringResource(Res.string.fresh_start_clear_bank_links),
                     stringResource(Res.string.fresh_start_clear_bank_links_detail),

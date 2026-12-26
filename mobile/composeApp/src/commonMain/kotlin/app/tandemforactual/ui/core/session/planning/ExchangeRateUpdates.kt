@@ -25,7 +25,7 @@ internal fun FetchExchangeRatesWhenOn(
     val foreign =
         (
             mobileSession.planning.accountCurrencies.values +
-                if (mobileSession.planning.cryptoHoldings.isNotEmpty()) listOf("USD") else emptyList()
+                if (mobileSession.planning.cryptoAccountIds.isNotEmpty()) listOf("USD") else emptyList()
         ).filter { it.isNotBlank() && it != budgetCurrency }
             .distinct()
             .sorted()
