@@ -676,7 +676,7 @@ pages:
   using/bank-sync/index.md:
     screens: sync-preferences
   using/bank-sync/migrations.md:
-    exempt: Bottom sheets opened from Settings -> Your data; no dedicated screenshot capture yet.
+    screens: migration-wizard, fresh-start
   using/bank-sync/order-matching.md:
     screens: retail-orders
   using/bank-sync/receipt-scanning.md:
