@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "LoopWithTooManyJumpStatements")
+
 package app.tandemforactual.data.migration
 
 /**

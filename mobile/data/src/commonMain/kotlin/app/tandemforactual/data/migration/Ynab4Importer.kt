@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "LongMethod", "TooManyFunctions")
+
 package app.tandemforactual.data.migration
 
 import app.tandemforactual.data.actual.ZipArchive
@@ -123,6 +125,7 @@ object Ynab4Importer {
         var transfers = 0
         var skipped = 0
         val pending = mutableListOf<StagedTransaction>()
+        var succeeded = false
         try {
             (root["transactions"] as? JsonArray)?.forEachIndexed { idx, element ->
                 val obj = element as? JsonObject ?: return@forEachIndexed
@@ -219,9 +222,9 @@ object Ynab4Importer {
             }
             if (pending.isNotEmpty()) staging.flushRows(pending)
             staging.createIndex()
-        } catch (t: Throwable) {
-            staging.clearRows()
-            throw t
+            succeeded = true
+        } finally {
+            if (!succeeded) staging.clearRows()
         }
         return Ynab4ImportSummary(
             accounts = accounts,

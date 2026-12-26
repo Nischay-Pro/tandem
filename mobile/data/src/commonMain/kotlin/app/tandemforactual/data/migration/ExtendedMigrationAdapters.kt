@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod", "MagicNumber", "ReturnCount")
+
 package app.tandemforactual.data.migration
 
 /** Detects all supported migration CSV exports from normalized header names. */

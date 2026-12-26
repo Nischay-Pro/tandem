@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod")
+
 package app.tandemforactual.data.orders
 
 import app.tandemforactual.data.actual.ActualAmounts

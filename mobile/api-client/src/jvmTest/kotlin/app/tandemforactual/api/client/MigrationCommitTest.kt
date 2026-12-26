@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod")
+
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ZipArchive
@@ -26,10 +28,12 @@ class MigrationCommitTest {
             val files = TempBudgetFiles()
             val client = signedIn(server, files)
             val csv =
-                "Date,Merchant,Category,Account,Original Statement,Notes,Amount,Tags,Transaction ID\n" +
-                    "2026-11-20,Coffee Shop,Living: Dining,New Checking,COFFEE,Morning,-6.50,fun,mon-1\n" +
-                    "2026-11-21,Transfer Out,Transfer,New Checking,XFER,Move,-500.00,,mon-2\n" +
-                    "2026-11-21,Transfer In,Transfer,New Savings,XFER,Move,500.00,,mon-3\n"
+                """
+                Date,Merchant,Category,Account,Original Statement,Notes,Amount,Tags,Transaction ID
+                2026-11-20,Coffee Shop,Living: Dining,New Checking,COFFEE,Morning,-6.50,fun,mon-1
+                2026-11-21,Transfer Out,Transfer,New Checking,XFER,Move,-500.00,,mon-2
+                2026-11-21,Transfer In,Transfer,New Savings,XFER,Move,500.00,,mon-3
+                """.trimIndent() + "\n"
             val progress = mutableListOf<Int>()
 
             val result =

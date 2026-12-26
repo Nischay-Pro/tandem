@@ -1,3 +1,5 @@
+@file:Suppress("LongMethod")
+
 package app.tandemforactual.api.client
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver

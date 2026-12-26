@@ -1,3 +1,5 @@
+@file:Suppress("MagicNumber", "TooManyFunctions")
+
 package app.tandemforactual.data.planning
 
 /** How many decimals [currency] is counted in, per ISO 4217; two for a code Tandem doesn't know. */

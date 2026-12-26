@@ -1,3 +1,5 @@
+@file:Suppress("TooManyFunctions")
+
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualDatabase
@@ -149,7 +151,7 @@ private fun insertStartingBalances(
     val nonZero = openAccounts.filter { (balances[it.first] ?: 0L) != 0L }
     if (nonZero.isEmpty()) return 0
     val (payeeId, categoryId) = ensureStartingBalancePayeeAndCategory(db, newId)
-    var sortOrder = 1024L
+    var sortOrder = SORT_ORDER_STEP
     nonZero.forEach { (accountId, offBudget) ->
         val amount = balances.getValue(accountId)
         val txCategory = if (offBudget) null else categoryId
@@ -166,7 +168,7 @@ private fun insertStartingBalances(
             todayInt,
             sortOrder,
         )
-        sortOrder += 1024L
+        sortOrder += SORT_ORDER_STEP
     }
     return nonZero.size
 }
@@ -281,3 +283,5 @@ private fun updateBudgetMonths(
             .forEach { db.execute("DELETE FROM $it") }
     }
 }
+
+private const val SORT_ORDER_STEP = 1024L

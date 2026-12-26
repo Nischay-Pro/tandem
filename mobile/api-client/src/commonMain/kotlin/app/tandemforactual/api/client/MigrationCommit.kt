@@ -59,6 +59,7 @@ suspend fun TandemApiClient.importMigrationAsNewBudget(
             throw TandemApiException("invalid_budget_name")
         }
         val restored = restoreBudgetAsNew(emptyDatabase, null, trimmed, null)
+        var succeeded = false
         try {
             val result =
                 importMigrationToBudget(
@@ -71,12 +72,14 @@ suspend fun TandemApiClient.importMigrationAsNewBudget(
                     expectedCurrency = expectedCurrency,
                     onProgress = onProgress,
                 )
+            succeeded = true
             result.copy(budgetId = restored.budgetId, budgetName = restored.name)
-        } catch (t: Throwable) {
-            withContext(NonCancellable) {
-                runCatching { deleteBudgetFromServer(restored.budgetId) }
+        } finally {
+            if (!succeeded) {
+                withContext(NonCancellable) {
+                    runCatching { deleteBudgetFromServer(restored.budgetId) }
+                }
             }
-            throw t
         }
     }
 
@@ -152,78 +155,23 @@ private suspend fun commitStagedPages(
 
     loadExistingLookups(target, accountIds, categoryIds, groups)
 
+    val context = MigrationLookups(accountIds, categoryIds, groups)
     var afterSeq = 0L
     while (true) {
         val page = staging.readPage(afterSeq, MIGRATION_BATCH_SIZE)
         if (page.isEmpty()) break
-        target.edit(todayIso, once = null) { edits ->
-            val tx = ActualTransactions(target.writer)
-            val byAccount = page.groupBy(StagedTransaction::accountName)
-            byAccount.forEach { (accountName, rows) ->
-                val accountId =
-                    accountIds.getOrPut(accountName.trim().lowercase()) {
-                        accountsCreated++
-                        edits.createAccount(accountName, offBudget = false, accountGroupId = null, balance = 0L)
-                    }
-                val txMaps =
-                    rows.map { row ->
-                        val catId =
-                            row.categoryName?.let { rawCat ->
-                                ensureCategory(edits, rawCat, categoryIds, groups) { categoriesCreated++ }
-                            }
-                        val notes =
-                            if (markUnreviewed) {
-                                listOfNotNull(row.notes?.takeIf { it.isNotBlank() }, "#unreviewed").joinToString(" ")
-                            } else {
-                                row.notes
-                            }
-                        linkedMapOf<String, Any?>(
-                            "date" to row.dateIso,
-                            "amount" to row.amountMinor,
-                            "payee_name" to row.payeeName,
-                            "imported_payee" to row.importedPayee,
-                            "category" to catId,
-                            "notes" to notes,
-                            "imported_id" to row.importedId,
-                            "cleared" to row.cleared,
-                        )
-                    }
-                tx.addTransactions(
-                    accountId = accountId,
-                    transactions = txMaps,
-                    runTransfers = false,
-                    keepCategory = true,
-                    runRules = runRules,
-                )
-                imported += rows.size
+        val pageCount =
+            commitOnePage(target, todayIso, page, context, runRules, markUnreviewed) {
+                imported += it
                 onProgress(imported)
             }
-        }
+        accountsCreated += pageCount.first
+        categoriesCreated += pageCount.second
         afterSeq = page.last().seq
     }
-    var allocationsImported = 0
-    if (ynab4Allocations.isNotEmpty()) {
-        ynab4Allocations.chunked(MIGRATION_BATCH_SIZE).forEach { chunk ->
-            target.edit(todayIso, once = null) { edits ->
-                chunk.forEach { alloc ->
-                    if (alloc.budgetedMinor == 0L && !alloc.carryover) return@forEach
-                    val rawCat = ynab4CategoryNames[alloc.categoryId] ?: return@forEach
-                    val catId = ensureCategory(edits, rawCat, categoryIds, groups) { categoriesCreated++ }
-                    try {
-                        if (alloc.budgetedMinor != 0L) {
-                            edits.setBudgetAmount(categoryId = catId, month = alloc.month, amount = alloc.budgetedMinor)
-                        }
-                        if (alloc.carryover) {
-                            edits.setBudgetCarryover(categoryId = catId, month = alloc.month, enabled = true)
-                        }
-                        allocationsImported++
-                    } catch (_: ActualEditException) {
-                        // Skip historical months outside Actual's createdMonths window instead of aborting post-commit.
-                    }
-                }
-            }
-        }
-    }
+    val (allocCategories, allocationsImported) =
+        commitYnab4Allocations(target, todayIso, ynab4Allocations, ynab4CategoryNames, categoryIds, groups)
+    categoriesCreated += allocCategories
     return MigrationCommitResult(
         source = MigrationSource.MINT,
         accountsCreated = accountsCreated,
@@ -290,4 +238,99 @@ private fun ensureCategory(
         categoryIds[key] = it
         onCreated()
     }
+}
+
+private data class MigrationLookups(
+    val accountIds: MutableMap<String, String>,
+    val categoryIds: MutableMap<String, String>,
+    val groups: MutableMap<String, GroupLookup>,
+)
+
+private suspend fun commitOnePage(
+    target: ActualDirectBudget,
+    todayIso: String,
+    page: List<StagedTransaction>,
+    lookups: MigrationLookups,
+    runRules: Boolean,
+    markUnreviewed: Boolean,
+    onRowsImported: (Int) -> Unit,
+): Pair<Int, Int> {
+    var accountsCreated = 0
+    var categoriesCreated = 0
+    target.edit(todayIso, once = null) { edits ->
+        val tx = ActualTransactions(target.writer)
+        page.groupBy(StagedTransaction::accountName).forEach { (accountName, rows) ->
+            val accountId =
+                lookups.accountIds.getOrPut(accountName.trim().lowercase()) {
+                    accountsCreated++
+                    edits.createAccount(accountName, offBudget = false, accountGroupId = null, balance = 0L)
+                }
+            val txMaps =
+                rows.map { row ->
+                    val catId =
+                        row.categoryName?.let { rawCat ->
+                            ensureCategory(edits, rawCat, lookups.categoryIds, lookups.groups) { categoriesCreated++ }
+                        }
+                    toTransactionMap(row, catId, markUnreviewed)
+                }
+            tx.addTransactions(accountId, txMaps, runTransfers = false, keepCategory = true, runRules = runRules)
+            onRowsImported(rows.size)
+        }
+    }
+    return accountsCreated to categoriesCreated
+}
+
+private fun toTransactionMap(
+    row: StagedTransaction,
+    catId: String?,
+    markUnreviewed: Boolean,
+): Map<String, Any?> {
+    val notes =
+        if (markUnreviewed) {
+            listOfNotNull(row.notes?.takeIf { it.isNotBlank() }, "#unreviewed").joinToString(" ")
+        } else {
+            row.notes
+        }
+    return linkedMapOf(
+        "date" to row.dateIso,
+        "amount" to row.amountMinor,
+        "payee_name" to row.payeeName,
+        "imported_payee" to row.importedPayee,
+        "category" to catId,
+        "notes" to notes,
+        "imported_id" to row.importedId,
+        "cleared" to row.cleared,
+    )
+}
+
+private suspend fun commitYnab4Allocations(
+    target: ActualDirectBudget,
+    todayIso: String,
+    ynab4Allocations: List<Ynab4MonthlyAllocation>,
+    ynab4CategoryNames: Map<String, String>,
+    categoryIds: MutableMap<String, String>,
+    groups: MutableMap<String, GroupLookup>,
+): Pair<Int, Int> {
+    if (ynab4Allocations.isEmpty()) return 0 to 0
+    var categoriesCreated = 0
+    var allocationsImported = 0
+    ynab4Allocations.chunked(MIGRATION_BATCH_SIZE).forEach { chunk ->
+        target.edit(todayIso, once = null) { edits ->
+            chunk.forEach { alloc ->
+                val rawCat = ynab4CategoryNames[alloc.categoryId] ?: return@forEach
+                if (alloc.budgetedMinor == 0L && !alloc.carryover) return@forEach
+                val catId = ensureCategory(edits, rawCat, categoryIds, groups) { categoriesCreated++ }
+                try {
+                    if (alloc.budgetedMinor != 0L) {
+                        edits.setBudgetAmount(categoryId = catId, month = alloc.month, amount = alloc.budgetedMinor)
+                    }
+                    if (alloc.carryover) edits.setBudgetCarryover(categoryId = catId, month = alloc.month, enabled = true)
+                    allocationsImported++
+                } catch (_: ActualEditException) {
+                    // Skip historical months outside Actual's createdMonths window instead of aborting post-commit.
+                }
+            }
+        }
+    }
+    return categoriesCreated to allocationsImported
 }

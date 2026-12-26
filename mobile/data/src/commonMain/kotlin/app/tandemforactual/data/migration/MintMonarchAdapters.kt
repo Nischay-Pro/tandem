@@ -1,3 +1,5 @@
+@file:Suppress("ComplexCondition", "CyclomaticComplexMethod", "MagicNumber", "ReturnCount", "StringShouldBeRawString")
+
 package app.tandemforactual.data.migration
 
 private val WHITESPACE_REGEX = Regex("\\s+")

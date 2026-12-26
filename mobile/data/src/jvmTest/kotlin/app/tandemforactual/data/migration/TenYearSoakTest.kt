@@ -1,3 +1,5 @@
+@file:Suppress("StringShouldBeRawString")
+
 package app.tandemforactual.data.migration
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver

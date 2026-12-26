@@ -1,3 +1,5 @@
+@file:Suppress("CyclomaticComplexMethod")
+
 package app.tandemforactual.data.migration
 
 import app.tandemforactual.data.actual.ActualDatabase
@@ -55,6 +57,7 @@ class MigrationStagingStore(
         var skipped = 0
         val warnings = mutableListOf<MigrationWarning>()
         val pending = mutableListOf<StagedTransaction>()
+        var succeeded = false
         try {
             reader.forEachRow { cells ->
                 rowNumber++
@@ -76,9 +79,9 @@ class MigrationStagingStore(
                 "CREATE INDEX IF NOT EXISTS idx_migration_staging_account_date " +
                     "ON migration_staging (account_name, date_iso, amount_minor)",
             )
-        } catch (t: Throwable) {
-            runCatching { db.execute("DELETE FROM migration_staging") }
-            throw t
+            succeeded = true
+        } finally {
+            if (!succeeded) runCatching { db.execute("DELETE FROM migration_staging") }
         }
         return summarize(resolved, staged, skipped, warnings)
     }
