@@ -521,8 +521,12 @@ surfaces:
     docs: using/features/settings.md#what-counts-in-totals
   settings-entry:automation_title:
     docs: using/features/settings.md#automation-and-connections
+  settings-entry:fresh_start_title:
+    docs: using/bank-sync/backups.md#start-fresh
   settings-entry:home_customize:
     docs: using/features/home.md#personalize-home
+  settings-entry:migration_title:
+    docs: using/bank-sync/backups.md#import-from-another-app
   settings-entry:mode_advanced:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   settings-entry:recovery_key_title:

@@ -54,8 +54,6 @@ internal fun pickableMimeTypes(binary: Boolean): Array<String> =
             "text/*",
             "application/csv",
             "application/json",
-            "application/zip",
-            "application/x-zip-compressed",
             BINARY_MIME_TYPE,
             OFX_MIME_TYPE,
             QFX_MIME_TYPE,

@@ -135,52 +135,96 @@ internal fun FreshStartSheet(
                 )
             },
         ) {
-            BodyText(stringResource(Res.string.fresh_start_description, state.selectedBudget))
-            TextFieldCard(
-                stringResource(Res.string.fresh_start_name_label),
-                name,
-                { if (!busy) name = it },
-                TextFieldOptions(placeholder = defaultName),
+            FreshStartBody(
+                budgetName = state.selectedBudget,
+                defaultName = defaultName,
+                name = name,
+                busy = busy,
+                keepCategories = keepCategories,
+                keepPayeesRules = keepPayeesRules,
+                keepClosedAccounts = keepClosedAccounts,
+                keepCurrentMonth = keepCurrentMonth,
+                clearBankLinks = clearBankLinks,
+                error = error,
+                onNameChange = { name = it },
+                onKeepCategoriesChange = { keepCategories = it },
+                onKeepPayeesRulesChange = { keepPayeesRules = it },
+                onKeepClosedAccountsChange = { keepClosedAccounts = it },
+                onKeepCurrentMonthChange = { keepCurrentMonth = it },
+                onClearBankLinksChange = { clearBankLinks = it },
             )
-            SectionCard(stringResource(Res.string.fresh_start_what_to_keep)) {
-                ToggleRow(
-                    stringResource(Res.string.fresh_start_keep_categories),
-                    stringResource(Res.string.fresh_start_keep_categories_detail),
-                    keepCategories,
-                    enabled = !busy,
-                ) { keepCategories = it }
-                DividerLine()
-                ToggleRow(
-                    stringResource(Res.string.fresh_start_keep_payees_rules),
-                    stringResource(Res.string.fresh_start_keep_payees_rules_detail),
-                    keepPayeesRules,
-                    enabled = !busy,
-                ) { keepPayeesRules = it }
-                DividerLine()
-                ToggleRow(
-                    stringResource(Res.string.fresh_start_keep_closed_accounts),
-                    checked = keepClosedAccounts,
-                    enabled = !busy,
-                ) { keepClosedAccounts = it }
-                DividerLine()
-                ToggleRow(
-                    stringResource(Res.string.fresh_start_keep_current_month),
-                    stringResource(Res.string.fresh_start_keep_current_month_detail),
-                    keepCurrentMonth,
-                    enabled = !busy,
-                ) { keepCurrentMonth = it }
-            }
-            SectionCard("") {
-                ToggleRow(
-                    stringResource(Res.string.fresh_start_clear_bank_links),
-                    stringResource(Res.string.fresh_start_clear_bank_links_detail),
-                    clearBankLinks,
-                    enabled = !busy,
-                ) { clearBankLinks = it }
-            }
-            error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }
     }
+}
+
+@Composable
+private fun FreshStartBody(
+    budgetName: String,
+    defaultName: String,
+    name: String,
+    busy: Boolean,
+    keepCategories: Boolean,
+    keepPayeesRules: Boolean,
+    keepClosedAccounts: Boolean,
+    keepCurrentMonth: Boolean,
+    clearBankLinks: Boolean,
+    error: String?,
+    onNameChange: (String) -> Unit,
+    onKeepCategoriesChange: (Boolean) -> Unit,
+    onKeepPayeesRulesChange: (Boolean) -> Unit,
+    onKeepClosedAccountsChange: (Boolean) -> Unit,
+    onKeepCurrentMonthChange: (Boolean) -> Unit,
+    onClearBankLinksChange: (Boolean) -> Unit,
+) {
+    BodyText(stringResource(Res.string.fresh_start_description, budgetName))
+    TextFieldCard(
+        stringResource(Res.string.fresh_start_name_label),
+        name,
+        { if (!busy) onNameChange(it) },
+        TextFieldOptions(placeholder = defaultName),
+    )
+    SectionCard(stringResource(Res.string.fresh_start_what_to_keep)) {
+        ToggleRow(
+            stringResource(Res.string.fresh_start_keep_categories),
+            stringResource(Res.string.fresh_start_keep_categories_detail),
+            keepCategories,
+            enabled = !busy,
+            onChange = onKeepCategoriesChange,
+        )
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.fresh_start_keep_payees_rules),
+            stringResource(Res.string.fresh_start_keep_payees_rules_detail),
+            keepPayeesRules,
+            enabled = !busy,
+            onChange = onKeepPayeesRulesChange,
+        )
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.fresh_start_keep_closed_accounts),
+            checked = keepClosedAccounts,
+            enabled = !busy,
+            onChange = onKeepClosedAccountsChange,
+        )
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.fresh_start_keep_current_month),
+            stringResource(Res.string.fresh_start_keep_current_month_detail),
+            keepCurrentMonth,
+            enabled = !busy,
+            onChange = onKeepCurrentMonthChange,
+        )
+    }
+    SectionCard("") {
+        ToggleRow(
+            stringResource(Res.string.fresh_start_clear_bank_links),
+            stringResource(Res.string.fresh_start_clear_bank_links_detail),
+            clearBankLinks,
+            enabled = !busy,
+            onChange = onClearBankLinksChange,
+        )
+    }
+    error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
 }
 
 @Composable

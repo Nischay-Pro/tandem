@@ -119,108 +119,14 @@ object Ynab4Importer {
         val allocations = parseMonthlyBudgets(root["monthlyBudgets"] as? JsonArray, liveCategoryIds)
 
         staging.initSchema()
-        val warnings = mutableListOf<MigrationWarning>()
-        var staged = 0
-        var splits = 0
-        var transfers = 0
-        var skipped = 0
-        val pending = mutableListOf<StagedTransaction>()
+        val state = Ynab4StageState(accountNames, categoryNames, payees, staging)
         var succeeded = false
         try {
             (root["transactions"] as? JsonArray)?.forEachIndexed { idx, element ->
                 val obj = element as? JsonObject ?: return@forEachIndexed
-                if (obj.bool("isTombstone")) return@forEachIndexed
-                val rowNum = idx + 1
-                val date = parseMigrationDate(obj.text("date").orEmpty())
-                if (date == null || date < MIN_ACTUAL_DATE) {
-                    skipped++
-                    if (warnings.size <
-                        MAX_WARNINGS
-                    ) {
-                        warnings += MigrationWarning(rowNum, if (date == null) "invalid_date" else "date_before_1995")
-                    }
-                    return@forEachIndexed
-                }
-                val rawAccountId = obj.text("accountId")
-                val accountName =
-                    accountNames[rawAccountId] ?: run {
-                        if (warnings.size < MAX_WARNINGS) warnings += MigrationWarning(rowNum, "missing_account")
-                        "Imported Account"
-                    }
-                val entityId = obj.text("entityId") ?: "row-$rowNum"
-                val parentPayeeName = obj.text("payeeId")?.let(payees::get)
-                val cleared = obj.text("cleared")?.lowercase() != "uncleared"
-                val flagTag =
-                    obj
-                        .text("flag")
-                        ?.takeIf { it.isNotBlank() }
-                        ?.let { "flag-${it.lowercase()}" }
-                        .orEmpty()
-                val memo = obj.text("memo").orEmpty()
-
-                val subTx =
-                    (obj["subTransactions"] as? JsonArray)
-                        ?.mapNotNull { it as? JsonObject }
-                        ?.filterNot {
-                            it.bool(
-                                "isTombstone",
-                            )
-                        }.orEmpty()
-                if (subTx.isNotEmpty()) {
-                    splits++
-                    subTx.forEachIndexed { childIdx, child ->
-                        val childAmount = parseMinorUnits(child.numberText("amount").orEmpty())
-                        if (childAmount == null) {
-                            skipped++
-                            if (warnings.size < MAX_WARNINGS) warnings += MigrationWarning(rowNum, "invalid_amount")
-                            return@forEachIndexed
-                        }
-                        val childId = child.text("entityId") ?: "$entityId-sub-$childIdx"
-                        val childPayee = child.text("payeeId")?.let(payees::get) ?: parentPayeeName
-                        val childNotes = combineNotesAndTags(child.text("memo") ?: memo, flagTag)
-                        if (child.text("transferTransactionId") != null) transfers++
-                        pending +=
-                            StagedTransaction(
-                                source = MigrationSource.YNAB4,
-                                accountName = accountName,
-                                dateIso = date,
-                                amountMinor = childAmount,
-                                payeeName = childPayee,
-                                importedPayee = childPayee,
-                                categoryName = child.text("categoryId")?.let(categoryNames::get),
-                                notes = childNotes,
-                                importedId = "ynab4:$childId",
-                                cleared = cleared,
-                            )
-                        staged++
-                        if (pending.size >= MIGRATION_BATCH_SIZE) staging.flushRows(pending)
-                    }
-                } else {
-                    if (obj.text("transferTransactionId") != null) transfers++
-                    val amount = parseMinorUnits(obj.numberText("amount").orEmpty())
-                    if (amount == null) {
-                        skipped++
-                        if (warnings.size < MAX_WARNINGS) warnings += MigrationWarning(rowNum, "invalid_amount")
-                        return@forEachIndexed
-                    }
-                    pending +=
-                        StagedTransaction(
-                            source = MigrationSource.YNAB4,
-                            accountName = accountName,
-                            dateIso = date,
-                            amountMinor = amount,
-                            payeeName = parentPayeeName,
-                            importedPayee = parentPayeeName,
-                            categoryName = obj.text("categoryId")?.let(categoryNames::get),
-                            notes = combineNotesAndTags(memo, flagTag),
-                            importedId = "ynab4:$entityId",
-                            cleared = cleared,
-                        )
-                    staged++
-                    if (pending.size >= MIGRATION_BATCH_SIZE) staging.flushRows(pending)
-                }
+                stageSingleTransaction(obj, idx + 1, state)
             }
-            if (pending.isNotEmpty()) staging.flushRows(pending)
+            if (state.pending.isNotEmpty()) staging.flushRows(state.pending)
             staging.createIndex()
             succeeded = true
         } finally {
@@ -231,12 +137,152 @@ object Ynab4Importer {
             categories = categories,
             payees = payees,
             allocations = allocations,
-            transactionCount = staged,
-            splitCount = splits,
-            transferCount = transfers,
-            skippedCount = skipped,
-            warnings = warnings,
+            transactionCount = state.staged,
+            splitCount = state.splits,
+            transferCount = state.transfers,
+            skippedCount = state.skipped,
+            warnings = state.warnings,
         )
+    }
+
+    private class Ynab4StageState(
+        val accountNames: Map<String, String>,
+        val categoryNames: Map<String, String>,
+        val payees: Map<String, String>,
+        val staging: MigrationStagingStore,
+    ) {
+        val warnings = mutableListOf<MigrationWarning>()
+        val pending = mutableListOf<StagedTransaction>()
+        var staged = 0
+        var splits = 0
+        var transfers = 0
+        var skipped = 0
+    }
+
+    private data class ParentTxContext(
+        val rowNum: Int,
+        val entityId: String,
+        val accountName: String,
+        val date: String,
+        val payeeName: String?,
+        val cleared: Boolean,
+        val flagTag: String,
+        val memo: String,
+    )
+
+    private fun stageSingleTransaction(
+        obj: JsonObject,
+        rowNum: Int,
+        state: Ynab4StageState,
+    ) {
+        if (obj.bool("isTombstone")) return
+        val date = parseMigrationDate(obj.text("date").orEmpty())
+        if (date == null || date < MIN_ACTUAL_DATE) {
+            state.skipped++
+            if (state.warnings.size < MAX_WARNINGS) {
+                state.warnings += MigrationWarning(rowNum, if (date == null) "invalid_date" else "date_before_1995")
+            }
+            return
+        }
+        val accountName =
+            state.accountNames[obj.text("accountId")] ?: run {
+                if (state.warnings.size < MAX_WARNINGS) state.warnings += MigrationWarning(rowNum, "missing_account")
+                "Imported Account"
+            }
+        val ctx =
+            ParentTxContext(
+                rowNum = rowNum,
+                entityId = obj.text("entityId") ?: "row-$rowNum",
+                accountName = accountName,
+                date = date,
+                payeeName = obj.text("payeeId")?.let(state.payees::get),
+                cleared = obj.text("cleared")?.lowercase() != "uncleared",
+                flagTag =
+                    obj
+                        .text("flag")
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let { "flag-${it.lowercase()}" }
+                        .orEmpty(),
+                memo = obj.text("memo").orEmpty(),
+            )
+        val subTx =
+            (obj["subTransactions"] as? JsonArray)
+                ?.mapNotNull { it as? JsonObject }
+                ?.filterNot { it.bool("isTombstone") }
+                .orEmpty()
+        if (subTx.isNotEmpty()) stageSplitChildren(subTx, ctx, state) else stagePlainTransaction(obj, ctx, state)
+    }
+
+    private fun stageSplitChildren(
+        subTx: List<JsonObject>,
+        ctx: ParentTxContext,
+        state: Ynab4StageState,
+    ) {
+        state.splits++
+        subTx.forEachIndexed { childIdx, child ->
+            val childAmount = parseMinorUnits(child.numberText("amount").orEmpty())
+            if (childAmount == null) {
+                state.skipped++
+                if (state.warnings.size < MAX_WARNINGS) state.warnings += MigrationWarning(ctx.rowNum, "invalid_amount")
+                return@forEachIndexed
+            }
+            val childId = child.text("entityId") ?: "${ctx.entityId}-sub-$childIdx"
+            val childPayee = child.text("payeeId")?.let(state.payees::get) ?: ctx.payeeName
+            if (child.text("transferTransactionId") != null) state.transfers++
+            appendStaged(
+                state,
+                StagedTransaction(
+                    source = MigrationSource.YNAB4,
+                    accountName = ctx.accountName,
+                    dateIso = ctx.date,
+                    amountMinor = childAmount,
+                    payeeName = childPayee,
+                    importedPayee = childPayee,
+                    categoryName = child.text("categoryId")?.let(state.categoryNames::get),
+                    notes = combineNotesAndTags(child.text("memo") ?: ctx.memo, ctx.flagTag),
+                    importedId = "ynab4:$childId",
+                    cleared = ctx.cleared,
+                ),
+            )
+        }
+    }
+
+    private fun stagePlainTransaction(
+        obj: JsonObject,
+        ctx: ParentTxContext,
+        state: Ynab4StageState,
+    ) {
+        if (obj.text("transferTransactionId") != null) state.transfers++
+        val amount = parseMinorUnits(obj.numberText("amount").orEmpty())
+        if (amount == null) {
+            state.skipped++
+            if (state.warnings.size < MAX_WARNINGS) state.warnings += MigrationWarning(ctx.rowNum, "invalid_amount")
+            return
+        }
+        appendStaged(
+            state,
+            StagedTransaction(
+                source = MigrationSource.YNAB4,
+                accountName = ctx.accountName,
+                dateIso = ctx.date,
+                amountMinor = amount,
+                payeeName = ctx.payeeName,
+                importedPayee = ctx.payeeName,
+                categoryName = obj.text("categoryId")?.let(state.categoryNames::get),
+                notes = combineNotesAndTags(ctx.memo, ctx.flagTag),
+                importedId = "ynab4:${ctx.entityId}",
+                cleared = ctx.cleared,
+            ),
+        )
+    }
+
+    private fun appendStaged(
+        state: Ynab4StageState,
+        row: StagedTransaction,
+    ) {
+        state.pending += row
+        state.staged++
+        if (state.pending.size >= MIGRATION_BATCH_SIZE) state.staging.flushRows(state.pending)
     }
 
     internal fun isSafeZipPath(name: String): Boolean =

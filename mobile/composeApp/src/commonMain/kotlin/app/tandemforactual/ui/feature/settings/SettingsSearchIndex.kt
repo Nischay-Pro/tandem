@@ -4,7 +4,9 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
+import app.tandemforactual.ui.generated.resources.fresh_start_title
 import app.tandemforactual.ui.generated.resources.home_customize
+import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
 import app.tandemforactual.ui.generated.resources.recovery_key_title
@@ -20,8 +22,10 @@ import app.tandemforactual.ui.generated.resources.settings_budget_rules_detail
 import app.tandemforactual.ui.generated.resources.settings_connected_services
 import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_export_backup_detail
+import app.tandemforactual.ui.generated.resources.settings_fresh_start_detail
 import app.tandemforactual.ui.generated.resources.settings_getting_started
 import app.tandemforactual.ui.generated.resources.settings_getting_started_detail
+import app.tandemforactual.ui.generated.resources.settings_import_app_detail
 import app.tandemforactual.ui.generated.resources.settings_keep_category_over_rules
 import app.tandemforactual.ui.generated.resources.settings_keep_category_over_rules_detail
 import app.tandemforactual.ui.generated.resources.settings_language
@@ -257,6 +261,22 @@ private fun privacyAndDataEntries(
             AppRoute.EXPORT,
             Res.string.settings_search_keywords_export,
             Res.string.settings_export_backup_detail,
+        ),
+        SettingsEntry(
+            Res.string.migration_title,
+            data,
+            Lucide.FileDown,
+            null,
+            Res.string.settings_import_app_detail,
+            kind = SettingsResultKind.SHEET,
+        ),
+        SettingsEntry(
+            Res.string.fresh_start_title,
+            data,
+            Lucide.Sparkles,
+            null,
+            Res.string.settings_fresh_start_detail,
+            kind = SettingsResultKind.SHEET,
         ),
         SettingsEntry(
             Res.string.settings_local_data,

@@ -228,64 +228,28 @@ internal fun MigrationWizardSheet(
                                 error = null
                                 progressCount = 0
                                 scope.launch {
-                                    try {
-                                        val res: MigrationCommitResult =
-                                            if (intoNewBudget) {
-                                                val emptyBytes = Res.readBytes("files/empty-budget.sqlite")
-                                                mobileSession.apiClient.importMigrationAsNewBudget(
-                                                    emptyDatabase = emptyBytes,
-                                                    newBudgetName = "$budgetName (${getString(sourceLabelRes(source))})",
-                                                    source = source,
-                                                    bytes = bytes,
-                                                    runRules = runRules,
-                                                    markUnreviewed = markUnreviewed,
-                                                    onProgress = { progressCount = it },
-                                                )
-                                            } else {
-                                                mobileSession.apiClient.importMigrationToBudget(
-                                                    budgetId = budgetId,
-                                                    encryptionPassword = password,
-                                                    source = source,
-                                                    bytes = bytes,
-                                                    runRules = runRules,
-                                                    markUnreviewed = markUnreviewed,
-                                                    onProgress = { progressCount = it },
-                                                )
-                                            }
-                                        resultSummary =
-                                            if (res.monthlyAllocationsImported > 0) {
-                                                getString(
-                                                    Res.string.migration_result_summary_with_budgets,
-                                                    res.transactionsImported,
-                                                    res.accountsCreated,
-                                                    res.categoriesCreated,
-                                                    res.monthlyAllocationsImported,
-                                                    res.skippedCount,
-                                                )
-                                            } else {
-                                                getString(
-                                                    Res.string.migration_result_summary,
-                                                    res.transactionsImported,
-                                                    res.accountsCreated,
-                                                    res.categoriesCreated,
-                                                    res.skippedCount,
-                                                )
-                                            }
-                                        val newId = res.budgetId
-                                        val newName = res.budgetName
-                                        if (intoNewBudget && newId != null && newName != null) {
-                                            createdBudget = BudgetCatalogItem(newId, newName, isEncrypted = false)
-                                        }
-                                        stepName = WizardStep.DONE.name
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (apiError: TandemApiException) {
-                                        error = migrationErrorMessage(apiError.errorCode)
-                                    } catch (_: Exception) {
-                                        error = getString(Res.string.migration_error_generic)
-                                    } finally {
-                                        busy = false
-                                    }
+                                    val outcome =
+                                        executeMigration(
+                                            mobileSession = mobileSession,
+                                            intoNewBudget = intoNewBudget,
+                                            budgetId = budgetId,
+                                            budgetName = budgetName,
+                                            password = password,
+                                            source = source,
+                                            bytes = bytes,
+                                            runRules = runRules,
+                                            markUnreviewed = markUnreviewed,
+                                            onProgress = { progressCount = it },
+                                        )
+                                    busy = false
+                                    outcome.fold(
+                                        onSuccess = { (summary, created) ->
+                                            resultSummary = summary
+                                            createdBudget = created
+                                            stepName = WizardStep.DONE.name
+                                        },
+                                        onFailure = { error = it.message },
+                                    )
                                 }
                             }
 
@@ -298,61 +262,162 @@ internal fun MigrationWizardSheet(
                 )
             },
         ) {
-            Text(
-                stringResource(Res.string.migration_step_label, step.number, WizardStep.entries.size),
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.caption,
-                fontWeight = FontWeight.Medium,
+            WizardBodyContent(
+                step = step,
+                source = source,
+                intoNewBudget = intoNewBudget,
+                budgetName = budgetName,
+                pickedFile = pickedFile,
+                busy = busy,
+                runRules = runRules,
+                markUnreviewed = markUnreviewed,
+                resultSummary = resultSummary,
+                progressCount = progressCount,
+                error = error,
+                reduceMotion = reduceMotion,
+                onSelectSource = { sourceName = it.name },
+                onSelectTarget = { intoNewBudget = it },
+                onPickFile = pickFile,
+                onRunRulesChange = { runRules = it },
+                onMarkUnreviewedChange = { markUnreviewed = it },
             )
-            AnimatedContent(
-                targetState = step,
-                transitionSpec = {
-                    fadeIn(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)) togetherWith
-                        fadeOut(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS))
-                },
-                label = "migration-wizard-step",
-            ) { current ->
-                Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                    when (current) {
-                        WizardStep.SOURCE -> {
-                            SourceStepContent(
-                                selected = source,
-                                intoNewBudget = intoNewBudget,
-                                budgetName = budgetName,
-                                onSelectSource = { sourceName = it.name },
-                                onSelectTarget = { intoNewBudget = it },
-                            )
-                        }
-
-                        WizardStep.FILE -> {
-                            FileStepContent(source, pickedFile, pickFile)
-                        }
-
-                        WizardStep.REVIEW -> {
-                            ReviewStepContent(
-                                source = source,
-                                intoNewBudget = intoNewBudget,
-                                busy = busy,
-                                runRules = runRules,
-                                markUnreviewed = markUnreviewed,
-                                onRunRulesChange = { runRules = it },
-                                onMarkUnreviewedChange = { markUnreviewed = it },
-                            )
-                        }
-
-                        WizardStep.DONE -> {
-                            DoneStepContent(resultSummary, source, intoNewBudget)
-                        }
-                    }
-                    if (busy && progressCount > 0) {
-                        InlineMessage(stringResource(Res.string.migration_progress, progressCount), InlineMessageKind.INFO)
-                    }
-                    error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
-                }
-            }
         }
     }
 }
+
+@Composable
+private fun WizardBodyContent(
+    step: WizardStep,
+    source: MigrationSource,
+    intoNewBudget: Boolean,
+    budgetName: String,
+    pickedFile: String?,
+    busy: Boolean,
+    runRules: Boolean,
+    markUnreviewed: Boolean,
+    resultSummary: String?,
+    progressCount: Int,
+    error: String?,
+    reduceMotion: Boolean,
+    onSelectSource: (MigrationSource) -> Unit,
+    onSelectTarget: (Boolean) -> Unit,
+    onPickFile: () -> Unit,
+    onRunRulesChange: (Boolean) -> Unit,
+    onMarkUnreviewedChange: (Boolean) -> Unit,
+) {
+    Text(
+        stringResource(Res.string.migration_step_label, step.number, WizardStep.entries.size),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.caption,
+        fontWeight = FontWeight.Medium,
+    )
+    AnimatedContent(
+        targetState = step,
+        transitionSpec = {
+            fadeIn(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)) togetherWith
+                fadeOut(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS))
+        },
+        label = "migration-wizard-step",
+    ) { current ->
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+            when (current) {
+                WizardStep.SOURCE -> {
+                    SourceStepContent(source, intoNewBudget, budgetName, onSelectSource, onSelectTarget)
+                }
+
+                WizardStep.FILE -> {
+                    FileStepContent(source, pickedFile, onPickFile)
+                }
+
+                WizardStep.REVIEW -> {
+                    ReviewStepContent(source, intoNewBudget, busy, runRules, markUnreviewed, onRunRulesChange, onMarkUnreviewedChange)
+                }
+
+                WizardStep.DONE -> {
+                    DoneStepContent(resultSummary, source, intoNewBudget)
+                }
+            }
+            if (busy && progressCount > 0) {
+                InlineMessage(stringResource(Res.string.migration_progress, progressCount), InlineMessageKind.INFO)
+            }
+            error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+        }
+    }
+}
+
+private suspend fun executeMigration(
+    mobileSession: TandemMobileSession,
+    intoNewBudget: Boolean,
+    budgetId: String,
+    budgetName: String,
+    password: String?,
+    source: MigrationSource,
+    bytes: ByteArray,
+    runRules: Boolean,
+    markUnreviewed: Boolean,
+    onProgress: (Int) -> Unit,
+): Result<Pair<String, BudgetCatalogItem?>> =
+    try {
+        val res: MigrationCommitResult =
+            if (intoNewBudget) {
+                val emptyBytes = Res.readBytes("files/empty-budget.sqlite")
+                mobileSession.apiClient.importMigrationAsNewBudget(
+                    emptyDatabase = emptyBytes,
+                    newBudgetName = "$budgetName (${getString(sourceLabelRes(source))})",
+                    source = source,
+                    bytes = bytes,
+                    runRules = runRules,
+                    markUnreviewed = markUnreviewed,
+                    onProgress = onProgress,
+                )
+            } else {
+                mobileSession.apiClient.importMigrationToBudget(
+                    budgetId = budgetId,
+                    encryptionPassword = password,
+                    source = source,
+                    bytes = bytes,
+                    runRules = runRules,
+                    markUnreviewed = markUnreviewed,
+                    onProgress = onProgress,
+                )
+            }
+        val summary = formatMigrationSummary(res)
+        val newId = res.budgetId
+        val newName = res.budgetName
+        val created =
+            if (intoNewBudget && newId != null && newName != null) {
+                BudgetCatalogItem(newId, newName, isEncrypted = false)
+            } else {
+                null
+            }
+        Result.success(summary to created)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (apiError: TandemApiException) {
+        Result.failure(Exception(migrationErrorMessage(apiError.errorCode)))
+    } catch (_: Exception) {
+        Result.failure(Exception(getString(Res.string.migration_error_generic)))
+    }
+
+private suspend fun formatMigrationSummary(res: MigrationCommitResult): String =
+    if (res.monthlyAllocationsImported > 0) {
+        getString(
+            Res.string.migration_result_summary_with_budgets,
+            res.transactionsImported,
+            res.accountsCreated,
+            res.categoriesCreated,
+            res.monthlyAllocationsImported,
+            res.skippedCount,
+        )
+    } else {
+        getString(
+            Res.string.migration_result_summary,
+            res.transactionsImported,
+            res.accountsCreated,
+            res.categoriesCreated,
+            res.skippedCount,
+        )
+    }
 
 @Composable
 private fun SourceStepContent(
