@@ -145,7 +145,7 @@ suspend fun yearReviewReminderAlert(
     budgetId: String,
     today: String,
 ): LocalAlert? {
-    if (budgetId.isBlank() || today.getOrNull(5) != '1' || today.getOrNull(6) != '2') return null
+    if (budgetId.isBlank() || !today.substringAfter('-', "").startsWith("12-")) return null
     val year = today.take(4)
     val key = "internal:year-review-reminders:$budgetId"
     val announced = preferences.announcedIds(key).orEmpty()
