@@ -19,8 +19,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -78,25 +78,34 @@ private fun YearReviewCategoryRow(
     index: Int,
     maximum: Long,
 ) {
+    val stackDetails = LocalDensity.current.fontScale >= 1.3f
     Column(
         Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                maskedName(category.name),
-                modifier = Modifier.weight(1f),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.body,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        if (stackDetails) {
+            Text(maskedName(category.name), color = tandemPalette.text, fontSize = TandemTypography.body)
             Text(
                 state.maskedCurrency(category.spendingMinor),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.compactBody,
                 style = tabularTextStyle,
             )
+        } else {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    maskedName(category.name),
+                    modifier = Modifier.weight(1f),
+                    color = tandemPalette.text,
+                    fontSize = TandemTypography.body,
+                )
+                Text(
+                    state.maskedCurrency(category.spendingMinor),
+                    color = tandemPalette.text,
+                    fontSize = TandemTypography.compactBody,
+                    style = tabularTextStyle,
+                )
+            }
         }
         Box(
             Modifier
@@ -137,6 +146,7 @@ private fun YearReviewPayeeRow(
     state: AppState,
     payee: YearReviewPayee,
 ) {
+    val stackDetails = LocalDensity.current.fontScale >= 1.3f
     Row(
         Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
@@ -148,20 +158,30 @@ private fun YearReviewPayeeRow(
             modifier = Modifier.size(TandemIconSize.medium),
             tint = tandemPalette.muted,
         )
-        Text(
-            maskedName(payee.name),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.body,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text(
-            state.maskedCurrency(payee.spendingMinor),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.compactBody,
-            style = tabularTextStyle,
-        )
+        if (stackDetails) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                Text(maskedName(payee.name), color = tandemPalette.text, fontSize = TandemTypography.body)
+                Text(
+                    state.maskedCurrency(payee.spendingMinor),
+                    color = tandemPalette.text,
+                    fontSize = TandemTypography.compactBody,
+                    style = tabularTextStyle,
+                )
+            }
+        } else {
+            Text(
+                maskedName(payee.name),
+                modifier = Modifier.weight(1f),
+                color = tandemPalette.text,
+                fontSize = TandemTypography.body,
+            )
+            Text(
+                state.maskedCurrency(payee.spendingMinor),
+                color = tandemPalette.text,
+                fontSize = TandemTypography.compactBody,
+                style = tabularTextStyle,
+            )
+        }
     }
 }
 
