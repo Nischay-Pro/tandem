@@ -3813,6 +3813,11 @@
     <string name="retirement_au_preservation">You can reach your super from %1$d, your preservation age, once you retire</string>
     <string name="retirement_beta_notice">Retirement is in beta. Estimates may be wrong, so check them yourself. This isn’t financial advice.</string>
     <string name="retirement_change_accounts">Change accounts</string>
+    <string name="retirement_clear_action">Clear retirement setup</string>
+    <string name="retirement_clear_cancel">Cancel</string>
+    <string name="retirement_clear_confirm">Clear</string>
+    <string name="retirement_clear_done">Retirement setup cleared.</string>
+    <string name="retirement_clear_message">Your accounts and transactions stay.</string>
     <string name="retirement_dpsp_pay_cap">A DPSP can’t take more than 18% of your pay. If that’s lower than the limit, enter it under Advanced. It lowers next year’s RRSP room, which your notice of assessment already includes.</string>
     <string name="retirement_dpsp_payout">A DPSP must pay out your vested money by the end of the year you turn 71.</string>
     <string name="retirement_empty_detail">Tell Tandem where you save and which accounts hold your 401(k), IRA, PPF or others. Each year’s room comes from your deposits.</string>
@@ -6411,6 +6416,8 @@
     <string name="sync_history_undo_nothing">Nothing to undo. These fields were changed again later.</string>
     <string name="sync_history_undo_partial">Undone, except fields that were changed again later.</string>
     <string name="sync_history_undo_title">Undo this change?</string>
+    <string name="sync_history_undo_unknown">Undone, except fields whose earlier value isn’t known.</string>
+    <string name="sync_history_undo_unknown_none">Couldn’t undo. What these fields were before isn’t known.</string>
     <string name="sync_history_undone_label">%1$s · Undone</string>
     <string name="sync_history_value_details">Several details</string>
     <string name="sync_history_value_married_separately">Married, filing or assessed separately</string>

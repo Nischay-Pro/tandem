@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
@@ -102,7 +103,7 @@ internal fun ActivitySearchScreen(
     }
     Box(Modifier.fillMaxSize()) {
         Column(
-            modifier = Modifier.fillMaxSize().padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
+            modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             ActivitySearchInput(
@@ -266,6 +267,7 @@ private fun ColumnScope.ActivitySearchResultList(
             }
         }
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
+    ShowFirstResultWithKeyboard(resultsListState, sortedResultIndices.size)
     LazyColumn(
         state = resultsListState,
         modifier = Modifier.weight(1f).fillMaxWidth(),

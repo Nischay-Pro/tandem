@@ -36,7 +36,7 @@ internal fun safeToSpend(
     return SafeToSpend(left.totalMinor, left.perDayMinor, left.daysLeft)
 }
 
-/** What's safe to spend in the selected month, today, or null when Home has no figure for it. */
+/** What's safe to spend in this month, today, or null when Home has no figure for it. */
 @Composable
 internal fun rememberSafeToSpend(
     state: AppState,
@@ -45,7 +45,7 @@ internal fun rememberSafeToSpend(
     val today = rememberTodayIsoDate()
     val tracking = state.isTrackingBudget
     val monthStart = state.monthStart
-    return remember(month, state.selectedMonthId, today, tracking, monthStart) {
-        safeToSpend(month, state.selectedMonthId, today, tracking, monthStart)
+    return remember(month, today, tracking, monthStart) {
+        safeToSpend(month, today.take(MONTH_LENGTH), today, tracking, monthStart)
     }
 }

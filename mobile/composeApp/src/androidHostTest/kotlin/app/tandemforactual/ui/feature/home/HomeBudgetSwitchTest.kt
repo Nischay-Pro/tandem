@@ -54,7 +54,7 @@ class HomeBudgetSwitchTest {
                 BudgetChangeEffect(state, session)
                 LaunchedEffect(state.selectedBudgetId) { session.observeLocalRecords(state.selectedBudgetId) }
                 LiveActivityTransactionsEffect(shell, session, state.selectedBudgetId, session.accountRecords, emptyMap())
-                HomeScreen(state, session, navigation, emptyList(), null, null, emptyList(), shell.liveActivityTransactions)
+                HomeScreen(state, session, navigation, emptyList(), null, emptyList(), shell.liveActivityTransactions)
             }
         }
 

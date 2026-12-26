@@ -17,6 +17,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.input.key.KeyEvent
@@ -125,6 +126,7 @@ internal fun FormShortcutHost(
     val layers = remember { EscapeLayers() }
     val focusRequester = remember { FocusRequester() }
     val hasFocus = remember { mutableStateOf(false) }
+    val inChild = remember { mutableStateOf(false) }
     val currentOnEscape = rememberUpdatedState(onEscape)
     LaunchedEffect(focusRequester, hasFocus.value) {
         withFrameNanos {}
@@ -149,7 +151,10 @@ internal fun FormShortcutHost(
                             false
                         }
                     }
-                }.onFocusChanged { hasFocus.value = it.hasFocus }
+                }.onFocusChanged {
+                    hasFocus.value = it.hasFocus
+                    inChild.value = it.hasFocus && !it.isFocused
+                }.focusProperties { canFocus = !inChild.value }
                 .focusRequester(focusRequester)
                 .focusable(),
         ) {

@@ -13,6 +13,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -80,7 +81,6 @@ internal fun HomeScreen(
     navigation: AppNavigation,
     accounts: List<LiveAccountSummary>,
     month: LiveBudgetMonthSummary?,
-    thisMonth: LiveBudgetMonthSummary?,
     schedules: List<LiveScheduleSummary>,
     transactions: List<TransactionItem>,
     uncategorized: List<TransactionItem> = emptyList(),
@@ -115,7 +115,7 @@ internal fun HomeScreen(
                 navigation,
                 accounts,
                 month,
-                thisMonth,
+                month,
                 schedules,
                 transactions,
                 uncategorized,
@@ -143,7 +143,7 @@ internal fun HomeScreen(
         cards,
         onSyncNow.takeIf { state.selectedBudgetId.isNotBlank() && mobileSession.isAuthenticated },
     )
-    AutoAssignSheet(autoAssigning, state, mobileSession, month) { autoAssigning = false }
+    AutoAssignSheet(autoAssigning, state, mobileSession, month, monthIdOf(rememberTodayIsoDate())) { autoAssigning = false }
 }
 
 /** How long Home holds its cards back for the local budget before showing what it has. */
@@ -169,7 +169,7 @@ private fun rememberHomeLoaded(
 ): Boolean {
     val monthRecord =
         mobileSession.selectedBudgetMonthRecord?.takeIf {
-            it.budgetId == state.selectedBudgetId && it.recordId == state.selectedMonthId
+            it.budgetId == state.selectedBudgetId && it.recordId == monthIdOf(rememberTodayIsoDate())
         }
     val loading =
         homeStillLoading(

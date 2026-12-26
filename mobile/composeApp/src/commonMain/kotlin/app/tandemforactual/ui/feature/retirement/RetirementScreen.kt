@@ -137,6 +137,7 @@ internal fun RetirementScreen(
         }
         RetirementLink(Res.string.route_relocation, Lucide.Plane) { navigation.open(AppRoute.RELOCATION) }
         InlineMessage(stringResource(Res.string.retirement_limits_note), InlineMessageKind.INFO)
+        ClearRetirementSetupButton(state.selectedBudgetId, mobileSession)
     }
 }
 

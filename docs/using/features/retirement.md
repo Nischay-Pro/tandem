@@ -41,6 +41,8 @@ The first time, the page shows **Track your retirement accounts**. Tap **Set up*
 
 Your marital status is one setting for all your plans, not one per plan. Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
 
+To start over, tap **Clear retirement setup** at the bottom of the page and confirm. It removes your plans, pension estimates, spouse benefit, marital status and assumptions, and the page returns to **Track your retirement accounts**. Your accounts and transactions stay. In a read-only budget it's refused. **Undo** in the notice brings everything back.
+
 ## Progress at a glance
 
 Three cards at the top of the page show how you're doing. They work from data on your device, so they also show offline. When **Hide amounts** is on, percentages and multiples still show but money is hidden.

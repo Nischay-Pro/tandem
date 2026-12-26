@@ -2,8 +2,9 @@ package app.tandemforactual.ui.core.session.transactions
 
 import app.tandemforactual.data.store.LocalWriteStatus
 import app.tandemforactual.data.store.createdIdsAmong
+import app.tandemforactual.data.store.findCurrentWrite
 import app.tandemforactual.data.store.findRecord
-import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -38,9 +39,10 @@ internal suspend fun TransactionController.draftSaved(
     id: String,
 ): Boolean? {
     val repository = host.repository ?: return null
-    val write = repository.findWrite(id)
+    val write = repository.findCurrentWrite(id)
     val record = repository.findRecord(budgetId, TRANSACTION_RECORD, id)
     return when {
+        write != null && write.status in FAILED_STATUSES && hasLiveWriteFor(budgetId, id) -> true
         write == null -> record != null
         write.status in FAILED_STATUSES -> record?.remoteJson != null
         else -> true
@@ -48,10 +50,24 @@ internal suspend fun TransactionController.draftSaved(
 }
 
 /** The id the draft saves under: [id] while it is free to use, or a new one when an earlier try under it was turned down. */
-internal suspend fun TransactionController.usableDraftId(id: String): String {
-    val earlier = host.repository?.findWrite(id)
-    return if (earlier != null && earlier.status in FAILED_STATUSES) Uuid.random().toString() else id
+internal suspend fun TransactionController.usableDraftId(
+    budgetId: String,
+    id: String,
+): String {
+    val earlier = host.repository?.findCurrentWrite(id)
+    val turnedDown = earlier != null && earlier.status in FAILED_STATUSES && !hasLiveWriteFor(budgetId, id)
+    return if (turnedDown) Uuid.random().toString() else id
 }
+
+/** Whether a write for the entry still stands, as when undoing a bulk edit brought its create back under a new operation id. */
+private suspend fun TransactionController.hasLiveWriteFor(
+    budgetId: String,
+    recordId: String,
+): Boolean =
+    host.repository
+        ?.readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(recordId))
+        .orEmpty()
+        .any { it.status !in FAILED_STATUSES }
 
 /** The entry a draft already has: whether Actual has it, and what it holds here. */
 internal class SavedDraftEntry(

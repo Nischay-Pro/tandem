@@ -40,7 +40,6 @@ internal val homeScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                         mobileSession,
                         navigation,
                         liveAccounts,
-                        liveBudgetMonth,
                         currentBudgetMonth,
                         liveSchedules,
                         liveActivityTransactions,

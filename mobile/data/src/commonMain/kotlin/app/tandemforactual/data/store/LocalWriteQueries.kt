@@ -44,3 +44,17 @@ suspend fun LocalBudgetRepository.findWrite(operationId: String): OutboxOperatio
     requireIdentifier(operationId, "operationId")
     return database.outboxDao().find(operationId)
 }
+
+/** The write that now stands for [operationId]: itself, or the write that replaced it, however many times it was replaced. */
+suspend fun LocalBudgetRepository.findCurrentWrite(operationId: String): OutboxOperationEntity? {
+    var write = findWrite(operationId)
+    var hops = 0
+    while (write != null && hops < MAX_REPLACEMENT_HOPS) {
+        val next = supersededBy(write.lastErrorCode)?.let { findWrite(it) } ?: break
+        write = next
+        hops++
+    }
+    return write
+}
+
+private const val MAX_REPLACEMENT_HOPS = 32

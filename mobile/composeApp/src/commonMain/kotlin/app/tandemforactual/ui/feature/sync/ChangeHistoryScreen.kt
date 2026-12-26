@@ -49,6 +49,8 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_message_exte
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import app.tandemforactual.ui.generated.resources.sync_history_undo_partial
 import app.tandemforactual.ui.generated.resources.sync_history_undo_title
+import app.tandemforactual.ui.generated.resources.sync_history_undo_unknown
+import app.tandemforactual.ui.generated.resources.sync_history_undo_unknown_none
 import app.tandemforactual.ui.generated.resources.sync_section_budget
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -286,8 +288,10 @@ internal fun undoNotice(
 ): Pair<UiText, InlineMessageKind> =
     when {
         result == null -> (budgetActionMessage ?: uiText(Res.string.sync_history_undo_failed)) to InlineMessageKind.ERROR
+        result.reverted == 0 && result.unknown > 0 -> uiText(Res.string.sync_history_undo_unknown_none) to InlineMessageKind.WARNING
         result.reverted == 0 && result.missing > 0 -> uiText(Res.string.sync_history_undo_gone) to InlineMessageKind.WARNING
         result.reverted == 0 -> uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING
+        result.unknown > 0 -> uiText(Res.string.sync_history_undo_unknown) to InlineMessageKind.WARNING
         result.skipped > 0 -> uiText(Res.string.sync_history_undo_partial) to InlineMessageKind.SUCCESS
         else -> uiText(Res.string.sync_history_undo_done) to InlineMessageKind.SUCCESS
     }

@@ -50,6 +50,8 @@ data class UndoResult(
     val skipped: Int,
     /** Rows deleted since this edit, which undo can't change. */
     val missing: Int = 0,
+    /** Cells whose earlier value the log doesn't hold, which undo leaves as the edit wrote them. */
+    val unknown: Int = 0,
 )
 
 /** Reads Actual's change log (`messages_crdt`) as a history of edits, and reverts an edit by writing the earlier values. */
@@ -128,7 +130,13 @@ class ActualChangeHistory(
         writer.batch {
             set.rows.filter { it.dataset !in MAPPING_TABLES }.forEach { row ->
                 val undone = if (row.created) undoCreated(row) else undoFields(row)
-                result = UndoResult(result.reverted + undone.reverted, result.skipped + undone.skipped, result.missing + undone.missing)
+                result =
+                    UndoResult(
+                        result.reverted + undone.reverted,
+                        result.skipped + undone.skipped,
+                        result.missing + undone.missing,
+                        result.unknown + undone.unknown,
+                    )
             }
             val stopped = writer.stopEmptySplits(set.rows)
             result = result.copy(reverted = result.reverted + stopped, skipped = result.skipped - stopped)
@@ -149,16 +157,20 @@ class ActualChangeHistory(
         if (deletedSince(row)) return UndoResult(0, 0, 1)
         val fields = LinkedHashMap<String, Any?>()
         var reverted = 0
+        var unknown = 0
         for (field in row.fields) {
             val current = latest(row.dataset, row.row, field.column)
-            val before = earlierValue(row.dataset, field) ?: splitValueBefore(row, field)
-            if (before != null && current?.first == field.timestamp) {
+            val before = earlierValue(row, field) ?: splitValueBefore(row, field)
+            if (current?.first != field.timestamp) continue
+            if (before == null) {
+                if (row.dataset == "transactions" && field.column in EMPTY_AT_START) unknown++
+            } else {
                 fields[field.column] = before.value
                 reverted++
             }
         }
         writer.update(row.dataset, row.row, fields)
-        return UndoResult(reverted, row.fields.size - reverted)
+        return UndoResult(reverted, row.fields.size - reverted - unknown, unknown = unknown)
     }
 
     private fun deletedSince(row: RowChange): Boolean =
@@ -175,23 +187,25 @@ class ActualChangeHistory(
         !row.created &&
             row.fields.any {
                 it.column == column &&
-                    earlierValue(row.dataset, it) == null &&
+                    earlierValue(row, it) == null &&
                     latest(row.dataset, row.row, it.column)?.first == it.timestamp
             }
 
     /**
      * The value to restore [field] to, or null when it can't be told. A cell with no earlier log entry goes back to
-     * what it is before anything is written: not deleted, and no budget amount or note.
+     * what it is before anything is written: not deleted, no budget amount or note, and empty for a column a row starts
+     * without, such as a transaction's category, when the log still holds the row's earlier writes.
      */
     private fun earlierValue(
-        dataset: String,
+        row: RowChange,
         field: FieldChange,
     ): Restore? =
         when (val before = field.before) {
             null -> {
                 when {
                     field.column == "tombstone" -> Restore(0L)
-                    dataset in BLANK_TABLES && field.column in BLANK_VALUES -> Restore(BLANK_VALUES.getValue(field.column))
+                    row.dataset in BLANK_TABLES && field.column in BLANK_VALUES -> Restore(BLANK_VALUES.getValue(field.column))
+                    db.startsEmpty(row, field) -> Restore(null)
                     else -> null
                 }
             }
@@ -250,6 +264,33 @@ class ActualChangeHistory(
         const val NOT_AN_ID_CLEARED = "NOT (dataset = 'transactions' AND column = 'financial_id' AND value = '0:')"
     }
 }
+
+/**
+ * Whether [field] started empty: the row's earliest log entries are its creation, acct, date, amount and the defaults cleared, reconciled
+ * and sort_order written in one batch (the same moment and device), and nothing for this column came before the edit. A log that lost the creation, as
+ * after a reset of sync, or holds those columns only from separate later edits, proves nothing.
+ */
+private fun ActualDatabase.startsEmpty(
+    row: RowChange,
+    field: FieldChange,
+): Boolean {
+    if (row.dataset != "transactions" || field.column !in EMPTY_AT_START) return false
+    val earliest =
+        first("SELECT timestamp FROM messages_crdt WHERE dataset = ? AND row = ? ORDER BY timestamp LIMIT 1", row.dataset, row.row)
+            ?.let { ActualTimestamp.parse(it["timestamp"] as String) } ?: return false
+    if (earliest.toString() >= row.fields.minOf { it.timestamp }) return false
+    return CREATION_COLUMNS.all { column ->
+        query("SELECT timestamp FROM messages_crdt WHERE dataset = ? AND row = ? AND column = ?", row.dataset, row.row, column)
+            .mapNotNull { ActualTimestamp.parse(it["timestamp"] as String) }
+            .any { it.millis == earliest.millis && it.node == earliest.node }
+    }
+}
+
+private val CREATION_COLUMNS = listOf("acct", "date", "amount", "cleared", "reconciled", "sort_order")
+
+/** The transaction columns a new row leaves unset. */
+private val EMPTY_AT_START =
+    setOf("category", "description", "notes", "imported_description", "transferred_id", "parent_id", "error", "schedule")
 
 private class Restore(
     val value: Any?,

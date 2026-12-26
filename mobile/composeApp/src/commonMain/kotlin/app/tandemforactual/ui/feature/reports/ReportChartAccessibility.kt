@@ -1,8 +1,15 @@
 package app.tandemforactual.ui.feature.reports
 
+import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
@@ -17,7 +24,9 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_selected_amount
 import app.tandemforactual.ui.generated.resources.reports_selected_income
@@ -96,8 +105,11 @@ internal fun Modifier.reportAccessibilitySemantics(accessibility: ReportChartAcc
         }
     }
 
-internal fun Modifier.reportAccessibilityKeyboard(accessibility: ReportChartAccessibility): Modifier =
-    onKeyEvent { event ->
+@Composable
+internal fun Modifier.reportAccessibilityKeyboard(accessibility: ReportChartAccessibility): Modifier {
+    var focused by remember { mutableStateOf(false) }
+    val outline = tandemPalette.outline
+    return onKeyEvent { event ->
         if (event.type != KeyEventType.KeyDown || accessibility.pointCount == 0) {
             false
         } else {
@@ -123,7 +135,19 @@ internal fun Modifier.reportAccessibilityKeyboard(accessibility: ReportChartAcce
             accessibility.select(next.coerceIn(0, accessibility.lastPosition))
             true
         }
-    }.then(if (accessibility.pointCount > 0) Modifier.focusable() else Modifier)
+    }.then(
+        if (accessibility.pointCount > 0) {
+            Modifier
+                .onFocusChanged { focused = it.isFocused }
+                .border(FOCUS_RING, if (focused) outline else Color.Transparent)
+                .focusable()
+        } else {
+            Modifier
+        },
+    )
+}
+
+private val FOCUS_RING = 2.dp
 
 private fun reportAccessibilityPointCount(
     kind: ReportKind,

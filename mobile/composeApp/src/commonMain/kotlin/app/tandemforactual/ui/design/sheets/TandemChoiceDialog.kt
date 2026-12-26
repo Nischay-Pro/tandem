@@ -38,7 +38,7 @@ internal fun TandemChoiceDialog(
         ) {
             // A window that wraps its content is resized by the system on every frame its content animates, which
             // stalls the animation; filling the screen keeps the window still and centres the content instead.
-            Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().closesOnEscape(onDismissRequest)) {
                 Box(
                     Modifier
                         .fillMaxSize()

@@ -49,7 +49,8 @@ internal fun ShellContext.runShortcut(
     tabs: List<AppRoute>,
 ): Boolean {
     if (shortcut.action == ShortcutAction.ESCAPE_BACK) {
-        if (!dispatchEscapeAsBack()) runShellCommand(ShortcutAction.BACK)
+        val closesPage = headerShowsBack(routeEntry.route, backStack.size, state.interfaceMode)
+        if (closesPage && !dispatchEscapeAsBack()) runShellCommand(ShortcutAction.BACK)
         return true
     }
     state.menuOpen = false

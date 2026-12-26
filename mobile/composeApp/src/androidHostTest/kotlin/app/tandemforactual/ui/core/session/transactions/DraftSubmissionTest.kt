@@ -1,11 +1,13 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.claimNextWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.markWriteRejected
 import app.tandemforactual.data.store.markWriteUncertain
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.supersededByCode
 import app.tandemforactual.ui.core.INVALID_REQUEST_ERROR_CODE
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.cachedRecord
@@ -26,6 +28,7 @@ class DraftSubmissionTest {
     private class Budget(
         val repository: LocalBudgetRepository,
         val session: TandemMobileSession,
+        val database: TandemDatabase,
     )
 
     private fun withBudget(block: suspend Budget.() -> Unit) =
@@ -35,7 +38,7 @@ class DraftSubmissionTest {
                 val repository = seedOwnedBudget(database, records)
                 val session = signedOutSession(database)
                 session.loadLocalRecords("budget-1")
-                Budget(repository, session).block()
+                Budget(repository, session, database).block()
             } finally {
                 database.close()
             }
@@ -103,6 +106,32 @@ class DraftSubmissionTest {
         }
 
     @Test
+    fun aWriteAnotherEditReplacedStillCountsAsSavedAndKeepsItsId() =
+        withBudget {
+            assertTrue(save("draft-1"))
+            val outbox = database.outboxDao()
+            val first = writes().single()
+            outbox.insert(first.copy(operationId = "bulk-op", idempotencyKey = "bulk:g1:bulk-op"))
+            outbox.put(first.copy(status = "superseded", lastErrorCode = supersededByCode("bulk-op")))
+
+            assertEquals(true, session.transactions.draftSaved("budget-1", "draft-1"))
+            assertEquals("draft-1", session.transactions.usableDraftId("budget-1", "draft-1"))
+        }
+
+    @Test
+    fun aCreateBroughtBackUnderANewOperationIdStillCountsAsTheSavedEntry() =
+        withBudget {
+            assertTrue(save("draft-1"))
+            val outbox = database.outboxDao()
+            val first = writes().single()
+            outbox.put(first.copy(status = "discarded"))
+            outbox.insert(first.copy(operationId = "restored-op", idempotencyKey = "restored:restored-op", status = "queued"))
+
+            assertEquals(true, session.transactions.draftSaved("budget-1", "draft-1"))
+            assertEquals("draft-1", session.transactions.usableDraftId("budget-1", "draft-1"))
+        }
+
+    @Test
     fun savingTwiceWithTheSameIdGivesOneEntry() =
         withBudget {
             assertTrue(save("draft-1"))
@@ -123,14 +152,14 @@ class DraftSubmissionTest {
     @Test
     fun aTurnedDownTryGivesTheDraftAFreshIdAndAnOpenOneKeepsIt() =
         withBudget {
-            assertEquals("draft-1", session.transactions.usableDraftId("draft-1"))
+            assertEquals("draft-1", session.transactions.usableDraftId("budget-1", "draft-1"))
             assertTrue(save("draft-1"))
-            assertEquals("draft-1", session.transactions.usableDraftId("draft-1"))
+            assertEquals("draft-1", session.transactions.usableDraftId("budget-1", "draft-1"))
 
             val write = writes().single()
             repository.claimNextWrite("budget-1")
             repository.markWriteRejected(write.operationId, INVALID_REQUEST_ERROR_CODE)
 
-            assertNotEquals("draft-1", session.transactions.usableDraftId("draft-1"))
+            assertNotEquals("draft-1", session.transactions.usableDraftId("budget-1", "draft-1"))
         }
 }
