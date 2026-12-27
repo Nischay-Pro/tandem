@@ -17,11 +17,16 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.migration_back
 import app.tandemforactual.ui.generated.resources.migration_change_file
@@ -64,8 +69,13 @@ import app.tandemforactual.ui.generated.resources.migration_target_new
 import app.tandemforactual.ui.generated.resources.migration_target_title
 import com.composables.icons.lucide.ArrowRightLeft
 import com.composables.icons.lucide.Check
-import com.composables.icons.lucide.FileSpreadsheet
+import com.composables.icons.lucide.Crown
+import com.composables.icons.lucide.Flame
+import com.composables.icons.lucide.FolderArchive
+import com.composables.icons.lucide.Leaf
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Sparkles
+import com.composables.icons.lucide.Sprout
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -77,6 +87,8 @@ internal fun SourceStepContent(
     onSelectTarget: (Boolean) -> Unit,
 ) {
     BodyText(stringResource(Res.string.migration_step_source))
+    val logos = LocalRowLogos.current
+    val palette = tandemPalette
     SectionCard("") {
         val entries =
             listOf(
@@ -89,10 +101,12 @@ internal fun SourceStepContent(
             )
         entries.forEachIndexed { index, (item, titleRes, detailRes) ->
             if (index > 0) DividerLine()
+            val isSelected = item == selected
             ListRow(
                 title = stringResource(titleRes),
                 subtitle = stringResource(detailRes),
-                leading = RowLeading.Icon(if (item == selected) Lucide.Check else Lucide.FileSpreadsheet),
+                leading = sourceLeading(item, logos, palette),
+                options = ListRowOptions(choice = isSelected, selected = isSelected),
                 onClick = { onSelectSource(item) },
             )
         }
@@ -242,4 +256,18 @@ internal fun sourceLabelRes(source: MigrationSource) =
         MigrationSource.MONARCH -> Res.string.migration_source_monarch
         MigrationSource.SIMPLIFI -> Res.string.migration_source_simplifi
         MigrationSource.FIREFLY -> Res.string.migration_source_firefly
+    }
+
+private fun sourceLeading(
+    source: MigrationSource,
+    logos: RowLogos?,
+    palette: TandemPalette,
+): RowLeading =
+    when (source) {
+        MigrationSource.YNAB -> RowLeading.Merchant(logos?.bySlug?.invoke("you-need-a-budget-badge"), Lucide.Sprout)
+        MigrationSource.YNAB4 -> RowLeading.Icon(Lucide.FolderArchive, tint = palette.syncing)
+        MigrationSource.MINT -> RowLeading.Icon(Lucide.Leaf, tint = palette.positive)
+        MigrationSource.MONARCH -> RowLeading.Icon(Lucide.Crown, tint = palette.warning)
+        MigrationSource.SIMPLIFI -> RowLeading.Icon(Lucide.Sparkles, tint = palette.accent)
+        MigrationSource.FIREFLY -> RowLeading.Merchant(logos?.bySlug?.invoke("firefly-iii-badge"), Lucide.Flame)
     }
