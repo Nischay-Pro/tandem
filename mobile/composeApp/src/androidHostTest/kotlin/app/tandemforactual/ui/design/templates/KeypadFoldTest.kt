@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.Button
 import androidx.compose.material.Text
 import androidx.compose.runtime.getValue
@@ -54,11 +55,11 @@ class KeypadFoldTest {
                     Column(Modifier.fillMaxSize()) {
                         var rent by rememberSaveable { mutableStateOf<String?>(null) }
                         var fee by rememberSaveable { mutableStateOf<String?>(null) }
-                        var note by rememberSaveable { mutableStateOf("") }
+                        val note = rememberTextFieldState()
                         Column(Modifier.weight(1f)) {
                             FormNumberField("rent", "Rent", NumberFieldSpec(NumberKind.MONEY, 2), rent, { rent = it })
                             FormNumberField("fee", "Fee", NumberFieldSpec(NumberKind.MONEY, 2), fee, { fee = it })
-                            BasicTextField(note, { note = it }, Modifier.fillMaxWidth().heightIn(min = 48.dp))
+                            BasicTextField(note, Modifier.fillMaxWidth().heightIn(min = 48.dp))
                             Button(onClick = {}) { Text("Save") }
                         }
                         NumberKeypadSlot()

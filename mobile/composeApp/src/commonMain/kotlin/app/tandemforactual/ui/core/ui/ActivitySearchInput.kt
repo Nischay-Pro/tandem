@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.FocusOnOpen
+import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldState
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -81,16 +83,16 @@ private fun RowScope.SearchTextField(
     focusRequester: FocusRequester,
 ) {
     val palette = tandemPalette
+    val state = rememberSyncedTextFieldState(value, onValueChange)
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         modifier =
             Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
                 .focusRequester(focusRequester)
                 .semantics { contentDescription = placeholder },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         textStyle =
             TextStyle(
@@ -100,7 +102,7 @@ private fun RowScope.SearchTextField(
                 textAlign = TextAlign.Start,
             ),
         cursorBrush = SolidColor(palette.accent),
-        decorationBox = { innerTextField ->
+        decorator = { innerTextField ->
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart,

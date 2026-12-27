@@ -8,17 +8,30 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardActionScope
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldDecorator
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.selectAll
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -26,17 +39,17 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
 import app.tandemforactual.ui.core.format.labelInSentence
@@ -55,6 +68,7 @@ import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -80,18 +94,36 @@ private fun NumberTextFieldCard(
     options: TextFieldOptions,
 ) {
     val selectAll = remember { SelectAllOnFocus() }
-    val fieldValue = selectAll.value(value)
-    TextFieldCard(
+    val state = rememberSyncedTextFieldState(value, onValueChange)
+    LaunchedEffect(state, selectAll) {
+        snapshotFlow { state.text.toString() to state.selection }
+            .drop(1)
+            .collect { (text, selection) ->
+                val expected = selectAll.value(text)
+                if (selection != expected.selection) {
+                    selectAll.change(expected, TextFieldValue(text, selection))
+                    val updated = selectAll.value(text)
+                    if (updated.selection != selection && updated.text == state.text.toString()) {
+                        state.edit { this.selection = updated.selection }
+                    }
+                }
+            }
+    }
+    TextFieldCardFrame(
         label,
-        fieldValue,
-        { onValueChange(selectAll.change(fieldValue, it)) },
+        value,
         options.copy(
             onFocusedChange = { focused ->
-                selectAll.focusChanged(focused, value)
+                selectAll.focusChanged(focused, state.text.toString())
+                if (focused && state.text.isNotEmpty()) {
+                    state.edit { selectAll() }
+                }
                 options.onFocusedChange?.invoke(focused)
             },
         ),
-    )
+    ) { field ->
+        StateTextField(state, options, field)
+    }
 }
 
 @Composable
@@ -100,20 +132,11 @@ private fun PlainTextFieldCard(
     value: String,
     onValueChange: (String) -> Unit,
     options: TextFieldOptions,
-) = TextFieldCardFrame(label, value, options) { field ->
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = options.enabled,
-        singleLine = options.singleLine,
-        keyboardOptions = textFieldKeyboardOptions(options),
-        keyboardActions = textFieldKeyboardActions(options),
-        visualTransformation = field.visualTransformation,
-        textStyle = field.textStyle,
-        cursorBrush = field.cursorBrush,
-        modifier = field.modifier,
-        decorationBox = field.decorationBox,
-    )
+) {
+    val state = rememberSyncedTextFieldState(value, onValueChange)
+    TextFieldCardFrame(label, value, options) { field ->
+        StateTextField(state, options, field)
+    }
 }
 
 /** The same field holding a [TextFieldValue], for callers that move the cursor themselves. */
@@ -123,28 +146,119 @@ internal fun TextFieldCard(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
     options: TextFieldOptions = TextFieldOptions(),
-) = TextFieldCardFrame(label, value.text, options) { field ->
-    BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
-        enabled = options.enabled,
-        singleLine = options.singleLine,
-        keyboardOptions = textFieldKeyboardOptions(options),
-        keyboardActions = textFieldKeyboardActions(options),
-        visualTransformation = field.visualTransformation,
-        textStyle = field.textStyle,
-        cursorBrush = field.cursorBrush,
-        modifier = field.modifier,
-        decorationBox = field.decorationBox,
-    )
+) {
+    val state = rememberSyncedTextFieldValueState(value, onValueChange)
+    TextFieldCardFrame(label, value.text, options) { field ->
+        StateTextField(state, options, field)
+    }
+}
+
+@Composable
+private fun StateTextField(
+    state: TextFieldState,
+    options: TextFieldOptions,
+    field: TextFieldParts,
+) {
+    val keyboardOptions = textFieldKeyboardOptions(options)
+    val onKeyboardAction = textFieldKeyboardActionHandler(options, keyboardOptions.imeAction)
+    if (options.isSecret) {
+        BasicSecureTextField(
+            state = state,
+            enabled = options.enabled,
+            textObfuscationMode = if (field.secretRevealed) TextObfuscationMode.Visible else TextObfuscationMode.Hidden,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            textStyle = field.textStyle,
+            cursorBrush = field.cursorBrush,
+            modifier = field.modifier,
+            decorator = field.decorator,
+        )
+    } else {
+        BasicTextField(
+            state = state,
+            enabled = options.enabled,
+            lineLimits = if (options.singleLine) TextFieldLineLimits.SingleLine else TextFieldLineLimits.MultiLine(),
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            outputTransformation = field.outputTransformation,
+            textStyle = field.textStyle,
+            cursorBrush = field.cursorBrush,
+            modifier = field.modifier,
+            decorator = field.decorator,
+        )
+    }
+}
+
+/** Bridges a controlled [value]/[onValueChange] string pair to a Compose [TextFieldState]. */
+@Composable
+internal fun rememberSyncedTextFieldState(
+    value: String,
+    onValueChange: (String) -> Unit,
+): TextFieldState {
+    val state = rememberTextFieldState(initialText = value)
+    val latestValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(value) {
+        if (state.text.toString() != value) {
+            state.setTextAndPlaceCursorAtEnd(value)
+        }
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }
+            .drop(1)
+            .collect { text ->
+                if (text != latestValue) {
+                    latestOnValueChange(text)
+                }
+            }
+    }
+    return state
+}
+
+/** Bridges a controlled [TextFieldValue]/[onValueChange] pair to a Compose [TextFieldState]. */
+@Composable
+internal fun rememberSyncedTextFieldValueState(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+): TextFieldState {
+    val state = rememberTextFieldState(initialText = value.text, initialSelection = value.selection)
+    val latestValue by rememberUpdatedState(value)
+    val latestOnValueChange by rememberUpdatedState(onValueChange)
+    LaunchedEffect(value.text, value.selection) {
+        val currentText = state.text.toString()
+        val targetSelection =
+            TextRange(
+                value.selection.start.coerceIn(0, value.text.length),
+                value.selection.end.coerceIn(0, value.text.length),
+            )
+        if (currentText != value.text || state.selection != targetSelection) {
+            state.edit {
+                if (asCharSequence().toString() != value.text) {
+                    replace(0, length, value.text)
+                }
+                selection = targetSelection
+            }
+        }
+    }
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() to state.selection }
+            .drop(1)
+            .collect { (text, selection) ->
+                if (text != latestValue.text || selection != latestValue.selection) {
+                    latestOnValueChange(TextFieldValue(text, selection))
+                }
+            }
+    }
+    return state
 }
 
 private class TextFieldParts(
     val modifier: Modifier,
     val textStyle: TextStyle,
     val cursorBrush: Brush,
-    val visualTransformation: VisualTransformation,
-    val decorationBox: @Composable (@Composable () -> Unit) -> Unit,
+    val secretRevealed: Boolean,
+    val outputTransformation: OutputTransformation?,
+    val decorator: TextFieldDecorator,
 )
 
 /** A search field in a cramped page has no label line, so an empty one shows its label as the placeholder. */
@@ -200,10 +314,12 @@ private fun TextFieldCardFrame(
                         fontFeatureSettings = if (options.holdsAmount) TABULAR_NUMERALS else null,
                     ),
                 cursorBrush = SolidColor(palette.accent),
-                visualTransformation = textFieldVisualTransformation(options, secretRevealed),
-                decorationBox = { innerTextField ->
-                    TextFieldDecoration(text, label, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
-                },
+                secretRevealed = secretRevealed,
+                outputTransformation = textFieldOutputTransformation(options),
+                decorator =
+                    TextFieldDecorator { innerTextField ->
+                        TextFieldDecoration(text, label, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
+                    },
             ),
         )
     }
@@ -224,10 +340,33 @@ internal fun textFieldKeyboardOptions(options: TextFieldOptions): KeyboardOption
     return if (options.onSubmit != null && options.keyboardOptions == null) base.copy(imeAction = ImeAction.Done) else base
 }
 
-private fun textFieldKeyboardActions(options: TextFieldOptions): KeyboardActions {
-    val submit = options.onSubmit ?: return options.keyboardActions ?: KeyboardActions.Default
-    return KeyboardActions(onDone = { submit() }, onGo = { submit() }, onSearch = { submit() })
+private fun textFieldKeyboardActionHandler(
+    options: TextFieldOptions,
+    imeAction: ImeAction,
+): KeyboardActionHandler? {
+    options.onSubmit?.let { submit -> return KeyboardActionHandler { submit() } }
+    val actions = options.keyboardActions ?: return null
+    val action =
+        when (imeAction) {
+            ImeAction.Done -> actions.onDone
+            ImeAction.Go -> actions.onGo
+            ImeAction.Search -> actions.onSearch
+            ImeAction.Send -> actions.onSend
+            ImeAction.Next -> actions.onNext
+            ImeAction.Previous -> actions.onPrevious
+            else -> null
+        }
+    return action?.let { callback ->
+        KeyboardActionHandler {
+            with(KEYBOARD_ACTION_SCOPE) { callback() }
+        }
+    }
 }
+
+private val KEYBOARD_ACTION_SCOPE =
+    object : KeyboardActionScope {
+        override fun defaultKeyboardAction(imeAction: ImeAction) = Unit
+    }
 
 /** A large field or one shown with a currency or fraction digits holds an amount, drawn with figures of equal width. */
 private val TextFieldOptions.holdsAmount: Boolean
@@ -239,17 +378,10 @@ internal val TextFieldOptions.selectsAllOnFocus: Boolean
 
 private val numberKeyboards = setOf(KeyboardType.Decimal, KeyboardType.Number)
 
-private fun textFieldVisualTransformation(
-    options: TextFieldOptions,
-    secretRevealed: Boolean,
-): VisualTransformation =
+private fun textFieldOutputTransformation(options: TextFieldOptions): OutputTransformation? =
     when {
-        options.isSecret && secretRevealed -> {
-            VisualTransformation.None
-        }
-
         options.isSecret -> {
-            PasswordVisualTransformation()
+            null
         }
 
         !options.currencySymbol.isNullOrBlank() -> {
@@ -266,7 +398,7 @@ private fun textFieldVisualTransformation(
         }
 
         else -> {
-            VisualTransformation.None
+            null
         }
     }
 
@@ -306,9 +438,10 @@ private fun TextFieldDecoration(
         }
         options.onClear?.let { ClearFieldButton(value, label, it) }
         if (options.isSecret) {
+            val language = LocalLocale.current.language
             TandemIconButton(
                 if (secretRevealed) Lucide.EyeOff else Lucide.Eye,
-                stringResource(if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret, labelInSentence(label)),
+                stringResource(if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret, labelInSentence(label, language)),
                 sizeDp = 32,
                 iconSizeDp = 18,
                 tint = palette.muted,
