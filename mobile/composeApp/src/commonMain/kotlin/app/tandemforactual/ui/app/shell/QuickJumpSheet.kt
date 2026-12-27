@@ -300,12 +300,16 @@ private fun QuickJumpField(
                         autoCorrectEnabled = false,
                         imeAction = ImeAction.Go,
                     ),
-                onKeyboardAction = { onKey(Key.Enter) },
+                onKeyboardAction = {
+                    val current = state.text.toString()
+                    if (current != query) onQueryChange(current)
+                    onKey(Key.Enter)
+                },
                 textStyle = TextStyle(color = palette.text, fontSize = TandemTypography.body, lineHeight = TandemTypography.bodyLineHeight),
                 cursorBrush = SolidColor(palette.accent),
                 decorator = { inner ->
                     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
+                        if (state.text.isEmpty()) {
                             Text(
                                 label,
                                 color = palette.muted,

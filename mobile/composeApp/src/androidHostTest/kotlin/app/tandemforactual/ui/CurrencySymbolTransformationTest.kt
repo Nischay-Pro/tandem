@@ -4,10 +4,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.TextLayoutResult
 import app.tandemforactual.ui.design.templates.currencySymbolTransformation
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -17,47 +19,62 @@ class CurrencySymbolTransformationTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun transformedText(
+    private fun transformedLayout(
         input: String,
         transformation: OutputTransformation,
-        selection: TextRange = TextRange(0),
-    ): Pair<String, TextRange> {
-        var rendered = ""
-        val state = TextFieldState(initialText = input, initialSelection = selection)
+    ): TextLayoutResult {
+        var layout: TextLayoutResult? = null
+        val state = TextFieldState(initialText = input)
         composeTestRule.setContent {
             BasicTextField(
                 state = state,
                 outputTransformation = transformation,
-                onTextLayout = { getResult -> rendered = getResult()?.layoutInput?.text?.text.orEmpty() },
+                onTextLayout = { getResult ->
+                    layout = getResult()
+                },
             )
         }
         composeTestRule.waitForIdle()
-        return rendered to state.selection
+        return assertNotNull(layout)
     }
 
     @Test
     fun negativeCurrencyKeepsMinusBeforePrefixSymbolAndMapsCaret() {
-        val (text, selection) =
-            transformedText(
+        val layout =
+            transformedLayout(
                 "-1,234.50",
                 currencySymbolTransformation("$", afterAmount = false, addSpace = false),
-                selection = TextRange(1),
             )
 
-        assertEquals("-$1,234.50", text)
-        assertEquals(TextRange(1), selection)
+        assertEquals("-$1,234.50", layout.layoutInput.text.text)
+        assertTrue(layout.getCursorRect(0).left < layout.getCursorRect(1).left)
+        assertTrue(layout.getCursorRect(1).left < layout.getCursorRect(2).left)
     }
 
     @Test
     fun suffixCurrencyKeepsTheSignAndLocaleSpacing() {
-        val (text, selection) =
-            transformedText(
+        val layout =
+            transformedLayout(
                 "-42.00",
                 currencySymbolTransformation("CA$", afterAmount = true, addSpace = true),
-                selection = TextRange(6),
             )
 
-        assertEquals("-42.00\u202FCA$", text)
-        assertEquals(TextRange(6), selection)
+        assertEquals("-42.00\u202FCA$", layout.layoutInput.text.text)
+        assertTrue(layout.getCursorRect(6).left < layout.getCursorRect(10).left)
+    }
+
+    @Test
+    fun prefixCurrencyStylesOnlyFractionDigits() {
+        val layout =
+            transformedLayout(
+                "-1,234.50",
+                currencySymbolTransformation("$", afterAmount = false, addSpace = false, fractionDigits = 2),
+            )
+
+        assertEquals("-$1,234.50", layout.layoutInput.text.text)
+        val spans = layout.layoutInput.text.spanStyles
+        assertEquals(1, spans.size)
+        assertEquals(8, spans.single().start)
+        assertEquals(10, spans.single().end)
     }
 }

@@ -18,15 +18,15 @@ import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.input.TextObfuscationMode
-import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.selectAll
-import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -39,7 +39,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.platform.LocalLocale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -52,6 +51,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
+import app.tandemforactual.ui.core.format.LocalAppLocale
 import app.tandemforactual.ui.core.format.labelInSentence
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -68,7 +68,6 @@ import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
-import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -94,14 +93,24 @@ private fun NumberTextFieldCard(
     options: TextFieldOptions,
 ) {
     val selectAll = remember { SelectAllOnFocus() }
-    val state = rememberSyncedTextFieldState(value, onValueChange)
+    val previousText = remember { mutableStateOf(value) }
+    val state =
+        rememberSyncedTextFieldState(value, onValueChange) { external ->
+            selectAll.focusChanged(false, external)
+            previousText.value = external
+        }
+    val flushPending = {
+        val current = state.text.toString()
+        if (current != value) onValueChange(current)
+    }
     LaunchedEffect(state, selectAll) {
         snapshotFlow { state.text.toString() to state.selection }
-            .drop(1)
             .collect { (text, selection) ->
-                val expected = selectAll.value(text)
-                if (selection != expected.selection) {
-                    selectAll.change(expected, TextFieldValue(text, selection))
+                val prev = previousText.value
+                val current = selectAll.value(prev)
+                if (text != prev || selection != current.selection) {
+                    selectAll.change(current, TextFieldValue(text, selection))
+                    previousText.value = text
                     val updated = selectAll.value(text)
                     if (updated.selection != selection && updated.text == state.text.toString()) {
                         state.edit { this.selection = updated.selection }
@@ -111,18 +120,20 @@ private fun NumberTextFieldCard(
     }
     TextFieldCardFrame(
         label,
-        value,
+        state,
         options.copy(
             onFocusedChange = { focused ->
-                selectAll.focusChanged(focused, state.text.toString())
-                if (focused && state.text.isNotEmpty()) {
+                val current = state.text.toString()
+                previousText.value = current
+                selectAll.focusChanged(focused, current)
+                if (focused && current.isNotEmpty()) {
                     state.edit { selectAll() }
                 }
                 options.onFocusedChange?.invoke(focused)
             },
         ),
     ) { field ->
-        StateTextField(state, options, field)
+        StateTextField(state, options, field, flushPending)
     }
 }
 
@@ -134,8 +145,12 @@ private fun PlainTextFieldCard(
     options: TextFieldOptions,
 ) {
     val state = rememberSyncedTextFieldState(value, onValueChange)
-    TextFieldCardFrame(label, value, options) { field ->
-        StateTextField(state, options, field)
+    val flushPending = {
+        val current = state.text.toString()
+        if (current != value) onValueChange(current)
+    }
+    TextFieldCardFrame(label, state, options) { field ->
+        StateTextField(state, options, field, flushPending)
     }
 }
 
@@ -148,8 +163,15 @@ internal fun TextFieldCard(
     options: TextFieldOptions = TextFieldOptions(),
 ) {
     val state = rememberSyncedTextFieldValueState(value, onValueChange)
-    TextFieldCardFrame(label, value.text, options) { field ->
-        StateTextField(state, options, field)
+    val flushPending = {
+        val currentText = state.text.toString()
+        val currentSelection = state.selection
+        if (currentText != value.text || currentSelection != value.selection) {
+            onValueChange(TextFieldValue(currentText, currentSelection))
+        }
+    }
+    TextFieldCardFrame(label, state, options) { field ->
+        StateTextField(state, options, field, flushPending)
     }
 }
 
@@ -158,9 +180,10 @@ private fun StateTextField(
     state: TextFieldState,
     options: TextFieldOptions,
     field: TextFieldParts,
+    flushPending: () -> Unit,
 ) {
     val keyboardOptions = textFieldKeyboardOptions(options)
-    val onKeyboardAction = textFieldKeyboardActionHandler(options, keyboardOptions.imeAction)
+    val onKeyboardAction = textFieldKeyboardActionHandler(options, keyboardOptions.imeAction, flushPending)
     if (options.isSecret) {
         BasicSecureTextField(
             state = state,
@@ -189,68 +212,144 @@ private fun StateTextField(
     }
 }
 
-/** Bridges a controlled [value]/[onValueChange] string pair to a Compose [TextFieldState]. */
+/**
+ * Bridges a controlled [value]/[onValueChange] string pair to a non-saveable Compose [TextFieldState].
+ * Keeping it non-saveable ensures callers control saveability (never leaking secrets into SavedInstanceState).
+ */
 @Composable
 internal fun rememberSyncedTextFieldState(
     value: String,
     onValueChange: (String) -> Unit,
+    onExternalChange: ((String) -> Unit)? = null,
 ): TextFieldState {
-    val state = rememberTextFieldState(initialText = value)
+    val state = remember { TextFieldState(initialText = value) }
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(value) {
-        if (state.text.toString() != value) {
-            state.setTextAndPlaceCursorAtEnd(value)
+    val latestOnExternalChange by rememberUpdatedState(onExternalChange)
+    val lastExternal = remember { mutableStateOf(value) }
+    val inFlight = remember { ArrayDeque<String>() }
+    val lastEmitted = remember { mutableStateOf<String?>(null) }
+    var reconcileVersion by remember { mutableIntStateOf(0) }
+    SideEffect {
+        if (value != lastExternal.value) {
+            lastExternal.value = value
+            val ackIndex = inFlight.indexOf(value)
+            if (ackIndex >= 0) {
+                repeat(ackIndex + 1) { inFlight.removeFirst() }
+            } else {
+                inFlight.clear()
+                lastEmitted.value = null
+                if (state.text.toString() != value) {
+                    state.replacePreservingSelection(value)
+                }
+                latestOnExternalChange?.invoke(value)
+            }
+        }
+    }
+    LaunchedEffect(reconcileVersion) {
+        if (reconcileVersion == 0) return@LaunchedEffect
+        val emitted = lastEmitted.value ?: return@LaunchedEffect
+        val currentText = state.text.toString()
+        if (currentText == emitted && currentText != latestValue) {
+            inFlight.clear()
+            lastEmitted.value = null
+            state.replacePreservingSelection(latestValue)
         }
     }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }
-            .drop(1)
             .collect { text ->
-                if (text != latestValue) {
+                if (state.text.toString() == text && text != latestValue && text != lastExternal.value) {
+                    inFlight.addLast(text)
+                    lastEmitted.value = text
                     latestOnValueChange(text)
+                    reconcileVersion += 1
                 }
             }
     }
     return state
 }
 
-/** Bridges a controlled [TextFieldValue]/[onValueChange] pair to a Compose [TextFieldState]. */
+/** Bridges a controlled [TextFieldValue]/[onValueChange] pair to a non-saveable Compose [TextFieldState]. */
 @Composable
 internal fun rememberSyncedTextFieldValueState(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
 ): TextFieldState {
-    val state = rememberTextFieldState(initialText = value.text, initialSelection = value.selection)
+    val state = remember { TextFieldState(initialText = value.text, initialSelection = value.selection) }
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
-    LaunchedEffect(value.text, value.selection) {
-        val currentText = state.text.toString()
-        val targetSelection =
-            TextRange(
-                value.selection.start.coerceIn(0, value.text.length),
-                value.selection.end.coerceIn(0, value.text.length),
-            )
-        if (currentText != value.text || state.selection != targetSelection) {
-            state.edit {
-                if (asCharSequence().toString() != value.text) {
-                    replace(0, length, value.text)
+    val lastExternal = remember { mutableStateOf(value) }
+    val inFlight = remember { ArrayDeque<Pair<String, TextRange>>() }
+    val lastEmitted = remember { mutableStateOf<Pair<String, TextRange>?>(null) }
+    var reconcileVersion by remember { mutableIntStateOf(0) }
+    SideEffect {
+        val targetSelection = coercedSelection(value.selection, value.text.length)
+        val normalized = TextFieldValue(value.text, targetSelection)
+        if (normalized.text != lastExternal.value.text || normalized.selection != lastExternal.value.selection) {
+            lastExternal.value = normalized
+            val key = normalized.text to normalized.selection
+            val ackIndex = inFlight.indexOf(key)
+            if (ackIndex >= 0) {
+                repeat(ackIndex + 1) { inFlight.removeFirst() }
+            } else {
+                inFlight.clear()
+                lastEmitted.value = null
+                if (state.text.toString() != normalized.text || state.selection != normalized.selection) {
+                    state.replaceWith(normalized.text, normalized.selection)
                 }
-                selection = targetSelection
             }
+        }
+    }
+    LaunchedEffect(reconcileVersion) {
+        if (reconcileVersion == 0) return@LaunchedEffect
+        val emitted = lastEmitted.value ?: return@LaunchedEffect
+        val current = state.text.toString() to state.selection
+        val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
+        if (current == emitted && current != latest) {
+            inFlight.clear()
+            lastEmitted.value = null
+            state.replaceWith(latest.first, latest.second)
         }
     }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() to state.selection }
-            .drop(1)
             .collect { (text, selection) ->
-                if (text != latestValue.text || selection != latestValue.selection) {
+                val current = state.text.toString() to state.selection
+                val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
+                val last = lastExternal.value.text to lastExternal.value.selection
+                if (current == (text to selection) && current != latest && current != last) {
+                    inFlight.addLast(current)
+                    lastEmitted.value = current
                     latestOnValueChange(TextFieldValue(text, selection))
+                    reconcileVersion += 1
                 }
             }
     }
     return state
 }
+
+private fun TextFieldState.replacePreservingSelection(text: String) {
+    val nextSelection = coercedSelection(selection, text.length)
+    replaceWith(text, nextSelection)
+}
+
+private fun TextFieldState.replaceWith(
+    text: String,
+    targetSelection: TextRange,
+) {
+    edit {
+        if (asCharSequence().toString() != text) {
+            replace(0, length, text)
+        }
+        selection = targetSelection
+    }
+}
+
+private fun coercedSelection(
+    selection: TextRange,
+    length: Int,
+): TextRange = TextRange(selection.start.coerceIn(0, length), selection.end.coerceIn(0, length))
 
 private class TextFieldParts(
     val modifier: Modifier,
@@ -272,7 +371,7 @@ private fun searchOptionsInCrampedPage(
 @Composable
 private fun TextFieldCardFrame(
     label: String,
-    text: String,
+    state: TextFieldState,
     frameOptions: TextFieldOptions,
     field: @Composable (TextFieldParts) -> Unit,
 ) {
@@ -318,7 +417,14 @@ private fun TextFieldCardFrame(
                 outputTransformation = textFieldOutputTransformation(options),
                 decorator =
                     TextFieldDecorator { innerTextField ->
-                        TextFieldDecoration(text, label, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
+                        TextFieldDecoration(
+                            state.text.isEmpty(),
+                            label,
+                            options,
+                            secretRevealed,
+                            { secretRevealed = !secretRevealed },
+                            innerTextField,
+                        )
                     },
             ),
         )
@@ -343,8 +449,17 @@ internal fun textFieldKeyboardOptions(options: TextFieldOptions): KeyboardOption
 private fun textFieldKeyboardActionHandler(
     options: TextFieldOptions,
     imeAction: ImeAction,
+    flushPending: () -> Unit,
 ): KeyboardActionHandler? {
-    options.onSubmit?.let { submit -> return KeyboardActionHandler { submit() } }
+    options.onSubmit?.let { submit ->
+        if (imeAction == ImeAction.Done || imeAction == ImeAction.Go || imeAction == ImeAction.Search) {
+            return KeyboardActionHandler {
+                flushPending()
+                submit()
+            }
+        }
+        return null
+    }
     val actions = options.keyboardActions ?: return null
     val action =
         when (imeAction) {
@@ -357,16 +472,16 @@ private fun textFieldKeyboardActionHandler(
             else -> null
         }
     return action?.let { callback ->
-        KeyboardActionHandler {
-            with(KEYBOARD_ACTION_SCOPE) { callback() }
+        KeyboardActionHandler { performDefaultAction ->
+            flushPending()
+            val scope =
+                object : KeyboardActionScope {
+                    override fun defaultKeyboardAction(imeAction: ImeAction) = performDefaultAction()
+                }
+            with(scope) { callback() }
         }
     }
 }
-
-private val KEYBOARD_ACTION_SCOPE =
-    object : KeyboardActionScope {
-        override fun defaultKeyboardAction(imeAction: ImeAction) = Unit
-    }
 
 /** A large field or one shown with a currency or fraction digits holds an amount, drawn with figures of equal width. */
 private val TextFieldOptions.holdsAmount: Boolean
@@ -405,7 +520,7 @@ private fun textFieldOutputTransformation(options: TextFieldOptions): OutputTran
 /** Leading icon, placeholder, input and secret toggle around a text field. */
 @Composable
 private fun TextFieldDecoration(
-    value: String,
+    isEmpty: Boolean,
     label: String,
     options: TextFieldOptions,
     secretRevealed: Boolean,
@@ -423,7 +538,7 @@ private fun TextFieldDecoration(
             )
         }
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty() && options.placeholder.isNotEmpty()) {
+            if (isEmpty && options.placeholder.isNotEmpty()) {
                 Text(
                     options.placeholder,
                     modifier = Modifier.fillMaxWidth(),
@@ -436,12 +551,17 @@ private fun TextFieldDecoration(
             }
             innerTextField()
         }
-        options.onClear?.let { ClearFieldButton(value, label, it) }
+        options.onClear?.let { ClearFieldButton(isEmpty, label, it) }
         if (options.isSecret) {
-            val language = LocalLocale.current.language
+            val language = LocalAppLocale.current.substringBefore('-').substringBefore('_')
+            val revealLabel =
+                stringResource(
+                    if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret,
+                    labelInSentence(label, language),
+                )
             TandemIconButton(
                 if (secretRevealed) Lucide.EyeOff else Lucide.Eye,
-                stringResource(if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret, labelInSentence(label, language)),
+                revealLabel,
                 sizeDp = 32,
                 iconSizeDp = 18,
                 tint = palette.muted,
@@ -453,11 +573,11 @@ private fun TextFieldDecoration(
 /** Empties a field that offers clearing, shown once it holds text. */
 @Composable
 private fun ClearFieldButton(
-    value: String,
+    isEmpty: Boolean,
     label: String,
     onClear: () -> Unit,
 ) {
-    if (value.isEmpty()) return
+    if (isEmpty) return
     TandemIconButton(
         Lucide.X,
         stringResource(Res.string.field_clear, label),

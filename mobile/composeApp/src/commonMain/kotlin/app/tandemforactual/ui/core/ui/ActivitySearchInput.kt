@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +62,7 @@ internal fun ActivitySearchInput(
     val searchPlaceholder = placeholder ?: stringResource(Res.string.activity_search_placeholder)
     val clearSearchLabel = stringResource(Res.string.activity_search_clear)
     val focusRequester = remember { FocusRequester() }
+    val state = rememberSyncedTextFieldState(value, onValueChange)
     FocusOnOpen(focusRequester, TandemMotion.ROUTE_MILLIS.toLong(), autoFocus, focusRequestKey)
     SurfaceCard {
         Row(
@@ -69,21 +71,19 @@ internal fun ActivitySearchInput(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
-            SearchTextField(value, onValueChange, searchPlaceholder, focusRequester)
-            if (value.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
+            SearchTextField(state, searchPlaceholder, focusRequester)
+            if (state.text.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
         }
     }
 }
 
 @Composable
 private fun RowScope.SearchTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     focusRequester: FocusRequester,
 ) {
     val palette = tandemPalette
-    val state = rememberSyncedTextFieldState(value, onValueChange)
     BasicTextField(
         state = state,
         modifier =
@@ -107,7 +107,7 @@ private fun RowScope.SearchTextField(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (value.isEmpty()) {
+                if (state.text.isEmpty()) {
                     Text(
                         placeholder,
                         color = palette.muted,

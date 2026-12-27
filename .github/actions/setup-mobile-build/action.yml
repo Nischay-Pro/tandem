@@ -137,7 +137,7 @@ runs:
         SDKMANAGER_OPTS: --sun-misc-unsafe-memory-access=allow
       with:
         cmdline-tools-version: 16111833
-        packages: "platform-tools platforms;android-37.0 build-tools;37.0.0"
+        packages: "platform-tools platforms;android-37.1 build-tools;37.0.0"
         accept-android-sdk-licenses: true
         log-accepted-android-sdk-licenses: false
 

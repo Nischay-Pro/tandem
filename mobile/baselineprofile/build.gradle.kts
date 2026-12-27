@@ -6,7 +6,9 @@ plugins {
 
 android {
   namespace = "app.tandemforactual.android.baselineprofile"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) { minorApiLevel = 1 }
+  }
 
   defaultConfig {
     minSdk = 28

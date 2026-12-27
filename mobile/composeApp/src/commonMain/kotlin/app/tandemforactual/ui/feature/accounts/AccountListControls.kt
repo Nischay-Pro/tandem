@@ -169,14 +169,14 @@ internal fun AccountSearchField(
                         lineHeight = TandemTypography.bodyLineHeight,
                     ),
                 cursorBrush = SolidColor(palette.accent),
-                decorator = { innerTextField -> AccountSearchDecoration(value, searchLabel, innerTextField) },
+                decorator = { innerTextField -> AccountSearchDecoration(state.text.isEmpty(), searchLabel, innerTextField) },
             )
             TandemIconButton(
                 Lucide.X,
                 stringResource(Res.string.accounts_clear_search),
                 sizeDp = 36,
                 iconSizeDp = 16,
-                enabled = value.isNotEmpty(),
+                enabled = state.text.isNotEmpty(),
                 onClick = onClear,
             )
         }
@@ -185,7 +185,7 @@ internal fun AccountSearchField(
 
 @Composable
 private fun AccountSearchDecoration(
-    value: String,
+    isEmpty: Boolean,
     searchLabel: String,
     innerTextField: @Composable () -> Unit,
 ) {
@@ -193,7 +193,7 @@ private fun AccountSearchDecoration(
         Modifier.fillMaxWidth().heightIn(min = 48.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) {
+        if (isEmpty) {
             Text(
                 searchLabel,
                 color = tandemPalette.muted,

@@ -104,13 +104,13 @@ internal fun currencySymbolTransformation(
     val separator = if (addSpace) NARROW_NO_BREAK_SPACE else ""
     return OutputTransformation {
         if (length == 0) return@OutputTransformation
+        applyAmountFractionStyles(fractionDigits)
         val negative = charAt(0) == '-'
         when {
             afterAmount -> append("$separator$symbol")
             negative -> insert(1, "$symbol$separator")
             else -> insert(0, "$symbol$separator")
         }
-        applyAmountFractionStyles(fractionDigits)
     }
 }
 

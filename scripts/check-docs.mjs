@@ -314,6 +314,15 @@ export function pinnedPnpmVersion(packageManager) {
     : undefined;
 }
 
+function compileSdkVersion(text) {
+  const minor = text.match(
+    /compileSdk\s*\{\s*version\s*=\s*release\((\d+)\)\s*\{\s*minorApiLevel\s*=\s*(\d+)\s*\}\s*\}/s,
+  );
+  if (minor) return minor[1] + "." + minor[2];
+  const plain = text.match(/compileSdk\s*=\s*(\d+)/);
+  return plain ? plain[1] : null;
+}
+
 export function checkVersions(repoRoot = root) {
   const get = (file) => readFileSync(join(repoRoot, file), "utf8");
   const packageJson = JSON.parse(get("package.json"));
@@ -326,6 +335,11 @@ export function checkVersions(repoRoot = root) {
   const errors = [];
   const getSource = (file, text, pattern) =>
     sourceVersion(file, text, pattern, errors);
+  const getCompileSdk = (file, text) => {
+    const version = compileSdkVersion(text);
+    if (!version) errors.push("Could not read compileSdk from " + file + ".");
+    return version;
+  };
   const catalogVersion = (key) =>
     getSource(
       "mobile/gradle/libs.versions.toml",
@@ -359,10 +373,9 @@ export function checkVersions(repoRoot = root) {
       /gradle-([\d.]+)-bin\.zip/,
     ),
     java: getSource("CI Java setup", action, /JAVA_HOME_(\d+)_/),
-    compileSdk: getSource(
+    compileSdk: getCompileSdk(
       "mobile/androidApp/build.gradle.kts",
       appBuild,
-      /compileSdk\s*=\s*(\d+)/,
     ),
     minSdk: getSource(
       "mobile/androidApp/build.gradle.kts",
@@ -401,7 +414,7 @@ export function checkVersions(repoRoot = root) {
     ],
     [
       "mobile/api-client/build.gradle.kts",
-      /compileSdk\s*=\s*(\d+)/,
+      "compileSdk",
       versions.compileSdk,
     ],
     [
@@ -411,7 +424,12 @@ export function checkVersions(repoRoot = root) {
     ],
   ];
   for (const [file, pattern, expected] of sourceChecks) {
-    const actual = sourceVersion(file, get(file), pattern, errors);
+    const actual =
+      pattern === "compileSdk"
+        ? compileSdkVersion(get(file))
+        : sourceVersion(file, get(file), pattern, errors);
+    if (pattern === "compileSdk" && !actual)
+      errors.push("Could not read compileSdk from " + file + ".");
     if (actual !== expected)
       errors.push(
         file + " has version " + actual + "; expected " + expected + ".",
@@ -483,14 +501,14 @@ export function checkVersions(repoRoot = root) {
     [
       "docs/develop/toolchain.md",
       "Android module SDK targets",
-      /Android \(compileSdk\s+(\d+),\s*minSdk\s+(\d+)\)/i,
+      /Android \(compileSdk\s+(\d+(?:\.\d+)?),\s*minSdk\s+(\d+)\)/i,
       versions.compileSdk,
       versions.minSdk,
     ],
     [
       "docs/develop/toolchain.md",
       "Android SDK",
-      /Android compile SDK:\s*(\d+),\s*minSdk:\s*(\d+)/i,
+      /Android compile SDK:\s*(\d+(?:\.\d+)?),\s*minSdk:\s*(\d+)/i,
       versions.compileSdk,
       versions.minSdk,
     ],
