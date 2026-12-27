@@ -136,16 +136,6 @@ const MILESTONES: Milestone[] = [
       "Catch missing date ranges, alert on expiring MFA, and merge duplicate accounts.",
   },
   {
-    id: "migration-suite",
-    date: "Planned",
-    title: "Migration suite & Fresh Start",
-    status: "upcoming",
-    badge: "Next",
-    compact: true,
-    description:
-      "Guided YNAB, Mint, Monarch, and Simplifi imports, plus one-click Fresh Start cloning.",
-  },
-  {
     id: "public-release",
     date: "Next",
     title: "Public release",
@@ -162,6 +152,16 @@ const MILESTONES: Milestone[] = [
     badge: "Current",
     description:
       "Public beta open across Google Play (tandem-testers), TestFlight, F-Droid, Obtainium, and nightly builds.",
+  },
+  {
+    id: "migration-suite",
+    date: "December 26, 2026",
+    title: "Migration suite & Fresh Start",
+    status: "done",
+    badge: "Shipped",
+    compact: true,
+    description:
+      "Guided YNAB, YNAB4, Mint, Monarch, Simplifi, and Firefly III imports, plus one-click Fresh Start cloning.",
   },
   {
     id: "safe-rule-apply",
