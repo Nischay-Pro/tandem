@@ -2,9 +2,9 @@
 
 Move historical transactions from another budgeting app into Tandem, or clone an existing budget with today's balances and no old transactions. Both tools live under **Settings → Your data** and run on this device without sending your export files to a Tandem service. They are hidden for the sample budget and when no budget is open, and unavailable in read-only mode.
 
-![Workflow diagram for Import from another app and Start fresh](../../images/diagrams/migration-workflow-light.svg)
-
 ## Import from another app
+
+![Import from another app wizard choosing source app and target budget](../../images/screenshots/pages/page-migration-wizard-light.webp)
 
 Open **Settings → Your data → Import from another app** to walk through the four steps:
 
@@ -41,6 +41,8 @@ Open **Settings → Your data → Import from another app** to walk through the 
 - **Brokerage holdings:** importing brokerage holdings snapshots isn't supported yet.
 
 ## Start fresh
+
+![Start fresh sheet choosing a name and what to keep in the new budget](../../images/screenshots/pages/page-fresh-start-light.webp)
 
 Open **Settings → Your data → Start fresh** to clone your current budget into a brand-new budget on your server with today's balances and no old transactions. Your original budget stays untouched.
 
