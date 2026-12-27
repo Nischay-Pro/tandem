@@ -1,10 +1,14 @@
 package app.tandemforactual.ui
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.templates.currencySymbolTransformation
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -28,6 +32,8 @@ class CurrencySymbolTransformationTest {
         composeTestRule.setContent {
             BasicTextField(
                 state = state,
+                modifier = Modifier.width(300.dp),
+                lineLimits = TextFieldLineLimits.SingleLine,
                 outputTransformation = transformation,
                 onTextLayout = { getResult ->
                     layout = getResult()
@@ -47,8 +53,11 @@ class CurrencySymbolTransformationTest {
             )
 
         assertEquals("-$1,234.50", layout.layoutInput.text.text)
-        assertTrue(layout.getCursorRect(0).left < layout.getCursorRect(1).left)
-        assertTrue(layout.getCursorRect(1).left < layout.getCursorRect(2).left)
+        assertEquals(1, layout.lineCount)
+        val r0 = layout.getCursorRect(0)
+        val r1 = layout.getCursorRect(1)
+        val r2 = layout.getCursorRect(2)
+        assertTrue(r0.left < r1.left && r1.left < r2.left, "r0=$r0 r1=$r1 r2=$r2 lineCount=${layout.lineCount}")
     }
 
     @Test
@@ -60,7 +69,11 @@ class CurrencySymbolTransformationTest {
             )
 
         assertEquals("-42.00\u202FCA$", layout.layoutInput.text.text)
-        assertTrue(layout.getCursorRect(6).left < layout.getCursorRect(10).left)
+        assertEquals(1, layout.lineCount)
+        val r0 = layout.getCursorRect(0)
+        val r6 = layout.getCursorRect(6)
+        val r10 = layout.getCursorRect(10)
+        assertTrue(r6.left < r10.left, "r0=$r0 r6=$r6 r10=$r10 lineCount=${layout.lineCount}")
     }
 
     @Test

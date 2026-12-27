@@ -315,10 +315,10 @@ export function pinnedPnpmVersion(packageManager) {
 }
 
 function compileSdkVersion(text) {
-  const minor = text.match(
-    /compileSdk\s*\{\s*version\s*=\s*release\((\d+)\)\s*\{\s*minorApiLevel\s*=\s*(\d+)\s*\}\s*\}/s,
+  const release = text.match(
+    /compileSdk\s*\{\s*version\s*=\s*release\((\d+)\)(?:\s*\{\s*minorApiLevel\s*=\s*(\d+)\s*\})?\s*\}/,
   );
-  if (minor) return minor[1] + "." + minor[2];
+  if (release) return release[2] ? `${release[1]}.${release[2]}` : release[1];
   const plain = text.match(/compileSdk\s*=\s*(\d+)/);
   return plain ? plain[1] : null;
 }
@@ -373,10 +373,7 @@ export function checkVersions(repoRoot = root) {
       /gradle-([\d.]+)-bin\.zip/,
     ),
     java: getSource("CI Java setup", action, /JAVA_HOME_(\d+)_/),
-    compileSdk: getCompileSdk(
-      "mobile/androidApp/build.gradle.kts",
-      appBuild,
-    ),
+    compileSdk: getCompileSdk("mobile/androidApp/build.gradle.kts", appBuild),
     minSdk: getSource(
       "mobile/androidApp/build.gradle.kts",
       appBuild,
@@ -412,11 +409,7 @@ export function checkVersions(repoRoot = root) {
       /^\s+image:\s+postgres:([\d.]+)-/m,
       versions.postgres,
     ],
-    [
-      "mobile/api-client/build.gradle.kts",
-      "compileSdk",
-      versions.compileSdk,
-    ],
+    ["mobile/api-client/build.gradle.kts", "compileSdk", versions.compileSdk],
     [
       "mobile/api-client/build.gradle.kts",
       /minSdk\s*=\s*(\d+)/,

@@ -94,18 +94,16 @@ private fun NumberTextFieldCard(
 ) {
     val selectAll = remember { SelectAllOnFocus() }
     val previousText = remember { mutableStateOf(value) }
-    val state =
-        rememberSyncedTextFieldState(value, onValueChange) { external ->
+    val synced =
+        rememberSyncedStringField(value, onValueChange) { external ->
             selectAll.focusChanged(false, external)
             previousText.value = external
         }
-    val flushPending = {
-        val current = state.text.toString()
-        if (current != value) onValueChange(current)
-    }
+    val state = synced.state
     LaunchedEffect(state, selectAll) {
         snapshotFlow { state.text.toString() to state.selection }
             .collect { (text, selection) ->
+                if (state.text.toString() != text || state.selection != selection) return@collect
                 val prev = previousText.value
                 val current = selectAll.value(prev)
                 if (text != prev || selection != current.selection) {
@@ -133,7 +131,7 @@ private fun NumberTextFieldCard(
             },
         ),
     ) { field ->
-        StateTextField(state, options, field, flushPending)
+        StateTextField(state, options, field, synced.flushPending)
     }
 }
 
@@ -144,13 +142,9 @@ private fun PlainTextFieldCard(
     onValueChange: (String) -> Unit,
     options: TextFieldOptions,
 ) {
-    val state = rememberSyncedTextFieldState(value, onValueChange)
-    val flushPending = {
-        val current = state.text.toString()
-        if (current != value) onValueChange(current)
-    }
-    TextFieldCardFrame(label, state, options) { field ->
-        StateTextField(state, options, field, flushPending)
+    val synced = rememberSyncedStringField(value, onValueChange)
+    TextFieldCardFrame(label, synced.state, options) { field ->
+        StateTextField(synced.state, options, field, synced.flushPending)
     }
 }
 
@@ -162,16 +156,9 @@ internal fun TextFieldCard(
     onValueChange: (TextFieldValue) -> Unit,
     options: TextFieldOptions = TextFieldOptions(),
 ) {
-    val state = rememberSyncedTextFieldValueState(value, onValueChange)
-    val flushPending = {
-        val currentText = state.text.toString()
-        val currentSelection = state.selection
-        if (currentText != value.text || currentSelection != value.selection) {
-            onValueChange(TextFieldValue(currentText, currentSelection))
-        }
-    }
-    TextFieldCardFrame(label, state, options) { field ->
-        StateTextField(state, options, field, flushPending)
+    val synced = rememberSyncedValueField(value, onValueChange)
+    TextFieldCardFrame(label, synced.state, options) { field ->
+        StateTextField(synced.state, options, field, synced.flushPending)
     }
 }
 
@@ -212,6 +199,11 @@ private fun StateTextField(
     }
 }
 
+private class SyncedTextField(
+    val state: TextFieldState,
+    val flushPending: () -> Unit,
+)
+
 /**
  * Bridges a controlled [value]/[onValueChange] string pair to a non-saveable Compose [TextFieldState].
  * Keeping it non-saveable ensures callers control saveability (never leaking secrets into SavedInstanceState).
@@ -221,7 +213,14 @@ internal fun rememberSyncedTextFieldState(
     value: String,
     onValueChange: (String) -> Unit,
     onExternalChange: ((String) -> Unit)? = null,
-): TextFieldState {
+): TextFieldState = rememberSyncedStringField(value, onValueChange, onExternalChange).state
+
+@Composable
+private fun rememberSyncedStringField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    onExternalChange: ((String) -> Unit)? = null,
+): SyncedTextField {
     val state = remember { TextFieldState(initialText = value) }
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
@@ -230,12 +229,23 @@ internal fun rememberSyncedTextFieldState(
     val inFlight = remember { ArrayDeque<String>() }
     val lastEmitted = remember { mutableStateOf<String?>(null) }
     var reconcileVersion by remember { mutableIntStateOf(0) }
+    val emitIfNeeded = { text: String ->
+        if (state.text.toString() == text && (text != latestValue || text != lastExternal.value || inFlight.isNotEmpty())) {
+            if (text != lastEmitted.value) {
+                inFlight.addLast(text)
+                lastEmitted.value = text
+                latestOnValueChange(text)
+                reconcileVersion += 1
+            }
+        }
+    }
     SideEffect {
         if (value != lastExternal.value) {
             lastExternal.value = value
             val ackIndex = inFlight.indexOf(value)
             if (ackIndex >= 0) {
                 repeat(ackIndex + 1) { inFlight.removeFirst() }
+                if (inFlight.isEmpty()) lastEmitted.value = null
             } else {
                 inFlight.clear()
                 lastEmitted.value = null
@@ -250,7 +260,10 @@ internal fun rememberSyncedTextFieldState(
         if (reconcileVersion == 0) return@LaunchedEffect
         val emitted = lastEmitted.value ?: return@LaunchedEffect
         val currentText = state.text.toString()
-        if (currentText == emitted && currentText != latestValue) {
+        if (currentText == latestValue) {
+            inFlight.clear()
+            lastEmitted.value = null
+        } else if (currentText == emitted) {
             inFlight.clear()
             lastEmitted.value = null
             state.replacePreservingSelection(latestValue)
@@ -258,16 +271,9 @@ internal fun rememberSyncedTextFieldState(
     }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() }
-            .collect { text ->
-                if (state.text.toString() == text && text != latestValue && text != lastExternal.value) {
-                    inFlight.addLast(text)
-                    lastEmitted.value = text
-                    latestOnValueChange(text)
-                    reconcileVersion += 1
-                }
-            }
+            .collect { text -> emitIfNeeded(text) }
     }
-    return state
+    return remember(state) { SyncedTextField(state) { emitIfNeeded(state.text.toString()) } }
 }
 
 /** Bridges a controlled [TextFieldValue]/[onValueChange] pair to a non-saveable Compose [TextFieldState]. */
@@ -275,7 +281,13 @@ internal fun rememberSyncedTextFieldState(
 internal fun rememberSyncedTextFieldValueState(
     value: TextFieldValue,
     onValueChange: (TextFieldValue) -> Unit,
-): TextFieldState {
+): TextFieldState = rememberSyncedValueField(value, onValueChange).state
+
+@Composable
+private fun rememberSyncedValueField(
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+): SyncedTextField {
     val state = remember { TextFieldState(initialText = value.text, initialSelection = value.selection) }
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
@@ -283,6 +295,19 @@ internal fun rememberSyncedTextFieldValueState(
     val inFlight = remember { ArrayDeque<Pair<String, TextRange>>() }
     val lastEmitted = remember { mutableStateOf<Pair<String, TextRange>?>(null) }
     var reconcileVersion by remember { mutableIntStateOf(0) }
+    val emitIfNeeded = { text: String, selection: TextRange ->
+        val current = state.text.toString() to state.selection
+        val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
+        val last = lastExternal.value.text to lastExternal.value.selection
+        if (current == (text to selection) && (current != latest || current != last || inFlight.isNotEmpty())) {
+            if (current != lastEmitted.value) {
+                inFlight.addLast(current)
+                lastEmitted.value = current
+                latestOnValueChange(TextFieldValue(text, selection))
+                reconcileVersion += 1
+            }
+        }
+    }
     SideEffect {
         val targetSelection = coercedSelection(value.selection, value.text.length)
         val normalized = TextFieldValue(value.text, targetSelection)
@@ -292,6 +317,7 @@ internal fun rememberSyncedTextFieldValueState(
             val ackIndex = inFlight.indexOf(key)
             if (ackIndex >= 0) {
                 repeat(ackIndex + 1) { inFlight.removeFirst() }
+                if (inFlight.isEmpty()) lastEmitted.value = null
             } else {
                 inFlight.clear()
                 lastEmitted.value = null
@@ -306,7 +332,10 @@ internal fun rememberSyncedTextFieldValueState(
         val emitted = lastEmitted.value ?: return@LaunchedEffect
         val current = state.text.toString() to state.selection
         val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
-        if (current == emitted && current != latest) {
+        if (current == latest) {
+            inFlight.clear()
+            lastEmitted.value = null
+        } else if (current == emitted) {
             inFlight.clear()
             lastEmitted.value = null
             state.replaceWith(latest.first, latest.second)
@@ -314,19 +343,9 @@ internal fun rememberSyncedTextFieldValueState(
     }
     LaunchedEffect(state) {
         snapshotFlow { state.text.toString() to state.selection }
-            .collect { (text, selection) ->
-                val current = state.text.toString() to state.selection
-                val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
-                val last = lastExternal.value.text to lastExternal.value.selection
-                if (current == (text to selection) && current != latest && current != last) {
-                    inFlight.addLast(current)
-                    lastEmitted.value = current
-                    latestOnValueChange(TextFieldValue(text, selection))
-                    reconcileVersion += 1
-                }
-            }
+            .collect { (text, selection) -> emitIfNeeded(text, selection) }
     }
-    return state
+    return remember(state) { SyncedTextField(state) { emitIfNeeded(state.text.toString(), state.selection) } }
 }
 
 private fun TextFieldState.replacePreservingSelection(text: String) {
