@@ -33,7 +33,9 @@ if (signingChannel != null) {
 
 android {
   namespace = "app.tandemforactual.wear"
-  compileSdk = 37
+  compileSdk {
+    version = release(37) { minorApiLevel = 1 }
+  }
 
   defaultConfig {
     applicationId = "app.tandemforactual.android"

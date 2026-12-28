@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.keyboard
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.Text
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -27,7 +28,7 @@ class TypingStateTest {
             typing.TrackTyping {
                 Column {
                     Text("Budget")
-                    BasicTextField("", {}, Modifier.testTag("field"))
+                    BasicTextField(rememberTextFieldState(), Modifier.testTag("field"))
                 }
             }
         }

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -72,7 +73,7 @@ class RowJumpTest {
     private var lockedSync by mutableStateOf(false)
     private var showLater by mutableStateOf(false)
     private var noteTaps = 0
-    private var note by mutableStateOf("")
+    private val note = TextFieldState()
     private lateinit var focusManager: FocusManager
     private lateinit var inputModes: InputModeManager
     private var probeTaps = 0
@@ -122,7 +123,7 @@ class RowJumpTest {
             ListRow("Language", leading = RowLeading.Icon(Lucide.Languages), onClick = { languageTaps += 1 })
             ToggleRow("Start on a weekday", "Move the start back", checked = weekday) { weekday = it }
             ListRow("Note", leading = RowLeading.None, onClick = { noteTaps += 1 }, trailingContent = {
-                BasicTextField(note, { note = it }, Modifier.width(120.dp).testTag("note-field"))
+                BasicTextField(note, Modifier.width(120.dp).testTag("note-field"))
             })
             if (showLater) ToggleRow("Later row", checked = false) {}
             Box(

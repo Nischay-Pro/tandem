@@ -17,6 +17,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.OutputTransformation
+import androidx.compose.foundation.text.input.TextFieldBuffer
+import androidx.compose.foundation.text.input.insert
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -30,13 +33,12 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.OffsetMapping
-import androidx.compose.ui.text.input.TransformedText
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.NARROW_NO_BREAK_SPACE
 import app.tandemforactual.ui.core.TANDEM_STATUS_CHIP_TINT_ALPHA
@@ -44,7 +46,7 @@ import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.inputs.pointerHighlight
-import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.money.amountFractionRanges
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -98,50 +100,29 @@ internal fun currencySymbolTransformation(
     afterAmount: Boolean,
     addSpace: Boolean,
     fractionDigits: Int = 0,
-): VisualTransformation {
+): OutputTransformation {
     val separator = if (addSpace) NARROW_NO_BREAK_SPACE else ""
-    return VisualTransformation { value ->
-        val original = value.text
-        if (original.isEmpty()) {
-            TransformedText(value, OffsetMapping.Identity)
-        } else {
-            val negative = original.startsWith('-')
-            val insertionLength = symbol.length + separator.length
-            val transformed =
-                when {
-                    afterAmount -> "$original$separator$symbol"
-                    negative -> "-${symbol}${separator}${original.drop(1)}"
-                    else -> "$symbol$separator$original"
-                }
-            val offsetMapping =
-                object : OffsetMapping {
-                    override fun originalToTransformed(offset: Int): Int =
-                        when {
-                            afterAmount -> offset.coerceIn(0, original.length)
-                            negative && offset > 0 -> (offset + insertionLength).coerceAtMost(transformed.length)
-                            negative -> 0
-                            else -> (offset + insertionLength).coerceAtMost(transformed.length)
-                        }
-
-                    override fun transformedToOriginal(offset: Int): Int =
-                        when {
-                            afterAmount -> offset.coerceIn(0, original.length)
-                            negative && offset == 0 -> 0
-                            negative && offset <= 1 + insertionLength -> 1
-                            negative && offset > 1 + insertionLength -> (offset - insertionLength).coerceIn(0, original.length)
-                            offset <= insertionLength -> 0
-                            else -> (offset - insertionLength).coerceIn(0, original.length)
-                        }
-                }
-            TransformedText(amountAnnotatedString(transformed, fractionDigits), offsetMapping)
+    return OutputTransformation {
+        if (length == 0) return@OutputTransformation
+        applyAmountFractionStyles(fractionDigits)
+        val negative = charAt(0) == '-'
+        when {
+            afterAmount -> append("$separator$symbol")
+            negative -> insert(1, "$symbol$separator")
+            else -> insert(0, "$symbol$separator")
         }
     }
 }
 
-internal fun amountFractionTransformation(fractionDigits: Int): VisualTransformation =
-    VisualTransformation { value ->
-        TransformedText(amountAnnotatedString(value.text, fractionDigits), OffsetMapping.Identity)
+internal fun amountFractionTransformation(fractionDigits: Int): OutputTransformation =
+    OutputTransformation { applyAmountFractionStyles(fractionDigits) }
+
+private fun TextFieldBuffer.applyAmountFractionStyles(fractionDigits: Int) {
+    val ranges = amountFractionRanges(asCharSequence().toString(), fractionDigits)
+    ranges.forEach { range ->
+        addStyle(SpanStyle(fontSize = 0.75.em), range.first, range.last + 1)
     }
+}
 
 internal fun transactionTypeColor(
     type: String,

@@ -14,26 +14,32 @@ import androidx.compose.ui.unit.em
 import app.tandemforactual.ui.design.theme.TABULAR_NUMERALS_STYLE
 import app.tandemforactual.ui.design.theme.tandemPalette
 
+internal fun amountFractionRanges(
+    value: String,
+    fractionDigits: Int = 2,
+): List<IntRange> {
+    if (fractionDigits <= 0 || value.isEmpty()) return emptyList()
+
+    return buildList {
+        value.forEachIndexed { separatorIndex, separator ->
+            if (separator !in AMOUNT_DECIMAL_SEPARATORS || separatorIndex == 0) return@forEachIndexed
+            if (!value[separatorIndex - 1].isDigit()) return@forEachIndexed
+            val firstFractionDigit = separatorIndex + 1
+            val lastFractionDigit = firstFractionDigit + fractionDigits - 1
+            if (lastFractionDigit >= value.length) return@forEachIndexed
+            if (value.substring(firstFractionDigit, lastFractionDigit + 1).any { !it.isDigit() }) return@forEachIndexed
+            if (lastFractionDigit + 1 < value.length && value[lastFractionDigit + 1].isDigit()) return@forEachIndexed
+            if (lastFractionDigit + 1 < value.length && value[lastFractionDigit + 1] in AMOUNT_DECIMAL_SEPARATORS) return@forEachIndexed
+            add(firstFractionDigit..lastFractionDigit)
+        }
+    }
+}
+
 internal fun amountAnnotatedString(
     value: String,
     fractionDigits: Int = 2,
 ): AnnotatedString {
-    if (fractionDigits <= 0 || value.isEmpty()) return AnnotatedString(value)
-
-    val fractionRanges =
-        buildList {
-            value.forEachIndexed { separatorIndex, separator ->
-                if (separator !in AMOUNT_DECIMAL_SEPARATORS || separatorIndex == 0) return@forEachIndexed
-                if (!value[separatorIndex - 1].isDigit()) return@forEachIndexed
-                val firstFractionDigit = separatorIndex + 1
-                val lastFractionDigit = firstFractionDigit + fractionDigits - 1
-                if (lastFractionDigit >= value.length) return@forEachIndexed
-                if (value.substring(firstFractionDigit, lastFractionDigit + 1).any { !it.isDigit() }) return@forEachIndexed
-                if (lastFractionDigit + 1 < value.length && value[lastFractionDigit + 1].isDigit()) return@forEachIndexed
-                if (lastFractionDigit + 1 < value.length && value[lastFractionDigit + 1] in AMOUNT_DECIMAL_SEPARATORS) return@forEachIndexed
-                add(firstFractionDigit..lastFractionDigit)
-            }
-        }
+    val fractionRanges = amountFractionRanges(value, fractionDigits)
     if (fractionRanges.isEmpty()) return AnnotatedString(value)
 
     return buildAnnotatedString {

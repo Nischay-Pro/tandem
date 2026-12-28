@@ -15,7 +15,7 @@ persistence and sync lifecycle are documented in
 For a source build, see [Build Tandem from source](build-from-source.md). For
 the test commands and platform coverage, see [Test Tandem](testing.md).
 
-The module targets Android (compileSdk 37, minSdk 26) and iOS (device ARM64 and
+The module targets Android (compileSdk 37.1, minSdk 26) and iOS (device ARM64 and
 Apple Silicon simulator). iOS framework compilation and Xcode integration run on
 macOS, because a Linux build cannot validate Apple toolchains.
 
@@ -31,7 +31,7 @@ macOS, because a Linux build cannot validate Apple toolchains.
 - ktlint Gradle plugin: 15.0.1
 - Kover: 0.9.11
 - JVM runtime: Java 25
-- Android compile SDK: 37, minSdk: 26
+- Android compile SDK: 37.1, minSdk: 26
 - Xcode 27 with the iOS 27 SDK (GitHub `xcode-27` runner, which App Store uploads need from April 2027)
 
 These are the versions used by the build and CI. The documentation check compares

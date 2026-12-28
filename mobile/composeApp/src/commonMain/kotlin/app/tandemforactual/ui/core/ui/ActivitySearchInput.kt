@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.FocusOnOpen
+import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldState
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -59,6 +62,7 @@ internal fun ActivitySearchInput(
     val searchPlaceholder = placeholder ?: stringResource(Res.string.activity_search_placeholder)
     val clearSearchLabel = stringResource(Res.string.activity_search_clear)
     val focusRequester = remember { FocusRequester() }
+    val state = rememberSyncedTextFieldState(value, onValueChange)
     FocusOnOpen(focusRequester, TandemMotion.ROUTE_MILLIS.toLong(), autoFocus, focusRequestKey)
     SurfaceCard {
         Row(
@@ -67,30 +71,28 @@ internal fun ActivitySearchInput(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
-            SearchTextField(value, onValueChange, searchPlaceholder, focusRequester)
-            if (value.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
+            SearchTextField(state, searchPlaceholder, focusRequester)
+            if (state.text.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
         }
     }
 }
 
 @Composable
 private fun RowScope.SearchTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     placeholder: String,
     focusRequester: FocusRequester,
 ) {
     val palette = tandemPalette
     BasicTextField(
-        value = value,
-        onValueChange = onValueChange,
+        state = state,
         modifier =
             Modifier
                 .weight(1f)
                 .heightIn(min = 48.dp)
                 .focusRequester(focusRequester)
                 .semantics { contentDescription = placeholder },
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
         textStyle =
             TextStyle(
@@ -100,12 +102,12 @@ private fun RowScope.SearchTextField(
                 textAlign = TextAlign.Start,
             ),
         cursorBrush = SolidColor(palette.accent),
-        decorationBox = { innerTextField ->
+        decorator = { innerTextField ->
             Box(
                 Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 contentAlignment = Alignment.CenterStart,
             ) {
-                if (value.isEmpty()) {
+                if (state.text.isEmpty()) {
                     Text(
                         placeholder,
                         color = palette.muted,

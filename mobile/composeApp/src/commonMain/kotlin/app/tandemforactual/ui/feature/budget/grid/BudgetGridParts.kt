@@ -18,6 +18,7 @@ import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -59,6 +60,7 @@ import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
 import app.tandemforactual.ui.design.templates.handleAmountKeypadKey
 import app.tandemforactual.ui.design.templates.handleClipboardKey
+import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldValueState
 import app.tandemforactual.ui.design.theme.KeypadFold
 import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -102,9 +104,9 @@ internal fun BudgetGridEditor(
         tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
         label = "grid editor outline",
     )
+    val state = rememberSyncedTextFieldValueState(grid.draft) { grid.draft = it }
     BasicTextField(
-        value = grid.draft,
-        onValueChange = { grid.draft = it },
+        state = state,
         modifier =
             modifier
                 .testTag(GRID_EDITOR_TAG)
@@ -118,7 +120,7 @@ internal fun BudgetGridEditor(
                     val stroke = 1.5.dp.toPx()
                     drawRect(outline, topLeft = Offset(0f, size.height - stroke), size = Size(size.width, stroke))
                 }.padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.xxSmall),
-        singleLine = true,
+        lineLimits = TextFieldLineLimits.SingleLine,
         readOnly = true,
         textStyle =
             TextStyle(

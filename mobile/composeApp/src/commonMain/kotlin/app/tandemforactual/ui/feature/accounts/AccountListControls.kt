@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -45,6 +46,7 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.FocusOnOpen
+import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldState
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -141,6 +143,7 @@ internal fun AccountSearchField(
     val palette = tandemPalette
     val focusRequester = remember { FocusRequester() }
     val searchLabel = stringResource(Res.string.accounts_search)
+    val state = rememberSyncedTextFieldState(value, onValueChange)
     FocusOnOpen(focusRequester, TandemMotion.REVEAL_MILLIS.toLong(), true, Unit)
     SurfaceCard {
         Row(
@@ -150,15 +153,14 @@ internal fun AccountSearchField(
         ) {
             Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
             BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
+                state = state,
                 modifier =
                     Modifier
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .focusRequester(focusRequester)
                         .semantics { contentDescription = searchLabel },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                 textStyle =
                     TextStyle(
@@ -167,14 +169,14 @@ internal fun AccountSearchField(
                         lineHeight = TandemTypography.bodyLineHeight,
                     ),
                 cursorBrush = SolidColor(palette.accent),
-                decorationBox = { innerTextField -> AccountSearchDecoration(value, searchLabel, innerTextField) },
+                decorator = { innerTextField -> AccountSearchDecoration(state.text.isEmpty(), searchLabel, innerTextField) },
             )
             TandemIconButton(
                 Lucide.X,
                 stringResource(Res.string.accounts_clear_search),
                 sizeDp = 36,
                 iconSizeDp = 16,
-                enabled = value.isNotEmpty(),
+                enabled = state.text.isNotEmpty(),
                 onClick = onClear,
             )
         }
@@ -183,7 +185,7 @@ internal fun AccountSearchField(
 
 @Composable
 private fun AccountSearchDecoration(
-    value: String,
+    isEmpty: Boolean,
     searchLabel: String,
     innerTextField: @Composable () -> Unit,
 ) {
@@ -191,7 +193,7 @@ private fun AccountSearchDecoration(
         Modifier.fillMaxWidth().heightIn(min = 48.dp),
         contentAlignment = Alignment.CenterStart,
     ) {
-        if (value.isEmpty()) {
+        if (isEmpty) {
             Text(
                 searchLabel,
                 color = tandemPalette.muted,

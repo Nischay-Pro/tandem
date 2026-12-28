@@ -21,8 +21,8 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -72,6 +72,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldState
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -271,6 +272,7 @@ private fun QuickJumpField(
     val palette = tandemPalette
     val focusRequester = remember { FocusRequester() }
     val label = stringResource(Res.string.quick_jump_search)
+    val state = rememberSyncedTextFieldState(query, onQueryChange)
     LaunchedEffect(Unit) { runCatching { focusRequester.requestFocus() } }
     SurfaceCard {
         Row(
@@ -280,8 +282,7 @@ private fun QuickJumpField(
         ) {
             Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
             BasicTextField(
-                value = query,
-                onValueChange = onQueryChange,
+                state = state,
                 modifier =
                     Modifier
                         .weight(1f)
@@ -292,19 +293,23 @@ private fun QuickJumpField(
                             if (handled && event.type == KeyEventType.KeyDown) onKey(event.key)
                             handled
                         }.semantics { contentDescription = label },
-                singleLine = true,
+                lineLimits = TextFieldLineLimits.SingleLine,
                 keyboardOptions =
                     KeyboardOptions(
                         capitalization = KeyboardCapitalization.None,
                         autoCorrectEnabled = false,
                         imeAction = ImeAction.Go,
                     ),
-                keyboardActions = KeyboardActions(onGo = { onKey(Key.Enter) }),
+                onKeyboardAction = {
+                    val current = state.text.toString()
+                    if (current != query) onQueryChange(current)
+                    onKey(Key.Enter)
+                },
                 textStyle = TextStyle(color = palette.text, fontSize = TandemTypography.body, lineHeight = TandemTypography.bodyLineHeight),
                 cursorBrush = SolidColor(palette.accent),
-                decorationBox = { inner ->
+                decorator = { inner ->
                     Box(Modifier.fillMaxWidth().heightIn(min = 48.dp), contentAlignment = Alignment.CenterStart) {
-                        if (query.isEmpty()) {
+                        if (state.text.isEmpty()) {
                             Text(
                                 label,
                                 color = palette.muted,

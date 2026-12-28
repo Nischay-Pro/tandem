@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -128,7 +129,7 @@ class AccountScreensWordingTest {
         composeTestRule.setContent {
             val focus = remember { FocusRequester() }
             FocusOnOpen(focus, SETTLE_MILLIS, enabled = true, key = Unit)
-            BasicTextField("", {}, Modifier.focusRequester(focus).semantics { contentDescription = "Name" })
+            BasicTextField(rememberTextFieldState(), Modifier.focusRequester(focus).semantics { contentDescription = "Name" })
         }
         composeTestRule.mainClock.advanceTimeByFrame()
         composeTestRule.onNodeWithContentDescription("Name").assertIsNotFocused()
