@@ -10,9 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicSecureTextField
 import androidx.compose.foundation.text.BasicTextField
-import androidx.compose.foundation.text.KeyboardActionScope
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.OutputTransformation
 import androidx.compose.foundation.text.input.TextFieldDecorator
 import androidx.compose.foundation.text.input.TextFieldLineLimits
@@ -24,12 +21,9 @@ import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -41,12 +35,9 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -199,177 +190,6 @@ private fun StateTextField(
     }
 }
 
-private class SyncedTextField(
-    val state: TextFieldState,
-    val flushPending: () -> Unit,
-)
-
-/**
- * Bridges a controlled [value]/[onValueChange] string pair to a non-saveable Compose [TextFieldState].
- * Keeping it non-saveable ensures callers control saveability (never leaking secrets into SavedInstanceState).
- */
-@Composable
-internal fun rememberSyncedTextFieldState(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onExternalChange: ((String) -> Unit)? = null,
-): TextFieldState = rememberSyncedStringField(value, onValueChange, onExternalChange).state
-
-@Composable
-private fun rememberSyncedStringField(
-    value: String,
-    onValueChange: (String) -> Unit,
-    onExternalChange: ((String) -> Unit)? = null,
-): SyncedTextField {
-    val state = remember { TextFieldState(initialText = value) }
-    val latestValue by rememberUpdatedState(value)
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    val latestOnExternalChange by rememberUpdatedState(onExternalChange)
-    val lastExternal = remember { mutableStateOf(value) }
-    val inFlight = remember { ArrayDeque<String>() }
-    val lastEmitted = remember { mutableStateOf<String?>(null) }
-    var reconcileVersion by remember { mutableIntStateOf(0) }
-    val emitIfNeeded = { text: String ->
-        if (state.text.toString() == text && (text != latestValue || text != lastExternal.value || inFlight.isNotEmpty())) {
-            if (text != lastEmitted.value) {
-                inFlight.addLast(text)
-                lastEmitted.value = text
-                latestOnValueChange(text)
-                reconcileVersion += 1
-            }
-        }
-    }
-    SideEffect {
-        if (value != lastExternal.value) {
-            lastExternal.value = value
-            val ackIndex = inFlight.indexOf(value)
-            if (ackIndex >= 0) {
-                repeat(ackIndex + 1) { inFlight.removeFirst() }
-                if (inFlight.isEmpty()) lastEmitted.value = null
-            } else {
-                inFlight.clear()
-                lastEmitted.value = null
-                if (state.text.toString() != value) {
-                    state.replacePreservingSelection(value)
-                }
-                latestOnExternalChange?.invoke(value)
-            }
-        }
-    }
-    LaunchedEffect(reconcileVersion) {
-        if (reconcileVersion == 0) return@LaunchedEffect
-        val emitted = lastEmitted.value ?: return@LaunchedEffect
-        val currentText = state.text.toString()
-        if (currentText == latestValue) {
-            inFlight.clear()
-            lastEmitted.value = null
-        } else if (currentText == emitted) {
-            inFlight.clear()
-            lastEmitted.value = null
-            state.replacePreservingSelection(latestValue)
-        }
-    }
-    LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() }
-            .collect { text -> emitIfNeeded(text) }
-    }
-    return remember(state) { SyncedTextField(state) { emitIfNeeded(state.text.toString()) } }
-}
-
-/** Bridges a controlled [TextFieldValue]/[onValueChange] pair to a non-saveable Compose [TextFieldState]. */
-@Composable
-internal fun rememberSyncedTextFieldValueState(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-): TextFieldState = rememberSyncedValueField(value, onValueChange).state
-
-@Composable
-private fun rememberSyncedValueField(
-    value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit,
-): SyncedTextField {
-    val state = remember { TextFieldState(initialText = value.text, initialSelection = value.selection) }
-    val latestValue by rememberUpdatedState(value)
-    val latestOnValueChange by rememberUpdatedState(onValueChange)
-    val lastExternal = remember { mutableStateOf(value) }
-    val inFlight = remember { ArrayDeque<Pair<String, TextRange>>() }
-    val lastEmitted = remember { mutableStateOf<Pair<String, TextRange>?>(null) }
-    var reconcileVersion by remember { mutableIntStateOf(0) }
-    val emitIfNeeded = { text: String, selection: TextRange ->
-        val current = state.text.toString() to state.selection
-        val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
-        val last = lastExternal.value.text to lastExternal.value.selection
-        if (current == (text to selection) && (current != latest || current != last || inFlight.isNotEmpty())) {
-            if (current != lastEmitted.value) {
-                inFlight.addLast(current)
-                lastEmitted.value = current
-                latestOnValueChange(TextFieldValue(text, selection))
-                reconcileVersion += 1
-            }
-        }
-    }
-    SideEffect {
-        val targetSelection = coercedSelection(value.selection, value.text.length)
-        val normalized = TextFieldValue(value.text, targetSelection)
-        if (normalized.text != lastExternal.value.text || normalized.selection != lastExternal.value.selection) {
-            lastExternal.value = normalized
-            val key = normalized.text to normalized.selection
-            val ackIndex = inFlight.indexOf(key)
-            if (ackIndex >= 0) {
-                repeat(ackIndex + 1) { inFlight.removeFirst() }
-                if (inFlight.isEmpty()) lastEmitted.value = null
-            } else {
-                inFlight.clear()
-                lastEmitted.value = null
-                if (state.text.toString() != normalized.text || state.selection != normalized.selection) {
-                    state.replaceWith(normalized.text, normalized.selection)
-                }
-            }
-        }
-    }
-    LaunchedEffect(reconcileVersion) {
-        if (reconcileVersion == 0) return@LaunchedEffect
-        val emitted = lastEmitted.value ?: return@LaunchedEffect
-        val current = state.text.toString() to state.selection
-        val latest = latestValue.text to coercedSelection(latestValue.selection, latestValue.text.length)
-        if (current == latest) {
-            inFlight.clear()
-            lastEmitted.value = null
-        } else if (current == emitted) {
-            inFlight.clear()
-            lastEmitted.value = null
-            state.replaceWith(latest.first, latest.second)
-        }
-    }
-    LaunchedEffect(state) {
-        snapshotFlow { state.text.toString() to state.selection }
-            .collect { (text, selection) -> emitIfNeeded(text, selection) }
-    }
-    return remember(state) { SyncedTextField(state) { emitIfNeeded(state.text.toString(), state.selection) } }
-}
-
-private fun TextFieldState.replacePreservingSelection(text: String) {
-    val nextSelection = coercedSelection(selection, text.length)
-    replaceWith(text, nextSelection)
-}
-
-private fun TextFieldState.replaceWith(
-    text: String,
-    targetSelection: TextRange,
-) {
-    edit {
-        if (asCharSequence().toString() != text) {
-            replace(0, length, text)
-        }
-        selection = targetSelection
-    }
-}
-
-private fun coercedSelection(
-    selection: TextRange,
-    length: Int,
-): TextRange = TextRange(selection.start.coerceIn(0, length), selection.end.coerceIn(0, length))
-
 private class TextFieldParts(
     val modifier: Modifier,
     val textStyle: TextStyle,
@@ -440,65 +260,12 @@ private fun TextFieldCardFrame(
                             state.text.isEmpty(),
                             label,
                             options,
-                            secretRevealed,
-                            { secretRevealed = !secretRevealed },
+                            SecretToggle(secretRevealed) { secretRevealed = !secretRevealed },
                             innerTextField,
                         )
                     },
             ),
         )
-    }
-}
-
-/** The keyboard for a field: a secret one without suggestions, and a Done key when Enter submits the form. */
-internal fun textFieldKeyboardOptions(options: TextFieldOptions): KeyboardOptions {
-    val base =
-        options.keyboardOptions ?: if (options.isSecret) {
-            KeyboardOptions(
-                capitalization = KeyboardCapitalization.None,
-                autoCorrectEnabled = false,
-                keyboardType = options.secretKeyboardType,
-            )
-        } else {
-            KeyboardOptions.Default
-        }
-    return if (options.onSubmit != null && options.keyboardOptions == null) base.copy(imeAction = ImeAction.Done) else base
-}
-
-private fun textFieldKeyboardActionHandler(
-    options: TextFieldOptions,
-    imeAction: ImeAction,
-    flushPending: () -> Unit,
-): KeyboardActionHandler? {
-    options.onSubmit?.let { submit ->
-        if (imeAction == ImeAction.Done || imeAction == ImeAction.Go || imeAction == ImeAction.Search) {
-            return KeyboardActionHandler {
-                flushPending()
-                submit()
-            }
-        }
-        return null
-    }
-    val actions = options.keyboardActions ?: return null
-    val action =
-        when (imeAction) {
-            ImeAction.Done -> actions.onDone
-            ImeAction.Go -> actions.onGo
-            ImeAction.Search -> actions.onSearch
-            ImeAction.Send -> actions.onSend
-            ImeAction.Next -> actions.onNext
-            ImeAction.Previous -> actions.onPrevious
-            else -> null
-        }
-    return action?.let { callback ->
-        KeyboardActionHandler { performDefaultAction ->
-            flushPending()
-            val scope =
-                object : KeyboardActionScope {
-                    override fun defaultKeyboardAction(imeAction: ImeAction) = performDefaultAction()
-                }
-            with(scope) { callback() }
-        }
     }
 }
 
@@ -536,14 +303,18 @@ private fun textFieldOutputTransformation(options: TextFieldOptions): OutputTran
         }
     }
 
+private class SecretToggle(
+    val revealed: Boolean,
+    val onToggle: () -> Unit,
+)
+
 /** Leading icon, placeholder, input and secret toggle around a text field. */
 @Composable
 private fun TextFieldDecoration(
     isEmpty: Boolean,
     label: String,
     options: TextFieldOptions,
-    secretRevealed: Boolean,
-    onToggleSecret: () -> Unit,
+    secret: SecretToggle,
     innerTextField: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
@@ -575,16 +346,17 @@ private fun TextFieldDecoration(
             val language = LocalAppLocale.current.substringBefore('-').substringBefore('_')
             val revealLabel =
                 stringResource(
-                    if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret,
+                    if (secret.revealed) Res.string.field_hide_secret else Res.string.field_show_secret,
                     labelInSentence(label, language),
                 )
             TandemIconButton(
-                if (secretRevealed) Lucide.EyeOff else Lucide.Eye,
+                if (secret.revealed) Lucide.EyeOff else Lucide.Eye,
                 revealLabel,
                 sizeDp = 32,
                 iconSizeDp = 18,
                 tint = palette.muted,
-            ) { onToggleSecret() }
+                onClick = secret.onToggle,
+            )
         }
     }
 }
