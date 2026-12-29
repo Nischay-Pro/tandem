@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.platform.ShakeListener
 import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.reviewEditCount
@@ -41,6 +42,7 @@ import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.session.shownStatus
 import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.headerSyncCaption
@@ -134,7 +136,7 @@ internal fun ShellFrame(
     )
     val headerClockMs = rememberHeaderClock(ctx, isAppInForeground)
     val deviceOnline by DeviceConnectivity.online.collectAsState()
-    val cloudStatus = rememberSettledCloudStatus(mainCloudStatus(ctx, deviceOnline == false))
+    val cloudStatus = rememberSettledCloudStatus(mainCloudStatus(state, ctx.mobileSession, deviceOnline == false))
     val chrome = ShellChromeState(ctx, window, cloudStatus, headerClockMs)
     val tabletopFold by ctx.env.tabletopFold.collectAsState()
     val noticeClearance = remember { NoticeClearance() }
@@ -193,26 +195,29 @@ internal fun headerClockDelayMs(
 }
 
 internal fun mainCloudStatus(
-    ctx: ShellContext,
+    state: AppState,
+    mobileSession: TandemMobileSession,
     deviceOffline: Boolean,
 ): MainCloudStatus {
-    val mobileSession = ctx.mobileSession
-    val state = ctx.state
-    return resolveMainCloudStatus(
-        syncEnabled =
-            state.selectedBudgetId.isNotBlank() &&
-                !isDemoBudgetId(state.selectedBudgetId) &&
-                (mobileSession.isAuthenticated || mobileSession.isRestoringStoredSession),
-        isSyncing = mobileSession.isSyncing,
-        hasSyncError = mobileSession.syncError != null,
-        persistedSyncStatus = mobileSession.localSyncState?.status,
-        pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
-        hasSuccessfulSync = mobileSession.localSyncState?.lastSyncedAtEpochMs != null,
-        hasPendingBudgetChanges =
-            mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0 ||
-                (mobileSession.unsentInCopy[state.selectedBudgetId] ?: 0) > 0,
-        budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
-    ).offlineWhen(deviceOffline)
+    val resolved =
+        resolveMainCloudStatus(
+            syncEnabled =
+                state.selectedBudgetId.isNotBlank() &&
+                    !isDemoBudgetId(state.selectedBudgetId) &&
+                    (mobileSession.isAuthenticated || mobileSession.isRestoringStoredSession),
+            isSyncing = mobileSession.isSyncing,
+            hasSyncError = mobileSession.syncError != null,
+            persistedSyncStatus = mobileSession.localSyncState?.status,
+            pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
+            hasSuccessfulSync = mobileSession.localSyncState?.lastSyncedAtEpochMs != null,
+            hasPendingBudgetChanges =
+                mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0 ||
+                    (mobileSession.unsentInCopy[state.selectedBudgetId] ?: 0) > 0,
+            budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
+        )
+    // Until the copy has been read, nothing says it holds nothing unsent.
+    val unread = resolved == MainCloudStatus.SYNCED && state.selectedBudgetId !in mobileSession.unsentInCopy
+    return (if (unread) MainCloudStatus.SYNCING else resolved).offlineWhen(deviceOffline)
 }
 
 /** Switch budget can be the only page, with nothing behind it for a back button to lead to. */

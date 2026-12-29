@@ -95,13 +95,16 @@ internal fun SyncOverviewCard(
     onSyncNow: (() -> Unit)?,
     onPendingClick: () -> Unit,
     onReviewClick: () -> Unit,
+    /** False until the copy has been read, so [waitingCount] can't yet say nothing is unsent. */
+    waitingKnown: Boolean = true,
 ) {
     val momentTemplates = syncMomentFormatTemplates()
     val status =
         if (sample) {
             sampleStatusPresentation()
         } else {
-            syncStatusPresentation(isSyncing, connection, syncError, attentionCount, waitingCount, lastSyncedAtEpochMs)
+            val upToDateSince = lastSyncedAtEpochMs.takeIf { waitingKnown }
+            syncStatusPresentation(isSyncing, connection, syncError, attentionCount, waitingCount, upToDateSince)
         }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         SyncPageHeading(

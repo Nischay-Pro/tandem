@@ -19,9 +19,11 @@ internal class ChangedCopy(
 ) : ActualBudgetFiles {
     val removed = mutableListOf<String>()
     val retired = mutableListOf<String>()
+    val opened = mutableListOf<String>()
 
     override fun open(budgetId: String): ActualDatabase? {
         check(readable) { "The copy can't be read" }
+        opened += budgetId
         return if (budgetId != "budget-1" || budgetId in removed) null else database(budgetId)
     }
 

@@ -22,7 +22,7 @@ internal suspend fun TandemMobileSession.copyOnlyChanges(
 /** Reads again what only the copy of [budgetId] holds; an earlier count stays when the copy can't be read. */
 internal suspend fun TandemMobileSession.refreshUnsentInCopy(budgetId: String) {
     val changes = copyOnlyChanges(budgetId, password = null) ?: return
-    unsentInCopy = unsentInCopy + (budgetId to if (changes.exact) changes.count else 0)
+    unsentInCopy = unsentInCopy + (budgetId to changes.count)
 }
 
 /** What only the copy holds changes with a sync, or with an edit that reached it. */

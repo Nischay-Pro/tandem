@@ -83,7 +83,7 @@ internal class TandemMobileSession(
             { mainStorage?.database?.let(::AppPreferencesStore) },
             { budgetId -> planning.bankSyncSignFlips(budgetId) },
         ) { budgetId, password, message, action ->
-            feedback.performBudgetAction(budgetId, password, message, action = action)
+            feedback.performBudgetAction(budgetId, password, message, action = action).also { readUnsentInCopy(budgetId) }
         }
 
     /** The switches that let Actual learn a payee's category from the entries saved. */
@@ -189,6 +189,8 @@ internal class TandemMobileSession(
         internal set
 
     override fun missingServerFeature(kind: BudgetReorderKind): String? = missingServerFeature(kind, serverCapabilities)
+
+    override val readUnsentInCopy: suspend (String) -> Unit = { refreshUnsentInCopy(it) }
 
     var localServerError by mutableStateOf<UiText?>(null)
         internal set

@@ -116,9 +116,8 @@ private suspend fun TandemMobileSession.copyState(
     )
 }
 
-/** Changes the copy of [budgetId] applied that Actual surely doesn't have, though no edit waits for them any more. */
-private suspend fun TandemMobileSession.savedOnlyInCopy(budgetId: String): Int =
-    copyOnlyChanges(budgetId, password = null)?.takeIf { it.exact }?.count ?: 0
+/** Changes the copy of [budgetId] applied that Actual may not have, though no edit waits for them any more. */
+private suspend fun TandemMobileSession.savedOnlyInCopy(budgetId: String): Int = copyOnlyChanges(budgetId, password = null)?.count ?: 0
 
 private fun Map<String, BudgetCopyState>.countingCopies(onlyInCopies: Map<String, Int>): Map<String, BudgetCopyState> =
     mapValues { (id, state) -> state.copy(waiting = maxOf(state.waiting, onlyInCopies[id] ?: 0)) }

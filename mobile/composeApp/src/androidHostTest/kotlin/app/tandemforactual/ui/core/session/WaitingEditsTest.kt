@@ -109,8 +109,24 @@ class WaitingEditsTest {
 
         session.pendingWrites = listOf(write(UNCERTAIN_STATUS))
 
-        assertEquals(0, syncCenterWork(state, session).waitingCount)
-        assertEquals(1, session.pendingEditCount("budget-1"))
+        assertEquals(1, syncCenterWork(state, session).waitingCount)
+        assertEquals(2, session.pendingEditCount("budget-1"))
+
+        session.unsentInCopy = mapOf("budget-1" to 3)
+
+        assertEquals(2, syncCenterWork(state, session).waitingCount)
+    }
+
+    @Test
+    fun aScheduleChangeWithAnUnknownOutcomeIsStillUnsentWork() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.pendingWrites = listOf(write(UNCERTAIN_STATUS, recordType = SCHEDULE_ACTION_RECORD))
+
+        val work = syncCenterWork(state, session)
+
+        assertEquals(0, work.waitingCount)
+        assertEquals(true, work.hasUnsentWork)
     }
 
     @Test
