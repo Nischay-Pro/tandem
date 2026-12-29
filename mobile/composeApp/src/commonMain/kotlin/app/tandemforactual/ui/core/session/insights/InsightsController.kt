@@ -10,6 +10,7 @@ import app.tandemforactual.api.client.discoverBudgetSchedules
 import app.tandemforactual.api.client.exportBudgetTransactions
 import app.tandemforactual.api.client.undoBudgetChange
 import app.tandemforactual.data.actual.DiscoveredSchedule
+import app.tandemforactual.data.actual.OwnEdit
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.TaggedPayment
@@ -22,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 /** Read-only views of the budget: checkup, change history with undo, rule preview, CSV export and account inflows. */
 internal class InsightsController(
     private val apiClient: TandemApiClient,
+    private val ownEdits: suspend (String, List<String>) -> List<OwnEdit>,
     private val performBudgetAction: suspend (String, String?, UiText, suspend () -> Unit) -> Boolean,
 ) : BudgetCheckup by ApiBudgetCheckup(apiClient) {
     suspend fun loadAccountMovements(
@@ -78,7 +80,7 @@ internal class InsightsController(
         var result: UndoResult? = null
         val done =
             performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_undo_change_failed)) {
-                result = apiClient.undoBudgetChange(budgetId, changeId, encryptionPassword)
+                result = apiClient.undoBudgetChange(budgetId, changeId, encryptionPassword, { ids -> ownEdits(budgetId, ids) })
             }
         return result.takeIf { done }
     }

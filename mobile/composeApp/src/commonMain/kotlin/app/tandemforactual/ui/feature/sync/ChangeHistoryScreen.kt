@@ -43,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_dismiss
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_gone
+import app.tandemforactual.ui.generated.resources.sync_history_undo_kept
 import app.tandemforactual.ui.generated.resources.sync_history_undo_message
 import app.tandemforactual.ui.generated.resources.sync_history_undo_message_device
 import app.tandemforactual.ui.generated.resources.sync_history_undo_message_extension
@@ -288,6 +289,7 @@ internal fun undoNotice(
 ): Pair<UiText, InlineMessageKind> =
     when {
         result == null -> (budgetActionMessage ?: uiText(Res.string.sync_history_undo_failed)) to InlineMessageKind.ERROR
+        result.kept > 0 -> uiText(Res.string.sync_history_undo_kept) to InlineMessageKind.WARNING
         result.reverted == 0 && result.unknown > 0 -> uiText(Res.string.sync_history_undo_unknown_none) to InlineMessageKind.WARNING
         result.reverted == 0 && result.missing > 0 -> uiText(Res.string.sync_history_undo_gone) to InlineMessageKind.WARNING
         result.reverted == 0 -> uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING

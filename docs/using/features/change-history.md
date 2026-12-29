@@ -39,8 +39,21 @@ The change is reverted in Actual for everyone who uses the budget. Fields that w
 - **Change undone.**
 - **Undone, except fields that were changed again later.**
 - **Nothing to undo. These fields were changed again later.**
+- **Undone, except fields whose earlier value isn't known.**
+- **Couldn't undo. What these fields were before isn't known.**
+- **Kept what would leave amounts that don't match, change a reconciled transaction or use something deleted.**
 - **Can't undo this change because what it changed was deleted.** Undo the deletion first to bring it back.
 - **Couldn't undo this change.**, or why it failed.
+
+For a transaction that came with the download, the earlier value is only known for edits made on this device. It isn't known for one that already was a split, a transfer or reconciled when you edited it. This device also forgets it after 90 days, when you use **Download again**, sign out or remove the budget from it, and it isn't known for two edits shown as one change.
+
+Undo also keeps something as it is, and says **Kept what would …**, when taking it back would do harm:
+
+- A split or transfer whose lines would stop adding up, or whose sides would stop matching. Removed lines then stay removed, and added ones stay.
+- A transaction reconciled after the change: its amount, date, account and cleared state stay, and it isn't deleted.
+- A category, payee, account or schedule deleted since isn't put back, and a transaction isn't restored into a deleted account. A merged category or payee is still put back.
+
+What a kept transaction uses, such as a new account or payee, stays too. Other fields, such as notes, are still restored. A message about an earlier value that isn't known means this device doesn't have what a field held before.
 
 After saving a savings goal or debt details, removing a transaction template, deleting a saved search or marking a reimbursement received, the notice offers **Undo**. After undoing, it offers **Redo**.
 

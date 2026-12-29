@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.data.actual.HealthIssue
 import app.tandemforactual.data.actual.HealthRow
+import app.tandemforactual.data.actual.OwnEdit
 import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.AccountMovement
@@ -84,7 +85,8 @@ suspend fun TandemApiClient.undoBudgetChange(
     budgetId: String,
     changeId: String,
     encryptionPassword: String?,
-): UndoResult = call { budget(budgetId, encryptionPassword).undoChange(changeId) }
+    own: suspend (List<String>) -> List<OwnEdit> = { emptyList() },
+): UndoResult = call { budget(budgetId, encryptionPassword).undoChange(changeId, own) }
 
 /** The transaction each of [tandemIds], from an earlier version of Tandem, was added as; those not in the budget are left out. */
 suspend fun TandemApiClient.addedTransactionIds(

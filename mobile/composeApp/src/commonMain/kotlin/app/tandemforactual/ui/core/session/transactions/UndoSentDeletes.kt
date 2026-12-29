@@ -23,6 +23,7 @@ import app.tandemforactual.ui.generated.resources.session_undo_partial
 import app.tandemforactual.ui.generated.resources.session_undo_partial_history
 import app.tandemforactual.ui.generated.resources.session_undo_still_sending
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
+import app.tandemforactual.ui.generated.resources.sync_history_undo_kept
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import kotlinx.coroutines.delay
 
@@ -120,6 +121,10 @@ internal suspend fun revertDeleteSets(
 
         leftDeleted.isNotEmpty() -> {
             DeleteUndoOutcome(uiText(Res.string.session_undo_open_history) to InlineMessageKind.WARNING, emptySet())
+        }
+
+        reverted.any { it.kept > 0 } -> {
+            DeleteUndoOutcome(uiText(Res.string.sync_history_undo_kept) to InlineMessageKind.WARNING, emptySet())
         }
 
         reverted.sumOf { it.reverted } == 0 -> {
