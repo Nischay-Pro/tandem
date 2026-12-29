@@ -50,6 +50,7 @@ class ActualSyncEngine(
     private val cipher: ActualMessageCipher? = null,
     private val maxUploadBytes: Int = MAX_UPLOAD_BYTES,
     private val guard: ActualStoreGuard = ActualStoreGuard.None,
+    private val fetchFirstMessages: Int = FETCH_FIRST_MESSAGES,
     private val now: () -> Long,
 ) {
     suspend fun fullSync(
@@ -61,9 +62,10 @@ class ActualSyncEngine(
         var since = lastSyncedTimestamp ?: ActualTimestamp(now() - 5 * 60 * 1000, 0, "0").toString()
         var count = 0
         var prevDiff: Long? = null
+        val fetchFirst = FetchFirst(fetchFirstMessages)
         while (true) {
             val currentTime = guard.locked { clock.clock.timestamp.toString() }
-            val outgoing = if (receiveOnly) emptyList() else uploadAllButLast(since)
+            val outgoing = if (receiveOnly) emptyList() else upload(fetchFirst, since, currentTime)
             val response =
                 transport.sync(
                     SyncRequest(
@@ -92,7 +94,7 @@ class ActualSyncEngine(
                             receive(clock, latest)
                             received +=
                                 runCatching {
-                                    store.applyAll(response.envelopes.asSequence().map(::decode), clock, deferUnknownSchema = true)
+                                    store.applyAll(newMessages(response.envelopes), clock, deferUnknownSchema = true)
                                 }.onFailure {
                                     clock.clock.timestamp = before
                                     clock.merkle = merkleBefore
@@ -131,14 +133,28 @@ class ActualSyncEngine(
         }
     }
 
+    /** Nothing while the server hasn't yet been asked what it holds of a large log, and otherwise what [uploadAllButLast] leaves. */
+    private suspend fun upload(
+        fetchFirst: FetchFirst,
+        since: String,
+        snapshot: String,
+    ): List<MessageEnvelope> {
+        val pending = guard.locked { store.countAfter(since) }
+        return if (fetchFirst.holdsBack(since, pending)) emptyList() else uploadAllButLast(since, snapshot)
+    }
+
     /**
      * Sends the local messages after [since] in requests of at most [maxUploadBytes], as Actual's own client does, so a large
      * upload stays under the server's request limit. The log is read a page at a time and each full request goes out before
      * the next page is read, so no more than one request and one page are held whatever the log's size. Returns the last
-     * request's messages, which the sync loop sends with its usual request; the server repeats everything since [since] in
-     * that reply, so the replies to earlier requests can be skipped.
+     * request's messages, which the sync loop sends with its usual request. The server answers a request with what it held
+     * after the request's `since` before adding the request's messages, so the earlier requests ask for nothing before
+     * [snapshot], as Actual's own client does, and their replies, which the last reply covers, are skipped.
      */
-    private suspend fun uploadAllButLast(since: String): List<MessageEnvelope> {
+    private suspend fun uploadAllButLast(
+        since: String,
+        snapshot: String,
+    ): List<MessageEnvelope> {
         var pending = ArrayList<MessageEnvelope>()
         var size = 0
         var bound = since
@@ -148,7 +164,7 @@ class ActualSyncEngine(
                 val envelope = envelope(message)
                 val bytes = envelope.content.size + envelope.timestamp.length + ENVELOPE_OVERHEAD_BYTES
                 if (size + bytes > maxUploadBytes && pending.isNotEmpty()) {
-                    transport.sync(SyncRequest(pending, fileId, groupId, cipher?.keyId.orEmpty(), since)).release()
+                    transport.sync(SyncRequest(pending, fileId, groupId, cipher?.keyId.orEmpty(), snapshot)).release()
                     pending = ArrayList()
                     size = 0
                 }
@@ -159,6 +175,13 @@ class ActualSyncEngine(
             bound = page.last().first
         }
     }
+
+    /** What [envelopes] holds that the log doesn't, decoded a chunk at a time, so a repeated message costs one lookup and no decoding. */
+    private fun newMessages(envelopes: Iterable<MessageEnvelope>): Sequence<CrdtMessage> =
+        envelopes.asSequence().chunked(RECEIVE_CHUNK_MESSAGES).flatMap { chunk ->
+            val logged = store.loggedAmong(chunk.map { it.timestamp })
+            chunk.asSequence().filter { it.timestamp !in logged }.map(::decode)
+        }
 
     private fun envelope(message: CrdtMessage): MessageEnvelope {
         val binary = SyncProtocol.encode(ActualMessage(message.dataset, message.row, message.column, message.value.serialize()))
@@ -188,8 +211,26 @@ class ActualSyncEngine(
     }
 }
 
+/** Holds back more than [limit] messages until the server has been asked what it holds since the same time or before. */
+private class FetchFirst(
+    private val limit: Int,
+) {
+    private var askedSince: String? = null
+
+    fun holdsBack(
+        since: String,
+        pending: Int,
+    ): Boolean {
+        if (askedSince?.let { since >= it } == true) return false
+        askedSince = since
+        return pending > limit
+    }
+}
+
 private const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 private const val UPLOAD_PAGE_MESSAGES = 2_000
+private const val RECEIVE_CHUNK_MESSAGES = 2_000
+private const val FETCH_FIRST_MESSAGES = 10_000
 private const val ENVELOPE_OVERHEAD_BYTES = 16
 private const val MAX_UNCHANGED_ROUNDS = 10
 private const val MAX_ROUNDS = 100

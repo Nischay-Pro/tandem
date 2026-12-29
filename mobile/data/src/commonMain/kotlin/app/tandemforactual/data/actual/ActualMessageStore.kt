@@ -211,6 +211,22 @@ fun ActualMessageStore.messagePage(
                 )
         }
 
+/** How many messages the log holds with a timestamp after [since]. */
+fun ActualMessageStore.countAfter(since: String): Int =
+    (db.query("SELECT count(*) AS n FROM messages_crdt WHERE timestamp > ?", since).single().getValue("n") as Long).toInt()
+
+/** Which of [timestamps] the log already holds, found a few hundred at a time so no statement binds more than SQLite allows. */
+fun ActualMessageStore.loggedAmong(timestamps: List<String>): Set<String> =
+    timestamps
+        .chunked(LOOKUP_BATCH)
+        .flatMap { batch ->
+            db
+                .query("SELECT timestamp FROM messages_crdt WHERE timestamp IN (${batch.joinToString(",") { "?" }})", *batch.toTypedArray())
+                .map { it["timestamp"] as String }
+        }.toSet()
+
+private const val LOOKUP_BATCH = 500
+
 /** The newest row of the message log, in the order messages were saved here rather than by their timestamps. */
 internal fun ActualDatabase.lastLogged(): Long = first("SELECT max(id) AS id FROM messages_crdt")?.get("id") as Long? ?: 0L
 
