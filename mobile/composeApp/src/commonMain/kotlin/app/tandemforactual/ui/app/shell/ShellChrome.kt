@@ -4,7 +4,6 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -52,7 +51,6 @@ import app.tandemforactual.ui.design.feedback.LocalNoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeEdge
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
-import app.tandemforactual.ui.design.sheets.coveredBySheet
 import app.tandemforactual.ui.design.templates.LocalSearchPageHost
 import app.tandemforactual.ui.design.templates.SearchPageHost
 import app.tandemforactual.ui.design.theme.LocalTabletopFold
@@ -63,6 +61,7 @@ import app.tandemforactual.ui.design.theme.WindowSizeInfo
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.design.theme.keyboardCrampsPage
+import app.tandemforactual.ui.design.theme.tandemSystemBarsDarkOverride
 import app.tandemforactual.ui.feature.sync.conflictPayeeTitle
 import app.tandemforactual.ui.feature.sync.conflictPrivacy
 import app.tandemforactual.ui.generated.resources.Res
@@ -125,7 +124,7 @@ internal fun ShellFrame(
         ctx.env.onSystemAppearanceChanged?.invoke(isDark, state.theme == ThemeMode.SYSTEM)
         ctx.env.onAppSwitcherPrivacyChanged?.invoke(hideInAppSwitcher)
     }
-    TandemSystemBars(isDark)
+    TandemSystemBars(tandemSystemBarsDarkOverride ?: isDark)
     TandemBackHandler(
         enabled = backStaysInApp(ctx.backStack, ctx.transactionSheetActive, state),
         onBack = ctx.navigator::handleCurrentRouteBack,
@@ -152,14 +151,7 @@ internal fun ShellFrame(
             val toggleAmounts = { state.privacyModeEnabled = !state.privacyModeEnabled }
             ShakeListener(state.hideAmountsShake && isAppInForeground, toggleAmounts)
             val editorOpen = ctx.transactionSheetActive && !ctx.contentLocked
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .twoFingerDoubleTap(state.hideAmountsGesture, toggleAmounts)
-                    .coveredBySheet(editorOpen),
-            ) {
-                ShellScaffold(chrome, typing)
-            }
+            ShellPages(chrome, typing, editorOpen, Modifier.twoFingerDoubleTap(state.hideAmountsGesture, toggleAmounts))
             if (editorOpen) TransactionTaskSheet(chrome)
             ShellOverlays(chrome, isAppInForeground)
         }

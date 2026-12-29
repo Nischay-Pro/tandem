@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.InvalidLocalWriteException
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RecordUsage
 import app.tandemforactual.data.store.accountUsage
+import app.tandemforactual.data.store.budgetedByMonth
 import app.tandemforactual.data.store.categoryGroupUsage
 import app.tandemforactual.data.store.categoryUsage
 import app.tandemforactual.data.store.countTransactions
@@ -13,6 +14,7 @@ import app.tandemforactual.data.store.observeTransactionCount
 import app.tandemforactual.data.store.payeeTransactionCounts
 import app.tandemforactual.data.store.payeeUsage
 import app.tandemforactual.data.store.ruleUsage
+import app.tandemforactual.data.store.scheduledTransactionIds
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -212,6 +214,95 @@ class UsageQueryTest {
             assertEquals(RecordUsage(schedules = 1), repository.ruleUsage(BUDGET, "rent-rule"))
             assertEquals(RecordUsage(), repository.ruleUsage(BUDGET, "lonely-rule"))
             assertFailsWith<IllegalArgumentException> { repository.ruleUsage(BUDGET, "") }
+        }
+
+    @Test
+    fun scheduledTransactionsAreThoseLinkedToAScheduleInTheDates() =
+        withRepository { database, repository ->
+            val linked = """{"schedule":"rent"}"""
+            database.budgetRecordDao().putAll(
+                listOf(
+                    transaction("posted", local = linked),
+                    transaction("by-hand", local = """{"schedule":null}"""),
+                    transaction("before", date = "2025-12-31", local = linked),
+                    transaction("deleted", local = linked, localDeleted = true),
+                ),
+            )
+
+            assertEquals(setOf("posted"), repository.scheduledTransactionIds(BUDGET, "2026-01-01", "2026-12-31"))
+        }
+
+    @Test
+    fun aRepeatingSchedulesPayeeAndAmountCountWithoutALink() =
+        withRepository { database, repository ->
+            val yearly = """{"frequency":"yearly","start":"2026-03-20"}"""
+            database.budgetRecordDao().putAll(
+                listOf(
+                    record("schedule", "insurance", """{"name":"Car insurance","rule":"insurance-rule"}"""),
+                    record("schedule", "once", """{"name":"Deposit","rule":"once-rule"}"""),
+                    rule(
+                        "insurance-rule",
+                        listOf(
+                            condition("payee", "is", "\"insurer\""),
+                            condition("amount", "isapprox", "-108000"),
+                            condition("date", "isapprox", yearly),
+                        ).joinToString(","),
+                    ),
+                    rule(
+                        "once-rule",
+                        listOf(
+                            condition("payee", "is", "\"landlord\""),
+                            condition("amount", "is", "-50000"),
+                            condition("date", "is", "\"2026-03-01\""),
+                        ).joinToString(","),
+                    ),
+                    transaction("by-hand", payeeId = "insurer", amountMinor = -108_000, date = "2026-03-20"),
+                    transaction("dearer", payeeId = "insurer", amountMinor = -150_000, date = "2026-04-02"),
+                    transaction("elsewhere", payeeId = "cafe", amountMinor = -108_000),
+                    transaction("deposit", payeeId = "landlord", amountMinor = -50_000),
+                ),
+            )
+
+            assertEquals(setOf("by-hand"), repository.scheduledTransactionIds(BUDGET, "2026-01-01", "2026-12-31"))
+        }
+
+    @Test
+    fun aSplitPaymentOfAScheduleIsMatchedByItsTotalAndNamedByItsParent() =
+        withRepository { database, repository ->
+            val monthly = """{"frequency":"monthly","start":"2026-03-01"}"""
+            val linked = """{"schedule":"gym"}"""
+            database.budgetRecordDao().putAll(
+                listOf(
+                    record("schedule", "rent", """{"name":"Rent","rule":"rent-rule"}"""),
+                    rule(
+                        "rent-rule",
+                        listOf(
+                            condition("payee", "is", "\"landlord\""),
+                            condition("amount", "is", "-100000"),
+                            condition("date", "isapprox", monthly),
+                        ).joinToString(","),
+                    ),
+                    transaction("rent", payeeId = "landlord", amountMinor = -100_000, isParent = true),
+                    transaction("rent-flat", payeeId = "landlord", amountMinor = -80_000, parentId = "rent"),
+                    transaction("rent-parking", payeeId = "landlord", amountMinor = -20_000, parentId = "rent"),
+                    transaction("gym-line", amountMinor = -3_000, parentId = "gym", local = linked),
+                ),
+            )
+
+            assertEquals(setOf("rent", "gym"), repository.scheduledTransactionIds(BUDGET, "2026-01-01", "2026-12-31"))
+        }
+
+    @Test
+    fun budgetedAmountsAreReadForTheYearsOwnMonthsOnly() =
+        withRepository { database, repository ->
+            database.budgetRecordDao().putAll(
+                listOf(
+                    record("budget-month", "2025-12", """{"month":"2025-12","totalBudgeted":900,"categoryGroups":[]}"""),
+                    record("budget-month", "2026-02", """{"month":"2026-02","totalBudgeted":500,"categoryGroups":[]}"""),
+                ),
+            )
+
+            assertEquals(mapOf(2 to 500L), repository.budgetedByMonth(BUDGET, 2026))
         }
 
     @Test

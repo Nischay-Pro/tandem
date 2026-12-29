@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.openTandemDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -80,6 +81,7 @@ class NotificationPolicyTest {
                 AlertKind.LARGE_TRANSACTION to "New transaction to review.",
                 AlertKind.UNCATEGORIZED to "New transaction to review.",
                 AlertKind.BANK_SYNC_FAILURE to "A bank connection needs attention.",
+                AlertKind.YEAR_REVIEW to "Your annual money recap is ready to explore.",
                 AlertKind.NEEDS_REVIEW to "Open Tandem to see what changed.",
             )
         expected.forEach { (kind, text) ->
@@ -597,6 +599,18 @@ class NotificationPolicyTest {
             assertNull(bankSyncFailureAlert(preferences, "budget", listOf("Savings"), off, NOON))
             assertEquals("Savings", preferences.read()[key])
             assertNull(bankSyncFailureAlert(preferences, "budget", listOf("Savings"), night, NOON))
+        }
+
+    @Test
+    fun yearlyReviewReminderIsOncePerBudgetAndCalendarYear() =
+        withRepository { _, preferences ->
+            assertNull(yearReviewReminderAlert(preferences, "budget", "2026-11-30"))
+            val first = assertNotNull(yearReviewReminderAlert(preferences, "budget", "2026-12-01"))
+            assertEquals(AlertKind.YEAR_REVIEW, first.kind)
+            assertNull(yearReviewReminderAlert(preferences, "budget", "2026-12-26"))
+            assertNotNull(yearReviewReminderAlert(preferences, "another-budget", "2026-12-26"))
+            assertNotNull(yearReviewReminderAlert(preferences, "budget", "2027-12-01"))
+            assertNull(yearReviewReminderAlert(preferences, "budget", "2027-12-31"))
         }
 }
 

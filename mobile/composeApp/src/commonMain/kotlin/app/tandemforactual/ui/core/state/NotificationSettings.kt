@@ -34,6 +34,9 @@ internal interface NotificationSettings {
 
     /** Whether removing old receipt photos to keep within their settings is announced. */
     var receiptPhotoAlerts: Boolean
+
+    /** Whether the yearly review is announced on the first app open in December. */
+    var yearReviewAlerts: Boolean
     var quietHours: String
     var largeTransactionMinor: Long
     var billLeadDays: Int
@@ -55,6 +58,7 @@ internal class NotificationSettingsState : NotificationSettings {
     override var priceRiseAlerts by mutableStateOf(false)
     override var otherDeviceChangeAlerts by mutableStateOf(false)
     override var receiptPhotoAlerts by mutableStateOf(false)
+    override var yearReviewAlerts by mutableStateOf(true)
     override var quietHours by mutableStateOf("")
     override var largeTransactionMinor by mutableStateOf(NotificationPolicy.DEFAULT_LARGE_TRANSACTION_MINOR)
     override var billLeadDays by mutableStateOf(NotificationPolicy.DEFAULT_BILL_LEAD_DAYS)
@@ -76,6 +80,7 @@ internal fun NotificationSettings.notificationPreferences(): Map<String, String>
         "priceRiseAlerts" to priceRiseAlerts.toString(),
         "otherDeviceChangeAlerts" to otherDeviceChangeAlerts.toString(),
         "receiptPhotoAlerts" to receiptPhotoAlerts.toString(),
+        "yearReviewAlerts" to yearReviewAlerts.toString(),
         NotificationPolicy.QUIET_HOURS to quietHours,
         NotificationPolicy.LARGE_TRANSACTION_MINOR to largeTransactionMinor.toString(),
         NotificationPolicy.BILL_LEAD_DAYS to billLeadDays.toString(),
@@ -97,6 +102,7 @@ internal fun NotificationSettings.restoreNotificationSettings(saved: Map<String,
     priceRiseAlerts = saved.restoredBoolean("priceRiseAlerts", priceRiseAlerts)
     otherDeviceChangeAlerts = saved.restoredBoolean("otherDeviceChangeAlerts", otherDeviceChangeAlerts)
     receiptPhotoAlerts = saved.restoredBoolean("receiptPhotoAlerts", receiptPhotoAlerts)
+    yearReviewAlerts = saved.restoredBoolean("yearReviewAlerts", yearReviewAlerts)
     quietHours = saved[NotificationPolicy.QUIET_HOURS]?.takeIf { QuietHours.parse(it) != null } ?: quietHours
     largeTransactionMinor =
         saved[NotificationPolicy.LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: largeTransactionMinor

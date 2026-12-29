@@ -178,9 +178,15 @@ private fun WindowSheetLayer(
     }
 }
 
-/** Keeps a page under an in-window sheet out of reach of screen readers and keyboard focus, as a dialog window would. */
-internal fun Modifier.coveredBySheet(covered: Boolean): Modifier {
-    val hidden = covered && taskSheetsDrawInWindow
+/**
+ * Keeps a page under an in-window sheet out of reach of screen readers and keyboard focus, as a dialog window would.
+ * What covers it on every platform is [alwaysInWindow]; sheets are that only where [taskSheetsDrawInWindow].
+ */
+internal fun Modifier.coveredBySheet(
+    covered: Boolean,
+    alwaysInWindow: Boolean = false,
+): Modifier {
+    val hidden = covered && (alwaysInWindow || taskSheetsDrawInWindow)
     return then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
         .focusProperties { if (hidden) onEnter = { cancelFocusChange() } }
         .focusGroup()

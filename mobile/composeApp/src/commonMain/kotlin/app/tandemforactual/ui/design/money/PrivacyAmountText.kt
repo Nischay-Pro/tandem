@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -27,10 +28,13 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.constrainHeight
+import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.sp
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
 import app.tandemforactual.ui.core.TABULAR_NUMERALS
@@ -57,11 +61,12 @@ internal fun PrivacyAmountText(
     maxLines: Int = 1,
     fractionDigits: Int = 2,
     animateChanges: Boolean = false,
+    revealOnOneLine: Boolean = false,
 ) {
     val resolvedColor = if (color == Color.Unspecified) tandemPalette.text else color
     when {
         privacyModeEnabled -> {
-            MaskedAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, fractionDigits)
+            MaskedAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, fractionDigits, revealOnOneLine)
         }
 
         animateChanges -> {
@@ -175,6 +180,7 @@ private fun MaskedAmountText(
     fontWeight: FontWeight?,
     textAlign: TextAlign?,
     fractionDigits: Int,
+    revealOnOneLine: Boolean,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val isHovered by interactionSource.collectIsHoveredAsState()
@@ -187,43 +193,107 @@ private fun MaskedAmountText(
     val hiddenDescription = stringResource(Res.string.privacy_amount_hidden)
     val hiddenStateDescription = stringResource(Res.string.privacy_amount_hidden_state)
     val visibleStateDescription = stringResource(Res.string.privacy_amount_visible_state)
-    Text(
-        text = if (hidden) AnnotatedString(PRIVACY_AMOUNT_MASK) else amountAnnotatedString(text, fractionDigits),
-        modifier =
-            modifier
-                .hoverable(interactionSource)
-                .clickable(
-                    interactionSource = interactionSource,
-                    indication = null,
-                    role = Role.Button,
-                    onClickLabel = actionLabel,
-                    onClick = {
-                        if (hidden) {
-                            reveal.revealBriefly()
-                        } else {
-                            reveal.tapReveal = false
-                        }
-                    },
-                ).clearAndSetSemantics {
-                    role = Role.Button
-                    contentDescription = if (hidden) hiddenDescription else text
-                    stateDescription = if (hidden) hiddenStateDescription else visibleStateDescription
-                    onClick(actionLabel) {
-                        if (hidden) {
-                            reveal.revealBriefly()
-                        } else {
-                            reveal.tapReveal = false
-                        }
-                        true
+    // One node for mask and amount, so that focus and hover stay on it through a reveal.
+    val oneLine = revealOnOneLine && fontSize.isSp
+    val maskRoom = remember { MaskRoom() }
+    // The mask's room comes after hover and click in the chain, so that they are hit on it.
+    val tappable =
+        modifier
+            .hoverable(interactionSource)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = null,
+                role = Role.Button,
+                onClickLabel = actionLabel,
+                onClick = {
+                    if (hidden) {
+                        reveal.revealBriefly()
+                    } else {
+                        reveal.tapReveal = false
                     }
                 },
-        color = resolvedColor,
-        fontSize = fontSize,
-        fontWeight = fontWeight,
-        textAlign = textAlign,
-        style = tabularTextStyle,
+            ).clearAndSetSemantics {
+                role = Role.Button
+                contentDescription = if (hidden) hiddenDescription else text
+                stateDescription = if (hidden) hiddenStateDescription else visibleStateDescription
+                onClick(actionLabel) {
+                    if (hidden) {
+                        reveal.revealBriefly()
+                    } else {
+                        reveal.tapReveal = false
+                    }
+                    true
+                }
+            }.then(if (oneLine) Modifier.noSmallerThanMask(maskRoom, hidden) else Modifier)
+    val shown = if (hidden) AnnotatedString(PRIVACY_AMOUNT_MASK) else amountAnnotatedString(text, fractionDigits)
+    if (oneLine) {
+        OneLineAmountText(shown, tappable, resolvedColor, fontSize, fontWeight, textAlign)
+    } else {
+        Text(
+            text = shown,
+            modifier = tappable,
+            color = resolvedColor,
+            fontSize = fontSize,
+            fontWeight = fontWeight,
+            textAlign = textAlign,
+            style = tabularTextStyle,
+        )
+    }
+}
+
+/** An amount or its mask, whole on one line, shrinking as far as it must. */
+@Composable
+internal fun OneLineAmountText(
+    text: AnnotatedString,
+    modifier: Modifier,
+    color: Color,
+    fontSize: TextUnit,
+    fontWeight: FontWeight?,
+    textAlign: TextAlign?,
+    onTextLayout: ((TextLayoutResult) -> Unit)? = null,
+) {
+    BasicText(
+        text,
+        modifier,
+        style =
+            LocalTextStyle.current.merge(
+                TextStyle(
+                    color = color,
+                    fontSize = fontSize,
+                    fontWeight = fontWeight,
+                    textAlign = textAlign ?: TextAlign.Unspecified,
+                    fontFeatureSettings = TABULAR_NUMERALS,
+                ),
+            ),
+        onTextLayout = onTextLayout,
+        maxLines = 1,
+        softWrap = false,
+        autoSize = TextAutoSize.StepBased(minOf(REVEALED_SMALLEST, fontSize.value).sp, fontSize, 0.5.sp),
     )
 }
 
+/** The room the mask took last. */
+private class MaskRoom {
+    var width = 0
+    var height = 0
+}
+
+/** Keeps a revealed amount's node at least as large as its mask, so that a pointer on the mask stays on the amount. */
+private fun Modifier.noSmallerThanMask(
+    room: MaskRoom,
+    hidden: Boolean,
+): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        if (hidden) {
+            room.width = placeable.width
+            room.height = placeable.height
+        }
+        val width = constraints.constrainWidth(maxOf(placeable.width, room.width))
+        val height = constraints.constrainHeight(maxOf(placeable.height, room.height))
+        layout(width, height) { placeable.placeRelative(0, 0) }
+    }
+
+private const val REVEALED_SMALLEST = 6f
 private const val PRIVACY_AMOUNT_TAP_REVEAL_MILLIS = 3 * MILLIS_PER_SECOND
 private const val PRIVACY_AMOUNT_MASK = "••••••"

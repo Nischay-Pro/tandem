@@ -25,6 +25,14 @@ private const val USAGE_RULE_ITEM_MATCH = """AS item,
       WHERE (CASE WHEN item.type = 'object' THEN json_extract(item.value, '$.field') END) IN (:fields)
         AND target.value IN (:ids)"""
 
+/** A transaction a schedule may account for. */
+data class ScheduleCandidate(
+    val recordId: String,
+    val payeeId: String?,
+    val amountMinor: Long?,
+    val linked: Boolean,
+)
+
 /** How many transactions use one payee. */
 data class PayeeTransactionCount(
     val payeeId: String,
@@ -77,6 +85,26 @@ interface BudgetUsageDao {
         budgetId: String,
         categoryId: String,
     ): Long
+
+    /**
+     * The transactions linked to a schedule, and those paid to one of [payeeIds]. A split is one payment: it is matched by
+     * its parent's total, and its parent's id is returned.
+     */
+    @Query(
+        """
+    SELECT COALESCE(parentId, recordId) AS recordId, payeeId, amountMinor,
+      (CASE WHEN json_valid($USAGE_BODY) = 1 THEN json_extract($USAGE_BODY, '$.schedule') END) IS NOT NULL AS linked
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordDate BETWEEN :from AND :through AND $USAGE_VISIBLE
+      AND (linked OR (parentId IS NULL AND payeeId IN (:payeeIds)))
+    """,
+    )
+    suspend fun findScheduleCandidates(
+        budgetId: String,
+        from: String,
+        through: String,
+        payeeIds: Collection<String>,
+    ): List<ScheduleCandidate>
 
     @Query(
         """

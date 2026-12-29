@@ -25,6 +25,13 @@ internal expect fun platformNarrowWeekdayName(
     day: Int,
 ): String
 
+/** The abbreviated weekday, such as "Mon". */
+internal expect fun platformShortWeekdayName(
+    year: Int,
+    month: Int,
+    day: Int,
+): String
+
 internal expect fun platformFullWeekdayName(
     year: Int,
     month: Int,

@@ -9,8 +9,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
-import androidx.compose.ui.unit.sp
 
 internal enum class ThemeMode {
     SYSTEM,
@@ -52,6 +50,140 @@ private val amberAccentDark = Color(0xFFFFD08A)
 private val roseAccentLight = Color(0xFFB22650)
 private val roseAccentDark = Color(0xFFFFABC1)
 
+/** The colours of one scene of the illustrated landscape, each list in the order its name reads. */
+internal class TandemSceneryColors(
+    val sky: List<Color>,
+    val hills: List<Color>,
+    val plants: List<Color>,
+    val road: List<Color>,
+    val air: List<Color>,
+)
+
+internal val tandemSceneryWinterDawnLight =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFFCBD6F4), Color(0xFFEADCEE), Color(0xFFFFD8C0), Color(0xFFFFB27D)),
+        hills = listOf(Color(0xFFD9D6EC), Color(0xFFB7BEE0), Color(0xFFD9E2F4), Color(0xFFF2F5FD)),
+        plants = listOf(Color(0xFF4F7276), Color(0xFF779AA0), Color(0xFF6A5666)),
+        road = listOf(Color(0xFF8D89A8), Color(0xFFFFFFFF)),
+        air = listOf(Color(0xCCFFFFFF), Color(0xFFFFFFFF), Color(0xFFFFC56E)),
+    )
+
+internal val tandemScenerySpringLight =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFFC0E2F8), Color(0xFFDDF1F3), Color(0xFFF6F8E2), Color(0xFFFFD66B)),
+        hills = listOf(Color(0xFFCBE7DC), Color(0xFFA6D6B4), Color(0xFF86C58B), Color(0xFF65AC6B)),
+        plants = listOf(Color(0xFFF2A3C2), Color(0xFF4F9158), Color(0xFF75564A)),
+        road = listOf(Color(0xFFCDB899), Color(0xFFFFF8E8)),
+        air = listOf(Color(0xE6FFFFFF), Color(0xFFF7B9D0), Color(0xFFFFC56E)),
+    )
+
+internal val tandemScenerySummerLight =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFFA6D6F5), Color(0xFFCFEAFB), Color(0xFFFFF2D2), Color(0xFFFFC83D)),
+        hills = listOf(Color(0xFFBFE0D2), Color(0xFF94CC93), Color(0xFFC3C766), Color(0xFF5B9E52)),
+        plants = listOf(Color(0xFF3B8448), Color(0xFF6CA947), Color(0xFF6E5138)),
+        road = listOf(Color(0xFFD9C398), Color(0xFFFFF6DF)),
+        air = listOf(Color(0xF2FFFFFF), Color(0xFFFFFFFF), Color(0xFFFFC56E)),
+    )
+
+internal val tandemSceneryAutumnLight =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFFE9C7E0), Color(0xFFF9D5BC), Color(0xFFFFE0A6), Color(0xFFFF8A45)),
+        hills = listOf(Color(0xFFEBC0AC), Color(0xFFDB9871), Color(0xFFC97B49), Color(0xFFA75F39)),
+        plants = listOf(Color(0xFFD65A27), Color(0xFFECA638), Color(0xFF65402F)),
+        road = listOf(Color(0xFFEACB9E), Color(0xFFFFF1DA)),
+        air = listOf(Color(0x99FFF1E8), Color(0xFFD9662B), Color(0xFFFFC56E)),
+    )
+
+internal val tandemSceneryWinterDawnDark =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFF15132D), Color(0xFF33254B), Color(0xFF74465F), Color(0xFFD97F62)),
+        hills = listOf(Color(0xFF453760), Color(0xFF352C52), Color(0xFF4B4872), Color(0xFF605F8A)),
+        plants = listOf(Color(0xFF1F3B46), Color(0xFF34545E), Color(0xFF241C2C)),
+        road = listOf(Color(0xFF2A2744), Color(0xFF9895BC)),
+        air = listOf(Color(0x33C9B8E0), Color(0xFFDCE4FF), Color(0xFFFFC56E)),
+    )
+
+internal val tandemScenerySpringDark =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFF0B2032), Color(0xFF163A4A), Color(0xFF2F5B55), Color(0xFFCBAA5C)),
+        hills = listOf(Color(0xFF23494A), Color(0xFF1D3F38), Color(0xFF214B37), Color(0xFF193B2B)),
+        plants = listOf(Color(0xFF8C5873), Color(0xFF2F6241), Color(0xFF2B211D)),
+        road = listOf(Color(0xFF4F4636), Color(0xFFA89C80)),
+        air = listOf(Color(0x2EBFDCE8), Color(0xFFD98FAF), Color(0xFFFFC56E)),
+    )
+
+internal val tandemScenerySummerDark =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFF0A193A), Color(0xFF14325C), Color(0xFF2D5877), Color(0xFFD8B354)),
+        hills = listOf(Color(0xFF21455E), Color(0xFF1B4047), Color(0xFF3A4A2A), Color(0xFF1C3A27)),
+        plants = listOf(Color(0xFF24603A), Color(0xFF3E6A2E), Color(0xFF2A2018)),
+        road = listOf(Color(0xFF574A30), Color(0xFFB8A878)),
+        air = listOf(Color(0x2EC4DCF5), Color(0xFFFFFFFF), Color(0xFFFFC56E)),
+    )
+
+internal val tandemSceneryAutumnDark =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFF1E1231), Color(0xFF45203D), Color(0xFF803F30), Color(0xFFE0713A)),
+        hills = listOf(Color(0xFF572C39), Color(0xFF46222A), Color(0xFF592F20), Color(0xFF3D1F17)),
+        plants = listOf(Color(0xFF9C4320), Color(0xFFA87427), Color(0xFF241410)),
+        road = listOf(Color(0xFF6B4A38), Color(0xFFC09A74)),
+        air = listOf(Color(0x29FFC8B0), Color(0xFFCF6A2E), Color(0xFFFFC56E)),
+    )
+
+internal val tandemSceneryWinterNight =
+    TandemSceneryColors(
+        sky = listOf(Color(0xFF070B24), Color(0xFF131E48), Color(0xFF2D3C6C), Color(0xFFF6EFD6)),
+        hills = listOf(Color(0xFF27345F), Color(0xFF1C2850), Color(0xFF34456F), Color(0xFF4A5B87)),
+        plants = listOf(Color(0xFF12293A), Color(0xFF2B475C), Color(0xFF151326)),
+        road = listOf(Color(0xFF1B2144), Color(0xFF8D99C4)),
+        air = listOf(Color(0x1FB8C4F0), Color(0xFFEAF0FF), Color(0xFFFFD27A)),
+    )
+
+/** Decorative art keeps its natural colours in every theme. */
+internal object TandemIllustrationColors {
+    val ceramic = Color(0xFF3D8FD1)
+    val ceramicLight = Color(0xFFA8D4F2)
+    val ceramicShade = Color(0xFF2A6AA3)
+    val coffee = Color(0xFF6F4324)
+    val tea = Color(0xFFD9852B)
+    val steam = Color(0xFF9EAABA)
+    val kraft = Color(0xFFD19A5B)
+    val kraftLight = Color(0xFFE8BE85)
+    val kraftShade = Color(0xFFA9743C)
+    val red = Color(0xFFE0524A)
+    val redShade = Color(0xFFB03A38)
+    val green = Color(0xFF4E9E4A)
+    val wall = Color(0xFFFFDC9C)
+    val wallShade = Color(0xFFE0AE62)
+    val wood = Color(0xFF8A5A34)
+    val glass = Color(0xFF7CC4E8)
+    val cream = Color(0xFFFFF1CF)
+    val metal = Color(0xFF5B6575)
+    val blank = Color(0xFFD5DCE6)
+    val gold = Color(0xFFF5BC2C)
+    val goldShade = Color(0xFFAD750B)
+    val goldShine = Color(0xFFFFE08A)
+    val bun = Color(0xFFEBAA4A)
+    val bunLight = Color(0xFFF9D089)
+    val bunShade = Color(0xFFB87324)
+    val sausage = Color(0xFFDB5A52)
+    val sausageShade = Color(0xFFA83B39)
+    val sausageShine = Color(0xFFF4A093)
+    val mustard = Color(0xFFFFD428)
+}
+
+/** The bicycle and its riders, the same in every season. */
+internal object TandemBicycle {
+    val lineOnLight = Color(0xFF241F38)
+    val lineOnDark = Color(0xFFF4F1FF)
+    val scarf = Color(0xFFE5484D)
+    val basket = Color(0xFFB0773F)
+    val bread = Color(0xFFF2C37B)
+    val greens = Color(0xFF5B9E52)
+    val face = Color(0xFFD99A72)
+}
+
 internal enum class AccentChoice(
     val lightColor: Color,
     val darkColor: Color,
@@ -68,73 +200,12 @@ internal enum class AccentChoice(
 
 internal fun AccentChoice.colorFor(isDark: Boolean): Color = if (isDark) darkColor else lightColor
 
-internal object TandemTypography {
-    val indicator = 9.sp
-    val micro = 10.sp
-    val caption = 11.sp
-    val label = 12.sp
-    val compactBody = 13.sp
-    val body = 14.sp
-    val action = 15.sp
-    val periodTitle = 17.sp
-    val cardTitle = 18.sp
-    val sectionTitle = 20.sp
-    val keypadNumber = 22.sp
-    val pageTitle = 24.sp
-    val heroTitle = 28.sp
-    val setupBrandWordmark = 21.sp
-    val welcomeWordmark = 48.sp
-    val welcomeWordmarkLineHeight = 52.sp
-    val setupHeadline = 32.sp
-    val amount = 32.sp
-    val amountField = 40.sp
-    val microLineHeight = 13.sp
-    val tightLineHeight = 14.sp
-    val compactLineHeight = 17.sp
-    val textLineHeight = 1.4.em
-    val bodyLineHeight = 20.sp
-    val actionLineHeight = 22.sp
-    val largeInputLineHeight = 38.sp
-    val headingLineHeight = 29.sp
-    val setupHeadlineLineHeight = 38.sp
-    val amountLineHeight = 36.sp
-    val amountFieldLineHeight = 48.sp
-    val captionLetterSpacing = 0.2.sp
-    val eyebrowLetterSpacing = 1.sp
-    val splashLetterSpacing = 3.sp
-}
-
-internal object TandemShapes {
-    val small = 6.dp
-    val control = 12.dp
-    val medium = 16.dp
-    val large = 20.dp
-    val capsule = 28.dp
-    val pill = 999.dp
-}
-
-internal object TandemIconSize {
-    val small = 16.dp
-    val medium = 20.dp
-    val large = 24.dp
-}
-
 internal val TandemBrandPurple = Color(0xFF805AD5)
 
 /** QR code colours: dark modules on a light ground in every theme, since scanners read that most reliably. */
 internal object TandemQrColors {
     val modules = Color(0xFF000000)
     val background = Color(0xFFFFFFFF)
-}
-
-internal object TandemSpacing {
-    val xxSmall = 2.dp
-    val extraSmall = 4.dp
-    val small = 8.dp
-    val medium = 12.dp
-    val large = 16.dp
-    val extraLarge = 24.dp
-    val screen = 20.dp
 }
 
 internal object TandemLayout {
@@ -170,38 +241,6 @@ internal object TandemLayout {
     val dashboardContentWidth = 1_360.dp
     val dashboardMinColumnWidth = 320.dp
 }
-
-internal data class TandemPalette(
-    val background: Color,
-    val surface: Color,
-    val raised: Color,
-    /** Low contrast separators and decorative card edges. */
-    val border: Color,
-    /** Higher contrast boundaries for controls where the edge carries meaning. */
-    val outline: Color,
-    val text: Color,
-    val muted: Color,
-    val accent: Color,
-    val accentContent: Color,
-    val accentSurface: Color,
-    val positive: Color,
-    val syncing: Color,
-    val warning: Color,
-    /** A dot for something waiting. Not for text: it only has to stand out against what's behind it. */
-    val attention: Color,
-    val negative: Color,
-    val negativeContent: Color,
-    /** Accepting a choice, such as swiping a transaction in review to categorize it. */
-    val approve: Color,
-    val approveContent: Color,
-    /** Turning one down, such as swiping a transaction in review to skip it. */
-    val decline: Color,
-    val declineContent: Color,
-    /** The dimmed backdrop behind sheets and dialogs, drawn at its own alpha. */
-    val scrim: Color,
-    val categories: List<Color>,
-    val highContrast: Boolean = false,
-)
 
 internal val LocalTandemPalette =
     staticCompositionLocalOf { tandemPaletteFor(ThemeMode.DARK, systemIsDark = true, accent = AccentChoice.ACTUAL_PURPLE) }

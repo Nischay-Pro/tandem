@@ -39,6 +39,7 @@ import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.app.aboveDockedActions
 import app.tandemforactual.ui.app.floatingActionsDocked
 import app.tandemforactual.ui.app.footUnderFloatingAction
+import app.tandemforactual.ui.app.isFullScreen
 import app.tandemforactual.ui.app.showsBottomNavigation
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
@@ -322,7 +323,7 @@ private fun routeSystemInsets(
     inSheet: Boolean,
 ): Modifier =
     when {
-        inSheet -> Modifier
+        inSheet || route.isFullScreen() -> Modifier
         chrome.barOverlaysRoute(route, includeChrome) -> Modifier.windowInsetsPadding(WindowInsets.ime)
         else -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
     }

@@ -44,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.notification_capture_switch
 import app.tandemforactual.ui.generated.resources.notification_capture_title
 import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge
 import app.tandemforactual.ui.generated.resources.notifications_break_through_focus
+import app.tandemforactual.ui.generated.resources.notifications_year_review
 import app.tandemforactual.ui.generated.resources.planning_sync_backend_title
 import app.tandemforactual.ui.generated.resources.planning_sync_change_folder
 import app.tandemforactual.ui.generated.resources.planning_sync_change_webdav
@@ -290,6 +291,7 @@ private fun platformRows(platform: SettingsSearchPlatform): List<SettingsEntry> 
     return listOfNotNull(
         page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_app_icon_badge)
             .takeIf { platform.appIconBadge },
+        page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_year_review),
         page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_break_through_focus)
             .takeIf { platform.focusAlerts },
         page(

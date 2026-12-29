@@ -17,18 +17,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import kotlin.math.roundToInt
 
 private const val MIN_MARKER_FRACTION = 0.01f
 
-/** A thin rounded bar filled to [fraction], animating when the value changes; screen readers hear how full it is. */
+/**
+ * A thin rounded bar filled to [fraction], from [start] when the fill is a span rather than a total, animating when the
+ * value changes; screen readers hear how full it is.
+ */
 @Composable
 internal fun ProgressBar(
     fraction: Float,
@@ -36,6 +42,7 @@ internal fun ProgressBar(
     modifier: Modifier = Modifier,
     marker: Float? = null,
     style: ProgressBarStyle = ProgressBarStyle(tandemPalette.raised),
+    start: Float = 0f,
 ) {
     val palette = tandemPalette
     val filled = fraction.coerceIn(0f, 1f)
@@ -60,7 +67,7 @@ internal fun ProgressBar(
         Box(
             Modifier
                 .fillMaxHeight()
-                .fillMaxWidth(shown)
+                .then(if (start > 0f) Modifier.fillSpan(start.coerceAtMost(1f), shown) else Modifier.fillMaxWidth(shown))
                 .clip(CircleShape)
                 .background(fill),
         )
@@ -76,3 +83,16 @@ internal fun ProgressBar(
         }
     }
 }
+
+private fun Modifier.fillSpan(
+    from: Float,
+    to: Float,
+): Modifier =
+    layout { measurable, constraints ->
+        // A row may ask with no limit on the width, where there is no share of it to take.
+        val room = if (constraints.hasBoundedWidth) constraints.maxWidth else constraints.minWidth
+        val left = (room * from).roundToInt()
+        val width = ((room * to).roundToInt() - left).coerceAtLeast(0)
+        val placeable = measurable.measure(Constraints.fixed(width, constraints.maxHeight))
+        layout(room, constraints.maxHeight) { placeable.placeRelative(left, 0) }
+    }

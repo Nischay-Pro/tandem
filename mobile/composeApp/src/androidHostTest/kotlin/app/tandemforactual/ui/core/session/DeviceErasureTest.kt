@@ -518,6 +518,7 @@ class DeviceErasureTest {
                 "unlockFailureCount",
                 "unlockWait",
                 "upcomingBillAlerts",
+                "yearReviewAlerts",
                 "workspace",
             )
     }

@@ -67,16 +67,6 @@ const MILESTONES: Milestone[] = [
       "Match e-receipts to existing transactions, plus Target, Costco, Venmo, and PayPal parsers.",
   },
   {
-    id: "annual-rewind",
-    date: "Future",
-    title: "Annual Rewind",
-    status: "upcoming",
-    badge: "Later",
-    compact: true,
-    description:
-      "A local-first yearly recap of spending shifts and savings progress.",
-  },
-  {
     id: "webhooks",
     date: "Future",
     title: "Outbound webhooks & homelab bridge",
@@ -152,6 +142,16 @@ const MILESTONES: Milestone[] = [
     badge: "Current",
     description:
       "Public beta open across Google Play (tandem-testers), TestFlight, F-Droid, Obtainium, and nightly builds.",
+  },
+  {
+    id: "year-in-review",
+    date: "December 2026",
+    title: "Year in review",
+    status: "done",
+    badge: "Shipped",
+    compact: true,
+    description:
+      "A tandem ride through your year: spending peaks, top places, fun facts, and a picture to share.",
   },
   {
     id: "migration-suite",

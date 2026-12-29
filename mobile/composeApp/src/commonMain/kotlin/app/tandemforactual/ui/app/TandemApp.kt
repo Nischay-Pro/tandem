@@ -121,6 +121,9 @@ private fun AppEnvironment(
 
 internal fun AppRoute.isTransactionForm(): Boolean = this == AppRoute.NEW_TRANSACTION || this == AppRoute.EDIT_TRANSACTION
 
+/** Screens that draw behind the system bars and bring their own way out. */
+internal fun AppRoute.isFullScreen(): Boolean = this == AppRoute.YEAR_REVIEW
+
 internal fun AppRoute.showsBottomNavigation(): Boolean =
     when (this) {
         AppRoute.STARTUP,
@@ -134,6 +137,7 @@ internal fun AppRoute.showsBottomNavigation(): Boolean =
         AppRoute.PERMISSIONS,
         AppRoute.PERSONALIZE,
         AppRoute.SETUP_COMPLETE,
+        AppRoute.YEAR_REVIEW,
         AppRoute.NEW_TRANSACTION,
         AppRoute.EDIT_TRANSACTION,
         AppRoute.CHOOSE_PAYEE,

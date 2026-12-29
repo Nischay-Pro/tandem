@@ -39,6 +39,8 @@ data class CountedTransaction(
     val isParent: Boolean,
     val startingBalance: Boolean,
     val payeeId: String? = null,
+    /** The top-level transaction for a split line, or null for a plain transaction. */
+    val parentId: String? = null,
 )
 
 /** Everything the counting rules read, keyed by id, with every category group and payee id for reports' empty rows. */

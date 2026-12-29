@@ -155,7 +155,7 @@ internal class ActualScheduleDiscovery(
         val base = reversed.first()
         val earlier = reversed.drop(1)
         return base.payments.mapNotNull { payment ->
-            val threshold = threshold(payment.amount)
+            val threshold = approximateAmountThreshold(payment.amount)
             val found =
                 earlier.map { occurrence ->
                     occurrence.payments
@@ -195,7 +195,7 @@ internal class ActualScheduleDiscovery(
         candidate: Candidate,
         date: Day,
     ): Boolean {
-        val spread = if (candidate.exactAmount) 0L else threshold(candidate.amount)
+        val spread = if (candidate.exactAmount) 0L else approximateAmountThreshold(candidate.amount)
         val days = if (candidate.exactDate) 0L else PAYMENT_WINDOW_DAYS
         return db.first(
             "SELECT 1 AS found FROM v_transactions WHERE is_parent = 0 AND account = ? AND payee = ? " +
@@ -230,7 +230,7 @@ private const val SECOND_FOURTH_LOOKBACK_MONTHS = 8L
 private val FIRST_AND_THIRD = listOf(1, 3)
 private val SECOND_AND_FOURTH = listOf(2, 4)
 
-private fun threshold(amount: Long) = jsMathRound(abs(amount) * APPROX_SHARE).toLong()
+internal fun approximateAmountThreshold(amount: Long) = jsMathRound(abs(amount) * APPROX_SHARE).toLong()
 
 private fun rank(
     a: Day,

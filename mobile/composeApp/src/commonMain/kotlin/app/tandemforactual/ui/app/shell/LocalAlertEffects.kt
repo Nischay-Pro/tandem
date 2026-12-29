@@ -17,6 +17,7 @@ import app.tandemforactual.data.store.bankSyncFailureAlert
 import app.tandemforactual.data.store.checkUncategorized
 import app.tandemforactual.data.store.checkUpcomingBills
 import app.tandemforactual.data.store.forBudget
+import app.tandemforactual.data.store.yearReviewReminderAlert
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -26,6 +27,8 @@ import app.tandemforactual.ui.core.session.mayShowBudget
 import app.tandemforactual.ui.core.session.syncComplete
 import app.tandemforactual.ui.core.state.AppState
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -37,6 +40,8 @@ internal fun LocalAlertEffects(
     state: AppState,
     mobileSession: TandemMobileSession,
     store: AppPreferencesStore?,
+    appResumeEvents: Flow<Unit> = emptyFlow(),
+    notificationPermissionEnabled: Boolean? = null,
 ) {
     val post by rememberUpdatedState(postLocalAlert)
     val turn = remember { Mutex() }
@@ -62,7 +67,43 @@ internal fun LocalAlertEffects(
         if (!synced || store == null) return@LaunchedEffect
         turn.ifShown(mobileSession, budgetId) { announceBills(post, state, mobileSession, store) }
     }
+    YearReviewReminderEffect(post, state, mobileSession, store, turn, appResumeEvents, notificationPermissionEnabled)
 }
+
+@Composable
+private fun YearReviewReminderEffect(
+    post: ((LocalAlert) -> Unit)?,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    store: AppPreferencesStore?,
+    turn: Mutex,
+    appResumeEvents: Flow<Unit>,
+    notificationPermissionEnabled: Boolean?,
+) {
+    val budgetId = state.selectedBudgetId
+    val policy = state.notificationPolicy
+    val settingsReady = state.settingsStorageReady
+    val encrypted = state.selectedBudgetEncrypted
+    LaunchedEffect(budgetId, policy, store, appResumeEvents, settingsReady, notificationPermissionEnabled) {
+        suspend fun checkAnnualReview() {
+            val today = platformTodayIsoDate()
+            if (!settingsReady) return
+            if (!today.isDecemberDate()) return
+            if (store == null) return
+            if (notificationPermissionEnabled == false) return
+            if (!policy.allows(AlertKind.YEAR_REVIEW, platformMinuteOfDay())) return
+            turn.ifShown(mobileSession, budgetId) {
+                announce(post, policy, encrypted) { yearReviewReminderAlert(store, budgetId, today) }
+            }
+        }
+        checkAnnualReview()
+        appResumeEvents.collect {
+            checkAnnualReview()
+        }
+    }
+}
+
+private fun String.isDecemberDate(): Boolean = substringAfter('-', "").startsWith("12-")
 
 /** Clears the tray of alerts about a budget once another one (or none) is open, so a tap can't land in the wrong budget. */
 @Composable
