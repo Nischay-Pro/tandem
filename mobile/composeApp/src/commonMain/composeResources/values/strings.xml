@@ -910,7 +910,7 @@
     <string name="backup_restore_from_file">Restore from a backup file</string>
     <string name="backup_restore_from_file_detail">See what’s in it before anything changes</string>
     <string name="backup_restore_new_message">Adds “%1$s” to your server. “%2$s” stays as it is.</string>
-    <string name="backup_restore_no_local_replace">Can’t replace a budget on this device only.</string>
+    <string name="backup_restore_no_local_replace">A backup can’t overwrite a budget you already have.</string>
     <string name="backup_restore_password_incorrect">That budget encryption password doesn’t open this budget.</string>
     <string name="backup_restore_password_required">Enter this budget’s encryption password.</string>
     <string name="backup_restore_section">Restore</string>
@@ -7283,7 +7283,7 @@
     <string name="transactions_fx_look_up">Look up the rate</string>
     <string name="transactions_fx_looking_up">Looking up the rate for %1$s…</string>
     <string name="transactions_fx_market_about">The mid-market rate from %1$s. Banks usually charge a little more, so change it to match your statement.</string>
-    <string name="transactions_fx_no_currency_description">Budget without a currency. Choose this amount’s currency</string>
+    <string name="transactions_fx_no_currency_description">Your budget has no currency set. Which currency is this amount in?</string>
     <string name="transactions_fx_off">Exchange rates are off. Turn them on in Settings → Connected services.</string>
     <string name="transactions_fx_offline">You’re offline, so Tandem can’t look the rate up.</string>
     <string name="transactions_fx_prompt_later">Not now</string>

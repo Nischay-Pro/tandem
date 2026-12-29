@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.SealedKey
+import app.tandemforactual.data.planning.OpenedBackup
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -124,4 +125,14 @@ internal fun restoredMetadata(metadataJson: String?): String? {
 private val CLEARED_TABLES = listOf("messages_crdt", "messages_clock", "messages_pending", "kvcache", "kvcache_key")
 private val TOMBSTONED_TABLES =
     listOf("transactions", "accounts", "payees", "categories", "category_groups", "schedules", "rules")
-private val STALE_METADATA = setOf("id", "cloudFileId", "groupId", "encryptKeyId", "lastUploaded", "lastSyncedTimestamp", "resetClock")
+private val STALE_METADATA =
+    setOf(
+        "id",
+        "cloudFileId",
+        "groupId",
+        "encryptKeyId",
+        "lastUploaded",
+        "lastSyncedTimestamp",
+        "resetClock",
+        OpenedBackup.ENCRYPTED_BUDGET,
+    )

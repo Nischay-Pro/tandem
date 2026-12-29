@@ -16,8 +16,10 @@ import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.PickedBackup
 import app.tandemforactual.data.planning.UnpackedDatabase
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.fileSize
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.CopyingBackup
@@ -357,6 +359,37 @@ class PlanningBackupRestoreTest {
                 assertTrue(session.planning.backupRecords("b1").isNullOrEmpty())
                 assertNull(flow.pendingRestore)
                 assertFalse(databaseFile!!.exists())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aBudgetRestoredAsNewTakesTheNameTheUserTypedAndFallsBackWhenItIsBlank(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
+                val uploads = mutableListOf<String>()
+                val session = TandemMobileSession(TandemApiClient(), database, { 100L })
+                val flow =
+                    flow(session, this, reports) { _, _, name, _ ->
+                        uploads += name
+                        RestoredBudget("b9", name, encrypted = false)
+                    }
+                flow.openBudget = {}
+                repeat(2) { round ->
+                    flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+                    flow.settle()
+                    assertNull(flow.restoreName)
+                    flow.restoreName = if (round == 0) "  Family budget  " else "   "
+                    val shownWhileNamesAreHidden = flow.restoreMessage(checkNotNull(flow.pendingRestore)).load(maskNames = true)
+                    assertFalse(MASKED_NAME in shownWhileNamesAreHidden, shownWhileNamesAreHidden)
+                    flow.confirmRestore()
+                    flow.settle()
+                }
+
+                assertEquals(listOf("Family budget", "Home (restored)"), uploads)
             } finally {
                 database.close()
             }

@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_EXPIRED_ERROR_CODE
 import app.tandemforactual.ui.core.SIGN_IN_REQUIRED_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -136,6 +137,9 @@ internal class BackupFlow(
     var pendingRestore by mutableStateOf<OpenedBackup.Contents?>(null)
         private set
     var restoreTarget by mutableStateOf(RestoreTarget.NEW_BUDGET)
+
+    /** The name typed for a budget restored as new; null keeps the name made from the backup's own. */
+    var restoreName by mutableStateOf<String?>(null)
     var restoring by mutableStateOf(false)
         private set
 
@@ -281,7 +285,8 @@ internal class BackupFlow(
             else -> {
                 restoreTarget = if (contents.hasDatabase) RestoreTarget.NEW_BUDGET else RestoreTarget.EXTRAS_ONLY
                 restoreError = null
-                needsBudgetPassword = false
+                restoreName = null
+                needsBudgetPassword = contents.budgetEncrypted
                 pendingRestore = contents
             }
         }
@@ -356,7 +361,7 @@ internal class BackupFlow(
         return try {
             when (val unpacked = unpackDatabase(backup, held.passphrase) { unpackedPath = it }) {
                 is UnpackedDatabase.Ready -> {
-                    val name = restoredName(backup).load(maskNames = false)
+                    val name = backup.nameFor(restoreName).load(maskNames = false)
                     restoreBudget(backup, unpacked.path, name, budgetPassword.ifEmpty { null }) { uploading = true }
                 }
 
@@ -382,7 +387,7 @@ internal class BackupFlow(
     /** What restoring [backup] to [restoreTarget] will change, shown beside the button that does it. */
     fun restoreMessage(backup: OpenedBackup.Contents): UiText =
         if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.hasDatabase) {
-            uiText(Res.string.backup_restore_new_message, restoredName(backup), state.selectedBudget)
+            uiText(Res.string.backup_restore_new_message, backup.nameFor(restoreName), state.selectedBudget)
         } else {
             uiText(Res.string.backup_restore_extras_message, state.selectedBudget)
         }
@@ -398,6 +403,10 @@ internal fun restoredName(backup: OpenedBackup.Contents): UiText =
         Res.string.backup_restored_name,
         backup.budgetName?.takeIf { it.isNotBlank() } ?: uiText(Res.string.backup_default_budget_name),
     )
+
+/** The name typed for a budget restored as new, or the one made from the backup's own when none or only blanks were typed. */
+private fun OpenedBackup.Contents.nameFor(typed: String?): UiText =
+    typed?.trim()?.takeIf { it.isNotBlank() }?.asUiText() ?: restoredName(this)
 
 private fun backupRejection(opened: OpenedBackup): UiText = backupProblemText((opened as? OpenedBackup.Rejected)?.problem)
 

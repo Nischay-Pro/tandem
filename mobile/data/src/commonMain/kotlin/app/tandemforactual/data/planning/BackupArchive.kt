@@ -7,6 +7,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 /** Why a file couldn't be opened as a backup. */
 enum class BackupFileProblem {
@@ -29,6 +30,11 @@ sealed interface UnpackedDatabase {
 }
 
 sealed interface OpenedBackup {
+    companion object {
+        /** Set in a backup's metadata when restoring its budget takes the budget's password. */
+        const val ENCRYPTED_BUDGET = "budgetEncrypted"
+    }
+
     /**
      * A readable backup. A budget backup is the file at [backupPath], from which [BackupArchive.unpackDatabase] later
      * unpacks the [databaseSize]-byte budget database; it is null for a planning-only backup. [planningRecords] is null
@@ -47,6 +53,8 @@ sealed interface OpenedBackup {
         val databaseSize: Long = 0L,
     ) : OpenedBackup {
         val hasDatabase: Boolean get() = backupPath != null
+        val budgetEncrypted: Boolean
+            get() = metadataJson?.let(BackupPlanningFile::jsonObject)?.get(ENCRYPTED_BUDGET) == JsonPrimitive(true)
     }
 
     data object NeedsPassphrase : OpenedBackup
