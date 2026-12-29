@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.sheets.CountOpenLayer
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -114,6 +115,7 @@ internal fun TandemHeaderMenu(
             onDismissRequest = onDismiss,
             modifier = Modifier.widthIn(min = 200.dp, max = 280.dp),
         ) {
+            CountOpenLayer()
             Column(Modifier.padding(vertical = TandemSpacing.extraSmall), content = content)
         }
     }

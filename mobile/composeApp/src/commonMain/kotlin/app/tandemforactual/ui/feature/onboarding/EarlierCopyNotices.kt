@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.sheets.openLayerCount
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.earlier_copy_keep
 import app.tandemforactual.ui.generated.resources.earlier_copy_kept
+import app.tandemforactual.ui.generated.resources.earlier_copy_maybe_unsent
 import app.tandemforactual.ui.generated.resources.earlier_copy_message
 import app.tandemforactual.ui.generated.resources.earlier_copy_open
 import app.tandemforactual.ui.generated.resources.earlier_copy_photo
@@ -91,6 +92,7 @@ internal fun KeptCopyNotices(mobileSession: TandemMobileSession) {
                     null -> Res.string.earlier_copy_kept
                     BudgetNeed.OPEN -> Res.string.earlier_copy_open
                     BudgetNeed.UNSENT -> Res.string.earlier_copy_unsent
+                    BudgetNeed.MAY_BE_UNSENT -> Res.string.earlier_copy_maybe_unsent
                     BudgetNeed.PHOTO -> Res.string.earlier_copy_photo
                     BudgetNeed.PLAN -> Res.string.earlier_copy_plan
                 },

@@ -1977,7 +1977,8 @@
     <string name="discard_changes_title">Discard changes?</string>
     <string name="earlier_copy_keep">Keep</string>
     <string name="earlier_copy_kept">An unencrypted old copy of %1$s is on this device.</string>
-    <string name="earlier_copy_message">The old copy of %1$s on this device isn’t encrypted.</string>
+    <string name="earlier_copy_maybe_unsent">An unencrypted old copy of %1$s is on this device. It may have unsent changes.</string>
+    <string name="earlier_copy_message">The old copy of %1$s on this device isn’t encrypted. It may hold changes the new budget doesn’t have.</string>
     <string name="earlier_copy_open">An unencrypted old copy of %1$s is on this device. It’s your open budget.</string>
     <string name="earlier_copy_photo">An unencrypted old copy of %1$s is on this device. It has a receipt photo.</string>
     <string name="earlier_copy_plan">An unencrypted old copy of %1$s is on this device. It has a plan that didn’t move.</string>

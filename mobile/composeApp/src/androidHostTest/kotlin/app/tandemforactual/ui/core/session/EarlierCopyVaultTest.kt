@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.UnlockedWriteLock
 import kotlin.test.Test
@@ -45,6 +46,16 @@ class EarlierCopyVaultTest {
 
             assertEquals("Holiday", goalName(main, BEFORE))
             assertNull(session.earlierCopies.question)
+        }
+
+    @Test
+    fun aSyncWithoutTheNewBudgetsVaultMovesNoPlans() =
+        withVault {
+            session.synchronize("budget-1", SEALED_COPY_PASSWORD)
+
+            assertEquals("Holiday", goalName(main, BEFORE))
+            assertEquals(0, main.planningRecordDao().allMessages("budget-1").size)
+            assertEquals(listOf(BudgetNeed.PLAN), session.markedEarlierCopies().map { it.need })
         }
 
     @Test

@@ -71,6 +71,7 @@ suspend fun LocalBudgetRepository.removeBudget(
 enum class BudgetNeed {
     OPEN,
     UNSENT,
+    MAY_BE_UNSENT,
     PHOTO,
     PLAN,
 }

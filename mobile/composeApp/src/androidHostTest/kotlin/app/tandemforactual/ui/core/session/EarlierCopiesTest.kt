@@ -169,12 +169,12 @@ class EarlierCopiesTest {
         }
 
     @Test
-    fun aCheckThatFailsKeepsTheCopyAsUnsent() =
+    fun aCheckThatFailsKeepsTheCopyAsPossiblyUnsent() =
         withEarlierCopy(OldCopy(setAsideUnreadable = true)) {
             sync()
 
             assertUntouched()
-            assertEquals(listOf(QUESTION.copy(need = BudgetNeed.UNSENT)), session.markedEarlierCopies())
+            assertEquals(listOf(QUESTION.copy(need = BudgetNeed.MAY_BE_UNSENT)), session.markedEarlierCopies())
         }
 
     @Test
@@ -186,6 +186,8 @@ class EarlierCopiesTest {
 
             assertUntouched()
             assertEquals(listOf(BudgetNeed.OPEN), session.markedEarlierCopies().map { it.need })
+            session.observedBudgetId = "budget-1"
+            assertEquals(listOf(null), session.markedEarlierCopies().map { it.need })
         }
 
     @Test

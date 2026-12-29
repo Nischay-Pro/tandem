@@ -9,7 +9,6 @@ import app.tandemforactual.data.store.BudgetNeed
 
 private const val MARK_PREFIX = "internal:earlier-copy:"
 private const val KEPT_PREFIX = "internal:kept-earlier-copy:"
-private const val MARK_SEPARATOR = '|'
 
 /** An old, unencrypted copy of the budget now called [name]; [need] is why it can't be removed. */
 internal data class EarlierCopy(
@@ -31,7 +30,7 @@ internal class EarlierCopyState {
     val closed = mutableSetOf<String>()
 
     /** Copies found to hold changes, so those aren't counted again at every sync. */
-    val holding = mutableSetOf<String>()
+    val holding = mutableMapOf<String, BudgetNeed>()
 }
 
 /** Whether the question about [budgetId] may come up by itself: no other one is up, and it was neither closed nor kept. */
@@ -52,25 +51,19 @@ internal fun TandemMobileSession.closeEarlierCopyQuestion(copy: EarlierCopy) {
 
 /** Notes that [copy] is on this device unencrypted, for the budget lists to say. */
 internal suspend fun TandemMobileSession.markEarlierCopy(copy: EarlierCopy) {
-    val value = "${copy.need?.name.orEmpty()}$MARK_SEPARATOR${copy.name}"
-    preferencesStore?.putValue(MARK_PREFIX + copy.budgetId, value)
+    preferencesStore?.putValue(MARK_PREFIX + copy.budgetId, copy.name)
     earlierCopies.marks += 1
 }
 
-/** The unencrypted old copies still on this device that this sign-in may see. */
+/** The unencrypted old copies still on this device that this sign-in may see, each with why it has to stay now. */
 internal suspend fun TandemMobileSession.markedEarlierCopies(): List<EarlierCopy> =
     preferencesStore
         ?.read()
         .orEmpty()
         .filterKeys { it.startsWith(MARK_PREFIX) }
-        .map { (key, value) ->
-            val need = value.substringBefore(MARK_SEPARATOR)
-            EarlierCopy(
-                key.removePrefix(MARK_PREFIX),
-                value.substringAfter(MARK_SEPARATOR),
-                BudgetNeed.entries.firstOrNull { it.name == need },
-            )
-        }.filter { mayShowBudget(it.budgetId) && apiClient.hasDeviceCopy(it.budgetId) }
+        .map { (key, name) -> EarlierCopy(key.removePrefix(MARK_PREFIX), name) }
+        .filter { mayShowBudget(it.budgetId) && apiClient.hasDeviceCopy(it.budgetId) }
+        .map { it.copy(need = needOf(it.budgetId)) }
 
 /** Drops the notes about [budgetId] once its copy is gone from this device. */
 internal suspend fun TandemMobileSession.forgetEarlierCopy(budgetId: String) {
