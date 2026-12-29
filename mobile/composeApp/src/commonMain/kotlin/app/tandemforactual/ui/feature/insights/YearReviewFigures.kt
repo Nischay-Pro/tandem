@@ -103,6 +103,8 @@ internal data class YearReviewFigures(
     val missingRateCurrencies: Set<String>,
     /** Null when a card's balance can't be converted. */
     val cardChange: YearReviewCardChange? = null,
+    /** Over every credit card, however it is classed; null when a balance can't be told. */
+    val cardDebtGrew: Boolean? = null,
     /** Spending against the budget, or null when the two can't be compared. */
     val budget: YearReviewBudgetPerformance? = null,
     /** Whether regular bills were set aside to find [biggestPurchase]. */
@@ -149,10 +151,6 @@ internal fun AppCounting.yearReviewFigures(
     val openingDate = previousIsoDate("$yearText-01-01") ?: "$yearText-01-01"
     val balances = addedBalancesAsOpening(openingDate, end)
     val netWorth = Counting.netWorthHistory(balances.book, listOf(openingDate, end), today, currency, options)
-    val netWorthChange =
-        netWorth
-            .takeIf { it.size >= 2 && it.all { point -> point.missingRates.isEmpty() } }
-            ?.let { it.last().netMinor - it.first().netMinor }
     val cards = balances.cardChange(cardIds, openingDate, end, today)
     // Paying a loan down isn't owing less when the cards took on as much or more, or when they can't be told.
     val debtReduction =
@@ -183,7 +181,7 @@ internal fun AppCounting.yearReviewFigures(
         weekdayPurchaseCounts = totals.weekdayPurchaseCounts(),
         busiestDay = totals.busiestDay(),
         previousYear = previousYear?.comparison?.takeIf { counted.unconverted.isEmpty() },
-        netWorthChangeMinor = netWorthChange,
+        netWorthChangeMinor = netWorth.yearChange(),
         accountClassChanges = balances.accountClassChanges(openingDate, end, today),
         unconvertedTransactionCurrencies = counted.unconverted.keys,
         missingRateCurrencies =
@@ -191,6 +189,7 @@ internal fun AppCounting.yearReviewFigures(
                 netWorth.flatMap { it.missingRates } +
                 (previousYear?.missingRateCurrencies ?: emptySet()),
         cardChange = cards,
+        cardDebtGrew = balances.cardDebtGrew(cardIds, openingDate, end, today),
         // Budget months are calendar months, and a total with amounts left out would flatter the budget.
         budget =
             yearReviewBudgetPerformance(budgetedByMonth, totals.monthSpending.asList())

@@ -92,12 +92,14 @@ internal fun yearReviewFacts(
     tables: YearReviewTables = YearReviewTables(),
 ): List<YearReviewFact> {
     val locals = yearReviewLocals(privacy.regionCode, privacy.currencyCode, tables.regions)
+    // These two joke about money spent.
+    val joking = yearReviewClearlyGoodYear(report)
     val facts =
         listOfNotNull(
-            coinFact(report, privacy, locals, tables.coins),
+            coinFact(report, privacy, locals, tables.coins).takeIf { joking },
             cupStackFact(report, privacy, locals),
             report.debtBalanceReductionMinor?.takeIf { it >= MIN_DEBT_REDUCTION_MINOR }?.let(YearReviewFact::DebtReduced),
-            treatFact(report, privacy, locals.treat),
+            treatFact(report, privacy, locals.treat).takeIf { joking },
         ) + habitFacts(report) +
             listOfNotNull(
                 report.purchaseDayCount.takeIf { it >= MIN_PURCHASE_DAYS }?.let(YearReviewFact::PurchaseDays),

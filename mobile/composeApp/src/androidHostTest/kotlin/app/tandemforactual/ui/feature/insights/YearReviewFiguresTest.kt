@@ -361,6 +361,27 @@ class YearReviewFiguresTest {
         assertEquals(10_000L, figuresWithCards(owed, paid, card("bought", -9_999)).debtBalanceReductionMinor)
     }
 
+    @Test
+    fun cardDebtGrewOnlyWhenTheCardsOweMoreThanBefore() {
+        assertEquals(true, figuresWithCards(card("bought", -30_000)).cardDebtGrew)
+        assertEquals(false, figuresWithCards(card("owed", -20_000, "2025-10-01"), card("paid", 20_000)).cardDebtGrew)
+        assertEquals(false, figuresWithCards(row("saved", 500_000)).cardDebtGrew)
+    }
+
+    @Test
+    fun aCardClassedAsDebtStillCountsAsCardDebt() {
+        val figures = figuresWithCards(card("bought", -30_000), cardKind = AccountKind.LOAN)
+
+        assertEquals(true, figures.cardDebtGrew)
+    }
+
+    @Test
+    fun aNewLoanIsNotCardDebt() {
+        val borrowed = row("borrowed", -900_000, date = "2026-02-01").copy(accountId = "loan")
+
+        assertEquals(false, figuresWithCards(borrowed).cardDebtGrew)
+    }
+
     private fun YearReviewFigures.change(accountClass: AccountClass): Long? =
         accountClassChanges.singleOrNull { it.accountClass == accountClass }?.changeMinor
 

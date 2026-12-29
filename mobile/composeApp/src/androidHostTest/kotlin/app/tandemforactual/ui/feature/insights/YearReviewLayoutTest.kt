@@ -341,6 +341,7 @@ internal fun yearReviewLayoutReport(
     allCategorySpending = categories,
     categoryPurchaseCounts = listOf(YearReviewCategoryPurchaseCount("coffee", "Coffee", 70)),
     debtBalanceReductionMinor = 309_987,
+    cardDebtGrew = false,
     payees = payees.mapIndexed { index, name -> YearReviewPayee(name, name, 470_974L - index * 80_000L) },
     biggestPurchase = YearReviewPurchase(payees[1], "Car maintenance", "2026-06-14", 128_400, false, false),
     smallestPurchase = null,

@@ -29,8 +29,8 @@ It's a story you swipe through, with a tandem bicycle riding through the seasons
 - The year on its cover.
 - In and out: what you kept, money in and spending, the year before, and how spending compared with your budget, over the months that have both a budget and spending.
 - Your months as one mountain the bicycle rides along, its ridge following your spending, with all twelve as bars below to tap. A year with spending in only one month skips this page. Then your top categories and the places you spent, each category in its own colour.
-- Days worth remembering: your busiest weekday with purchases for each day of the week, your largest one-off purchase.
-- Fun facts, such as your spending as a stack of coins (for currencies the app knows the coin of, and only while amounts are shown) or your longest run of days without a purchase. In the United States and Canada, with a budget in that country's dollars, one counts your dining out in Costco hot dog combos. The circled **i** beside a fact says what it is based on.
+- Purchases that stood out: your busiest weekday with purchases for each day of the week, your largest one-off purchase.
+- Fun facts, such as your longest run of days without a purchase. After a year in which at least 5% of your income was left over and you owed no more on your credit cards than when it started, they can also show your spending as a stack of coins (for currencies the app knows the coin of, and only while amounts are shown) and, in the United States and Canada with a budget in that country's dollars, your dining out in Costco hot dog combos. Loans and mortgages don't count towards this. The circled **i** beside a fact says what it is based on.
 - Balances and your plans as of today. Credit cards have their own line when they changed, unless you classed one as debt, which keeps it with the loans.
 - A summary that opens on one good thing about your year, with other years to pick. **Share Tandem** previews a picture of your year to send through your device's share sheet, or shares just a link.
 
