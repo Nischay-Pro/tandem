@@ -105,7 +105,8 @@ class PlanningStore(
     /** Records with changes extension sync hasn't stored yet. */
     fun pendingChanges(): Flow<List<PendingPlanningChange>> =
         combine(dao.observePending(budgetId), dao.observeRecordIds(budgetId)) { rows, _ ->
-            rows.groupBy { it.recordId }.map { (recordId, cells) ->
+            // What was chosen about the Year in review shows there, so it isn't listed as waiting.
+            rows.filter { it.recordType != YearReviewSetting.TYPE }.groupBy { it.recordId }.map { (recordId, cells) ->
                 PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
             }
         }

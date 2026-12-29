@@ -54,6 +54,10 @@ The **Year in review** notification has its own setting under Settings → Notif
 
 It counts the way the reports do: income categories and uncategorized deposits are income, spending is net of refunds, transfers between budget accounts and uncategorized outflows are left out, and categorized transfers to off-budget accounts count as spending when your report settings include them. Amounts and names follow [Privacy mode](../security/privacy-mode.md). Everything is calculated on this device.
 
+### Turn it off
+
+Choose **Turn off Year in review** in the menu at the top right of the review. It leaves the App Menu, Reports and search, and the December reminder stops. The review closes and nothing is deleted. The **Year in review** switch under **Settings** brings it all back. The choice is per budget, and follows your other devices through [Tandem Extension Sync](../tandem-extension.md).
+
 ## Monthly review
 
 A look back at one month: what came in, what went out, where it went, and the biggest purchases. It covers the month you have selected on the Budget tab, following your **Month starts on** setting. For the current budget month it counts the month you're in today, which with a payday start can have begun last month, and the headline names that month (see [Reports and insights](settings.md#reports-and-insights)). It counts the way the [reports](reports.md#what-the-built-in-reports-count) do: transfers between budget accounts are left out, and categorized transfers to off-budget accounts count as spending. A note says how many uncategorized payments aren't counted.

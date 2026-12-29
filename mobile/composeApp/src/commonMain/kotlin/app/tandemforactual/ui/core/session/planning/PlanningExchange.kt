@@ -215,13 +215,25 @@ private fun keyMismatchStatus(mismatch: PlanningKeyMismatchException): PlanningS
 internal object LastPlanningSync {
     private fun key(budgetId: String) = "internal:planning-sync-status:$budgetId"
 
+    private fun doneKey(budgetId: String) = "internal:planning-sync-done:$budgetId"
+
     suspend fun save(
         database: TandemDatabase,
         budgetId: String,
         status: PlanningSyncStatus,
     ) {
-        expectedResult { AppPreferencesStore(database).putValue(key(budgetId), status.name) }
+        expectedResult {
+            val preferences = AppPreferencesStore(database)
+            preferences.putValue(key(budgetId), status.name)
+            if (status == PlanningSyncStatus.SYNCED || status == PlanningSyncStatus.OFF) preferences.putValue(doneKey(budgetId), "true")
+        }
     }
+
+    /** Whether a sync has ever brought this device what others saved, or had nothing to bring. */
+    suspend fun done(
+        database: TandemDatabase,
+        budgetId: String,
+    ): Boolean = expectedResult { AppPreferencesStore(database).read()[doneKey(budgetId)] }.getOrNull() != null
 
     /** A saved problem the person has to fix; a sync that ran or is only waiting isn't one. */
     suspend fun problem(

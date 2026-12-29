@@ -51,10 +51,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     scheduleCount = ctx.shell.liveSchedules.size,
                     payeeCount = rememberPayeeCount(mobileSession),
                     conflictCount = mobileSession.pendingWrites.transactionConflicts().size,
-                    reimbursementsOwedMinor =
-                        mobileSession.planning.reimbursements
-                            .filterNot { it.received }
-                            .sumOf { it.amountMinor },
+                    reimbursementsOwedMinor = mobileSession.reimbursementsOwedMinor(),
                     formatMoney = state::maskedCurrency,
                     readOnly = state.readOnlyMode,
                     open = openFromMenu,
@@ -79,6 +76,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     onFeedback = { ctx.uriHandler.openUri("$PROJECT_URL/issues") },
                     tracking = state.isTrackingBudget,
                     openBudgetSheet = ctx::openBudgetSheet,
+                    yearReview = !mobileSession.planning.yearReviewOff(state.selectedBudgetId),
                 ),
         onClose = { state.menuOpen = false },
         onBudgetSettings = { openFromMenu(AppRoute.SETTINGS) },
@@ -91,6 +89,11 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         onLicenses = { openFromMenu(AppRoute.MERCHANT_ICON_LICENSES) },
     )
 }
+
+private fun TandemMobileSession.reimbursementsOwedMinor(): Long =
+    planning.reimbursements
+        .filterNot { it.received }
+        .sumOf { it.amountMinor }
 
 /** The Accounts list itself, not an account left open on its tab; a list already on screen stays as it is. */
 internal fun AppNavigation.openAccountsList(

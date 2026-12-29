@@ -2643,6 +2643,7 @@
     <string name="insights_year_review_no_payees">No outgoing purchases with a payee to show.</string>
     <string name="insights_year_review_of_money_in">of %1$s money in</string>
     <string name="insights_year_review_of_spending">of all spending</string>
+    <string name="insights_year_review_options">Year in review options</string>
     <string name="insights_year_review_other_accounts">Everyday and other accounts</string>
     <string name="insights_year_review_over">Over</string>
     <string name="insights_year_review_over_by">Over by %1$s</string>
@@ -2693,6 +2694,11 @@
     <string name="insights_year_review_top_category">Top category</string>
     <string name="insights_year_review_top_payee">Top payee</string>
     <string name="insights_year_review_trivia_title">Fun facts</string>
+    <string name="insights_year_review_turn_off">Turn off Year in review</string>
+    <string name="insights_year_review_turn_off_cancel">Cancel</string>
+    <string name="insights_year_review_turn_off_confirm">Turn off</string>
+    <string name="insights_year_review_turn_off_message">You can turn it on again in Settings.</string>
+    <string name="insights_year_review_turn_off_title">Turn off Year in review?</string>
     <plurals name="insights_year_review_unlocking_soon">
         <item quantity="one">Your %1$d recap unlocks in %2$d day. Previous years stay available.</item>
         <item quantity="other">Your %1$d recap unlocks in %2$d days. Previous years stay available.</item>

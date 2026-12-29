@@ -68,6 +68,7 @@ internal class SettingsSearchScope(
     val resetPersonalization: Boolean,
     val encrypted: Boolean = false,
     val platform: SettingsSearchPlatform = SettingsSearchPlatform(),
+    val yearReview: Boolean = true,
 )
 
 /** The sections only some devices add to the pages Settings opens. */

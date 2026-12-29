@@ -129,6 +129,8 @@ surfaces:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_status_colours:
     docs: using/features/budgeting.md#budget-view-options
+  menu-action:insights_year_review_turn_off:
+    docs: using/features/insights.md#turn-it-off
   menu-action:menu_switch_budget:
     docs: using/install/connect.md#switch-budgets
   menu-action:menu_sync_center:
@@ -462,6 +464,8 @@ surfaces:
     docs: using/features/appearance.md#money
   setting:payment_format_write_pattern:
     docs: using/automations/payment-messages.md#writing-the-pattern-yourself
+  setting:route_year_review:
+    docs: using/features/insights.md#turn-it-off
   setting:security_biometric_unlock:
     docs: using/security/app-lock.md#biometric-unlock-android-and-ios
   setting:security_hide_amounts:
@@ -538,6 +542,8 @@ surfaces:
     docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   settings-entry:recovery_key_title:
     docs: using/features/settings.md#privacy-and-security
+  settings-entry:route_year_review:
+    docs: using/features/insights.md#turn-it-off
   settings-entry:security_lock_editing:
     docs: using/security/app-lock.md#lock-editing-read-only-mode
   settings-entry:settings_about:
