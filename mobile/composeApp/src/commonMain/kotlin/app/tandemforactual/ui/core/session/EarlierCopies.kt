@@ -42,8 +42,6 @@ internal class EarlierCopyState {
  */
 internal suspend fun TandemMobileSession.settleEarlierCopies(budgetId: String) {
     val store = preferencesStore ?: return
-    // Unsent changes can wait in the queue alone, so it must be readable.
-    if (!budgetQueue.restoreBudgetReorderQueue()) return
     expectedResult {
         val fileId = apiClient.openFileId(budgetId) ?: return@expectedResult
         store.putValue(FILE_PREFIX + budgetId, fileId)
@@ -83,6 +81,9 @@ private suspend fun TandemMobileSession.carryPlanning(
 ) {
     val database = mainStorage?.database ?: return
     val oldKey = planning.keyring.existingKey(from) ?: return
+    // Nothing left to move, so a kept copy's changes aren't counted again.
+    val dao = database.planningRecordDao()
+    if (dao.allMessages(from).isEmpty() && dao.allHistory(from).isEmpty()) return
     planning.keyring.carry(from, to)
     // A receipt of a change the new budget never got would be tidied away there.
     val photos = !mayHoldChanges(from)
@@ -111,7 +112,9 @@ private suspend fun TandemMobileSession.mayHoldChanges(budgetId: String): Boolea
     if (budgetId in earlierCopies.holding) return true
     val holds =
         recoverExpected({
-            budgetQueue.pendingBudgetMutationsFor(budgetId).isNotEmpty() ||
+            // Unsent changes can wait in the queue alone, so it must be readable.
+            !budgetQueue.restoreBudgetReorderQueue() ||
+                budgetQueue.pendingBudgetMutationsFor(budgetId).isNotEmpty() ||
                 listOfNotNull(mainStorage, budgetStorage).any { budgetId in it.repository.budgetsWithUnresolvedWrites() } ||
                 budgetId in vaultsWithUnsentEdits() ||
                 copyOnlyChanges(budgetId, password = null)?.count != 0 ||
@@ -144,7 +147,6 @@ internal suspend fun TandemMobileSession.answerEarlierCopy(
 }
 
 private suspend fun TandemMobileSession.removeKeptCopy(budgetId: String) {
-    if (!budgetQueue.restoreBudgetReorderQueue()) return
     // Checked again: something may have been written since the question was asked.
     earlierCopies.holding -= budgetId
     if (budgetId != observedBudgetId && mayShowBudget(budgetId) && !holdsSomething(budgetId)) {

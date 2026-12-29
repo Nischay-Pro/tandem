@@ -143,10 +143,18 @@ class EarlierCopiesTest {
 
     @Test
     fun anUnreadableQueueKeepsEveryCopy() =
-        withEarlierCopy(queue = UnreadableQueue) {
-            sync()
+        withEarlierCopy(queue = UnreadableQueue, goal = false) {
+            removeFromTheList()
 
             assertUntouched()
+        }
+
+    @Test
+    fun aKeptCopyIsRemovedFromTheListWithoutASync() =
+        withEarlierCopy(goal = false) {
+            removeFromTheList()
+
+            assertEquals(listOf(BEFORE), copies.removed)
         }
 
     @Test
@@ -272,6 +280,7 @@ class EarlierCopiesTest {
         copies: OldCopy = OldCopy(),
         encrypted: Boolean = true,
         queue: BudgetMutationQueuePersistence? = null,
+        goal: Boolean = true,
         check: suspend Scene.() -> Unit,
     ) = runBlocking {
         val database = newDatabase()
@@ -289,7 +298,7 @@ class EarlierCopiesTest {
                     budgetMutationQueuePersistenceOverride = queue,
                 )
             val scene = Scene(session, repository, database, copies, server, encrypted)
-            scene.putGoal(BEFORE, "Holiday")
+            if (goal) scene.putGoal(BEFORE, "Holiday")
             session.restoreStoredSession()
             session.loadCachedBudgets()
             scene.check()
@@ -345,6 +354,12 @@ private class Scene(
 
     suspend fun ownedBy(owner: String) =
         AppPreferencesStore(database).putValue(AppPreferencesStore.BUDGET_SERVERS_KEY, """{"$BEFORE":${JsonPrimitive(owner)}}""")
+
+    /** A cold start, then "Remove" on the old copy in the budget list. */
+    suspend fun removeFromTheList() {
+        AppPreferencesStore(database).putValue(SELECTED_BUDGET_PREFERENCE, "budget-1")
+        session.answerEarlierCopy(EarlierCopyQuestion(BEFORE, "Household"), remove = true)
+    }
 
     suspend fun assertUntouched() {
         assertNull(session.earlierCopies.question)
