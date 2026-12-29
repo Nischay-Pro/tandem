@@ -56,7 +56,8 @@ class HeaderSyncCaptionTest {
 
     @Test
     fun saysHowManyChangesAreLeftWhileSyncing() {
-        assertEquals(pluralUiText(Res.plurals.sync_caption_waiting_changes, 2_800, 2_800), caption(MainCloudStatus.SYNCING, waiting = 2_800))
+        val left = pluralUiText(Res.plurals.sync_caption_waiting_changes, 2_800, 2_800)
+        assertEquals(left, caption(MainCloudStatus.SYNCING, waiting = 2_800))
         assertEquals(uiText(Res.string.sync_syncing), caption(MainCloudStatus.SYNCING))
     }
 }
