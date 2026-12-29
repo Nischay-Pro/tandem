@@ -1,5 +1,6 @@
 package app.tandemforactual.data.actual
 
+import androidx.sqlite.SQLiteConnection
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import java.util.UUID
@@ -50,6 +51,7 @@ internal class BudgetEditsFixture(
 internal fun editsFixture(
     name: String = "parity-envelope",
     release: ActualRelease = ActualRelease.newest,
+    wrap: (SQLiteConnection) -> SQLiteConnection = { it },
 ): BudgetEditsFixture {
     val entries = ZipArchive.read(checkNotNull(BudgetEditsFixture::class.java.getResource("/actual/$name/budget.zip")).readBytes())
     val file =
@@ -57,7 +59,7 @@ internal fun editsFixture(
             writeBytes(entries.getValue("db.sqlite"))
             deleteOnExit()
         }
-    val db = ActualDatabase(BundledSQLiteDriver().open(file.path))
+    val db = ActualDatabase(wrap(BundledSQLiteDriver().open(file.path)))
     val store = ActualMessageStore(db)
     val clock = store.loadClock()
     store.resetNode(clock)
