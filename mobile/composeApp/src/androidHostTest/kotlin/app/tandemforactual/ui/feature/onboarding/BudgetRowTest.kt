@@ -83,6 +83,21 @@ class BudgetRowTest {
     }
 
     @Test
+    fun aCopyOnlyOnThisDeviceSaysSoUnlessItsHeadingDoes() {
+        val budget = BudgetCatalogItem("home", "Home", false)
+        val gone =
+            mapOf(budget.budgetId to BudgetCopyState(downloaded = true, lastSyncedAtEpochMs = NOW - FIVE_MINUTES, onlyHere = true))
+        val states = BudgetRowStates(gone, offline = false, nowEpochMs = NOW)
+        val rows = mutableStateOf(states)
+        show { BudgetRow(budget, rows.value) {} }
+
+        composeTestRule.onNodeWithText("Only on this device \u00b7 Synced 5 min ago").assertExists()
+
+        rows.value = states.underOnlyHereHeading()
+        composeTestRule.onNodeWithText("Synced 5 min ago").assertExists()
+    }
+
+    @Test
     fun theSignInStepSaysConnectingRemovesASampleOnlyWhileOneIsOpen() {
         val sample = AppState().apply { selectedBudgetId = SampleBudget.ENVELOPE.budgetId }
         show { SampleRemovalNote(sample) }

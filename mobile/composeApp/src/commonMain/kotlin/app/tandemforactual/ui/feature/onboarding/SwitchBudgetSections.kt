@@ -66,14 +66,15 @@ internal fun OnlyHereBudgets(
     onOpenOther: (SavedServer, BudgetCatalogItem) -> Unit,
 ) {
     if (mine.isEmpty() && others.isEmpty()) return
+    val rows = states.underOnlyHereHeading()
     SectionCard(stringResource(Res.string.switch_budget_only_here)) {
-        BudgetRows(mine.toList(), currentId, states, onOpen)
+        BudgetRows(mine.toList(), currentId, rows, onOpen)
         others.distinctBy { it.budget }.forEachIndexed { index, copy ->
             if (mine.isNotEmpty() || index > 0) DividerLine()
             val busy = switching.busy
             BudgetRow(
                 copy.budget,
-                states,
+                rows,
                 current = copy.budget.budgetId == currentId,
                 opening = copy.budget.budgetId == switching.opening,
                 busy = busy,

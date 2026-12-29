@@ -1424,6 +1424,7 @@
         <item quantity="other">%1$d changes waiting</item>
     </plurals>
     <string name="budget_row_not_downloaded">Not downloaded</string>
+    <string name="budget_row_only_here">Only on this device · %1$s</string>
     <string name="budget_row_received">Received %1$s</string>
     <string name="budget_row_received_of_expected">Received %1$s of %2$s expected</string>
     <string name="budget_row_spent_available">Spent %1$s · %2$s available</string>
