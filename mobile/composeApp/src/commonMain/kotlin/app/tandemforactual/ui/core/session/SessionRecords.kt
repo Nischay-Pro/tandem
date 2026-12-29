@@ -5,7 +5,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
-import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countTransactions
@@ -52,6 +51,9 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
         return
     }
     val loaded = readBudgetRecords(localRepository, budgetId)
+    // Read after the slow record lists: edits are sent meanwhile.
+    val writes = localRepository.readPendingWrites(budgetId)
+    val conflicts = findConflictRecords(budgetId, writes)
     if (!isObservedBudget(budgetId)) return
     Snapshot.withMutableSnapshot {
         cachedSnapshotBudgetId = budgetId
@@ -71,8 +73,8 @@ internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: Strin
         categoryRecords = loaded.categories
         categoryGroupRecords = loaded.categoryGroups
         budgetMonthIds = loaded.monthIds
-        pendingWrites = loaded.writes
-        conflictRecordsByRecordId = loaded.conflicts
+        pendingWrites = writes
+        conflictRecordsByRecordId = conflicts
     }
     activity.refreshActivityTransactionPages(budgetId)
     activity.window.refresh(budgetId)
@@ -139,16 +141,13 @@ private class LoadedBudgetRecords(
     val categories: List<BudgetRecordEntity>,
     val categoryGroups: List<BudgetRecordEntity>,
     val monthIds: List<String>,
-    val writes: List<OutboxOperationEntity>,
-    val conflicts: Map<String, BudgetRecordEntity>,
 )
 
 private suspend fun TandemMobileSession.readBudgetRecords(
     repository: LocalBudgetRepository,
     budgetId: String,
-): LoadedBudgetRecords {
-    val writes = repository.readPendingWrites(budgetId)
-    return LoadedBudgetRecords(
+): LoadedBudgetRecords =
+    LoadedBudgetRecords(
         hasCachedSnapshot = repository.hasCachedSnapshot(budgetId),
         displaySettings = repository.readBudgetDisplaySettings(budgetId),
         syncState = repository.readSyncState(budgetId),
@@ -164,7 +163,4 @@ private suspend fun TandemMobileSession.readBudgetRecords(
         categories = repository.findRecords(budgetId, CATEGORY_RECORD),
         categoryGroups = repository.findRecords(budgetId, CATEGORY_GROUP_RECORD),
         monthIds = repository.findRecordIds(budgetId, BUDGET_MONTH_RECORD),
-        writes = writes,
-        conflicts = findConflictRecords(budgetId, writes),
     )
-}
