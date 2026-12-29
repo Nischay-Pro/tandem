@@ -177,7 +177,7 @@ A lock marks an encrypted budget. Budgets are grouped by server. Copies of yours
 
 A sync reset in Actual, such as turning on encryption, gives a budget a fresh history. When you open Tandem and the new budget syncs, the goals, debts, retirement plans and receipts on this device move to it. A plan the new budget already has differently stays with the old copy, and so do receipts if the old copy has edits Actual may not have.
 
-If the new budget is encrypted, Tandem then asks whether to remove the old unencrypted copy or keep it. You can remove a kept copy later under **Switch budget**. If the new budget isn’t encrypted, Tandem sets the old copy aside without asking. It leaves the old copy as it is while it’s your open budget, or if it holds such edits, an unsaved transaction’s photo or a plan that didn’t move. An older encrypted copy stays too.
+If the new budget is encrypted, Tandem then asks whether to remove the old unencrypted copy or keep it. You can remove a kept copy later under **Switch budget**. If the new budget isn’t encrypted, Tandem sets the old copy aside without asking. It leaves the old copy as it is while it’s your open budget, or if it holds such edits, an unsaved transaction’s photo or a plan that didn’t move. An older encrypted copy stays too, and its plans move only if this version of Tandem synced it before the reset.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 
