@@ -39,4 +39,26 @@ interface BudgetRecordRepairs {
         """,
     )
     suspend fun findStrandedSyntheticParts(budgetId: String): List<BudgetRecordEntity>
+
+    /**
+     * Records still hidden as deleted here with nothing waiting to delete them: neither their own write, their split's nor
+     * that of the other side of their transfer.
+     */
+    @Query(
+        """
+        SELECT * FROM budget_records r
+        WHERE r.budgetId = :budgetId AND r.localDeleted = 1 AND (r.remoteJson IS NOT NULL OR r.remoteDeleted = 1)
+          AND NOT EXISTS (
+            SELECT 1 FROM sync_outbox o
+            WHERE o.budgetId = r.budgetId AND o.status IN ('queued', 'sending', 'uncertain', 'conflict')
+              AND o.recordType = r.recordType
+              AND (
+                o.recordId = r.recordId
+                OR (r.recordType = 'transaction'
+                  AND o.recordId IN (IFNULL(r.parentId, ''), IFNULL(json_extract(r.remoteJson, '$.transferId'), '')))
+              )
+          )
+        """,
+    )
+    suspend fun findSettledDeletes(budgetId: String): List<BudgetRecordEntity>
 }
