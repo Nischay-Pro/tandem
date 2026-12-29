@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.ProgressRing
 import app.tandemforactual.ui.design.feedback.ProgressRingStyle
+import app.tandemforactual.ui.design.sheets.rememberFocusComeback
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -119,7 +120,12 @@ internal fun yearReviewPlanAtoms(
 ): List<YearReviewAtom> {
     if (!snapshot.hasContent && snapshot.retirementPlans == 0) return emptyList()
     val perRow = if (LocalDensity.current.fontScale >= YEAR_REVIEW_LARGE_TEXT_SCALE) 1 else 2
-    val tiles = yearReviewPlanTiles(state, snapshot, navigation)
+    val edit = rememberFocusComeback()
+    val tiles =
+        yearReviewPlanTiles(state, snapshot, edit.point) {
+            edit.leaving()
+            navigation.open(AppRoute.RETIREMENT_SETUP)
+        }
     return tiles.chunked(perRow).mapIndexed { index, row ->
         YearReviewAtom {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small.yearReviewDrawnIn())) {
@@ -135,7 +141,8 @@ internal fun yearReviewPlanAtoms(
 private fun yearReviewPlanTiles(
     state: AppState,
     snapshot: YearReviewTandemSnapshot,
-    navigation: AppNavigation,
+    editPoint: Modifier,
+    onEditRetirement: () -> Unit,
 ): List<@Composable (Modifier) -> Unit> {
     val tiles = mutableListOf<@Composable (Modifier) -> Unit>()
     if (snapshot.goals > 0) tiles += { YearReviewGoalsTile(snapshot, it) }
@@ -174,7 +181,8 @@ private fun yearReviewPlanTiles(
                 TandemActionButton(
                     stringResource(Res.string.retirement_outlook_edit),
                     TandemActionButtonTone.NEUTRAL,
-                    onClick = { navigation.open(AppRoute.RETIREMENT_SETUP) },
+                    modifier = editPoint,
+                    onClick = onEditRetirement,
                 )
             }
         }

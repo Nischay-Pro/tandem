@@ -175,6 +175,36 @@ class YearReviewAmountsTest {
     }
 
     @Test
+    fun longAmountsStayOnOneLineOnceHidingIsTurnedOff() {
+        val state = AppState()
+        state.privacyModeEnabled = true
+        state.budgetDisplaySettings = RUPEES
+        composeTestRule.setContent {
+            Page {
+                Column {
+                    YearReviewAmountFigure(state, TWELVE_AND_A_HALF_CRORE * 1_000, Modifier.testTag(AMOUNT))
+                    Box(Modifier.testTag(LABEL)) { YearReviewTicketAmount(state, "₹12,50,00,00,00,000.00") }
+                }
+            }
+        }
+
+        listOf(1f, 2f).forEach { textScale ->
+            composeTestRule.runOnIdle {
+                scale = textScale
+                state.privacyModeEnabled = true
+            }
+            composeTestRule.waitForIdle()
+            val masked = listOf(bounds(AMOUNT).height, bounds(LABEL).height)
+            composeTestRule.runOnIdle { state.privacyModeEnabled = false }
+            composeTestRule.waitForIdle()
+            val shown = listOf(bounds(AMOUNT).height, bounds(LABEL).height)
+            shown.zip(masked).forEach { (now, before) ->
+                assertTrue(now <= before + 1, "shown wraps at $textScale: $now over $before")
+            }
+        }
+    }
+
+    @Test
     fun enterRevealsAndHidesAFocusedHiddenFigure() {
         val full = hiddenHeroFigure(InputMode.Keyboard)
         val figure = composeTestRule.onNode(hasClickAction())

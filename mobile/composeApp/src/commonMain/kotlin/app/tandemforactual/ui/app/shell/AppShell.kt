@@ -4,7 +4,6 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -24,7 +23,7 @@ import app.tandemforactual.ui.feature.auth.LockOnReturn
 @Composable
 internal fun AppShell(env: ShellEnvironment) {
     val shell = rememberAppShellState()
-    val systemReduceMotion = key(shell.accessibilitySettingsRevision) { SystemReduceMotionEnabled() }
+    val systemReduceMotion = SystemReduceMotionEnabled()
     val state = rememberSaveable(saver = AppState.Saver) { AppState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val budgetScoped = remember(state.selectedBudgetId) { BudgetScopedShellState() }

@@ -36,7 +36,6 @@ internal class AppShellState(
     savedTabBackStacksState: MutableState<String>,
     showDiscardTransactionDialogState: MutableState<Boolean>,
 ) {
-    var accessibilitySettingsRevision by mutableStateOf(0)
     var nextRouteEntryId by nextRouteEntryIdState
     var savedTabBackStacks by savedTabBackStacksState
     var showDiscardTransactionDialog by showDiscardTransactionDialogState

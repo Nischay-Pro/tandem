@@ -49,7 +49,6 @@ internal fun rememberAutomaticSync(ctx: ShellContext): State<() -> Unit> {
     val automaticSyncRequest = rememberUpdatedState(newValue = { requestAutomaticSync(ctx, currentNetworkKind) })
     LaunchedEffect(env.appResumeEvents) {
         env.appResumeEvents.collect {
-            shell.accessibilitySettingsRevision += 1
             mobileSession.budgetQueue.retryQueuedBudgetReorders()
             mobileSession.schedules.retryQueuedScheduleActions()
             automaticSyncRequest.value()

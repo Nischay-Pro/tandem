@@ -7,8 +7,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -17,7 +20,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.unit.dp
 import kotlinx.cinterop.ExperimentalForeignApi
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIAccessibilityIsReduceMotionEnabled
+import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
@@ -41,7 +47,20 @@ internal actual fun TandemBackHandler(
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal actual fun SystemReduceMotionEnabled(): Boolean = UIAccessibilityIsReduceMotionEnabled()
+internal actual fun SystemReduceMotionEnabled(): Boolean = IosReduceMotion.enabled
+
+private object IosReduceMotion {
+    var enabled by mutableStateOf(UIAccessibilityIsReduceMotionEnabled())
+        private set
+
+    init {
+        NSNotificationCenter.defaultCenter.addObserverForName(
+            UIAccessibilityReduceMotionStatusDidChangeNotification,
+            null,
+            NSOperationQueue.mainQueue,
+        ) { _ -> enabled = UIAccessibilityIsReduceMotionEnabled() }
+    }
+}
 
 @OptIn(ExperimentalForeignApi::class)
 internal actual fun Modifier.tandemEdgeBackGesture(
