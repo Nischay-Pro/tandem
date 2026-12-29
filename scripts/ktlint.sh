@@ -5,7 +5,7 @@
 set -eu
 
 version=1.8.0
-logback=1.6.8
+logback=1.6.10
 jars="
 com.pinterest.ktlint:ktlint-cli:$version
 com.pinterest.ktlint:ktlint-cli-reporter-baseline:$version
