@@ -1,19 +1,16 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.actual.ActualEditException
-import app.tandemforactual.data.actual.ActualTransactions
-import app.tandemforactual.data.actual.createAccount
-import app.tandemforactual.data.actual.setBudgetAmount
-import app.tandemforactual.data.actual.setBudgetCarryover
 import app.tandemforactual.data.migration.MIGRATION_BATCH_SIZE
 import app.tandemforactual.data.migration.MigrationDateOrder
 import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.data.migration.MigrationStagingStore
-import app.tandemforactual.data.migration.StagedTransaction
 import app.tandemforactual.data.migration.StreamingCsvReader
+import app.tandemforactual.data.migration.Ynab4ImportSummary
 import app.tandemforactual.data.migration.Ynab4Importer
-import app.tandemforactual.data.migration.Ynab4MonthlyAllocation
+import app.tandemforactual.data.migration.prepareCommit
+import app.tandemforactual.data.migration.stagedAccountNames
 import app.tandemforactual.data.migration.streamingCsvReaderOf
+import app.tandemforactual.data.migration.trackingAccounts
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 import kotlinx.io.buffered
@@ -36,6 +33,17 @@ data class MigrationCommitResult(
     val budgetName: String? = null,
     val monthlyAllocationsImported: Int = 0,
     val monthlyAllocationsSkipped: Int = 0,
+)
+
+internal data class AllocationCommitStats(
+    val imported: Int,
+    val skipped: Int,
+)
+
+internal data class AccountRef(
+    val id: String,
+    val offBudget: Boolean,
+    val transferPayee: String? = null,
 )
 
 internal data class GroupLookup(
@@ -112,14 +120,10 @@ suspend fun TandemApiClient.importMigrationToBudget(
         val target = budget(budgetId, encryptionPassword)
         val staging = MigrationStagingStore(target.db)
         try {
-            var ynab4Allocations: List<Ynab4MonthlyAllocation> = emptyList()
-            var ynab4CategoryNames: Map<String, String> = emptyMap()
+            var ynab4: Ynab4ImportSummary? = null
             val skipped =
                 if (source == MigrationSource.YNAB4) {
-                    val y4 = Ynab4Importer.stageZipArchive(bytes, staging)
-                    ynab4Allocations = y4.allocations
-                    ynab4CategoryNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }
-                    y4.skippedCount
+                    Ynab4Importer.stageZipArchive(bytes, staging).also { ynab4 = it }.skippedCount
                 } else {
                     staging
                         .stageCsv(
@@ -130,19 +134,10 @@ suspend fun TandemApiClient.importMigrationToBudget(
                         ).skippedCount
                 }
             val committed =
-                commitStagedPages(
-                    target = target,
-                    todayIso = today(),
-                    staging = staging,
-                    runRules = runRules,
-                    markUnreviewed = markUnreviewed,
-                    ynab4Allocations = ynab4Allocations,
-                    ynab4CategoryNames = ynab4CategoryNames,
-                    onProgress = onProgress,
-                )
+                commitStagedPages(target, today(), staging, runRules, markUnreviewed, ynab4, onProgress)
             committed.copy(source = source, skippedCount = skipped + committed.skippedCount, budgetId = budgetId)
         } finally {
-            staging.clearRows()
+            staging.dropTables()
         }
     }
 
@@ -173,9 +168,7 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
                 if (size > maxZipBytes) throw TandemApiException("archive_too_large")
                 val bytes = SystemFileSystem.source(path).buffered().use { it.readByteArray() }
                 val y4 = Ynab4Importer.stageZipArchive(bytes, staging)
-                val catNames = y4.categories.associate { it.entityId to "${it.groupName}: ${it.name}" }
-                val committed =
-                    commitStagedPages(target, today(), staging, runRules, markUnreviewed, y4.allocations, catNames, onProgress)
+                val committed = commitStagedPages(target, today(), staging, runRules, markUnreviewed, y4, onProgress)
                 committed.copy(source = source, skippedCount = y4.skippedCount + committed.skippedCount, budgetId = budgetId)
             } else {
                 val skipped =
@@ -189,12 +182,11 @@ suspend fun TandemApiClient.importMigrationFileToBudget(
                                 dateOrder = dateOrder,
                             ).skippedCount
                     }
-                val committed =
-                    commitStagedPages(target, today(), staging, runRules, markUnreviewed, emptyList(), emptyMap(), onProgress)
+                val committed = commitStagedPages(target, today(), staging, runRules, markUnreviewed, null, onProgress)
                 committed.copy(source = source, skippedCount = skipped + committed.skippedCount, budgetId = budgetId)
             }
         } finally {
-            staging.clearRows()
+            staging.dropTables()
         }
     }
 
@@ -248,167 +240,34 @@ private suspend fun commitStagedPages(
     staging: MigrationStagingStore,
     runRules: Boolean,
     markUnreviewed: Boolean,
-    ynab4Allocations: List<Ynab4MonthlyAllocation>,
-    ynab4CategoryNames: Map<String, String>,
+    ynab4: Ynab4ImportSummary?,
     onProgress: (Int) -> Unit,
 ): MigrationCommitResult {
-    var accountsCreated = 0
-    var categoriesCreated = 0
+    staging.prepareCommit()
+    val rows = MigrationRowCommit(target, todayIso, staging, runRules, markUnreviewed)
+    val accounts = ynab4?.accounts.orEmpty()
+    val offBudget = ynab4?.let { accounts.filterNot { it.onBudget }.map { it.name }.toSet() } ?: staging.trackingAccounts()
+    // Accounts of one name become one, which stays open if any of them is.
+    val open = accounts.filterNot { it.hidden }.map { accountKey(it.name) }.toSet()
+    val closed = accounts.map { it.name }.filterNot { accountKey(it) in open }.toSet()
+    rows.createAccounts(staging.stagedAccountNames(), offBudget, closed)
     var imported = 0
-    var skippedDuplicates = 0
-    val accountIds = mutableMapOf<String, String>()
-    val categoryIds = mutableMapOf<String, String>()
-    val groups = mutableMapOf<String, GroupLookup>()
-
-    loadExistingLookups(target, accountIds, categoryIds, groups)
-
-    val context = MigrationLookups(accountIds, categoryIds, groups)
     var afterSeq = 0L
     while (true) {
         val page = staging.readPage(afterSeq, MIGRATION_BATCH_SIZE)
         if (page.isEmpty()) break
-        val pageStats =
-            commitOnePage(target, todayIso, page, context, runRules, markUnreviewed) {
-                imported += it
-                onProgress(imported)
-            }
-        accountsCreated += pageStats.accountsCreated
-        categoriesCreated += pageStats.categoriesCreated
-        skippedDuplicates += pageStats.skippedDuplicates
+        imported += rows.commitPage(page)
+        onProgress(imported)
         afterSeq = page.last().seq
     }
-    val allocResult =
-        commitYnab4Allocations(target, todayIso, ynab4Allocations, ynab4CategoryNames, categoryIds, groups)
-    categoriesCreated += allocResult.categoriesCreated
+    val allocations = ynab4?.let { rows.commitYnab4Budgets(it) } ?: AllocationCommitStats(0, 0)
     return MigrationCommitResult(
         source = MigrationSource.MINT,
-        accountsCreated = accountsCreated,
-        categoriesCreated = categoriesCreated,
+        accountsCreated = rows.accountsCreated,
+        categoriesCreated = rows.categoriesCreated,
         transactionsImported = imported,
-        skippedCount = skippedDuplicates,
-        monthlyAllocationsImported = allocResult.imported,
-        monthlyAllocationsSkipped = allocResult.skipped,
+        skippedCount = rows.skippedDuplicates,
+        monthlyAllocationsImported = allocations.imported,
+        monthlyAllocationsSkipped = allocations.skipped,
     )
-}
-
-private data class MigrationLookups(
-    val accountIds: MutableMap<String, String>,
-    val categoryIds: MutableMap<String, String>,
-    val groups: MutableMap<String, GroupLookup>,
-)
-
-private data class PageCommitStats(
-    val accountsCreated: Int,
-    val categoriesCreated: Int,
-    val skippedDuplicates: Int,
-)
-
-private suspend fun commitOnePage(
-    target: ActualDirectBudget,
-    todayIso: String,
-    page: List<StagedTransaction>,
-    lookups: MigrationLookups,
-    runRules: Boolean,
-    markUnreviewed: Boolean,
-    onRowsImported: (Int) -> Unit,
-): PageCommitStats {
-    var accountsCreated = 0
-    var categoriesCreated = 0
-    var rowCount = 0
-    var skippedDuplicates = 0
-    target.edit(todayIso, once = null) { edits ->
-        val tx = ActualTransactions(target.writer)
-        page.groupBy(StagedTransaction::accountName).forEach { (accountName, rows) ->
-            val accountId =
-                lookups.accountIds.getOrPut(accountName.trim().lowercase()) {
-                    accountsCreated++
-                    edits.createAccount(accountName, offBudget = false, accountGroupId = null, balance = 0L)
-                }
-            val seenIds =
-                existingImportedIdsForAccount(
-                    target.db,
-                    accountId,
-                    rows.map(StagedTransaction::importedId).distinct(),
-                )
-            val newRows = rows.filter { seenIds.add(it.importedId) }
-            skippedDuplicates += rows.size - newRows.size
-            if (newRows.isNotEmpty()) {
-                val txMaps =
-                    newRows.map { row ->
-                        val catId =
-                            row.categoryName?.let { rawCat ->
-                                ensureCategory(edits, rawCat, lookups.categoryIds, lookups.groups) { categoriesCreated++ }
-                            }
-                        toTransactionMap(row, catId, markUnreviewed)
-                    }
-                tx.addTransactions(accountId, txMaps, runTransfers = false, keepCategory = true, runRules = runRules)
-                rowCount += newRows.size
-            }
-        }
-    }
-    onRowsImported(rowCount)
-    return PageCommitStats(accountsCreated, categoriesCreated, skippedDuplicates)
-}
-
-private fun toTransactionMap(
-    row: StagedTransaction,
-    catId: String?,
-    markUnreviewed: Boolean,
-): Map<String, Any?> {
-    val notes =
-        if (markUnreviewed) {
-            listOfNotNull(row.notes?.takeIf { it.isNotBlank() }, "#unreviewed").joinToString(" ")
-        } else {
-            row.notes
-        }
-    return linkedMapOf(
-        "date" to row.dateIso,
-        "amount" to row.amountMinor,
-        "payee_name" to row.payeeName,
-        "imported_payee" to row.importedPayee,
-        "category" to catId,
-        "notes" to notes,
-        "imported_id" to row.importedId,
-        "cleared" to row.cleared,
-    )
-}
-
-private data class AllocationCommitStats(
-    val categoriesCreated: Int,
-    val imported: Int,
-    val skipped: Int,
-)
-
-private suspend fun commitYnab4Allocations(
-    target: ActualDirectBudget,
-    todayIso: String,
-    ynab4Allocations: List<Ynab4MonthlyAllocation>,
-    ynab4CategoryNames: Map<String, String>,
-    categoryIds: MutableMap<String, String>,
-    groups: MutableMap<String, GroupLookup>,
-): AllocationCommitStats {
-    if (ynab4Allocations.isEmpty()) return AllocationCommitStats(0, 0, 0)
-    var categoriesCreated = 0
-    var allocationsImported = 0
-    var allocationsSkipped = 0
-    ynab4Allocations.chunked(MIGRATION_BATCH_SIZE).forEach { chunk ->
-        target.edit(todayIso, once = null) { edits ->
-            chunk.forEach { alloc ->
-                val rawCat = ynab4CategoryNames[alloc.categoryId] ?: return@forEach
-                if (alloc.budgetedMinor == 0L && !alloc.carryover) return@forEach
-                val catId = ensureCategory(edits, rawCat, categoryIds, groups) { categoriesCreated++ }
-                try {
-                    if (alloc.budgetedMinor != 0L) {
-                        edits.setBudgetAmount(categoryId = catId, month = alloc.month, amount = alloc.budgetedMinor)
-                    }
-                    if (alloc.carryover) edits.setBudgetCarryover(categoryId = catId, month = alloc.month, enabled = true)
-                    allocationsImported++
-                } catch (_: ActualEditException) {
-                    // Historical months outside Actual's createdMonths window are counted in skipped.
-                    allocationsSkipped++
-                }
-            }
-        }
-    }
-    return AllocationCommitStats(categoriesCreated, allocationsImported, allocationsSkipped)
 }

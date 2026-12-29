@@ -6,6 +6,7 @@ import app.tandemforactual.data.actual.TandemTransactionIds
 import app.tandemforactual.data.actual.createInput
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.migration.dropImportTables
 import app.tandemforactual.data.store.BudgetSyncProtocolException
 import app.tandemforactual.data.store.bulkGroupOf
 import app.tandemforactual.data.store.requireWritable
@@ -65,4 +66,10 @@ internal suspend fun ActualDirectBudget.submit(operation: OutboxOperationEntity)
 suspend fun ActualDirectBudget.snapshot(
     files: ActualBudgetFiles,
     budgetId: String,
-): ByteArray = locked { files.snapshot(budgetId) { path -> files.exportPlain(budgetId, db, path) } }
+): ByteArray =
+    locked {
+        files.snapshot(budgetId) { path ->
+            files.exportPlain(budgetId, db, path)
+            dropImportTables(path)
+        }
+    }

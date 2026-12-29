@@ -16,6 +16,8 @@ import app.tandemforactual.data.actual.renameCategory
 import app.tandemforactual.data.actual.setBudgetAmount
 import app.tandemforactual.data.actual.setBudgetCarryover
 import app.tandemforactual.data.actual.setBudgetType
+import app.tandemforactual.data.counting.STARTING_BALANCES_CATEGORY
+import app.tandemforactual.data.counting.STARTING_BALANCE_PAYEE
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.json.long
 import app.tandemforactual.data.store.RemoteBudgetSnapshot
@@ -109,7 +111,7 @@ private class DemoFiller(
             retire("category_groups", group["id"] as String)
         }
         val defaultIncome = ids("SELECT id, name FROM categories WHERE cat_group = ? AND tombstone = 0", income)
-        categories[STARTING_BALANCES] = defaultIncome.getValue(STARTING_BALANCES)
+        categories[STARTING_BALANCES_CATEGORY] = defaultIncome.getValue(STARTING_BALANCES_CATEGORY)
         demo.list("categoryGroups").forEach { group ->
             val names = group.getValue("categories").jsonArray.map { it.jsonPrimitive.content }
             if (group.getValue("isIncome").jsonPrimitive.boolean) {
@@ -132,8 +134,8 @@ private class DemoFiller(
                 mapOf(
                     "date" to shiftDate(demo.text("openingDate"), shift),
                     "amount" to account.getValue("opening").jsonPrimitive.long,
-                    "payee_name" to "Starting Balance",
-                    "category" to categories.getValue(STARTING_BALANCES).takeUnless { offBudget },
+                    "payee_name" to STARTING_BALANCE_PAYEE,
+                    "category" to categories.getValue(STARTING_BALANCES_CATEGORY).takeUnless { offBudget },
                     "cleared" to true,
                 )
             transactions.addTransactions(id, listOf(opening), runTransfers = false)
@@ -227,7 +229,6 @@ private class DemoFiller(
     private fun month(item: JsonObject) = shiftMonth(item.text("month"), shift)
 }
 
-private const val STARTING_BALANCES = "Starting Balances"
 private const val FEBRUARY = 2
 private const val YEAR_DIGITS = 4
 private val MONTH_DIGITS = 5..6

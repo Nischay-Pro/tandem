@@ -105,7 +105,8 @@ class MigrationCommitTest {
             assertEquals(25000L, budgetRow["amount"])
             assertEquals(1L, (budgetRow["carryover"] as Number).toLong())
             assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("migrate-") })
-            verifyYnab4NewBudgetAndValidation(server, files, client, live.snapshot(files, "group"), zip)
+            val empty = File("../composeApp/src/commonMain/composeResources/files/empty-budget.sqlite").readBytes()
+            verifyYnab4NewBudgetAndValidation(server, files, client, empty, zip)
         }
 
     private suspend fun verifyYnab4NewBudgetAndValidation(
@@ -174,7 +175,7 @@ class MigrationCommitTest {
                 val tx = live.db.first("SELECT amount, notes FROM v_transactions WHERE imported_id = 'monarch:disk-1'")!!
                 assertEquals(-425L, tx["amount"])
                 assertTrue((tx["notes"] as String).contains("#unreviewed"))
-                assertTrue(live.db.query("SELECT 1 FROM migration_staging").isEmpty())
+                assertTrue(live.db.query("SELECT 1 FROM sqlite_master WHERE name GLOB 'migration_*'").isEmpty())
                 assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("migrate-") })
 
                 val newCsv =
@@ -258,7 +259,7 @@ class MigrationCommitTest {
         val live = client.budget("group", null)
         assertEquals(-950L, live.db.first("SELECT amount FROM v_transactions WHERE imported_id = 'ynab4:t1'")!!["amount"])
         assertEquals(5000L, live.db.first("SELECT amount FROM zero_budgets WHERE month = 202611 AND amount = 5000")!!["amount"])
-        assertTrue(live.db.query("SELECT 1 FROM migration_staging").isEmpty())
+        assertTrue(live.db.query("SELECT 1 FROM sqlite_master WHERE name GLOB 'migration_*'").isEmpty())
         assertTrue(files.directory.listFiles()!!.none { it.name.startsWith("migrate-") })
     }
 

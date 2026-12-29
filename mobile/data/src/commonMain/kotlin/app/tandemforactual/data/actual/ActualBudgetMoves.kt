@@ -2,7 +2,8 @@ package app.tandemforactual.data.actual
 
 import kotlinx.serialization.json.JsonObject
 
-internal fun ActualBudgetEdits.setBuffer(
+/** Actual's `setBuffer`: what [month] holds for the next one, set as it is. */
+fun ActualBudgetEdits.setBuffer(
     month: String,
     amount: Long,
 ) {

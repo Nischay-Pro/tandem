@@ -224,8 +224,14 @@ class TenYearSoakTest {
                 if (isJpy) {
                     expectedSkipped++
                 } else {
-                    expectedStaged++
-                    expectedSum += if (type == "deposit") minor else -minor
+                    // A transfer stages both of its sides, which cancel out.
+                    expectedStaged += if (type == "transfer") 2 else 1
+                    expectedSum +=
+                        when (type) {
+                            "deposit" -> minor
+                            "withdrawal" -> -minor
+                            else -> 0L
+                        }
                 }
                 sb.append(
                     "ff-$i,$type,${dateFor(

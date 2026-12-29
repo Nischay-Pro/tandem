@@ -23,8 +23,12 @@ fun detectMigrationSource(headers: List<String>): MigrationSource? {
 
 /** Parses one Mint or Monarch CSV row using a header-index map. */
 sealed interface RowParseResult {
+    /** [counterpart] is the receiving side when one line of the file describes a whole transfer. */
     data class Ok(
         val row: StagedTransaction,
+        val counterpart: StagedTransaction? = null,
+        /** Why the line's receiving side was left out, though its other side wasn't. */
+        val counterpartSkipped: String? = null,
     ) : RowParseResult
 
     data class Skip(
@@ -67,6 +71,7 @@ class MintCsvAdapter(
                 categoryName = category,
                 notes = notes,
                 importedId = importedId,
+                income = isIncomeCategory(MigrationSource.MINT, category),
             ),
         )
     }
@@ -112,6 +117,7 @@ class MonarchCsvAdapter(
                 categoryName = category,
                 notes = notes,
                 importedId = importedId,
+                income = isIncomeCategory(MigrationSource.MONARCH, category),
             ),
         )
     }
