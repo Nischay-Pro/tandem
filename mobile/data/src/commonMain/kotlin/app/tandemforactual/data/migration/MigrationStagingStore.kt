@@ -8,12 +8,14 @@ import app.tandemforactual.data.actual.ActualDatabase
  * so peak heap stays flat even for 30k–100k+ row exports.
  */
 class MigrationStagingStore(
-    private val db: ActualDatabase,
+    internal val db: ActualDatabase,
 ) {
     fun initSchema() {
         db.transaction {
+            db.dropHelperTables()
+            db.execute("DROP TABLE IF EXISTS migration_staging")
             db.execute(
-                "CREATE TABLE IF NOT EXISTS migration_staging (" +
+                "CREATE TABLE migration_staging (" +
                     "seq INTEGER PRIMARY KEY AUTOINCREMENT, " +
                     "source TEXT NOT NULL, " +
                     "account_name TEXT NOT NULL, " +
@@ -24,10 +26,16 @@ class MigrationStagingStore(
                     "category_name TEXT, " +
                     "notes TEXT, " +
                     "imported_id TEXT NOT NULL, " +
-                    "cleared INTEGER NOT NULL DEFAULT 1)",
+                    "cleared INTEGER NOT NULL DEFAULT 1, " +
+                    "income INTEGER NOT NULL, " +
+                    "opening_balance INTEGER NOT NULL, " +
+                    "transfer_account TEXT, " +
+                    "transfer_key TEXT, " +
+                    "off_budget INTEGER NOT NULL, " +
+                    "transaction_id TEXT, " +
+                    "mate_seq INTEGER)",
             )
-            db.execute("DELETE FROM migration_staging")
-            db.execute("DROP INDEX IF EXISTS idx_migration_staging_account_date")
+            createIndexes()
         }
     }
 
@@ -48,7 +56,6 @@ class MigrationStagingStore(
         try {
             reader.forEachRow { cells -> processCsvRow(cells, parseRow, counters) }
             if (counters.pending.isNotEmpty()) flush(counters.pending)
-            createIndex()
             succeeded = true
         } finally {
             if (!succeeded) runCatching { db.execute("DELETE FROM migration_staging") }
@@ -64,16 +71,15 @@ class MigrationStagingStore(
         counters.rowNumber++
         when (val result = parseRow(cells)) {
             is RowParseResult.Ok -> {
-                counters.pending += result.row
-                counters.staged++
+                val rows = listOfNotNull(result.row, result.counterpart)
+                counters.pending += rows
+                counters.staged += rows.size
+                result.counterpartSkipped?.let { counters.skip(it) }
                 if (counters.pending.size >= MIGRATION_BATCH_SIZE) flush(counters.pending)
             }
 
             is RowParseResult.Skip -> {
-                counters.skipped++
-                if (counters.warnings.size < counters.maxWarnings) {
-                    counters.warnings += MigrationWarning(counters.rowNumber, result.reason)
-                }
+                counters.skip(result.reason)
             }
         }
     }
@@ -86,6 +92,11 @@ class MigrationStagingStore(
         var skipped = 0
         val warnings = mutableListOf<MigrationWarning>()
         val pending = mutableListOf<StagedTransaction>()
+
+        fun skip(reason: String) {
+            skipped++
+            if (warnings.size < maxWarnings) warnings += MigrationWarning(rowNumber, reason)
+        }
     }
 
     /** Keyset-paginated reader matching `BudgetSnapshotDao.findPage` (`LIMIT 500`). */
@@ -115,15 +126,22 @@ class MigrationStagingStore(
 
     internal fun flushRows(rows: MutableList<StagedTransaction>) = flush(rows)
 
-    internal fun createIndex() {
-        db.execute(
-            "CREATE INDEX IF NOT EXISTS idx_migration_staging_account_date " +
-                "ON migration_staging (account_name, date_iso, amount_minor)",
-        )
+    /** Made before the rows arrive: building an index afterwards would sort the whole file in memory. */
+    private fun createIndexes() {
+        listOf(
+            "account_date" to "account_name, date_iso, amount_minor",
+            "id" to "account_name, imported_id",
+            "transfer" to "transfer_key, amount_minor",
+            "category" to "LOWER(TRIM(category_name))",
+        ).forEach { (name, columns) -> db.execute("CREATE INDEX idx_migration_staging_$name ON migration_staging ($columns)") }
     }
 
-    fun clearRows() {
-        runCatching { db.execute("DELETE FROM migration_staging") }
+    /** Removes every staged row, with the tables that held them. */
+    fun dropTables() {
+        runCatching {
+            db.dropHelperTables()
+            db.execute("DROP TABLE IF EXISTS migration_staging")
+        }
     }
 
     private fun flush(rows: MutableList<StagedTransaction>) {
@@ -132,8 +150,9 @@ class MigrationStagingStore(
                 db.execute(
                     "INSERT INTO migration_staging " +
                         "(source, account_name, date_iso, amount_minor, payee_name, " +
-                        "imported_payee, category_name, notes, imported_id, cleared) " +
-                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                        "imported_payee, category_name, notes, imported_id, cleared, " +
+                        "income, opening_balance, transfer_account, transfer_key, off_budget) " +
+                        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                     row.source.name,
                     row.accountName,
                     row.dateIso,
@@ -144,6 +163,11 @@ class MigrationStagingStore(
                     row.notes,
                     row.importedId,
                     if (row.cleared) 1 else 0,
+                    if (row.income) 1 else 0,
+                    if (row.openingBalance) 1 else 0,
+                    row.transferAccount,
+                    row.transferKey,
+                    if (row.offBudgetAccount) 1 else 0,
                 )
             }
         }
@@ -179,7 +203,7 @@ class MigrationStagingStore(
         )
     }
 
-    private fun toStaged(row: Map<String, Any?>): StagedTransaction =
+    internal fun toStaged(row: Map<String, Any?>): StagedTransaction =
         StagedTransaction(
             seq = (row["seq"] as Number).toLong(),
             source = MigrationSource.valueOf(row["source"] as String),
@@ -192,6 +216,13 @@ class MigrationStagingStore(
             notes = row["notes"] as? String,
             importedId = row["imported_id"] as String,
             cleared = (row["cleared"] as Number).toLong() != 0L,
+            income = (row["income"] as Number).toLong() != 0L,
+            openingBalance = (row["opening_balance"] as Number).toLong() != 0L,
+            offBudgetAccount = (row["off_budget"] as Number).toLong() != 0L,
+            transferAccount = row["transfer_account"] as? String,
+            transferKey = row["transfer_key"] as? String,
+            transactionId = row["transaction_id"] as? String,
+            mateSeq = (row["mate_seq"] as? Number)?.toLong(),
         )
 }
 
@@ -209,3 +240,7 @@ private fun rowParserFor(
         MigrationSource.SIMPLIFI -> SimplifiCsvAdapter(headers, dateOrder)::parse
         MigrationSource.FIREFLY -> FireflyCsvAdapter(headers, expectedCurrency, dateOrder)::parse
     }
+
+private fun ActualDatabase.dropHelperTables() {
+    listOf("income", "repeats", "sides", "claimed").forEach { execute("DROP TABLE IF EXISTS migration_staging_$it") }
+}

@@ -23,7 +23,7 @@ private fun isSimplifiHeader(cols: Set<String>): Boolean =
 /**
  * YNAB `Register.csv` adapter.
  * Handles separate `Outflow`/`Inflow` columns, `Category Group/Category` hierarchy, `Flag` → `#flag-<color>`,
- * and `Transfer : <Account>` payee names. Uses per-key occurrence counters for stable re-import dedup.
+ * `Inflow: Ready to Assign` income, and `Transfer : <Account>` payee names. Uses per-key occurrence counters for stable re-import dedup.
  */
 class YnabRegisterCsvAdapter(
     headers: List<String>,
@@ -40,7 +40,10 @@ class YnabRegisterCsvAdapter(
         val amount = inflow - outflow
         val account = cell(cells, "account").ifEmpty { "Imported Account" }
         val payee = cell(cells, "payee").ifEmpty { null }
-        val category = cell(cells, "category group/category").ifEmpty { cell(cells, "category") }.ifEmpty { null }
+        val rawCategory = cell(cells, "category group/category").ifEmpty { cell(cells, "category") }.ifEmpty { null }
+        val readyToAssign = isYnabInflow(rawCategory)
+        val category = if (readyToAssign) IMPORT_INCOME_CATEGORY else rawCategory
+        val transfer = ynabTransfer(account, payee, date, amount)
         val flag = cell(cells, "flag").ifEmpty { null }
         val flagTag = flag?.let { "flag-${it.lowercase()}" }.orEmpty()
         val notes = combineNotesAndTags(cell(cells, "memo"), flagTag)
@@ -58,6 +61,10 @@ class YnabRegisterCsvAdapter(
                 notes = notes,
                 importedId = importedId,
                 cleared = cleared,
+                income = readyToAssign || isIncomeCategory(MigrationSource.YNAB, category),
+                openingBalance = isOpeningBalancePayee(payee),
+                transferAccount = transfer?.account,
+                transferKey = transfer?.key,
             ),
         )
     }
@@ -153,6 +160,7 @@ class SimplifiCsvAdapter(
                 notes = notes,
                 importedId = importedId,
                 cleared = cleared,
+                income = isIncomeCategory(MigrationSource.SIMPLIFI, category),
             ),
         )
     }
@@ -174,101 +182,6 @@ class SimplifiCsvAdapter(
         lastAccount = null
         lastPayee = null
     }
-
-    private fun cell(
-        cells: List<String>,
-        name: String,
-    ): String = index[name]?.let { cells.getOrNull(it) }?.trim().orEmpty()
-}
-
-/**
- * Firefly III CSV export adapter.
- * Maps `withdrawal` and `transfer` source legs as negative outflows, `deposit` as positive inflows,
- * prefers native `transaction_journal_id` / `internal_reference` for `imported_id`, and tracks distinct `currency_code` values.
- */
-class FireflyCsvAdapter(
-    headers: List<String>,
-    private val expectedCurrency: String? = null,
-    private val dateOrder: MigrationDateOrder = MigrationDateOrder.AUTO,
-) {
-    private val index = headerIndexOf(headers)
-    private val occurrences = mutableMapOf<String, Int>()
-    val seenCurrencies: MutableSet<String> = mutableSetOf()
-
-    fun parse(cells: List<String>): RowParseResult {
-        val rawDate = cell(cells, "date").take(ISO_DATE_LENGTH)
-        val date = parseMigrationDate(rawDate, dateOrder)
-        val skipReason =
-            when {
-                date == null -> "invalid_date"
-                date < MIN_ACTUAL_DATE -> "date_before_1995"
-                currencyMismatch(cell(cells, "currency_code")) -> "currency_mismatch"
-                else -> null
-            }
-        if (skipReason != null) return RowParseResult.Skip(skipReason)
-        val rawAmount = parseMinorUnits(cell(cells, "amount")) ?: return RowParseResult.Skip("invalid_amount")
-        val type = cell(cells, "type").lowercase()
-        val amount = fireflyAmount(rawAmount, type)
-        val account = fireflyAccount(cells, type)
-        val payee = fireflyPayee(cells, type)
-        val category = cell(cells, "category").ifEmpty { cell(cells, "category_name") }.ifEmpty { null }
-        val notes = combineNotesAndTags(cell(cells, "notes").ifEmpty { cell(cells, "description") }, cell(cells, "tags"))
-        val nativeId =
-            cell(cells, "transaction_journal_id")
-                .ifEmpty { cell(cells, "journal_id") }
-                .ifEmpty { cell(cells, "internal_reference") }
-                .ifEmpty { null }
-        val importedId =
-            nativeId?.let { "firefly:$it" } ?: occurrenceImportedId("firefly", account, date!!, amount, payee.orEmpty(), occurrences)
-        return RowParseResult.Ok(
-            StagedTransaction(
-                source = MigrationSource.FIREFLY,
-                accountName = account,
-                dateIso = date!!,
-                amountMinor = amount,
-                payeeName = payee,
-                importedPayee = payee,
-                categoryName = category,
-                notes = notes,
-                importedId = importedId,
-            ),
-        )
-    }
-
-    private fun currencyMismatch(raw: String): Boolean {
-        val code = raw.uppercase()
-        if (code.isEmpty()) return false
-        seenCurrencies += code
-        return expectedCurrency != null && code != expectedCurrency.uppercase()
-    }
-
-    private fun fireflyAmount(
-        rawAmount: Long,
-        type: String,
-    ): Long =
-        when (type) {
-            "withdrawal", "transfer" -> -kotlin.math.abs(rawAmount)
-            "deposit" -> kotlin.math.abs(rawAmount)
-            else -> rawAmount
-        }
-
-    private fun fireflyAccount(
-        cells: List<String>,
-        type: String,
-    ): String =
-        when (type) {
-            "deposit" -> cell(cells, "destination_name").ifEmpty { cell(cells, "source_name") }
-            else -> cell(cells, "source_name").ifEmpty { cell(cells, "destination_name") }
-        }.ifEmpty { "Imported Account" }
-
-    private fun fireflyPayee(
-        cells: List<String>,
-        type: String,
-    ): String? =
-        when (type) {
-            "deposit" -> cell(cells, "source_name")
-            else -> cell(cells, "destination_name")
-        }.ifEmpty { cell(cells, "description") }.ifEmpty { null }
 
     private fun cell(
         cells: List<String>,

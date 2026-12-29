@@ -2,9 +2,11 @@ package app.tandemforactual.data.counting
 
 import app.tandemforactual.data.actual.LAST_TEXT_DATE
 
-internal const val STARTING_BALANCES_CATEGORY = "Starting Balances"
+/** Actual's income category for opening balances. */
+const val STARTING_BALANCES_CATEGORY = "Starting Balances"
 
-internal const val STARTING_BALANCE_PAYEE = "Starting Balance"
+/** The payee Actual, and YNAB, put on an opening balance. */
+const val STARTING_BALANCE_PAYEE = "Starting Balance"
 
 internal val INCOME_KEYS = listOf("is_income", "isIncome")
 

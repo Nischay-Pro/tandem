@@ -9,6 +9,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class Ynab4ImporterTest {
@@ -35,8 +36,8 @@ class Ynab4ImporterTest {
             assertEquals(2, summary.allocations.size)
             assertEquals("2026-11", summary.allocations[0].month)
             assertEquals(40000L, summary.allocations[0].budgetedMinor)
-            assertTrue(summary.allocations[0].carryover)
-            assertFalse(summary.allocations[1].carryover)
+            assertEquals(true, summary.allocations[0].carryover)
+            assertEquals(null, summary.allocations[1].carryover)
 
             val staged = mutableListOf<StagedTransaction>()
             staging.forEachPage { staged += it }
@@ -124,7 +125,7 @@ class Ynab4ImporterTest {
         } finally {
             closedFile.delete()
         }
-        staging.clearRows()
-        assertTrue(staging.readPage(0L).isEmpty())
+        staging.dropTables()
+        assertNull(staging.db.first("SELECT name FROM sqlite_master WHERE name GLOB 'migration_*'"))
     }
 }

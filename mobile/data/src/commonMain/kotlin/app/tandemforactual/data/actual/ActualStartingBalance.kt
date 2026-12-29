@@ -1,5 +1,8 @@
 package app.tandemforactual.data.actual
 
+import app.tandemforactual.data.counting.STARTING_BALANCES_CATEGORY
+import app.tandemforactual.data.counting.STARTING_BALANCE_PAYEE
+
 /** The cleared Starting Balance transaction Actual adds, dated today, to a new account that starts with a balance. */
 internal fun ActualBudgetEdits.addStartingBalance(
     accountId: String,
@@ -26,11 +29,14 @@ internal fun startingBalancePayee(writer: ActualWriter): Pair<String, String?> {
     val category =
         db
             .first(
-                "SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = 'starting balances' AND tombstone = 0",
+                "SELECT id FROM categories WHERE is_income = 1 AND LOWER(name) = ? AND tombstone = 0",
+                STARTING_BALANCES_CATEGORY.lowercase(),
             )?.get("id") as String?
             ?: db.first("SELECT id FROM categories WHERE is_income = 1 AND tombstone = 0")?.get("id") as String?
     val payee =
-        db.first("SELECT id FROM payees WHERE LOWER(name) = 'starting balance' AND tombstone = 0")?.get("id") as String?
-            ?: ActualTransactions(writer).insertPayee("Starting Balance")
+        db
+            .first("SELECT id FROM payees WHERE LOWER(name) = ? AND tombstone = 0", STARTING_BALANCE_PAYEE.lowercase())
+            ?.get("id") as String?
+            ?: ActualTransactions(writer).insertPayee(STARTING_BALANCE_PAYEE)
     return payee to category
 }

@@ -205,4 +205,16 @@ class BudgetRestoreTest {
         db.close()
         file.delete()
     }
+
+    @Test
+    fun rowsAnInterruptedImportLeftAreNeverUploaded() {
+        val (db, file) = database(byteArrayOf())
+        db.execute("CREATE TABLE __migrations__ (id INTEGER)")
+        db.execute("CREATE TABLE migration_staging (payee_name TEXT)")
+        db.execute("CREATE TABLE migration_staging_claimed (id TEXT)")
+        clearSyncHistory(db)
+        assertEquals(listOf("__migrations__"), db.query("SELECT name FROM sqlite_master WHERE type = 'table'").map { it["name"] })
+        db.close()
+        file.delete()
+    }
 }

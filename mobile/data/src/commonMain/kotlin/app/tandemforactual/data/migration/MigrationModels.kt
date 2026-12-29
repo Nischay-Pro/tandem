@@ -23,6 +23,17 @@ data class StagedTransaction(
     val notes: String?,
     val importedId: String,
     val cleared: Boolean = true,
+    /** Set only from the source's own marking, never from the amount's sign. */
+    val income: Boolean = false,
+    val openingBalance: Boolean = false,
+    /** The source says this row's account is outside the budget. */
+    val offBudgetAccount: Boolean = false,
+    /** The account on the other side of a transfer, and a key both sides share. */
+    val transferAccount: String? = null,
+    val transferKey: String? = null,
+    /** The id this row is written under, and the staged row it's linked to; both set by `prepareCommit`. */
+    val transactionId: String? = null,
+    val mateSeq: Long? = null,
 )
 
 /** Non-fatal warning collected while staging a migration file. */
