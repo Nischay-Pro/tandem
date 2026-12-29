@@ -52,12 +52,9 @@ internal class ActualTransactionRecords(
 
     fun byId(id: String): JsonObject? {
         val row = db.first("SELECT * FROM v_transactions WHERE id = ?", ids.rowId(id)) ?: return null
-        val children =
-            db
-                .query("SELECT * FROM v_transactions WHERE is_child = 1 AND parent_id = ?", row["id"])
-                .sortedWith(newestSortOrderFirst)
-                .map { body(it) }
-        return body(row, if (truthy(row["is_parent"])) children else emptyList())
+        // The view computes parent_id, so filtering it by parent_id reads every transaction; children() uses the table's index.
+        val lines = if (truthy(row["is_parent"])) children(listOf(row)).values.flatten() else emptyList()
+        return body(row, lines.sortedWith(newestSortOrderFirst).map { body(it) })
     }
 
     internal fun toRecord(body: JsonObject): ActualRecord =
