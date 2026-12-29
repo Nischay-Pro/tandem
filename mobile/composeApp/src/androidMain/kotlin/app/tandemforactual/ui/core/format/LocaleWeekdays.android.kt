@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.ui.core.FULL_WEEKDAY_PATTERN
 import app.tandemforactual.ui.core.NARROW_WEEKDAY_PATTERN
+import app.tandemforactual.ui.core.SHORT_WEEKDAY_PATTERN
 import java.util.Calendar
 import java.util.Locale
 
@@ -27,6 +28,12 @@ internal actual fun platformNarrowWeekdayName(
     android.icu.text
         .SimpleDateFormat(NARROW_WEEKDAY_PATTERN, Locale.getDefault())
         .format(calendarDate(year, month, day))
+
+internal actual fun platformShortWeekdayName(
+    year: Int,
+    month: Int,
+    day: Int,
+): String = patternFormat(SHORT_WEEKDAY_PATTERN, Locale.getDefault()).format(calendarDate(year, month, day))
 
 internal actual fun platformFullWeekdayName(
     year: Int,

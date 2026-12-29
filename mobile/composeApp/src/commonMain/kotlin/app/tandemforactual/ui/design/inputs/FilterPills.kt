@@ -190,10 +190,16 @@ internal fun <T> WrappingFilterPills(
     onSelect: (T) -> Unit,
     modifier: Modifier = Modifier,
     amountLabels: Boolean = false,
+    centered: Boolean = false,
 ) {
     FlowRow(
         modifier,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        horizontalArrangement =
+            if (centered) {
+                Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally)
+            } else {
+                Arrangement.spacedBy(TandemSpacing.small)
+            },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         options.forEach { (value, label) -> FilterPill(label, value == selected, amount = amountLabels) { onSelect(value) } }

@@ -9,6 +9,7 @@ import app.tandemforactual.ui.app.appMenuItems
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.LINKED_BANKS_ACCOUNTS_ACTION
+import app.tandemforactual.ui.core.PROJECT_URL
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
@@ -75,7 +76,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                         state.choosingStatementAccount = true
                         ctx.navigation.openAccountsList(state.interfaceMode, ctx.route)
                     },
-                    onFeedback = { ctx.uriHandler.openUri("https://github.com/Nischay-Pro/tandem/issues") },
+                    onFeedback = { ctx.uriHandler.openUri("$PROJECT_URL/issues") },
                     tracking = state.isTrackingBudget,
                     openBudgetSheet = ctx::openBudgetSheet,
                 ),

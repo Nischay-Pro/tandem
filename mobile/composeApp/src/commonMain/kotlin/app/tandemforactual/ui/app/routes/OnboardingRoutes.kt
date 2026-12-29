@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.app.shell.ReleaseSignInPage
+import app.tandemforactual.ui.core.PROJECT_URL
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.ui.rememberDevicePermissions
@@ -32,7 +33,7 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
             @Composable { ctx ->
                 with(ctx) {
                     WelcomeScreen(state, mobileSession, navigation, mobileSession.signOutNotice?.resolve()) {
-                        uriHandler.openUri("https://github.com/Nischay-Pro/tandem#getting-started")
+                        uriHandler.openUri("$PROJECT_URL#getting-started")
                     }
                 }
             },

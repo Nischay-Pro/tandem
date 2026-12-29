@@ -21,6 +21,8 @@ import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
+import app.tandemforactual.ui.core.planning.debtPayoffExtra
+import app.tandemforactual.ui.core.planning.debtPayoffExtraSteps
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary

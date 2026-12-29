@@ -39,7 +39,7 @@ internal fun ShellTopNotice(
         ctx.mobileSession,
         ctx.navigation,
         ctx.mobileSession.apiClient.currentServerUrl,
-        showsTopNotice(ctx.route, ctx.state.interfaceMode, layout.workspaceActive, ctx.transactionSheetActive),
+        showsTopNotice(ctx.shellRouteEntry.route, ctx.state.interfaceMode, layout.workspaceActive, ctx.transactionSheetActive),
     )
 }
 

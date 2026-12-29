@@ -41,6 +41,9 @@ internal const val BYTES_PER_KILOBYTE = 1_024
 internal const val BYTES_PER_MEGABYTE = 1_024L * BYTES_PER_KILOBYTE
 
 internal const val FULL_TURN_DEGREES = 360f
+
+/** The middle of anything measured 0 to 1. */
+internal const val HALF = 0.5f
 internal const val RING_START_DEGREES = -90f
 
 internal const val MAX_STATEMENT_IMPORT_ROWS = 1_000
@@ -529,6 +532,7 @@ internal const val ZAR_CURRENCY_CODE = "ZAR"
 internal const val EU_FLAG_REGION = "EU"
 internal const val FULL_MONTH_NAME_PATTERN = "LLLL"
 internal const val FULL_WEEKDAY_PATTERN = "EEEE"
+internal const val SHORT_WEEKDAY_PATTERN = "EEE"
 internal const val INTUIT_QFX_MIME_TYPE = "application/vnd.intu.qfx"
 internal const val ISO_DATE_PATTERN = "yyyy-MM-dd"
 internal const val IS_BETWEEN_OPERATOR = "isbetween"
@@ -538,6 +542,7 @@ internal const val NARROW_NO_BREAK_SPACE = "\u202F"
 internal const val NARROW_WEEKDAY_PATTERN = "EEEEE"
 internal const val OFX_MIME_TYPE = "application/x-ofx"
 internal const val PLAIN_TEXT_MIME_TYPE = "text/plain"
+internal const val PNG_MIME_TYPE = "image/png"
 internal const val POSIX_LOCALE_ID = "en_US_POSIX"
 internal const val QFX_MIME_TYPE = "application/x-qfx"
 internal const val NEW_TRANSACTION_SHORTCUT = "new-transaction"
@@ -643,6 +648,7 @@ internal const val COMPACT_DATE_LENGTH = 8
 internal const val COMPACT_MONTH_END = 6
 internal val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 internal const val SCHEME_SEPARATOR = "://"
+internal const val PROJECT_URL = "https://github.com/Nischay-Pro/tandem"
 
 /** Money flow charts fold nodes smaller than this share of the flow into Other, so every bar is thick enough to label. */
 internal const val THIN_NODE_SHARE = 0.02

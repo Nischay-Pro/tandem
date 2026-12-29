@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.MONTH_START
 import app.tandemforactual.ui.core.YEAR_LENGTH
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.format.fullWeekdayName
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone

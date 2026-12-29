@@ -39,11 +39,12 @@ internal fun ShellTopChrome(
     layout: ShellLayout,
 ) {
     val ctx = chrome.ctx
-    val showsHeader = !layout.workspaceActive && shouldRenderRouteHeader(ctx.route, layout.tabShellRoute != null)
+    val route = ctx.shellRouteEntry.route
+    val showsHeader = !layout.workspaceActive && shouldRenderRouteHeader(route, layout.tabShellRoute != null)
     val headerEntry =
         when {
             showsHeader -> chrome.headerEntry(layout.shellHeaderRoute)
-            !layout.workspaceActive && showsStandaloneHeader(ctx.route) -> ctx.routeEntry
+            !layout.workspaceActive && showsStandaloneHeader(route) -> ctx.shellRouteEntry
             else -> null
         }
     Column(
@@ -74,7 +75,7 @@ internal fun showsStandaloneHeader(route: AppRoute): Boolean =
     shouldRenderStandaloneRouteHeader(route) && route != AppRoute.WELCOME && route != AppRoute.STARTUP
 
 private fun ShellChromeState.headerEntry(headerRoute: AppRoute): AppRouteEntry? =
-    listOfNotNull(ctx.shell.backPreviewRoute, ctx.transactionSheetBaseEntry, ctx.routeEntry).firstOrNull { it.route == headerRoute }
+    listOfNotNull(ctx.shell.backPreviewRoute, ctx.transactionSheetBaseEntry, ctx.shellRouteEntry).firstOrNull { it.route == headerRoute }
 
 internal fun ShellChromeState.isScrolled(entry: AppRouteEntry): Boolean =
     ctx.shell.scrolledRoutes[routeContentStateKey(entry, ctx.state.selectedBudgetId)] == true

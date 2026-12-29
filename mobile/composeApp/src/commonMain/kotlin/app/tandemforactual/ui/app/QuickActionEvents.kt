@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.REVIEW_TRANSACTIONS_SLUG
 import app.tandemforactual.ui.core.SCAN_RECEIPT_SHORTCUT
 import app.tandemforactual.ui.core.SUBSCRIPTIONS_SLUG
 import app.tandemforactual.ui.core.SYNC_CENTER_SLUG
+import app.tandemforactual.ui.core.YEAR_REVIEW_SLUG
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,6 +37,7 @@ enum class QuickAction(
     SUBSCRIPTIONS(SUBSCRIPTIONS_SLUG),
     READ_ONLY("read-only"),
     RECEIPT_PHOTOS(RECEIPT_PHOTOS_SLUG),
+    YEAR_REVIEW(YEAR_REVIEW_SLUG),
     SYNC_CENTER(SYNC_CENTER_SLUG),
     BUDGET(BUDGET_SLUG),
     ACTIVITY(ACTIVITY_SLUG),
@@ -139,7 +141,7 @@ object QuickActionEvents {
 
             QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY, QuickAction.BILL,
             QuickAction.SUBSCRIPTIONS, QuickAction.READ_ONLY, QuickAction.RECEIPT_PHOTOS, QuickAction.SYNC_CENTER,
-            QuickAction.BUDGET, QuickAction.ACTIVITY, QuickAction.BANK_CONNECTIONS, QuickAction.CHANGE_HISTORY,
+            QuickAction.YEAR_REVIEW, QuickAction.BUDGET, QuickAction.ACTIVITY, QuickAction.BANK_CONNECTIONS, QuickAction.CHANGE_HISTORY,
             -> {
                 mutableDestination.value = action
                 destinationSetAt = elapsedClock()

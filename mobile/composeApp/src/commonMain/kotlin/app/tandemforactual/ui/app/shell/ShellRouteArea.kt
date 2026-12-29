@@ -52,6 +52,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.toSize
 import app.tandemforactual.ui.app.ListDetailContinuityEffect
 import app.tandemforactual.ui.app.WorkspacePanes
+import app.tandemforactual.ui.app.isFullScreen
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
@@ -128,7 +129,7 @@ private fun ShellWorkspace(
     layout: ShellLayout,
 ) {
     val ctx = chrome.ctx
-    val focused = layout.tabShellRoute ?: ctx.route
+    val focused = layout.tabShellRoute ?: ctx.shellRouteEntry.route
     val savedStacks = remember(ctx.shell.savedTabBackStacks) { decodeAppTabBackStacks(ctx.shell.savedTabBackStacks) }
     val routeBackground = appBackgroundBrush(ctx.state.backgroundStyle, tandemPalette, ctx.state.theme == ThemeMode.PURE_BLACK)
     WorkspacePanes(
@@ -139,9 +140,9 @@ private fun ShellWorkspace(
     ) { paneRoute ->
         val entry =
             if (paneRoute == focused) {
-                ctx.routeEntry
+                ctx.shellRouteEntry
             } else {
-                savedStacks[paneRoute]?.lastOrNull() ?: AppRouteEntry(paneRoute, -1L - paneRoute.ordinal)
+                savedStacks[paneRoute]?.lastOrNull { !it.route.isFullScreen() } ?: AppRouteEntry(paneRoute, -1L - paneRoute.ordinal)
             }
         AnimatedContent(
             targetState = entry,
@@ -164,7 +165,7 @@ private fun ShellWorkspace(
 internal val LocalShellBarClearance = staticCompositionLocalOf<State<Float>?> { null }
 
 /** Counts pointer sequences and swallows touches while a route transition is still running. */
-private fun Modifier.transitionInputBlocker(
+internal fun Modifier.transitionInputBlocker(
     state: AppState,
     routeTransitionInputBlockedState: State<Boolean>,
 ): Modifier =
@@ -195,7 +196,8 @@ private fun ShellRouteTransitions(
     val shell = ctx.shell
     val routeBackground = appBackgroundBrush(ctx.state.backgroundStyle, tandemPalette, ctx.state.theme == ThemeMode.PURE_BLACK)
     val previewRoute = shell.backPreviewRoute?.takeIf { it != ctx.routeEntry }
-    if (!ctx.transactionSheetActive && shell.backGestureProgress > 0f && previewRoute != null) {
+    val gestureOnShell = !ctx.transactionSheetActive && ctx.fullScreenEntry == null
+    if (gestureOnShell && shell.backGestureProgress > 0f && previewRoute != null) {
         ShellRoute(
             chrome,
             previewRoute,
@@ -229,7 +231,7 @@ private fun Modifier.backGesturePreview(shell: AppShellState): Modifier =
     }
 
 /** Moves [entry] with the back gesture while it is the page being swiped away. */
-private fun Modifier.backGestureOutgoing(
+internal fun Modifier.backGestureOutgoing(
     shell: AppShellState,
     entry: AppRouteEntry,
 ): Modifier =

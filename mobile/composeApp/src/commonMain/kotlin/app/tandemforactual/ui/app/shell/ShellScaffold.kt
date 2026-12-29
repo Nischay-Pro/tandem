@@ -73,7 +73,7 @@ internal fun ShellScaffold(
     val ctx = chrome.ctx
     val state = ctx.state
     val layout = shellLayout(chrome)
-    val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank() && !ctx.contentLocked
+    val shortcutsEnabled = layout.tabShellRoute != null && ctx.tabsReachable
     val rootFocus = remember { FocusRequester() }
     val focusShell = shortcutsEnabled && !ctx.transactionSheetActive
     var shellHasFocus by remember { mutableStateOf(false) }
@@ -112,12 +112,13 @@ internal fun ShellScaffold(
             label = "tandem-rail-inset",
         )
         ShellRail(chrome, layout, Modifier.align(Alignment.CenterStart))
+        val fileDrop = rememberShellFileDrop(ctx)
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(start = railInset)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
-                .then(rememberShellFileDrop(ctx)),
+                .then(fileDrop.unless(ctx.fullScreenEntry != null)),
         ) {
             ShellTopChrome(chrome, layout)
             ShellTopNotice(chrome, layout)
@@ -130,7 +131,7 @@ internal fun ShellScaffold(
 private fun shellLayout(chrome: ShellChromeState): ShellLayout {
     val ctx = chrome.ctx
     val state = ctx.state
-    val route = ctx.route
+    val route = ctx.shellRouteEntry.route
     val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0 && !keyboardFloating()
     val backTargetTab =
         ctx.shell.backPreviewRoute
@@ -146,7 +147,7 @@ private fun shellLayout(chrome: ShellChromeState): ShellLayout {
     val shellHeaderRoute =
         when {
             backTargetTab != null -> backTargetTab
-            ctx.transactionSheetActive -> ctx.transactionSheetBaseEntry?.route ?: route
+            ctx.transactionSheetActive && ctx.transactionSheetBaseEntry != null -> ctx.backgroundRouteEntry.route
             else -> route
         }
     val workspaceLayout =
@@ -179,9 +180,10 @@ private fun ShellChromeState.showsRail(
     workspaceActive: Boolean,
 ): Boolean {
     val behindFloatingEditor = ctx.transactionSheetActive && window.floatsEditors
+    val shownRoute = if (behindFloatingEditor) ctx.backgroundRouteEntry.route else ctx.shellRouteEntry.route
     return useRail &&
         tabShellRoute != null &&
-        ((if (behindFloatingEditor) ctx.backgroundRouteEntry.route else ctx.route).showsBottomNavigation() || workspaceActive) &&
+        (shownRoute.showsBottomNavigation() || workspaceActive) &&
         (!ctx.transactionSheetActive || behindFloatingEditor)
 }
 

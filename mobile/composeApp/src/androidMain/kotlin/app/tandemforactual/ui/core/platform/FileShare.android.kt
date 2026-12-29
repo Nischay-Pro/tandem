@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.platform
 
+import android.content.Context
 import android.content.Intent
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,24 +18,38 @@ internal actual fun rememberFileSharer(): (name: String, mimeType: String, conte
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     return remember(context, scope) {
-        { name, mimeType, contents ->
-            scope.launch {
-                val file =
-                    withContext(Dispatchers.IO) {
-                        val folder = File(context.cacheDir, "exports").apply { mkdirs() }
-                        folder.listFiles()?.forEach(File::delete)
-                        File(folder, File(name).name).apply { writeBytes(contents) }
-                    }
-                val uri = FileProvider.getUriForFile(context, "${context.packageName}.receipts", file)
-                val send =
-                    Intent(Intent.ACTION_SEND)
-                        .setType(mimeType)
-                        .putExtra(Intent.EXTRA_STREAM, uri)
-                        .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                context.startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        { name, mimeType, contents -> scope.launch { context.shareExport(name, mimeType, contents) } }
+    }
+}
+
+@Composable
+internal actual fun rememberFileHandOff(): suspend (name: String, mimeType: String, contents: ByteArray) -> Unit {
+    val context = LocalContext.current
+    return remember<suspend (String, String, ByteArray) -> Unit>(context) {
+        { name, mimeType, contents -> context.shareExport(name, mimeType, contents) }
+    }
+}
+
+private suspend fun Context.shareExport(
+    name: String,
+    mimeType: String,
+    contents: ByteArray,
+) {
+    val file =
+        withContext(Dispatchers.IO) {
+            val folder = File(cacheDir, "exports").apply { mkdirs() }
+            folder.listFiles()?.forEach(File::delete)
+            File(folder, File(name).name).also { file ->
+                runCatching { file.writeBytes(contents) }.onFailure { file.delete() }.getOrThrow()
             }
         }
-    }
+    val uri = FileProvider.getUriForFile(this, "$packageName.receipts", file)
+    val send =
+        Intent(Intent.ACTION_SEND)
+            .setType(mimeType)
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    startActivity(Intent.createChooser(send, name).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 @Composable

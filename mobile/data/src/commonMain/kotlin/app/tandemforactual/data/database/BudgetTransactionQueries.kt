@@ -7,7 +7,7 @@ interface BudgetTransactionQueries {
     @Query(
         """
     SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, notes,
-           cleared, reconciled, approved, matched, transfer, isParent,
+           cleared, reconciled, approved, matched, transfer, isParent, parentId,
            CASE WHEN isParent = 1 THEN COALESCE(localJson, remoteJson) END AS splitJson
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction'

@@ -366,6 +366,11 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
           "Walk through income, spending, savings rate, and biggest movers each month.",
       },
       {
+        name: "Year in Review",
+        detail:
+          "Ride through your year on a tandem each December, then share a picture of it.",
+      },
+      {
         name: "Spending Trends",
         detail:
           "Spot rising or falling categories over time across months and years.",

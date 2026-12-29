@@ -21,16 +21,33 @@ internal actual fun rememberFileSharer(): (name: String, mimeType: String, conte
     remember {
         { name, _, contents ->
             val path = NSTemporaryDirectory() + name
-            val data =
-                if (contents.isEmpty()) {
-                    NSData()
-                } else {
-                    contents.usePinned { NSData.create(bytes = it.addressOf(0), length = contents.size.toULong()) }
-                }
-            data.writeToFile(path, atomically = true)
+            writeExport(path, contents)
             presentShareSheet(listOf(NSURL.fileURLWithPath(path)))
         }
     }
+
+@Composable
+internal actual fun rememberFileHandOff(): suspend (name: String, mimeType: String, contents: ByteArray) -> Unit =
+    remember<suspend (String, String, ByteArray) -> Unit> {
+        { name, _, contents ->
+            val path = NSTemporaryDirectory() + name
+            check(writeExport(path, contents))
+            presentShareSheet(listOf(NSURL.fileURLWithPath(path)))
+        }
+    }
+
+private fun writeExport(
+    path: String,
+    contents: ByteArray,
+): Boolean {
+    val data =
+        if (contents.isEmpty()) {
+            NSData()
+        } else {
+            contents.usePinned { NSData.create(bytes = it.addressOf(0), length = contents.size.toULong()) }
+        }
+    return data.writeToFile(path, atomically = true)
+}
 
 @Composable
 internal actual fun rememberTextSharer(): (text: String) -> Unit = remember { { text -> presentShareSheet(listOf(text)) } }

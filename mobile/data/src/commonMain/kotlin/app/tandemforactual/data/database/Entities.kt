@@ -115,6 +115,8 @@ data class SearchableBudgetTransaction(
     val isParent: Boolean = false,
     /** A split's own body, for the parts it lists; null for anything else. */
     val splitJson: String? = null,
+    /** The parent transaction id when this row is a split line. */
+    val parentId: String? = null,
 )
 
 /** How many transactions of [payeeId] carry the bank text [importedPayee]. */

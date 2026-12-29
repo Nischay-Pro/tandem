@@ -126,7 +126,7 @@ internal class RowReader(
     private val payees = payees.mapNotNull { payee -> payee.text("id")?.let { it to payee } }.toMap()
 
     fun read(row: SearchableBudgetTransaction): CountedTransaction? =
-        read(row.recordId, row.recordDate, row.accountId, row.categoryId, row.payeeId, row.amountMinor, row.isParent)
+        read(row.recordId, row.recordDate, row.accountId, row.categoryId, row.payeeId, row.amountMinor, row.isParent, row.parentId)
 
     fun read(
         id: String,
@@ -136,6 +136,7 @@ internal class RowReader(
         payeeId: String?,
         amountMinor: Long?,
         isParent: Boolean,
+        parentId: String? = null,
     ): CountedTransaction? {
         val date = recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH } ?: return null
         val amount = amountMinor ?: return null
@@ -150,6 +151,7 @@ internal class RowReader(
             isParent = isParent,
             startingBalance = payee.isStartingBalance(),
             payeeId = payeeId,
+            parentId = parentId,
         )
     }
 }

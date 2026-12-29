@@ -51,6 +51,7 @@ import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.sheets.focusReturnPoint
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -216,6 +217,7 @@ private fun RowScope.BottomNavigationTab(
             .defaultMinSize(minHeight = 52.dp)
             .clip(tabShape)
             .pointerHighlight(tandemPalette.text, tabShape, tandemReduceMotion, visible)
+            .focusReturnPoint()
             .selectable(
                 selected = active,
                 enabled = visible,

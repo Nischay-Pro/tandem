@@ -16,7 +16,7 @@ internal const val VISIBLE_TRANSACTIONS =
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))"""
 internal const val IN_ORDER = "ORDER BY recordDate DESC, sortOrder DESC, recordId ASC"
 private const val COUNTED_ROWS =
-    """SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, isParent $VISIBLE_TRANSACTIONS
+    """SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, isParent, parentId $VISIBLE_TRANSACTIONS
       AND (? IS NULL OR recordDate >= ?) $IN_ORDER"""
 private const val CHARGE_ROWS =
     """SELECT payeeId, recordDate, amountMinor $VISIBLE_TRANSACTIONS
@@ -29,6 +29,7 @@ private const val CATEGORY_COLUMN = 3
 private const val PAYEE_COLUMN = 4
 private const val AMOUNT_COLUMN = 5
 private const val PARENT_COLUMN = 6
+private const val SPLIT_PARENT_COLUMN = 7
 private const val CHARGE_PAYEE_COLUMN = 0
 private const val CHARGE_DATE_COLUMN = 1
 private const val CHARGE_AMOUNT_COLUMN = 2
@@ -60,6 +61,7 @@ internal suspend fun LocalBudgetRepository.readCountedTransactions(
                 row.shared(PAYEE_COLUMN),
                 row.takeUnless { it.isNull(AMOUNT_COLUMN) }?.getLong(AMOUNT_COLUMN),
                 row.getLong(PARENT_COLUMN) != 0L,
+                row.shared(SPLIT_PARENT_COLUMN),
             )?.let(counted::add)
     }
     return counted

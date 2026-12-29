@@ -14,6 +14,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -38,6 +39,8 @@ internal fun StatTile(
     detail: String,
     modifier: Modifier = Modifier,
     amount: Boolean = false,
+    valueFontSize: TextUnit = TandemTypography.cardTitle,
+    valueMaxLines: Int = Int.MAX_VALUE,
 ) {
     val palette = tandemPalette
     SurfaceCard(modifier = modifier, animateSizeChanges = false) {
@@ -49,8 +52,10 @@ internal fun StatTile(
             Text(
                 value,
                 color = palette.text,
-                fontSize = TandemTypography.cardTitle,
+                fontSize = valueFontSize,
                 fontWeight = FontWeight.SemiBold,
+                maxLines = valueMaxLines,
+                softWrap = valueMaxLines != 1,
                 style = if (amount) tabularTextStyle else LocalTextStyle.current,
             )
             Text(

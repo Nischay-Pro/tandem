@@ -55,6 +55,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.sheets.focusReturnPoint
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -172,6 +173,7 @@ private fun RailItem(
                 .defaultMinSize(minHeight = 52.dp)
                 .clip(RoundedCornerShape(TandemShapes.medium))
                 .pointerHighlight(palette.text, RoundedCornerShape(TandemShapes.medium), tandemReduceMotion)
+                .focusReturnPoint()
                 .selectable(selected = active, role = role, onClick = onClick)
                 .semantics(mergeDescendants = true) {
                     this.contentDescription = contentDescription

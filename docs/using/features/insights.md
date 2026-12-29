@@ -2,10 +2,13 @@
 
 ![Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens](../../images/screenshots/features/insights-reports-light.webp)
 
+![The first page of Year in review: two people on a tandem bicycle riding past spring hills](../../images/screenshots/pages/page-year-review-light.webp)
+
 Insights are screens that look back at a month, compare it with earlier ones, or look ahead. Tandem works them all out on this device from your synced budget.
 
 Open each one from the App Menu:
 
+- **Year in review**: Your year as a ride, one page at a time.
 - **Monthly review**: How this month went.
 - **Spending trends**: Compared with past months.
 - **Spending forecast**: Where this month lands.
@@ -16,6 +19,40 @@ Open each one from the App Menu:
 **Spending trends** and **Spending forecast** are also linked from the [Reports](reports.md) screen.
 
 With **Hide amounts** on, amounts are hidden. See [Privacy mode](../security/privacy-mode.md).
+
+## Year in review
+
+Open **Year in review** from the App Menu or the Reports screen. A year unlocks on December 1 and stays available after that. Until then you can open earlier years, and Tandem shows how many days are left.
+
+It's a story you swipe through, with a tandem bicycle riding through the seasons of your year. The region in your phone's settings changes a few things: in the southern hemisphere the story ends on a summer night, and where feet are usual, heights are in feet. Your location is never used. You can also tap the edges, use the arrow keys, or use the previous and next actions of a screen reader. It never advances by itself. Pages without data are left out:
+
+- The year on its cover.
+- In and out: what you kept, money in and spending, the year before, and how spending compared with your budget, over the months that have both a budget and spending.
+- Your months as one mountain the bicycle rides along, its ridge following your spending, with all twelve as bars below to tap. A year with spending in only one month skips this page. Then your top categories and the places you spent, each category in its own colour.
+- Days worth remembering: your busiest weekday with purchases for each day of the week, your largest one-off purchase.
+- Fun facts, such as your spending as a stack of coins (for currencies the app knows the coin of, and only while amounts are shown) or your longest run of days without a purchase. In the United States and Canada, with a budget in that country's dollars, one counts your dining out in Costco hot dog combos. The circled **i** beside a fact says what it is based on.
+- Balances and your plans as of today. Credit cards have their own line when they changed, unless you classed one as debt, which keeps it with the loans.
+- A summary that opens on one good thing about your year, with other years to pick. **Share Tandem** previews a picture of your year to send through your device's share sheet, or shares just a link.
+
+**Regular bills** are purchases linked to a schedule or paying a repeating schedule's payee about its amount, payees paid a similar amount once or twice a month in at least three months and two thirds of the months since the first payment, and similar amounts paid a quarter or half a year apart at least three times, or a year apart at least twice. The year before counts towards those. The largest one-off purchase and the places you spent leave them out; categories don't. With fewer than three months of purchases, no monthly bill is recognised. When leaving bills out would leave fewer than three places, they stay.
+
+With amounts on, the picture shows money in, spending and what is left in whole units of your currency, each with its own colour and symbol. Without amounts it counts your purchases tracked, the categories you spent in and your busiest spending day. It says Tandem is a budgeting app for Actual Budget, and so does the text shared with the link.
+
+The shared picture never shows the names of places, categories, accounts or your budget. Amounts are off unless you turn on **Include amounts**, which isn't offered while amounts are hidden and isn't remembered.
+
+The QR code on the shared picture opens Tandem's GitHub page and holds nothing about your budget.
+
+The year before is only compared when it was recorded from January through every compared month. An unfinished year is compared through the same date.
+
+Balance changes leave out starting balances: what an account already held when you added it didn't change that year. So the net worth change can differ from the net worth report, which counts a starting balance from its date. A loan you take out during the year shows as new debt when you enter it as a transfer from the loan account, not as that account's starting balance.
+
+With **Hide amounts** on, bars, hills and steps keep their shapes, as the report charts do, amounts are masked, shares of spending and of your budget are left out, and the shops all stand the same height. The line about your budget shows only when your months start on the 1st and every amount could be converted, and the year before is compared only when every amount in both years could be.
+
+With reduced motion everything stays still. Plans and saved holding values are today's, not historical, and account balance changes are not investment performance.
+
+The **Year in review** notification has its own setting under Settings → Notifications. It reminds you once per budget each December.
+
+It counts the way the reports do: income categories and uncategorized deposits are income, spending is net of refunds, transfers between budget accounts and uncategorized outflows are left out, and categorized transfers to off-budget accounts count as spending when your report settings include them. Amounts and names follow [Privacy mode](../security/privacy-mode.md). Everything is calculated on this device.
 
 ## Monthly review
 

@@ -45,6 +45,7 @@ internal class JsonTransactionReader(
             isParent = json.truthy(PARENT_KEYS),
             startingBalance = json.truthy(STARTING_BALANCE_KEYS) || payee.isStartingBalance(),
             payeeId = json.text("payee"),
+            parentId = json.text("parentId") ?: json.text("parent_id"),
         )
     }
 }

@@ -29,6 +29,9 @@ Actual remains the source of truth.
 - **Full budgeting and planning**: Envelope and Tracking budget modes, goal
   templates, splits, one-tap transaction templates, schedules, rules, custom
   reports and dashboards, Budget Checkup, and a financial planning suite.
+- **Year in review**: Every December, a tandem ride through your year with your
+  spending peaks, top places, fun facts, and a picture to share. Worked out on
+  your device; amounts stay off the picture unless you add them.
 - **Bank sync and on-device imports**: Supports SimpleFIN, GoCardless, Enable
   Banking, Pluggy.ai, and Akahu, plus 100% on-device CSV/TSV/OFX/QFX/QIF
   statement imports and bundled local receipt OCR scanning.
