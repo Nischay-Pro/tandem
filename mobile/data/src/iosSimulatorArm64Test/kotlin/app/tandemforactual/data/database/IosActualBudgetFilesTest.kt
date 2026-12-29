@@ -7,6 +7,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -68,6 +69,7 @@ class IosActualBudgetFilesTest {
         second.close()
         files.retire(id, "reset-1")
         assertNull(files.open(id))
+        assertTrue(id in files.budgetIds, "a set aside copy counts too")
         val setAside = files.setAsideCopies(id).single()
         assertNull(setAside.keyInfo)
         val kept = setAside.open(null)

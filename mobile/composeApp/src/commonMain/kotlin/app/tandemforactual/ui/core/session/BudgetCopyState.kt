@@ -34,6 +34,8 @@ internal data class BudgetCopyState(
     val needsReview: Boolean = false,
     /** Something waits in a locked budget, whose changes can't be counted. */
     val waitingUncounted: Boolean = false,
+    /** The signed-in server no longer has the budget, so this copy syncs with nothing. */
+    val onlyHere: Boolean = false,
 ) {
     val hasUnsent: Boolean get() = waiting > 0 || needsReview || waitingUncounted
 }
@@ -60,7 +62,11 @@ internal fun TandemMobileSession.observeBudgetCopies(
         var onlyInCopies: Map<String, Int>? = null
         changes.merge().onStart { emit(Unit) }.conflate().collect {
             val unlocked = vaultsWithUnsentEdits()
-            val states = budgets.associate { it.budgetId to copyState(it, repositories, vault, unlocked) }
+            val gone = goneFromServer(budgets.mapTo(mutableSetOf()) { it.budgetId })
+            val states =
+                budgets.associate {
+                    it.budgetId to copyState(it, repositories, vault, unlocked).copy(onlyHere = it.budgetId in gone)
+                }
             val before = onlyInCopies
             if (before == null) {
                 emit(states.filterValues { !it.downloaded || it.locked || it.hasUnsent })

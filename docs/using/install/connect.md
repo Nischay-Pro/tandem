@@ -175,6 +175,8 @@ Under its name, each budget says the most useful thing about its copy on this de
 
 A lock marks an encrypted budget. Budgets are grouped by server. Copies of yours that no server lists any more are under **Only on this device**, whichever server you're using. An encrypted one is there once Tandem knows its name, and a copy that belongs to someone else never shows. One from another server you're signed in to opens after switching to it. **Sign out** under your server's budgets, also when it lists none, opens **Server and device**.
 
+A reset in Actual, such as turning on encryption, gives a budget a fresh history. Once that new budget has synced here, Tandem drops the old copy: it deletes it if the budget is encrypted now, and otherwise sets it aside. A copy that may have changes Actual doesn’t have stays under **Only on this device**, and so does an older encrypted copy.
+
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 
 To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**. Your budget in Actual isn't changed.

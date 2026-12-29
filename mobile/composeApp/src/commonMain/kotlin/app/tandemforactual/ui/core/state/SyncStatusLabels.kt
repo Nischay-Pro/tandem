@@ -118,6 +118,9 @@ internal enum class MainCloudStatus {
     ERROR,
     ;
 
+    /** A copy of a budget the server no longer has isn't synced with anything, however well its last sync went. */
+    fun savedOnlyHereWhen(gone: Boolean): MainCloudStatus = if (gone && this == SYNCED) OFF else this
+
     /** Offline as soon as the device has no network, rather than synced or waiting until a sync fails. */
     fun offlineWhen(deviceOffline: Boolean): MainCloudStatus =
         when {

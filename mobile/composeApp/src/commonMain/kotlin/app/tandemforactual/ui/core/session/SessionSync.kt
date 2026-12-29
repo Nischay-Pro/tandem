@@ -192,6 +192,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     receiptPhotoRemovalMessage(tidyReceiptPhotos(budgetId, readOnlyMode))?.let(::reportBudgetActionMessage)
     planning.sync(budgetId)
     if (adoptTransactionIds(budgetId)) planning.sync(budgetId)
+    dropEarlierCopies(budgetId)
     return summary
 }
 

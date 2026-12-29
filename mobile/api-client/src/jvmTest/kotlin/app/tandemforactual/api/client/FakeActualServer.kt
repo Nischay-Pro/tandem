@@ -397,6 +397,12 @@ internal class TempBudgetFiles : ActualBudgetFiles {
 
     override val scratchDirectory: String get() = scratch.path
 
+    override val budgetIds: Set<String>
+        get() =
+            directory.listFiles { file -> file.extension == "sqlite" }.orEmpty().mapTo(mutableSetOf()) {
+                it.nameWithoutExtension.substringBefore("-reset-")
+            }
+
     override fun installFile(
         budgetId: String,
         path: String,
@@ -468,6 +474,8 @@ internal class SealingBudgetFiles(
     private fun sealed(budgetId: String) = plain.directory.resolve("$budgetId.sealed")
 
     override val canSeal = true
+
+    override val budgetIds: Set<String> get() = plain.budgetIds + keyInfo.keys
 
     override fun sealedKeyInfo(budgetId: String): String? = keyInfo[budgetId]?.takeIf { sealed(budgetId).isFile }
 

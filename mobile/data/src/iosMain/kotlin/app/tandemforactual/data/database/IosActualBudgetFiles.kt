@@ -151,6 +151,8 @@ class IosActualBudgetFiles(
             }
         }
 
+    override val budgetIds: Set<String> get() = locked { paths.budgetIds() }
+
     override fun remove(budgetId: String) =
         locked {
             paths.removeCopies(budgetId)
@@ -169,7 +171,7 @@ class IosActualBudgetFiles(
 @OptIn(ExperimentalForeignApi::class)
 private class IosBudgetPaths {
     private val files = NSFileManager.defaultManager
-    private val root by lazy {
+    val root by lazy {
         val path = encryptedTandemDatabasePath("actual")
         check(files.createDirectoryAtPath(path, true, FILE_PROTECTION, null)) { "Could not create the budget storage directory." }
         check(NSURL.fileURLWithPath(path).setResourceValue(true, forKey = "NSURLIsExcludedFromBackupKey", error = null)) {
@@ -177,7 +179,7 @@ private class IosBudgetPaths {
         }
         path
     }
-    private val backups get() = "$root/backups"
+    val backups get() = "$root/backups"
 
     fun path(budgetId: String) = "$root/${budgetFileName(budgetId)}"
 
@@ -265,6 +267,16 @@ private class IosBudgetPaths {
         delete("$copy.key")
     }
 }
+
+@OptIn(ExperimentalForeignApi::class)
+private fun IosBudgetPaths.budgetIds(): Set<String> = budgetIdsOf(namesIn(root), namesIn(backups))
+
+@OptIn(ExperimentalForeignApi::class)
+private fun namesIn(folder: String): List<String> =
+    NSFileManager.defaultManager
+        .contentsOfDirectoryAtPath(folder, null)
+        .orEmpty()
+        .filterIsInstance<String>()
 
 /** Copies the plaintext database at [source] into the budget's encrypted file, then records the key info beside it. */
 @OptIn(ExperimentalForeignApi::class)

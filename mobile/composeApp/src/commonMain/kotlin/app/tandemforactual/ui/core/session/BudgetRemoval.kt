@@ -271,6 +271,6 @@ private suspend fun TandemMobileSession.storeInNewVault(
     return saved
 }
 
-private fun TandemMobileSession.forgetCachedBudget(budgetId: String) {
+internal fun TandemMobileSession.forgetCachedBudget(budgetId: String) {
     cachedBudgetsState.update { budgets -> budgets.filterNot { it.budgetId == budgetId } }
 }

@@ -215,9 +215,10 @@ internal fun mainCloudStatus(
                     (mobileSession.unsentInCopy[state.selectedBudgetId] ?: 0) > 0,
             budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
         )
+    val status = resolved.savedOnlyHereWhen(state.selectedBudgetId in mobileSession.replacedBudgets)
     // Until the copy has been read, nothing says it holds nothing unsent.
-    val unread = resolved == MainCloudStatus.SYNCED && state.selectedBudgetId !in mobileSession.unsentInCopy
-    return (if (unread) MainCloudStatus.SYNCING else resolved).offlineWhen(deviceOffline)
+    val unread = status == MainCloudStatus.SYNCED && state.selectedBudgetId !in mobileSession.unsentInCopy
+    return (if (unread) MainCloudStatus.SYNCING else status).offlineWhen(deviceOffline)
 }
 
 /** Switch budget can be the only page, with nothing behind it for a back button to lead to. */

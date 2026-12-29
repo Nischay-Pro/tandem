@@ -26,6 +26,7 @@ import app.tandemforactual.ui.generated.resources.security_encrypted_budget_lock
 import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import app.tandemforactual.ui.generated.resources.sync_changes_waiting
 import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -51,6 +52,7 @@ internal class BudgetRowStates(
             copy.waitingUncounted -> stringResource(Res.string.sync_changes_waiting)
             !copy.downloaded -> stringResource(Res.string.budget_row_not_downloaded)
             copy.locked -> stringResource(Res.string.security_encrypted_budget_locked)
+            copy.onlyHere -> stringResource(Res.string.sync_saved_on_this_device)
             else -> copy.lastSyncedAtEpochMs?.let { syncedLabel(it) }
         }
     }
