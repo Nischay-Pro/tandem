@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.AMOUNT_FIELD
@@ -71,6 +72,7 @@ internal fun TransactionAmountHeader(
 ) {
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmount)
     val fold = LocalKeypadFold.current
+    LaunchedEffect(amountEntry.keypadVisible) { if (!amountEntry.keypadVisible) amountEntry.amountEntryNote = null }
     val transactionFieldError =
         (
             transactionAmountInputErrorMessage(
@@ -101,8 +103,9 @@ internal fun TransactionAmountHeader(
     )
     budgetAmountPreview?.takeIf { entry == null }?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
     val transactionActionError = mobileSession.transactionWriteMessage?.resolve()
-    AnimatedReveal(visible = transactionFieldError != null || transactionActionError != null) {
-        TransactionFormFeedback(transactionFieldError, transactionActionError)
+    val note = amountEntry.amountEntryNote?.resolve()
+    AnimatedReveal(visible = transactionFieldError != null || transactionActionError != null || note != null) {
+        TransactionFormFeedback(transactionFieldError, transactionActionError, note)
     }
     FlowRow(
         Modifier.fillMaxWidth(),
@@ -113,7 +116,10 @@ internal fun TransactionAmountHeader(
             state.transactionType,
             allowTransfer = true,
             onBeforeOpen = onDismissKeypad,
-            onSelect = { type -> selectTransactionType(state, type) },
+            onSelect = { type ->
+                amountEntry.amountEntryNote = null
+                selectTransactionType(state, type)
+            },
         )
         AmountCurrencyChip(foreign, onBeforeOpen = onDismissKeypad)
     }
@@ -126,6 +132,7 @@ internal fun TransactionAmountHeader(
 private fun TransactionFormFeedback(
     fieldError: String?,
     actionError: String?,
+    note: String?,
 ) {
     when {
         fieldError != null -> {
@@ -138,6 +145,10 @@ private fun TransactionFormFeedback(
                 InlineMessageKind.ERROR,
                 owner = FeedbackMessageOwner.Action("transaction.save"),
             )
+        }
+
+        note != null -> {
+            InlineMessage(note, InlineMessageKind.INFO, owner = FeedbackMessageOwner.Field(AMOUNT_FIELD))
         }
     }
 }

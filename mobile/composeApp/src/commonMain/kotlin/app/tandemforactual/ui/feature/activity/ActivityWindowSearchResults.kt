@@ -75,7 +75,7 @@ internal fun ColumnScope.ActivityWindowResults(
     LazyColumn(
         state = listState,
         modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = if (selection.selectionMode) 88.dp else 0.dp),
+        contentPadding = PaddingValues(bottom = selection.barInset()),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         searchHeaderItem(header)
@@ -170,6 +170,7 @@ internal fun BoxScope.ActivityWindowSelectionBar(
             onDelete = { selection.askToDelete() },
             onClose = selection::clear,
             onEdit = { selection.bulkMenuOpen = true },
+            modifier = Modifier.measuringSelectionBar(selection),
         )
     }
 }

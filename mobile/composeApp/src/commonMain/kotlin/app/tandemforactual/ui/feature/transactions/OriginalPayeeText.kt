@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -54,7 +55,7 @@ internal fun OriginalPayeeText(
     val original = originalPayeeText(record.recordBody()?.stringValue(IMPORTED_PAYEE_FIELD), state.selectedTransactionPayeeName) ?: return
     SectionCard(
         stringResource(Res.string.transactions_payee_text),
-        detail = stringResource(Res.string.transactions_payee_came_in_as, original),
+        detail = stringResource(Res.string.transactions_payee_came_in_as, maskedName(original)),
     ) {
         SectionCardBody {
             UsePayeeTextButton(original, transactionId, state, mobileSession)

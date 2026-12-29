@@ -47,6 +47,7 @@ import app.tandemforactual.ui.core.state.isBeta
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -306,12 +307,12 @@ internal fun appHeaderTitle(
         }
 
         AppRoute.ACCOUNT_DETAIL -> {
-            liveAccounts.firstOrNull { it.id == state.selectedAccountId }?.name?.let { maskedName(it) }
-                ?: stringResource(Res.string.header_account)
+            val account = liveAccounts.firstOrNull { it.id == state.selectedAccountId }
+            maskedNameOr(account?.name, stringResource(Res.string.header_account))
         }
 
         AppRoute.TRANSACTION_DETAIL -> {
-            state.transactionPayee.ifBlank { stringResource(route.title) }
+            maskedNameOr(state.transactionPayee, stringResource(route.title))
         }
 
         AppRoute.CHOOSE_PAYEE -> {

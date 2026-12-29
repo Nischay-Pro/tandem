@@ -172,9 +172,10 @@ suspend fun LocalBudgetRepository.retryRejectedCreate(operationId: String): Outb
         if (!operation.isRetryableRejectedCreate()) {
             throw InvalidLocalWriteException("Only a new transaction refused for its extra fields can be sent again")
         }
+        val sent = createInput(Json.parseToJsonElement(operation.patchJson).jsonObject)
         val queued =
             operation.copy(
-                patchJson = createInput(Json.parseToJsonElement(operation.patchJson).jsonObject).toString(),
+                patchJson = sent.retainingTeachMarkOf(operation.patchJson).toString(),
                 status = LocalWriteStatus.QUEUED.name.lowercase(),
                 serverOperationId = null,
                 lastErrorCode = null,

@@ -1,14 +1,17 @@
 package app.tandemforactual.ui.app
 
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
@@ -66,12 +69,20 @@ class HideNamesSweepTest {
                 AppRoute.ACCOUNT_DETAIL,
                 AppRoute.ACCOUNT_OPTIONS,
                 AppRoute.ACTIVITY,
+                AppRoute.TRANSACTION_DETAIL,
                 AppRoute.MONTHLY_REVIEW,
                 AppRoute.SCHEDULES,
                 AppRoute.TAGS,
             )
         assertTrue(expected.all { it.name in shown }, "shown on: $shown")
         assertTrue(found.any { "Marisol" in it }, "no note seen: $found")
+        assertTrue(found.any { IMPORTED_PAYEE in it }, "no payee text seen: $found")
+    }
+
+    @Test
+    fun everyRouteIsSweptOrListedAsNotShowingNames() {
+        val forgotten = AppRoute.entries - SWEPT_ROUTES.toSet() - NOT_SWEPT_ROUTES.toSet()
+        assertTrue(forgotten.isEmpty(), "A new page must be swept for names, or listed in NOT_SWEPT_ROUTES: $forgotten")
     }
 
     private fun sweep(hideNames: Boolean): List<String> {
@@ -85,7 +96,11 @@ class HideNamesSweepTest {
             }
         val database = databases.open()
         val tag = record("tag", "tag-1", json = """{"id":"tag-1","tag":"maria-rent"}""").copy(budgetId = "budget")
-        runBlocking { database.budgetRecordDao().put(tag) }
+        val split = splitTransaction(state.selectedBudgetId)
+        runBlocking {
+            database.budgetRecordDao().put(tag)
+            database.budgetRecordDao().put(split)
+        }
         val session =
             databases.track(TandemMobileSession(TandemApiClient(), database, { 0L })).apply {
                 isLoadingSelectedBudgetMonth = false
@@ -102,6 +117,7 @@ class HideNamesSweepTest {
                         record("category", "rent", "Rent", """{"cat_group":"essentials"}"""),
                     )
                 payeeRecords = listOf(record("payee", "costco", LONG_PAYEE, "{}"))
+                transactionRecords = listOf(split)
             }
         runBlocking { session.planning.saveSavingsGoal("budget", SavingsGoal("trip", GOAL_NAME, 500_000, "USD")) }
         session.planning.sharedBills =
@@ -111,7 +127,11 @@ class HideNamesSweepTest {
             val route = shown.value
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, interfaceMode = InterfaceMode.ADVANCED) {
                 CompositionLocalProvider(LocalMaskNames provides (state.privacyModeEnabled && state.privacyMaskNames)) {
-                    key(route) { screenRegistry.getValue(route)(sampleScreenContext(route, state, session)) }
+                    key(route) {
+                        val context = sampleScreenContext(route, state, session)
+                        screenRegistry.getValue(route)(context)
+                        BasicText(appHeaderTitle(route, state, context.liveAccounts, context.liveBudgetMonth, null))
+                    }
                 }
             }
         }
@@ -123,6 +143,22 @@ class HideNamesSweepTest {
             }
             composeTestRule.settledTexts { visibleText() }.filter { text -> NAMES.any { it in text } }.map { "${route.name}: $it" }
         }
+    }
+
+    /** The transaction the detail page shows: split over two categories, with the payee text the bank sent. */
+    private fun splitTransaction(budgetId: String): BudgetRecordEntity {
+        val body =
+            """{"id":"t1","account":"checking","amount":-9000,"date":"2026-12-05","is_parent":true,""" +
+                """"importedPayee":"$IMPORTED_PAYEE","subtransactions":[""" +
+                """{"id":"t1-food","category":"groceries","amount":-6000},{"id":"t1-rent","category":"rent","amount":-3000}]}"""
+        return record("transaction", "t1", json = body).copy(
+            budgetId = budgetId,
+            localJson = body,
+            recordDate = "2026-12-05",
+            accountId = "checking",
+            amountMinor = -9_000,
+            isParent = true,
+        )
     }
 
     private fun visibleText(): List<String> =
@@ -139,12 +175,18 @@ class HideNamesSweepTest {
                         .getOrNull(SemanticsProperties.ContentDescription)
                         .orEmpty()
                         .map { "spoken $it" } +
-                    listOfNotNull(node.config.getOrNull(SemanticsProperties.StateDescription)).map { "state $it" }
+                    listOfNotNull(
+                        node.config.getOrNull(SemanticsProperties.StateDescription),
+                        node.config.getOrNull(SemanticsProperties.PaneTitle),
+                        node.config.getOrNull(SemanticsActions.OnClick)?.label,
+                    ).map { "state $it" }
             }
 
     private companion object {
+        const val IMPORTED_PAYEE = "Corner Bakery Card 4471"
         val NAMES =
             listOf(
+                IMPORTED_PAYEE,
                 "Marisol",
                 "maria-rent",
                 SCHEDULE_NAME,
@@ -156,6 +198,69 @@ class HideNamesSweepTest {
                 LONG_PAYEE,
                 CARD_ACCOUNT,
                 SAVINGS_ACCOUNT,
+            )
+        val NOT_SWEPT_ROUTES =
+            listOf(
+                AppRoute.STARTUP,
+                AppRoute.WELCOME,
+                AppRoute.SERVER_ADDRESS,
+                AppRoute.SIGN_IN,
+                AppRoute.BUDGET_CHOOSER,
+                AppRoute.SWITCH_BUDGET,
+                AppRoute.LOCAL_SERVER_ADDRESS,
+                AppRoute.BUDGET_UNLOCK,
+                AppRoute.FIRST_SYNC,
+                AppRoute.PERMISSIONS,
+                AppRoute.SETUP_COMPLETE,
+                AppRoute.PERSONALIZE,
+                AppRoute.HOME_LAYOUT,
+                AppRoute.BUDGET_RULES,
+                AppRoute.NEW_TRANSACTION,
+                AppRoute.EDIT_TRANSACTION,
+                AppRoute.CHOOSE_PAYEE,
+                AppRoute.MANAGE_PAYEES,
+                AppRoute.CHOOSE_CATEGORY,
+                AppRoute.CONFLICT_REVIEW,
+                AppRoute.APPEARANCE,
+                AppRoute.BUDGET_PREFERENCES,
+                AppRoute.SYNC_PREFERENCES,
+                AppRoute.SERVER_DEVICE,
+                AppRoute.PLANNING_RECOVERY_KEY,
+                AppRoute.APP_PERMISSIONS,
+                AppRoute.LOCAL_DATA,
+                AppRoute.RECEIPT_PHOTOS,
+                AppRoute.AUTOMATION,
+                AppRoute.CONNECTED_SERVICES,
+                AppRoute.WATCH,
+                AppRoute.ABOUT,
+                AppRoute.MERCHANT_ICON_LICENSES,
+                AppRoute.DEBT_PAYOFF,
+                AppRoute.DATA_HEALTH,
+                AppRoute.REVIEW_TRANSACTIONS,
+                AppRoute.RETIREMENT,
+                AppRoute.RETIREMENT_SETUP,
+                AppRoute.RRSP_ROOM,
+                AppRoute.RETIREMENT_MATCH,
+                AppRoute.RETIREMENT_LIMITS,
+                AppRoute.RESIDENCE,
+                AppRoute.RESIDENCE_PERIOD,
+                AppRoute.RELOCATION,
+                AppRoute.PUBLIC_PENSIONS,
+                AppRoute.WHAT_IF,
+                AppRoute.EXTRA_MONEY,
+                AppRoute.GOAL_TIMELINE,
+                AppRoute.SHARED_BILLS,
+                AppRoute.SHARED_BILL,
+                AppRoute.SHARED_BILL_EDIT,
+                AppRoute.SHARED_BILL_PAYMENT,
+                AppRoute.CUSTOM_REPORT,
+                AppRoute.EXPORT,
+                AppRoute.EXCHANGE_RATES,
+                AppRoute.CRYPTO_HOLDINGS,
+                AppRoute.HOUSEHOLD,
+                AppRoute.HOUSEHOLD_SETUP,
+                AppRoute.PAYCHECK_PLANNER,
+                AppRoute.RETAIL_ORDERS,
             )
         val SWEPT_ROUTES =
             listOf(
@@ -171,6 +276,7 @@ class HideNamesSweepTest {
                 AppRoute.CLOSED_ACCOUNTS,
                 AppRoute.ACTIVITY,
                 AppRoute.ACTIVITY_SEARCH,
+                AppRoute.TRANSACTION_DETAIL,
                 AppRoute.SYNC_CENTER,
                 AppRoute.PENDING_CHANGES,
                 AppRoute.CONFLICT_INBOX,
@@ -192,6 +298,7 @@ class HideNamesSweepTest {
                 AppRoute.SETTINGS,
                 AppRoute.NOTIFICATIONS,
                 AppRoute.SECURITY_PRIVACY,
+                AppRoute.YEAR_REVIEW,
             )
     }
 }

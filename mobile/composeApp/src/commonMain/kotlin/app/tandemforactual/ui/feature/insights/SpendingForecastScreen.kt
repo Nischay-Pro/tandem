@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.produceLoadState
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.state.shownCategory
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -130,7 +131,7 @@ internal fun SpendingForecastScreen(
 }
 
 @Composable
-private fun ForecastPage(
+internal fun ForecastPage(
     state: AppState,
     forecast: SpendingForecast,
     budgets: Map<String, ForecastBudget>,
@@ -160,7 +161,7 @@ private fun ForecastPage(
                 ) {
                     shown.forEachIndexed { index, category ->
                         if (index > 0) DividerLine()
-                        ForecastRow(state, names.category(category.categoryId), category, budgets[category.categoryId])
+                        ForecastRow(state, names.shownCategory(category.categoryId), category, budgets[category.categoryId])
                     }
                 }
             }
@@ -238,7 +239,7 @@ private fun ForecastHeadsUp(
         atRisk.forEachIndexed { index, category ->
             if (index > 0) DividerLine()
             Text(
-                warning(state, names.category(category.categoryId), category, daysInMonth),
+                warning(state, names.shownCategory(category.categoryId), category, daysInMonth),
                 Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
                 color = palette.text,
                 fontSize = TandemTypography.body,

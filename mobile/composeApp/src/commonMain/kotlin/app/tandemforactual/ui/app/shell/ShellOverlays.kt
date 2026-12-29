@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.restoreTransactionDetailUnderForm
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.ui.FirstSyncRecoveryKeyPrompt
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
@@ -112,12 +113,16 @@ private fun DiscardDialogs(ctx: ShellContext) {
 }
 
 @Composable
-private fun DiscardTransactionDialog(ctx: ShellContext) {
+internal fun DiscardTransactionDialog(ctx: ShellContext) {
     val state = ctx.state
     val shell = ctx.shell
     val formRoute = ctx.backStack.lastOrNull()?.route
     val isNewTransaction = formRoute == AppRoute.NEW_TRANSACTION
-    val payee = state.transactionPayee.trim().takeIf { it.isNotBlank() }
+    val payee =
+        state.transactionPayee
+            .trim()
+            .takeIf { it.isNotBlank() }
+            ?.let { maskedName(it) }
     val amount = discardAmountLabel(state, isNewTransaction)
     val transfer = state.transactionType == TRANSFER
     val transactionSummary = discardTransactionSummary(amount, payee, transfer)

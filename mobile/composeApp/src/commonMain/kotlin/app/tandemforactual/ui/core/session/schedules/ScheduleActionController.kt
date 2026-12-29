@@ -35,25 +35,24 @@ import kotlinx.serialization.json.jsonPrimitive
 private val blockingStatuses = setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS)
 
 /**
- * The oldest queued action for each schedule that has no earlier action still awaiting an outcome. Actions that can't be
+ * The oldest queued action for each schedule that has no earlier action still awaiting an outcome; [actions] come in queue order. Actions that can't be
  * sent yet are passed over so they don't hold up other budgets.
  */
 internal fun nextQueuedScheduleAction(
     actions: List<OutboxOperationEntity>,
     isWaiting: (OutboxOperationEntity) -> Boolean = { false },
 ): OutboxOperationEntity? =
-    actions.firstOrNull { candidate ->
-        candidate.status == QUEUED_STATUS &&
-            !isWaiting(candidate) &&
-            actions.none { earlier ->
-                earlier.operationId != candidate.operationId &&
+    actions
+        .withIndex()
+        .firstOrNull { (position, candidate) ->
+            candidate.status == QUEUED_STATUS &&
+                !isWaiting(candidate) &&
+                actions.take(position).none { earlier ->
                     earlier.budgetId == candidate.budgetId &&
-                    earlier.recordId == candidate.recordId &&
-                    (earlier.status in blockingStatuses || earlier.waitsForNewerChoice()) &&
-                    earlier.createdAtEpochMs <= candidate.createdAtEpochMs &&
-                    (earlier.createdAtEpochMs < candidate.createdAtEpochMs || earlier.operationId < candidate.operationId)
-            }
-    }
+                        earlier.recordId == candidate.recordId &&
+                        (earlier.status in blockingStatuses || earlier.waitsForNewerChoice())
+                }
+        }?.value
 
 /** Schedule actions (post, skip, edit, create, delete) saved on the device and sent to Actual in order once there's a connection. */
 internal class ScheduleActionController(

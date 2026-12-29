@@ -22,12 +22,16 @@ internal class AmountEntryState(
     enterNewOperand: Boolean = false,
     amountEntryMessage: UiText? = null,
     amountSelected: Boolean = false,
+    amountEntryNote: UiText? = null,
 ) {
     var keypadVisible by mutableStateOf(keypadVisible)
     var expression by mutableStateOf(expression)
     var enterNewOperand by mutableStateOf(enterNewOperand)
     var amountEntryMessage by mutableStateOf(amountEntryMessage)
     var amountSelected by mutableStateOf(amountSelected)
+
+    /** What the person should know about the amount, such as a sum below zero turning spending into income; not an error. */
+    var amountEntryNote by mutableStateOf(amountEntryNote)
 
     /** A sum waits on the keypad: Save works it out first and checks the result, so Save stays on for it. */
     val sumWaiting: Boolean get() = expression.operators.isNotEmpty()
@@ -42,6 +46,7 @@ internal class AmountEntryState(
                         it.enterNewOperand,
                         with(UiTextSaver) { save(it.amountEntryMessage) },
                         it.amountSelected,
+                        with(UiTextSaver) { save(it.amountEntryNote) },
                     )
                 },
                 restore = {
@@ -51,6 +56,7 @@ internal class AmountEntryState(
                         enterNewOperand = it[2] as Boolean,
                         amountEntryMessage = it[3]?.let(UiTextSaver::restore),
                         amountSelected = it[4] as Boolean,
+                        amountEntryNote = it[5]?.let(UiTextSaver::restore),
                     )
                 },
             )
@@ -90,6 +96,7 @@ internal fun dismissKeypadAction(
 internal fun AmountEntryState.resetCalculator() {
     expression = AmountExpression()
     amountEntryMessage = null
+    amountEntryNote = null
     enterNewOperand = false
     amountSelected = false
 }

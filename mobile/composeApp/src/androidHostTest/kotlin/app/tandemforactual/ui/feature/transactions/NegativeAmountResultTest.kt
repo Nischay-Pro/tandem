@@ -19,6 +19,7 @@ import app.tandemforactual.ui.generated.resources.transactions_amount_now_income
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** A sum that comes out below zero is never shown with its sign dropped: the type flips or the amount is refused. */
@@ -59,7 +60,48 @@ class NegativeAmountResultTest {
 
         assertEquals(INCOME, state.transactionType)
         assertEquals("8.00", state.transactionAmount)
-        assertEquals(uiText(Res.string.transactions_amount_now_income), entry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_amount_now_income), entry.amountEntryNote)
+        assertNull(entry.amountEntryMessage)
+    }
+
+    @Test
+    fun doneKeepsTheKeypadForTheNoteAndTheNextDoneCloses() {
+        val state = state(SPENDING)
+        val entry = AmountEntryState(keypadVisible = true)
+        var closed = 0
+        val actions = entry.keypadActions(state.amountTarget(editing = false)) { closed++ }
+        actions.typeSum("12.00", "−", "20.00")
+
+        actions.onDone()
+        assertEquals(0, closed)
+        assertEquals(uiText(Res.string.transactions_amount_now_income), entry.amountEntryNote)
+
+        actions.onDone()
+        assertEquals(1, closed)
+        assertNull(entry.amountEntryNote)
+    }
+
+    @Test
+    fun theNoteIsInformationAndGoesWhenTheNextKeyIsPressed() {
+        val state = state(SPENDING)
+        val entry = AmountEntryState(keypadVisible = true)
+        val target = state.amountTarget(editing = false)
+        assertTrue(finishSum(state, entry))
+
+        entry.keypadActions(target) {}.onDigit(5)
+
+        assertNull(entry.amountEntryNote)
+        assertNull(entry.amountEntryMessage)
+    }
+
+    @Test
+    fun aRefusedNegativeResultLeavesNoNote() {
+        val state = state(TRANSFER)
+        val entry = AmountEntryState(keypadVisible = true)
+
+        assertFalse(finishSum(state, entry))
+
+        assertNull(entry.amountEntryNote)
     }
 
     @Test

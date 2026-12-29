@@ -176,6 +176,25 @@ class LocalWriteEditsTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun aRejectedNewTransactionSentAgainKeepsItsMarkToTeachCategories() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val created = repository.enqueueWrite(createRequest().teachingCategories()).operation
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteRejected(created.operationId, INVALID_REQUEST)
+
+                val queued = repository.retryRejectedCreate(created.operationId)
+
+                assertTrue(queued.patchJson.teachesCategories())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aNewTransactionRejectedForItsWholeRecordCanBeSentAgain() =
         runBlocking {
             val database = newDatabase()

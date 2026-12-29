@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.notesWithForeignAmountHidden
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatAmount
@@ -57,11 +58,13 @@ import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.core.state.transactionWithParent
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.TaggedNoteText
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.recordSyncOperation
 import app.tandemforactual.ui.core.ui.transactionCategoryLabel
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
@@ -147,7 +150,7 @@ internal fun TransactionDetailScreen(
         TransactionDetailHeader(
             state,
             amount,
-            merchantIcon,
+            merchantIcon.takeUnless { LocalMaskNames.current },
             categoryIconChoice,
             categoryIcon,
             showPayee,
@@ -222,7 +225,7 @@ private fun TransactionDetailHeader(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         if (showPayee) {
             Text(
-                state.selectedTransactionPayeeName.ifBlank { state.transactionPayee },
+                maskedName(state.selectedTransactionPayeeName.ifBlank { state.transactionPayee }),
                 modifier = Modifier.fillMaxWidth(),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.sectionTitle,
@@ -307,7 +310,7 @@ private fun TransactionDetailFields(
         ListRow(
             stringResource(Res.string.sync_field_account),
             leading = RowLeading.Account(state.transactionAccount),
-            trailing = state.transactionAccount,
+            trailing = maskedName(state.transactionAccount),
         )
         DividerLine()
         ListRow(
@@ -318,7 +321,7 @@ private fun TransactionDetailFields(
                     stringResource(Res.string.transactions_split)
                 } else {
                     transactionCategoryLabel(
-                        state.transactionCategory,
+                        state.transactionCategory.let { if (it.isBlank()) it else maskedName(it) },
                         state.newTransactionCategoryId,
                         state.selectedTransactionIsTransfer && !takesCategory,
                         stringResource(Res.string.transactions_type_transfer),
@@ -343,7 +346,11 @@ private fun TransactionDetailFields(
                 } else {
                     {
                         TaggedNoteText(
-                            if (state.privacyModeEnabled) notesWithForeignAmountHidden(notes, HIDDEN_AMOUNT) else notes,
+                            when {
+                                LocalMaskNames.current -> MASKED_NAME
+                                state.privacyModeEnabled -> notesWithForeignAmountHidden(notes, HIDDEN_AMOUNT)
+                                else -> notes
+                            },
                             mobileSession,
                             state.selectedBudgetId,
                         )
@@ -454,7 +461,8 @@ private fun TransactionSplitParts(
             if (index > 0) DividerLine()
             val transfer = stringResource(Res.string.transactions_type_transfer)
             ListRow(
-                line.categoryName.ifBlank { if (line.budgetTransfer) transfer else stringResource(Res.string.sync_value_uncategorized) },
+                line.categoryName.let { if (it.isBlank()) null else maskedName(it) }
+                    ?: if (line.budgetTransfer) transfer else stringResource(Res.string.sync_value_uncategorized),
                 subtitle = transfer.takeIf { line.budgetTransfer && line.categoryName.isNotBlank() },
                 trailing = state.maskedCurrency(signed(state.parseAmountMinorUnits(line.amountText) ?: 0L)),
                 leading =

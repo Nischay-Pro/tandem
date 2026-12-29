@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.activity.components
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BulkTransactionEdit
@@ -33,6 +34,9 @@ internal class ActivitySelectionState {
     var bulkPicker by mutableStateOf<ActivityBulkPicker?>(null)
     var confirmingBulkAction by mutableStateOf<ActivityBulkAction?>(null)
     var runningBulkAction by mutableStateOf<ActivityBulkAction?>(null)
+
+    /** The floating selection bar's height as laid out, which grows with the text size, so a list leaves room for all of it. */
+    var barHeightPx by mutableIntStateOf(0)
 
     /** The single-row delete that asks about a reconciled row first. */
     val row = ActivityRowDeleteState()

@@ -1,9 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.activity
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -21,7 +19,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.resolve
@@ -36,7 +33,6 @@ import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.TransactionRow
-import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
 import app.tandemforactual.ui.core.ui.transactionSyncOperation
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.core.ui.transactionToOpen
@@ -47,8 +43,6 @@ import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.tandemFloatingEnter
-import app.tandemforactual.ui.design.theme.tandemFloatingExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
 import app.tandemforactual.ui.feature.activity.components.ActivityWindowEffects
@@ -118,7 +112,7 @@ internal fun ActivityScreen(
                     scope.launch { window.retry(state.selectedBudgetId) }
                 }
             }
-            if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(136.dp)) }
+            if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(selection.barInset())) }
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
         Column(Modifier.align(Alignment.TopCenter)) {
@@ -260,47 +254,5 @@ private fun LazyListScope.activityTransactionItems(
                 )
             }
         }
-    }
-}
-
-/** The floating bar for selecting every transaction or deleting the selection. */
-@Composable
-private fun BoxScope.ActivitySelectionBar(
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
-    isLiveBudget: Boolean,
-    selection: ActivitySelectionState,
-    sortedTransactions: List<TransactionItem>,
-) {
-    AnimatedVisibility(
-        visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomCenter),
-        enter = tandemFloatingEnter(tandemReduceMotion),
-        exit = tandemFloatingExit(tandemReduceMotion),
-    ) {
-        val selectableIds = remember(sortedTransactions) { sortedTransactions.mapNotNull(TransactionItem::recordId).toSet() }
-        val window = mobileSession.activity.window
-        val wholeListLoaded = !window.hasOlder && !window.hasNewer
-        val everyId = if (selection.everyId.isNotEmpty()) selection.everyId else selectableIds.takeIf { wholeListLoaded }.orEmpty()
-        val allSelected = everyId.isNotEmpty() && selection.selectedTransactionIds.containsAll(everyId)
-        TransactionSelectionFloatingBar(
-            selectedCount = selection.selectedTransactionIds.size,
-            allSelected = allSelected,
-            canDelete = selection.selectedTransactionIds.isNotEmpty() && !selection.isDeletingSelection,
-            isWorking = selection.isSelectingAll || selection.runningBulkAction != null,
-            onToggleAll = {
-                if (!selection.isSelectingAll) {
-                    if (allSelected) {
-                        selection.clear()
-                    } else {
-                        selection.selectEvery(scope) { mobileSession.activity.everyActivityRecordId(state.selectedBudgetId) }
-                    }
-                }
-            },
-            onDelete = { selection.askToDelete() },
-            onClose = selection::clear,
-            onEdit = { selection.bulkMenuOpen = true },
-        )
     }
 }

@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.core.usage.isChecking
@@ -34,7 +35,7 @@ internal fun DeletePayeeDialog(
 ) {
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.PAYEE, selectedPayee.first)
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.rules_delete_payee_title, selectedPayee.second),
+        title = stringResource(Res.string.rules_delete_payee_title, maskedName(selectedPayee.second)),
         message =
             mobileSession.budgetActionMessage?.resolve()
                 ?: stringResource(Res.string.rules_delete_payee_message),

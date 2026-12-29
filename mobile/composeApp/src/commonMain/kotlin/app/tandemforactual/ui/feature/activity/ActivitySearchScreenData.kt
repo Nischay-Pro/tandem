@@ -148,6 +148,7 @@ internal fun BoxScope.ActivitySearchSelectionBar(
             onDelete = { selection.askToDelete() },
             onClose = selection::clear,
             onEdit = { selection.bulkMenuOpen = true },
+            modifier = Modifier.measuringSelectionBar(selection),
         )
     }
 }

@@ -19,6 +19,7 @@ import app.tandemforactual.ui.app.closingPane
 import app.tandemforactual.ui.app.openingInPane
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.backProgress
 import app.tandemforactual.ui.design.theme.rememberBackProgress
@@ -90,7 +91,8 @@ private fun BudgetWithCategoryPane(ctx: ScreenContext) {
             },
             pane = {
                 Column(Modifier.fillMaxSize().backProgress(back)) {
-                    PaneHeader(categoryName(liveBudgetMonth, state.selectedCategoryId) ?: stringResource(Res.string.header_category), close)
+                    val name = categoryName(liveBudgetMonth, state.selectedCategoryId)?.let { maskedName(it) }
+                    PaneHeader(name ?: stringResource(Res.string.header_category), close)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         CategoryDetailScreen(state, navigation.closingPane(close), liveBudgetMonth, mobileSession)
                     }

@@ -27,9 +27,11 @@ suspend fun LocalBudgetRepository.stopScheduleActionForNewerChange(operationId: 
         val outbox = database.outboxDao()
         val stopped = markScheduleActionRejected(operationId, CHANGED_ON_ANOTHER_DEVICE)
         val later =
-            outbox.findByRecordType(SCHEDULE_ACTION_RECORD_TYPE).filter {
-                it.budgetId == stopped.budgetId && it.recordId == stopped.recordId && it.status == QUEUED && it.isAfter(stopped)
-            }
+            outbox
+                .findByRecordType(SCHEDULE_ACTION_RECORD_TYPE)
+                .dropWhile { it.operationId != stopped.operationId }
+                .drop(1)
+                .filter { it.budgetId == stopped.budgetId && it.recordId == stopped.recordId && it.status == QUEUED }
         val undo = later.firstOrNull { UNDO_ACTIONS[stopped.action] == it.action }
         undo?.let { outbox.deleteQueuedOperation(it.operationId) }
         if (undo != null || later.any { it.leavesNothingOf(stopped) }) supersedeScheduleAction(stopped)
@@ -64,9 +66,6 @@ private suspend fun LocalBudgetRepository.supersedeScheduleAction(operation: Out
     )
     reconcilePostedBills(operation.budgetId)
 }
-
-private fun OutboxOperationEntity.isAfter(other: OutboxOperationEntity): Boolean =
-    createdAtEpochMs > other.createdAtEpochMs || (createdAtEpochMs == other.createdAtEpochMs && operationId > other.operationId)
 
 private fun OutboxOperationEntity.leavesNothingOf(earlier: OutboxOperationEntity) = leavesNothing(action, patchJson, earlier)
 

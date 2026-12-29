@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
@@ -37,8 +38,8 @@ internal fun MergePayeesDialog(
             mobileSession.budgetActionMessage?.resolve()
                 ?: stringResource(
                     Res.string.rules_merge_payees_message,
-                    selectedPayee.second,
-                    mergeTarget?.second ?: stringResource(Res.string.rules_merge_selected_payee),
+                    maskedName(selectedPayee.second),
+                    mergeTarget?.second?.let { maskedName(it) } ?: stringResource(Res.string.rules_merge_selected_payee),
                 ),
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
         messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),

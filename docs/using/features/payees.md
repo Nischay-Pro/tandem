@@ -55,6 +55,7 @@ Tandem learns a payee's usual category the way Actual does. After you save an en
 - Only the entry form teaches. Bulk edits, imports, schedules, bank sync, the watch and automations don't, though their entries still count among the five.
 - Entries in closed accounts and the parent line of a split don't count. The lines of a split do.
 - It happens when the entry reaches Actual, so an entry that is turned down or discarded teaches nothing.
+- An entry turned down and sent again still teaches. Saving the form over an unsent entry whose category was set in bulk teaches only when the form gives it a category.
 - The switch **Learn categories from payees** at the top of the list turns learning off for the whole budget, as in Actual. Tap a payee to turn it off for that payee only.
 - Turning learning off doesn't delete rules already made.
 

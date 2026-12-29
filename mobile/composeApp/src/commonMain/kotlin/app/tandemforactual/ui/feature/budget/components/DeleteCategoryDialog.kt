@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -50,8 +51,8 @@ internal fun DeleteCategoryDialog(
     var showError by rememberSaveable(category.id) { mutableStateOf(false) }
     val destinationId = liveDestinationId(flow.destinations, sheets.deleteDestinationId).takeIf { flow.needsTransfer }
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.budget_delete_named, category.name),
-        message = if (flow.needsTransfer) stringResource(Res.string.budget_delete_category_in_use, category.name) else null,
+        title = stringResource(Res.string.budget_delete_named, maskedName(category.name)),
+        message = if (flow.needsTransfer) stringResource(Res.string.budget_delete_category_in_use, maskedName(category.name)) else null,
         confirmLabel = stringResource(Res.string.budget_delete),
         dismissLabel = stringResource(Res.string.budget_cancel),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,

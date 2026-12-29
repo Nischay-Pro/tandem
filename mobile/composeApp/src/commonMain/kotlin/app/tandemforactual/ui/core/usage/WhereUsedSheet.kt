@@ -6,6 +6,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
@@ -87,7 +88,7 @@ internal fun WhereUsedBody(
     links: UsageLinks,
 ) {
     Text(
-        stringResource(Res.string.usage_intro, name),
+        stringResource(Res.string.usage_intro, maskedName(name)),
         color = tandemPalette.muted,
         fontSize = TandemTypography.body,
     )

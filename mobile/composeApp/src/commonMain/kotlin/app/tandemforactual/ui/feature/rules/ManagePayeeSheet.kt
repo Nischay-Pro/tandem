@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NamedItem
 import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.WhereUsedBody
@@ -116,7 +117,7 @@ internal fun ManagePayeeSheet(
                 modifier = Modifier.heightIn(max = 620.dp),
                 maxWidth = 480.dp,
                 header = {
-                    ManagePayeeSheetHeader(payee.mode, selectedPayee.second, !mobileSession.isPerformingBudgetAction) {
+                    ManagePayeeSheetHeader(payee.mode, maskedName(selectedPayee.second), !mobileSession.isPerformingBudgetAction) {
                         payee.sheetVisible = false
                     }
                 },

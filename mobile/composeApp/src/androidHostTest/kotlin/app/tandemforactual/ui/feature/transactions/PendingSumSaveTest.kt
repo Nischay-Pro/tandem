@@ -203,7 +203,7 @@ class PendingSumSaveTest {
 
         assertTrue(saved.isEmpty())
         assertEquals(INCOME, state.transactionType)
-        assertEquals(uiText(Res.string.transactions_amount_now_income), form.amountEntry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_amount_now_income), form.amountEntry.amountEntryNote)
 
         form.saveAfterSum(state, editing = false, {}, { true }) { saved += state.transactionAmount }
         assertEquals(listOf("0.03"), saved)

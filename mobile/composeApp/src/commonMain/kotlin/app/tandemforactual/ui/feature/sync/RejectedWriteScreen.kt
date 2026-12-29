@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -70,7 +71,7 @@ internal fun RejectedWriteScreen(
                 it.operationId == state.selectedConflictOperationId && it.status == REJECTED_STATUS
             } ?: mobileSession.pendingWrites.firstOrNull { it.status == REJECTED_STATUS }
         val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
-        val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
+        val operationPayee = transaction?.payee?.let { maskedName(it) } ?: stringResource(Res.string.sync_rejected_this_transaction)
         val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
         val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
         var confirmDismiss by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
@@ -152,7 +153,7 @@ private fun RejectedEditDetails(
         isRejected = true,
     )
     SectionCard(
-        transaction?.payee
+        transaction?.payee?.let { maskedName(it) }
             ?: stringResource(if (neverAdded) Res.string.sync_rejected_new_transaction else Res.string.sync_deleted_transaction),
         transaction?.dateLabel ?: operationAmountText,
     ) {

@@ -10,7 +10,7 @@ private const val RELEASE_PREF = "actualRelease"
  */
 internal fun ActualDirectBudget.followRelease() {
     db.execute("CREATE TABLE IF NOT EXISTS tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
-    val remembered = db.first("SELECT value FROM tandem_prefs WHERE id = ?", RELEASE_PREF)?.get("value") as String?
+    val remembered = rememberedVersion()
     val reported = server.knownReleaseOrNull
     if (reported != null && reported.firstVersion != remembered) {
         db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES (?, ?)", RELEASE_PREF, reported.firstVersion)
@@ -18,6 +18,13 @@ internal fun ActualDirectBudget.followRelease() {
     db.shortMonths = (reported ?: remembered?.let(ActualRelease::of))?.shortMonths
     ruleChanged(db.shortMonths)
 }
+
+private fun ActualDirectBudget.rememberedVersion() =
+    db.first("SELECT value FROM tandem_prefs WHERE id = ?", RELEASE_PREF)?.get("value") as String?
+
+/** The release edits follow: the server's, else the one this budget remembers, else the newest. */
+internal val ActualDirectBudget.releaseForEdits: ActualRelease
+    get() = server.knownReleaseOrNull ?: rememberedVersion()?.let(ActualRelease::of) ?: ActualRelease.newest
 
 /** Reads the server's release once if it isn't known yet, then follows it. */
 internal suspend fun ActualDirectBudget.learnRelease() {
