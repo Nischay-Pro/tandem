@@ -27,9 +27,14 @@ internal suspend fun MigrationRowCommit.commitYnab4Budgets(ynab4: Ynab4ImportSum
     val held = if (tracking) emptyMap() else newHolds(ynab4.heldByMonth)
     val categories = categoryMonths(ynab4).filter { tracking || !it.income }
     var imported = 0
+    var kept = 0
     wholeCategories(categories).forEach { batch ->
         target.edit(todayIso, once = null) { edits ->
-            batch.forEach { imported += writeCategory(edits, table, it) }
+            batch.forEach { category ->
+                val written = writeCategory(edits, table, category)
+                imported += written.imported
+                kept += written.kept
+            }
         }
     }
     if (held.isNotEmpty()) {
@@ -37,7 +42,7 @@ internal suspend fun MigrationRowCommit.commitYnab4Budgets(ynab4: Ynab4ImportSum
             held.forEach { (month, amount) -> edits.setBuffer(month, amount) }
         }
     }
-    return AllocationCommitStats(imported, categories.sumOf { it.months.size } - imported)
+    return AllocationCommitStats(imported, categories.sumOf { it.months.size } - imported, kept)
 }
 
 private fun categoryMonths(ynab4: Ynab4ImportSummary): List<CategoryMonths> {
@@ -57,29 +62,33 @@ private fun wholeCategories(categories: List<CategoryMonths>): List<List<Categor
         .toList()
 }
 
-/** Returns how many of the category's amounts were written. */
+/** Returns how many of the category's amounts were written and how many it already had. */
 private fun MigrationRowCommit.writeCategory(
     edits: ActualBudgetEdits,
     table: String,
     months: CategoryMonths,
-): Int {
+): AllocationCommitStats {
     val categoryId = category(edits, months.name, months.income)
     val had =
         target.db
             .query("SELECT month FROM $table WHERE category = ?", categoryId)
             .map { (it["month"] as Number).toLong() }
             .toSet()
-    return months.months.count { alloc ->
-        val new = alloc.month.replace("-", "").toLong() !in had
-        try {
-            if (new) edits.setBudgetAmount(categoryId = categoryId, month = alloc.month, amount = alloc.budgetedMinor)
-            if (had.isEmpty()) alloc.carryover?.let { edits.setBudgetCarryover(categoryId, alloc.month, enabled = it) }
-            new
-        } catch (_: ActualEditException) {
-            // Historical months outside Actual's createdMonths window are counted in skipped.
-            false
+    var kept = 0
+    val written =
+        months.months.count { alloc ->
+            val new = alloc.month.replace("-", "").toLong() !in had
+            if (!new) kept += 1
+            try {
+                if (new) edits.setBudgetAmount(categoryId = categoryId, month = alloc.month, amount = alloc.budgetedMinor)
+                if (had.isEmpty()) alloc.carryover?.let { edits.setBudgetCarryover(categoryId, alloc.month, enabled = it) }
+                new
+            } catch (_: ActualEditException) {
+                // Historical months outside Actual's createdMonths window are counted in skipped.
+                false
+            }
         }
-    }
+    return AllocationCommitStats(written, months.months.size - written, kept)
 }
 
 /** The holds for months that have no record yet, so one the user set or reset isn't replaced. */

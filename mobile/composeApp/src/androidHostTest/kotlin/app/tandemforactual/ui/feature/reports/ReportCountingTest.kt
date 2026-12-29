@@ -115,6 +115,23 @@ class ReportCountingTest {
     }
 
     @Test
+    fun aCategoryThatNetsToNothingIsNotListedOrCounted() {
+        val window = createReportWindow("2026-11", ReportPeriodMode.MONTH, 1)!!
+        val moved =
+            appCountingWith(
+                listOf(
+                    row("a", -4_000, "food", date = "2026-11-03"),
+                    row("b", -500, "saving", date = "2026-11-04"),
+                    row("c", 500, "saving", date = "2026-11-04"),
+                ),
+            )
+
+        val categories = countedReports(moved, window, "2026-12-15", names, "Unnamed").categories
+
+        assertEquals(listOf("Food"), categories.map(CategorySpendingPoint::category))
+    }
+
+    @Test
     fun incomeAndSpendingEachMonthEqualTheCountingModule() {
         val window = createReportWindow("2026-12", ReportPeriodMode.RANGE, 3)!!
         val monthly = countedMonthlyPoints(counting, window, "2026-12-15")

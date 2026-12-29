@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.setup_first_sync_needs_attenti
 import app.tandemforactual.ui.generated.resources.setup_keep_tandem_open_for_the
 import app.tandemforactual.ui.generated.resources.setup_making_it_yours
 import app.tandemforactual.ui.generated.resources.setup_open_saved_copy
+import app.tandemforactual.ui.generated.resources.setup_opening_your_budget
 import app.tandemforactual.ui.generated.resources.setup_preparing_your_offline_copy
 import app.tandemforactual.ui.generated.resources.setup_saving_transactions
 import app.tandemforactual.ui.generated.resources.setup_transactions_saved
@@ -79,8 +81,11 @@ internal fun FirstSyncScreen(
         content = {
             val firstSetup = !state.hasCompletedSyncOnboarding
             SetupStepHeader(step = 4, navigation = navigation, showProgress = firstSetup)
-            SetupHeadline(stringResource(Res.string.setup_making_it_yours), stringResource(Res.string.setup_downloading_a_local_copy_so))
-            FirstSyncStatusBadge(mobileSession.syncComplete(state.selectedBudgetId), mobileSession)
+            val title = if (firstSetup) Res.string.setup_making_it_yours else Res.string.setup_opening_your_budget
+            SetupHeadline(stringResource(title), stringResource(Res.string.setup_downloading_a_local_copy_so))
+            val syncComplete = mobileSession.syncComplete(state.selectedBudgetId)
+            if (syncComplete && !firstSetup) KeepOpenedBudget(state)
+            FirstSyncStatusBadge(syncComplete, mobileSession)
             FirstSyncStatusText(state, mobileSession, navigation)
             if (firstSetup) {
                 ExternalConnectionsSection(state)
@@ -89,6 +94,12 @@ internal fun FirstSyncScreen(
         },
         actions = { FirstSyncActions(state, mobileSession, navigation, onRetrySync) },
     )
+}
+
+/** Once another budget has downloaded, Back no longer returns to the one that was open before it. */
+@Composable
+private fun KeepOpenedBudget(state: AppState) {
+    LaunchedEffect(state.selectedBudgetId) { state.pendingBudgetSelectionOrigin = null }
 }
 
 /** A check, warning or spinner showing where the first sync is. */
