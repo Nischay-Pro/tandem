@@ -42,8 +42,8 @@ object ReadingOnly : WriteLock {
 /** Read-only from saved settings: the sample budget, an Actual release Tandem no longer supports, or "Lock editing". */
 fun readOnlyReason(preferences: Map<String, String?>): ReadOnlyReason? =
     when {
-        isDemoBudgetId(preferences["selectedBudgetId"]) -> ReadOnlyReason.SAMPLE_BUDGET
-        ownedByAnotherServer(preferences, preferences["selectedBudgetId"]) -> ReadOnlyReason.OTHER_SERVER
+        isDemoBudgetId(preferences[SELECTED_BUDGET_PREFERENCE]) -> ReadOnlyReason.SAMPLE_BUDGET
+        ownedByAnotherServer(preferences, preferences[SELECTED_BUDGET_PREFERENCE]) -> ReadOnlyReason.OTHER_SERVER
         preferences["actualUnsupported"] == "true" -> ReadOnlyReason.ACTUAL_UNSUPPORTED
         preferences["readOnlyMode"] == "true" -> ReadOnlyReason.LOCKED
         else -> null

@@ -30,6 +30,9 @@ interface DraftPhotoDao {
         draftId: String,
     ): DraftPhotoEntity?
 
+    @Query("SELECT COUNT(*) FROM draft_photos WHERE budgetId = :budgetId")
+    suspend fun count(budgetId: String): Int
+
     @Query("DELETE FROM draft_photos WHERE budgetId = :budgetId AND draftId = :draftId")
     suspend fun delete(
         budgetId: String,

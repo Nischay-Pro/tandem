@@ -1,5 +1,8 @@
 package app.tandemforactual.data.store
 
+/** The setting that holds the budget chosen on this device. */
+const val SELECTED_BUDGET_PREFERENCE = "selectedBudgetId"
+
 /** IDs of the built-in sample budget start with this; it lives only on this device and never syncs. */
 const val DEMO_BUDGET_PREFIX = "demo-"
 
@@ -10,4 +13,4 @@ fun isDemoBudgetId(budgetId: String?): Boolean = budgetId?.startsWith(DEMO_BUDGE
  * under another sign-in.
  */
 fun sharedBudgetId(preferences: Map<String, String>): String? =
-    preferences["selectedBudgetId"]?.takeIf { it.isNotBlank() && !isDemoBudgetId(it) && !ownedByAnotherServer(preferences, it) }
+    preferences[SELECTED_BUDGET_PREFERENCE]?.takeIf { it.isNotBlank() && !isDemoBudgetId(it) && !ownedByAnotherServer(preferences, it) }

@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.AppPreferenceEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.deleteAll
+import app.tandemforactual.data.planning.deleteBudget
 
 suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperationEntity>) {
     database.withWriteTransaction {
@@ -62,6 +63,30 @@ suspend fun LocalBudgetRepository.removeBudget(
         keeping.forEach { database.outboxDao().insert(it) }
     }
 }
+
+/**
+ * Whether anything in this database still needs [budgetId]: it is the chosen budget, or has edits Actual doesn't have,
+ * an unsaved transaction's photo or planning.
+ */
+suspend fun LocalBudgetRepository.stillNeedsBudget(budgetId: String): Boolean =
+    database.withWriteTransaction {
+        AppPreferencesStore(database).read()[SELECTED_BUDGET_PREFERENCE] == budgetId ||
+            budgetId in budgetsWithUnresolvedWrites() ||
+            database.draftPhotoDao().count(budgetId) > 0 ||
+            database.planningRecordDao().allMessages(budgetId).isNotEmpty() ||
+            database.planningRecordDao().all(budgetId).isNotEmpty()
+    }
+
+/** [removeBudget] unless [stillNeedsBudget], checked in the same transaction, so nothing written meanwhile is lost. */
+suspend fun LocalBudgetRepository.removeUnneededBudget(budgetId: String): Boolean =
+    database.withWriteTransaction {
+        val needed = stillNeedsBudget(budgetId)
+        if (!needed) {
+            removeBudget(budgetId)
+            database.planningRecordDao().deleteBudget(budgetId)
+        }
+        !needed
+    }
 
 suspend fun LocalBudgetRepository.clearAllLocalData() {
     database.withWriteTransaction {
