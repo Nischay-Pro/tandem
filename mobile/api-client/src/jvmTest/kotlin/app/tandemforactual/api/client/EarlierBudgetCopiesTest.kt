@@ -18,7 +18,7 @@ class EarlierBudgetCopiesTest {
             files.copyOf("household-2024", "file", name = "household-2024-reset-1000")
             files.directory.resolve("damaged.sqlite").writeText("not a database")
 
-            val found = client.earlierBudgetCopies("group", listed = setOf("group"))
+            val found = client.earlierBudgetCopies("group")
 
             assertEquals(
                 listOf(
@@ -27,7 +27,6 @@ class EarlierBudgetCopiesTest {
                 ),
                 found.sortedBy { it.budgetId },
             )
-            assertEquals(emptyList(), client.earlierBudgetCopies("group", listed = setOf("household-2024", "household-2025")))
         }
 
     @Test
@@ -41,21 +40,22 @@ class EarlierBudgetCopiesTest {
 
             assertEquals(
                 listOf(EarlierBudgetCopy("household-2025", current = true, nowEncrypted = true)),
-                client.earlierBudgetCopies("locked", listed = setOf("locked")),
+                client.earlierBudgetCopies("locked"),
             )
             client.budget("group")
-            assertEquals(emptyList(), client.earlierBudgetCopies("group", listed = emptySet()), "a sealed copy can't say")
+            assertEquals(emptyList(), client.earlierBudgetCopies("group"), "a sealed copy can't say")
         }
 
     @Test
-    fun namesTheOpenBudgetsFile(): Unit =
+    fun knowsWhetherACopyIsStillHere(): Unit =
         runBlocking {
-            val client = signedIn(TempBudgetFiles())
-            assertEquals(null, client.openFileId("group"))
+            val files = TempBudgetFiles()
+            files.copyOf("household-2025", "file")
+            val client = signedIn(files)
 
-            client.budget("group")
-
-            assertEquals("file", client.openFileId("group"))
+            assertEquals(true, client.hasDeviceCopy("household-2025"))
+            assertEquals(false, client.hasDeviceCopy("household-2024"))
+            assertEquals(false, TandemApiClient().hasDeviceCopy("household-2025"))
         }
 
     @Test
@@ -64,8 +64,8 @@ class EarlierBudgetCopiesTest {
             val files = TempBudgetFiles()
             files.copyOf("household-2025", "file")
 
-            assertEquals(emptyList(), signedIn(files).earlierBudgetCopies("group", listed = emptySet()))
-            assertEquals(emptyList(), TandemApiClient().earlierBudgetCopies("group", listed = emptySet()))
+            assertEquals(emptyList(), signedIn(files).earlierBudgetCopies("group"))
+            assertEquals(emptyList(), TandemApiClient().earlierBudgetCopies("group"))
         }
 
     private suspend fun signedIn(files: app.tandemforactual.data.database.ActualBudgetFiles) =

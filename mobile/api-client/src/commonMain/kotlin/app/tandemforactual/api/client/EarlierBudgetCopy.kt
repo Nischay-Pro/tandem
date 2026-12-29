@@ -17,22 +17,20 @@ data class EarlierBudgetCopy(
     val nowEncrypted: Boolean,
 )
 
-/** The Actual file the open [budgetId] holds, which keeps its id through a sync reset. */
-suspend fun TandemApiClient.openFileId(budgetId: String): String? = budgetMutex.withLock { openBudgets[budgetId]?.fileId }
+/** Whether the device still has a copy of [budgetId], a set aside one included. */
+suspend fun TandemApiClient.hasDeviceCopy(budgetId: String): Boolean =
+    withContext(Dispatchers.IO) { budgetMutex.withLock { budgetFiles?.budgetIds?.contains(budgetId) == true } }
 
 /**
- * The device's copies, apart from those of [listed] budgets, that hold the Actual file the open [budgetId] does. An
+ * The device's other copies of the Actual file the open [budgetId] holds, which keeps its id through a sync reset. An
  * encrypted copy can't say which file it holds without its old key, so it's never among them.
  */
-suspend fun TandemApiClient.earlierBudgetCopies(
-    budgetId: String,
-    listed: Set<String>,
-): List<EarlierBudgetCopy> =
+suspend fun TandemApiClient.earlierBudgetCopies(budgetId: String): List<EarlierBudgetCopy> =
     withContext(Dispatchers.IO) {
         budgetMutex.withLock {
             val files = budgetFiles ?: return@withLock emptyList()
             val open = openBudgets[budgetId] ?: return@withLock emptyList()
-            (files.budgetIds - listed - budgetId).mapNotNull { files.copyOf(it, open.fileId, open.keySecret != null) }
+            (files.budgetIds - budgetId).mapNotNull { files.copyOf(it, open.fileId, open.keySecret != null) }
         }
     }
 

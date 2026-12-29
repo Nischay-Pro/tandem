@@ -9,8 +9,10 @@ import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.database.SetAsideCopy
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalRecordProjection
@@ -28,6 +30,7 @@ import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import java.io.File
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -41,8 +44,9 @@ import org.junit.rules.Timeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
-private const val BEFORE = "budget-before-encryption"
-private val QUESTION = EarlierCopyQuestion(BEFORE, "Home")
+internal const val BEFORE = "budget-before-encryption"
+private val QUESTION = EarlierCopy(BEFORE, "Home")
+private const val KEPT = "internal:kept-earlier-copy:$BEFORE"
 
 /**
  * The copy left behind when a sync reset gave the file a new sync group, as turning encryption on in another client
@@ -62,6 +66,7 @@ class EarlierCopiesTest {
             assertEquals(emptyList(), copies.removed + copies.retired)
             assertEquals("Holiday", goalName("budget-1"), "plans follow to the new budget")
             assertNull(goalName(BEFORE))
+            assertEquals(listOf(QUESTION), session.markedEarlierCopies())
         }
 
     @Test
@@ -69,7 +74,7 @@ class EarlierCopiesTest {
         withEarlierCopy {
             sync()
 
-            session.answerEarlierCopy(QUESTION, remove = true)
+            session.removeEarlierCopy(QUESTION)
 
             assertEquals(listOf(BEFORE), copies.removed)
             assertFalse(BEFORE in repository.findCachedBudgetIds())
@@ -81,15 +86,149 @@ class EarlierCopiesTest {
     fun aKeptCopyIsNotAskedAboutAgainAndCanBeRemovedLater() =
         withEarlierCopy {
             sync()
-            session.answerEarlierCopy(QUESTION, remove = false)
+            session.keepEarlierCopy(QUESTION)
+            session.earlierCopies.closed.clear()
 
             sync()
 
             assertNull(session.earlierCopies.question)
-            assertEquals(listOf(QUESTION), session.keptEarlierCopies())
-            session.answerEarlierCopy(QUESTION, remove = true)
+            assertEquals(listOf(QUESTION), session.markedEarlierCopies())
+            session.removeEarlierCopy(QUESTION)
             assertEquals(listOf(BEFORE), copies.removed)
-            assertEquals(emptyList(), session.keptEarlierCopies())
+            assertEquals(emptyList(), session.markedEarlierCopies())
+        }
+
+    @Test
+    fun closingTheQuestionIsNotKeepingAndItComesBackAtALaterStart() =
+        withEarlierCopy {
+            sync()
+            session.closeEarlierCopyQuestion(QUESTION)
+
+            sync()
+
+            assertNull(session.earlierCopies.question)
+            assertFalse(KEPT in preferences())
+            assertEquals(listOf(QUESTION), session.markedEarlierCopies())
+            // What a later start begins with.
+            session.earlierCopies.closed.clear()
+            sync()
+            assertEquals(QUESTION, session.earlierCopies.question)
+        }
+
+    @Test
+    fun aListWithoutTheNewBudgetChangesNothing() =
+        withEarlierCopy {
+            server.listed = listOf("budget-1", BEFORE)
+            sync()
+            server.listed = emptyList()
+            session.loadBudgets()
+
+            session.settleEarlierCopies("budget-1")
+
+            assertUntouched()
+            assertEquals("Holiday", goalName(BEFORE))
+        }
+
+    @Test
+    fun aCopyTheServerStillListsStays() =
+        withEarlierCopy {
+            server.listed = listOf("budget-1", BEFORE)
+
+            sync()
+
+            assertUntouched()
+            assertEquals("Holiday", goalName(BEFORE))
+        }
+
+    @Test
+    fun theNewBudgetTakesTheOldOnesPlanningKey() =
+        withEarlierCopy {
+            sync()
+
+            assertContentEquals(session.planning.keyring.existingKey(BEFORE), session.planning.keyring.existingKey("budget-1"))
+        }
+
+    @Test
+    fun aReceiptWhoseTransactionTheNewBudgetLacksStaysWithTheCopy() =
+        withEarlierCopy {
+            putRecord(BEFORE, "txn-1", ReceiptPhotos.TYPE, "Grocer")
+
+            sync()
+
+            assertNull(session.earlierCopies.question)
+            assertTrue(database.planningRecordDao().allMessages(BEFORE).any { it.recordId == "txn-1" })
+            assertEquals(listOf(QUESTION.copy(need = BudgetNeed.PHOTO)), session.markedEarlierCopies())
+        }
+
+    @Test
+    fun aSetAsideCopyAloneStaysWhenTheNewBudgetIsNotEncrypted() =
+        withEarlierCopy(OldCopy(setAsideOnly = true), encrypted = false) {
+            sync()
+
+            assertUntouched()
+        }
+
+    @Test
+    fun aCheckThatFailsKeepsTheCopyAsUnsent() =
+        withEarlierCopy(OldCopy(setAsideUnreadable = true)) {
+            sync()
+
+            assertUntouched()
+            assertEquals(listOf(QUESTION.copy(need = BudgetNeed.UNSENT)), session.markedEarlierCopies())
+        }
+
+    @Test
+    fun removingTheOpenBudgetIsRefusedAndSaysWhy() =
+        withEarlierCopy(goal = false) {
+            session.observedBudgetId = BEFORE
+
+            removeFromTheList()
+
+            assertUntouched()
+            assertEquals(listOf(BudgetNeed.OPEN), session.markedEarlierCopies().map { it.need })
+        }
+
+    @Test
+    fun anotherSignInCanNeitherRemoveNorSeeTheCopy() =
+        withEarlierCopy(goal = false) {
+            session.markEarlierCopy(QUESTION)
+            session.loadBudgets()
+            ownedBy(serverIdentity(FIRST_SERVER, "$FIRST_PRINCIPAL#someone-else"))
+
+            removeFromTheList()
+
+            assertUntouched()
+            assertEquals(emptyList(), session.markedEarlierCopies())
+        }
+
+    @Test
+    fun aCopyThatIsGoneIsNoLongerWarnedAbout() =
+        withEarlierCopy {
+            sync()
+            copies.remove(BEFORE)
+
+            assertEquals(emptyList(), session.markedEarlierCopies())
+        }
+
+    @Test
+    fun deletingTheCopyFromTheDeviceForgetsThatItWasKept() =
+        withEarlierCopy {
+            sync()
+            session.keepEarlierCopy(QUESTION)
+
+            session.eraseBudgetFromDevice(BEFORE, vault = null)
+
+            assertFalse(KEPT in preferences())
+        }
+
+    @Test
+    fun leavingTheSignInDropsTheQuestion() =
+        withEarlierCopy {
+            sync()
+
+            session.stopOpening(mayBeRefused = true)
+
+            assertNull(session.earlierCopies.question)
         }
 
     @Test
@@ -98,7 +237,7 @@ class EarlierCopiesTest {
             sync()
             repository.enqueueWrite(anEdit())
 
-            session.answerEarlierCopy(QUESTION, remove = true)
+            session.removeEarlierCopy(QUESTION)
 
             assertEquals(emptyList(), copies.removed)
             assertTrue(BEFORE in repository.findCachedBudgetIds())
@@ -129,7 +268,7 @@ class EarlierCopiesTest {
 
     @Test
     fun aQueuedBudgetChangeKeepsTheCopy() =
-        withEarlierCopy {
+        withEarlierCopy(queue = ForgetfulQueue) {
             session.budgetQueue.updateBudgetReorderQueue {
                 it.enqueue(
                     QueuedBudgetReorder(BEFORE, "essentials", BudgetReorderKind.CATEGORY, "rent", null, listOf("rent"), null),
@@ -166,6 +305,7 @@ class EarlierCopiesTest {
 
             assertUntouched()
             assertEquals(setOf(BEFORE), session.budgetsKeepingChanges())
+            assertEquals(listOf(BudgetNeed.UNSENT), session.markedEarlierCopies().map { it.need })
         }
 
     @Test
@@ -235,6 +375,7 @@ class EarlierCopiesTest {
             sync()
 
             assertUntouched()
+            assertEquals("Holiday", goalName(BEFORE))
         }
 
     @Test
@@ -245,6 +386,7 @@ class EarlierCopiesTest {
             sync()
 
             assertUntouched()
+            assertEquals("Holiday", goalName(BEFORE))
         }
 
     @Test
@@ -307,26 +449,26 @@ class EarlierCopiesTest {
             database.close()
         }
     }
-
-    private suspend fun LocalBudgetRepository.saveEarlierBudget() =
-        applyFullSnapshot(
-            budgetId = BEFORE,
-            generation = "generation-1",
-            cursor = "cursor-1",
-            expectedCheckpoint = null,
-            records =
-                listOf(
-                    RemoteBudgetRecord(
-                        budgetId = BEFORE,
-                        recordType = "transaction",
-                        recordId = "txn-1",
-                        revision = "revision-1",
-                        bodyJson = """{"id":"txn-1","amount":-4250,"account":"checking"}""",
-                        generation = "generation-1",
-                    ),
-                ),
-        )
 }
+
+internal suspend fun LocalBudgetRepository.saveEarlierBudget() =
+    applyFullSnapshot(
+        budgetId = BEFORE,
+        generation = "generation-1",
+        cursor = "cursor-1",
+        expectedCheckpoint = null,
+        records =
+            listOf(
+                RemoteBudgetRecord(
+                    budgetId = BEFORE,
+                    recordType = "transaction",
+                    recordId = "txn-1",
+                    revision = "revision-1",
+                    bodyJson = """{"id":"txn-1","amount":-4250,"account":"checking"}""",
+                    generation = "generation-1",
+                ),
+            ),
+    )
 
 private class Scene(
     val session: TandemMobileSession,
@@ -348,7 +490,16 @@ private class Scene(
     suspend fun putGoal(
         budgetId: String,
         name: String,
-    ) = goals(budgetId).put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("name" to JsonPrimitive(name))))
+    ) = putRecord(budgetId, "goal-1", SavingsGoal.TYPE, name)
+
+    suspend fun putRecord(
+        budgetId: String,
+        recordId: String,
+        type: String,
+        name: String,
+    ) = goals(budgetId).put(recordId, type, JsonObject(mapOf("name" to JsonPrimitive(name))))
+
+    suspend fun preferences() = AppPreferencesStore(database).read()
 
     suspend fun goalName(budgetId: String): String? = (goals(budgetId).find("goal-1")?.get("name") as? JsonPrimitive)?.content
 
@@ -358,7 +509,7 @@ private class Scene(
     /** A cold start, then "Remove" on the old copy in the budget list. */
     suspend fun removeFromTheList() {
         AppPreferencesStore(database).putValue(SELECTED_BUDGET_PREFERENCE, "budget-1")
-        session.answerEarlierCopy(EarlierCopyQuestion(BEFORE, "Household"), remove = true)
+        session.removeEarlierCopy(EarlierCopy(BEFORE, "Household"))
     }
 
     suspend fun assertUntouched() {
@@ -394,14 +545,27 @@ private object UnreadableQueue : BudgetMutationQueuePersistence {
     ) = error("The queue can't be written")
 }
 
+/** Saves nothing, so a queued change is only in memory, as when saving it fails. */
+private object ForgetfulQueue : BudgetMutationQueuePersistence {
+    override suspend fun read() = LocalBudgetMutationQueueSnapshot(emptyList(), null)
+
+    override suspend fun replace(
+        items: List<app.tandemforactual.data.store.LocalBudgetMutationOutboxItem>,
+        metadataJson: String,
+        supersededOperationIds: Set<String>,
+    ) = Unit
+}
+
 /**
  * An unencrypted copy of the file the server's budget holds, with [changes] no sync confirmed, beside whatever that
  * budget downloads.
  */
-private class OldCopy(
+internal class OldCopy(
     private val changes: Int = 0,
     private val setAsideChanges: Int = 0,
     private val readableOnce: Boolean = false,
+    private val setAsideOnly: Boolean = false,
+    private val setAsideUnreadable: Boolean = false,
     private val sealed: SealedFilesOnDisk = SealedFilesOnDisk(),
 ) : ActualBudgetFiles by sealed {
     val removed = mutableListOf<String>()
@@ -413,7 +577,7 @@ private class OldCopy(
 
     override fun open(budgetId: String): ActualDatabase? {
         if (budgetId != BEFORE) return downloaded[budgetId]?.let(::database)
-        if (budgetId in removed + retired) return null
+        if (setAsideOnly || budgetId in removed + retired) return null
         check(!readableOnce || !opened) { "The copy can't be read" }
         opened = true
         return database(File.createTempFile("earlier", ".sqlite")).also { fill(it, changes) }
@@ -438,7 +602,8 @@ private class OldCopy(
     }
 
     override fun setAsideCopies(budgetId: String): List<SetAsideCopy> {
-        if (budgetId != BEFORE || setAsideChanges == 0) return emptyList()
+        check(!setAsideUnreadable || budgetId != BEFORE) { "The set aside copy can't be read" }
+        if (budgetId != BEFORE || (setAsideChanges == 0 && !setAsideOnly)) return emptyList()
         return listOf(SetAsideCopy(keyInfo = null) { database(File.createTempFile("aside", ".sqlite")).also { fill(it, setAsideChanges) } })
     }
 

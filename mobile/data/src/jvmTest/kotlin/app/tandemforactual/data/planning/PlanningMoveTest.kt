@@ -1,21 +1,30 @@
 package app.tandemforactual.data.planning
 
 import androidx.room3.Room
+import androidx.room3.useWriterConnection
 import app.tandemforactual.data.database.DraftPhotoEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.SELECTED_BUDGET_PREFERENCE
+import app.tandemforactual.data.store.budgetNeed
 import app.tandemforactual.data.store.removeUnneededBudget
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -73,23 +82,72 @@ class PlanningMoveTest {
         withBudgets {
             old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
 
-            database.movePlanning(OLD, newCipher, NEW, newCipher)
+            move(PlanningPlace(database, OLD, newCipher))
 
             assertEquals(named("Holiday"), old.find("goal-1"))
             assertTrue(dao.all(NEW).isEmpty())
         }
 
     @Test
-    fun receiptPhotosStayWhenAskedTo(): Unit =
+    fun aReceiptPhotoMovesOnlyWithItsTransaction(): Unit =
         withBudgets {
-            old.put("receipt-1", ReceiptPhotos.TYPE, named("Grocer"))
+            for (key in listOf("known", "unknown")) {
+                old.put(key, ReceiptPhotos.TYPE, named("Grocer"))
+                old.put("$key.v1.0", ReceiptPhotos.PART_TYPE, named("Part"))
+            }
             old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
 
-            database.movePlanning(OLD, oldCipher, NEW, newCipher, photos = false)
+            move(known = setOf("known"))
 
-            assertEquals(named("Grocer"), old.find("receipt-1"))
-            assertNull(new.find("receipt-1"))
-            assertEquals(named("Holiday"), new.find("goal-1"))
+            assertEquals(setOf("known", "known.v1.0", "goal-1"), dao.all(NEW).mapTo(mutableSetOf()) { it.recordId })
+            assertEquals(setOf("unknown", "unknown.v1.0"), dao.all(OLD).mapTo(mutableSetOf()) { it.recordId })
+        }
+
+    @Test
+    fun movingIntoAnotherDatabaseSurvivesDyingBetweenTheTwo(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            database.run("CREATE TRIGGER cut BEFORE DELETE ON planning_messages BEGIN SELECT RAISE(ABORT, 'cut'); END")
+
+            assertFailsWith<Exception> { move(target = vault) }
+
+            assertEquals(named("Holiday"), old.find("goal-1"))
+            assertEquals(named("Holiday"), inVault.find("goal-1"))
+            val arrived = vault.planningRecordDao().allMessages(NEW)
+            val history = vault.planningRecordDao().allHistory(NEW)
+            database.run("DROP TRIGGER cut")
+
+            move(target = vault)
+
+            assertEquals(
+                arrived.map { it.cell to it.timestamp },
+                vault.planningRecordDao().allMessages(NEW).map { it.cell to it.timestamp },
+            )
+            assertEquals(history.size, vault.planningRecordDao().allHistory(NEW).size)
+            assertNothingLeft()
+        }
+
+    @Test
+    fun aTargetThatCantBeWrittenLosesNothing(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            vault.run("CREATE TRIGGER full BEFORE INSERT ON planning_messages BEGIN SELECT RAISE(ABORT, 'full'); END")
+
+            assertFailsWith<Exception> { move(target = vault) }
+
+            assertEquals(named("Holiday"), old.find("goal-1"))
+        }
+
+    @Test
+    fun aPlanEditedInTheTargetAfterACutShortMoveStaysInBoth(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            inVault.put("goal-1", SavingsGoal.TYPE, named("Summer holiday"))
+
+            move(target = vault)
+
+            assertEquals(named("Holiday"), old.find("goal-1"))
+            assertEquals(named("Summer holiday"), inVault.find("goal-1"))
         }
 
     @Test
@@ -111,20 +169,24 @@ class PlanningMoveTest {
             val preferences = AppPreferencesStore(database)
 
             preferences.putValue(SELECTED_BUDGET_PREFERENCE, OLD)
-            assertFalse(repository.removeUnneededBudget(OLD), "chosen")
+            assertEquals(BudgetNeed.OPEN, repository.budgetNeed(OLD))
+            assertFalse(repository.removeUnneededBudget(OLD))
             preferences.putValue(SELECTED_BUDGET_PREFERENCE, NEW)
 
             database.outboxDao().insert(queuedEdit())
-            assertFalse(repository.removeUnneededBudget(OLD), "unsent edit")
+            assertEquals(BudgetNeed.UNSENT, repository.budgetNeed(OLD))
             database.outboxDao().deleteBudget(OLD)
 
             database.draftPhotoDao().put(DraftPhotoEntity(OLD, "draft-1", 1L, byteArrayOf(1)))
-            assertFalse(repository.removeUnneededBudget(OLD), "unsaved photo")
+            assertEquals(BudgetNeed.PHOTO, repository.budgetNeed(OLD))
             database.draftPhotoDao().deleteBudget(OLD)
 
+            old.put("receipt-1", ReceiptPhotos.TYPE, named("Grocer"))
+            assertEquals(BudgetNeed.PHOTO, repository.budgetNeed(OLD))
             old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
-            assertFalse(repository.removeUnneededBudget(OLD), "planning")
-            move()
+            assertEquals(BudgetNeed.PLAN, repository.budgetNeed(OLD))
+            assertFalse(repository.removeUnneededBudget(OLD))
+            move(known = setOf("receipt-1"))
 
             assertTrue(repository.removeUnneededBudget(OLD))
         }
@@ -155,18 +217,43 @@ class PlanningMoveTest {
             updatedAtEpochMs = 1L,
         )
 
+    @Test
+    fun aMoveAndARemovalAtTheSameTimeBothFinish(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            old.put("receipt-1", ReceiptPhotos.TYPE, named("Grocer"))
+            val repository = LocalBudgetRepository(database) { 1_000L }
+            coroutineScope {
+                var removal: Deferred<Boolean>? = null
+                // The photo makes the move ask for transactions while it holds the lock, before its own transaction.
+                movePlanning(PlanningPlace(database, OLD, oldCipher), PlanningPlace(database, NEW, newCipher)) { keys ->
+                    removal = async(Dispatchers.IO) { repository.removeUnneededBudget("budget-other") }
+                    delay(200)
+                    keys
+                }
+                assertTrue(checkNotNull(removal).await())
+            }
+            assertNothingLeft()
+        }
+
     private fun named(name: String) = JsonObject(mapOf("name" to JsonPrimitive(name)))
 
     private class Budgets(
         val database: TandemDatabase,
+        val vault: TandemDatabase,
     ) {
         val dao = database.planningRecordDao()
         val oldCipher = PlanningCipher(PlanningCipher.newKey())
         val newCipher = PlanningCipher(PlanningCipher.newKey())
         val old = PlanningStore(dao, OLD, oldCipher) { 1L }
         val new = PlanningStore(dao, NEW, newCipher) { 2L }
+        val inVault = PlanningStore(vault.planningRecordDao(), NEW, newCipher) { 2L }
 
-        suspend fun move() = database.movePlanning(OLD, oldCipher, NEW, newCipher)
+        suspend fun move(
+            from: PlanningPlace = PlanningPlace(database, OLD, oldCipher),
+            target: TandemDatabase = database,
+            known: Set<String> = emptySet(),
+        ) = movePlanning(from, PlanningPlace(target, NEW, newCipher)) { keys -> keys intersect known }
 
         suspend fun assertNothingLeft() {
             assertTrue(dao.all(OLD).isEmpty())
@@ -176,13 +263,20 @@ class PlanningMoveTest {
         }
     }
 
+    private suspend fun TandemDatabase.run(sql: String) = useWriterConnection { connection -> connection.usePrepared(sql) { it.step() } }
+
+    private fun newDatabase() = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+
     private fun withBudgets(block: suspend Budgets.() -> Unit): Unit =
         runBlocking {
-            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val database = newDatabase()
+            val vault = newDatabase()
             try {
-                Budgets(database).block()
+                // A move that waits for itself would otherwise hang the whole run.
+                withTimeout(30_000) { Budgets(database, vault).block() }
             } finally {
                 database.close()
+                vault.close()
             }
         }
 }

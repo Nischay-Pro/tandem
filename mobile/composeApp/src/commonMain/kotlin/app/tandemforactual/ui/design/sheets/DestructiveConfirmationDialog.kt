@@ -30,6 +30,7 @@ internal fun DestructiveConfirmationDialog(
     messageKind: InlineMessageKind? = null,
     messageActionLabel: String? = null,
     onMessageAction: (() -> Unit)? = null,
+    onDismissAction: (() -> Unit)? = null,
     content: @Composable (() -> Unit)? = null,
     onDismissRequest: () -> Unit,
     onConfirm: () -> Unit,
@@ -51,7 +52,7 @@ internal fun DestructiveConfirmationDialog(
                         dismissLabel,
                         if (preferDismiss) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.NEUTRAL,
                         enabled = dismissEnabled,
-                        onClick = dismiss,
+                        onClick = onDismissAction ?: dismiss,
                     )
                     TandemActionButton(
                         confirmLabel,

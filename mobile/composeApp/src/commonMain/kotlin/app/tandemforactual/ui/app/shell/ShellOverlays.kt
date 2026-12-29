@@ -4,6 +4,7 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.app.BudgetSwitchSplash
+import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.app.navigationTabs
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.keyboard.shortcutTable
@@ -62,7 +63,9 @@ internal fun ShellOverlays(
         QuickJumpSheet(ctx)
         FirstSyncRecoveryKeyPrompt(state, ctx.mobileSession)
         SignInQuestionDialog(state, ctx.mobileSession, ctx.navigation, ctx.route, ctx.coroutineScope)
-        if (!state.biometricLockEnabled || shell.appLockState.unlocked) EarlierCopyDialog(ctx.mobileSession)
+        if (!state.biometricLockEnabled || shell.appLockState.unlocked) {
+            EarlierCopyDialog(ctx.mobileSession, quietScreen = onQuietScreen(ctx))
+        }
     }
     BudgetSwitchSplash(
         state.selectedBudget.takeIf { state.modeSwitchTarget == null && state.budgetSwitchSplashId != null },
@@ -92,6 +95,10 @@ internal fun ShellOverlays(
         },
     )
 }
+
+/** A main tab with no menu and nothing unsaved on it. */
+private fun onQuietScreen(ctx: ShellContext): Boolean =
+    ctx.route in navigationRoutes(ctx.state.interfaceMode) && !ctx.state.menuOpen && ctx.state.unsavedChangesRoute == null
 
 @Composable
 private fun DiscardDialogs(ctx: ShellContext) {

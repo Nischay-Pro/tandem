@@ -1978,7 +1978,11 @@
     <string name="earlier_copy_keep">Keep</string>
     <string name="earlier_copy_kept">An unencrypted old copy of %1$s is on this device.</string>
     <string name="earlier_copy_message">The old copy of %1$s on this device isn’t encrypted.</string>
+    <string name="earlier_copy_open">An unencrypted old copy of %1$s is on this device. It’s your open budget.</string>
+    <string name="earlier_copy_photo">An unencrypted old copy of %1$s is on this device. It has a receipt photo.</string>
+    <string name="earlier_copy_plan">An unencrypted old copy of %1$s is on this device. It has a plan that didn’t move.</string>
     <string name="earlier_copy_title">Remove old copy?</string>
+    <string name="earlier_copy_unsent">An unencrypted old copy of %1$s is on this device. It has unsent changes.</string>
     <string name="emphasis_detail">Your other goals stay available.</string>
     <string name="emphasis_recommended">Recommended</string>
     <string name="emphasis_title">What should Tandem focus on first?</string>

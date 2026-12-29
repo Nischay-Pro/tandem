@@ -10,8 +10,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.Dialog
@@ -32,6 +36,7 @@ internal fun TandemChoiceDialog(
     val visibility = remember { MutableTransitionState(false) }
     SideEffect { visibility.targetState = visible }
     if (visibility.currentState || visibility.targetState) {
+        CountOpenLayer()
         Dialog(
             onDismissRequest = onDismissRequest,
             properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -60,5 +65,17 @@ internal fun TandemChoiceDialog(
                 }
             }
         }
+    }
+}
+
+/** How many sheets and dialogs are up, so a question nobody asked for waits until there are none. */
+internal var openLayerCount by mutableIntStateOf(0)
+    private set
+
+@Composable
+internal fun CountOpenLayer() {
+    DisposableEffect(Unit) {
+        openLayerCount += 1
+        onDispose { openLayerCount -= 1 }
     }
 }

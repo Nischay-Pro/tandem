@@ -28,6 +28,9 @@ internal class EncryptedActualServer(
 ) {
     var syncFails = false
 
+    /** The sync groups the budget list names. */
+    var listed = listOf("budget-1")
+
     private val key =
         ActualBudgetKey.derive("key-1", SEALED_COPY_PASSWORD, "c2FsdC1mb3ItdGFuZGVt", ActualKeyCheck.LEGACY_ITERATIONS)
     private val zip = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
@@ -40,12 +43,16 @@ internal class EncryptedActualServer(
             MockEngine { request ->
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
                 val file = """"fileId":"file-1","groupId":"budget-1","name":"Home""""
-                val listed = if (encrypted) """$file,"encryptKeyId":"key-1"""" else file
+                val entries =
+                    listed.joinToString {
+                        val entry = """"fileId":"file-1","groupId":"$it","name":"Home""""
+                        if (encrypted) """{$entry,"encryptKeyId":"key-1"}""" else "{$entry}"
+                    }
                 val info = if (encrypted) """$file,"encryptMeta":$meta""" else file
                 when (request.url.encodedPath) {
                     "/sync/sync" -> synced((request.body as OutgoingContent.ByteArrayContent).bytes())
                     "/sync/download-user-file" -> respond(if (encrypted) budget.data else zip)
-                    "/sync/list-user-files" -> respond(ok("[{$listed}]"))
+                    "/sync/list-user-files" -> respond(ok("[$entries]"))
                     "/sync/get-user-file-info" -> respond(ok("{$info}"))
                     "/sync/user-get-key" -> respond(ok(SealedCopy.sealedKeyInfo("budget-1")))
                     else -> respond(ok("{}"))

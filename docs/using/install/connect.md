@@ -175,9 +175,11 @@ Under its name, each budget says the most useful thing about its copy on this de
 
 A lock marks an encrypted budget. Budgets are grouped by server. Copies of yours that no server lists any more are under **Only on this device**, whichever server you're using. An encrypted one is there once Tandem knows its name, and a copy that belongs to someone else never shows. One from another server you're signed in to opens after switching to it. **Sign out** under your server's budgets, also when it lists none, opens **Server and device**.
 
-A sync reset in Actual, such as turning on encryption, gives a budget a fresh history. When you open Tandem and the new budget syncs, the goals, debts, retirement plans and receipts on this device move to it. A plan the new budget already has differently stays with the old copy, and so do receipts if the old copy has edits Actual may not have.
+A sync reset in Actual, such as turning on encryption, gives a budget a fresh history. When the new budget syncs in Tandem, the goals, debts and retirement plans in the old unencrypted copy on this device move to it. A receipt photo moves if its transaction is in the new budget. A plan this device already has differently for the new budget stays in the old copy.
 
-If the new budget is encrypted, Tandem then asks whether to remove the old unencrypted copy or keep it. You can remove a kept copy later under **Switch budget**. If the new budget isn’t encrypted, Tandem sets the old copy aside without asking. It leaves the old copy as it is while it’s your open budget, or if it holds such edits, an unsaved transaction’s photo or a plan that didn’t move. An older encrypted copy stays too, and its plans move only if this version of Tandem synced it before the reset.
+If the new budget is encrypted, Tandem asks whether to remove the old copy or keep it. **Switch budget** shows the copy until it's removed. If you close the question without choosing, Tandem asks again after a restart.
+
+Tandem doesn't remove an old copy that holds unsent changes, a plan that didn't move or a receipt photo, or that is your open budget. For an encrypted new budget, **Switch budget** says why. If the new budget isn't encrypted, Tandem sets the old copy aside without asking. An old copy that was already encrypted stays as it is, with its plans.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 

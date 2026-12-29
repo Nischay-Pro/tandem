@@ -5,8 +5,11 @@ import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.AppPreferenceEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.PHOTO_TYPES
 import app.tandemforactual.data.planning.deleteAll
-import app.tandemforactual.data.planning.deleteBudget
+import app.tandemforactual.data.planning.deleteBudgetHoldingLock
+import app.tandemforactual.data.planning.planningLock
+import kotlinx.coroutines.sync.withLock
 
 suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperationEntity>) {
     database.withWriteTransaction {
@@ -64,28 +67,38 @@ suspend fun LocalBudgetRepository.removeBudget(
     }
 }
 
-/**
- * Whether anything in this database still needs [budgetId]: it is the chosen budget, or has edits Actual doesn't have,
- * an unsaved transaction's photo or planning.
- */
-suspend fun LocalBudgetRepository.stillNeedsBudget(budgetId: String): Boolean =
+/** Why this database still needs a budget: it is the chosen one, or holds something found nowhere else. */
+enum class BudgetNeed {
+    OPEN,
+    UNSENT,
+    PHOTO,
+    PLAN,
+}
+
+suspend fun LocalBudgetRepository.budgetNeed(budgetId: String): BudgetNeed? =
     database.withWriteTransaction {
-        AppPreferencesStore(database).read()[SELECTED_BUDGET_PREFERENCE] == budgetId ||
-            budgetId in budgetsWithUnresolvedWrites() ||
-            database.draftPhotoDao().count(budgetId) > 0 ||
-            database.planningRecordDao().allMessages(budgetId).isNotEmpty() ||
-            database.planningRecordDao().all(budgetId).isNotEmpty()
+        val planning = database.planningRecordDao().allMessages(budgetId)
+        when {
+            AppPreferencesStore(database).read()[SELECTED_BUDGET_PREFERENCE] == budgetId -> BudgetNeed.OPEN
+            budgetId in budgetsWithUnresolvedWrites() -> BudgetNeed.UNSENT
+            database.draftPhotoDao().count(budgetId) > 0 -> BudgetNeed.PHOTO
+            planning.isEmpty() -> null
+            planning.all { it.recordType in PHOTO_TYPES } -> BudgetNeed.PHOTO
+            else -> BudgetNeed.PLAN
+        }
     }
 
-/** [removeBudget] unless [stillNeedsBudget], checked in the same transaction, so nothing written meanwhile is lost. */
+/** [removeBudget] unless there's a [budgetNeed], checked in the same transaction, so nothing written meanwhile is lost. */
 suspend fun LocalBudgetRepository.removeUnneededBudget(budgetId: String): Boolean =
-    database.withWriteTransaction {
-        val needed = stillNeedsBudget(budgetId)
-        if (!needed) {
-            removeBudget(budgetId)
-            database.planningRecordDao().deleteBudget(budgetId)
+    planningLock.withLock {
+        database.withWriteTransaction {
+            val unneeded = budgetNeed(budgetId) == null
+            if (unneeded) {
+                removeBudget(budgetId)
+                database.planningRecordDao().deleteBudgetHoldingLock(budgetId)
+            }
+            unneeded
         }
-        !needed
     }
 
 suspend fun LocalBudgetRepository.clearAllLocalData() {
