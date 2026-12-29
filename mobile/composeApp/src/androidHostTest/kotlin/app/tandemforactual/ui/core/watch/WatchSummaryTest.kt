@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.markSyncFailed
 import app.tandemforactual.data.store.markWatchEntryAttempted
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.upcomingBills
@@ -17,6 +18,7 @@ import app.tandemforactual.data.store.watchEntryWasAdded
 import app.tandemforactual.ui.BUDGET
 import app.tandemforactual.ui.NOW
 import app.tandemforactual.ui.TODAY
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.WATCH_SOURCE
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
@@ -353,6 +355,16 @@ class WatchSummaryTest {
             assertTrue(unknown.message.orEmpty().contains("7.00"), unknown.message)
             assertEquals(WatchQuickAddStatus.ADDED, none.status)
             assertEquals(1, pending(database))
+        }
+
+    @Test
+    fun aBudgetTheServerNoLongerHasShowsNoSyncTime() =
+        withBudget { database ->
+            assertEquals(NOW, summary(database, open)?.syncedAtEpochMs)
+
+            LocalBudgetRepository(database) { NOW }.markSyncFailed(BUDGET, FILE_HAS_RESET_ERROR_CODE)
+
+            assertNull(summary(database, open)?.syncedAtEpochMs)
         }
 
     @Test

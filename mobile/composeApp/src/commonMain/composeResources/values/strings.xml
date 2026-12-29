@@ -1975,6 +1975,10 @@
     <string name="discard_changes_dismiss">Keep editing</string>
     <string name="discard_changes_message">The changes you made here haven’t been saved and will be lost.</string>
     <string name="discard_changes_title">Discard changes?</string>
+    <string name="earlier_copy_keep">Keep</string>
+    <string name="earlier_copy_kept">An unencrypted old copy of %1$s is on this device.</string>
+    <string name="earlier_copy_message">The old copy of %1$s on this device isn’t encrypted.</string>
+    <string name="earlier_copy_title">Remove old copy?</string>
     <string name="emphasis_detail">Your other goals stay available.</string>
     <string name="emphasis_recommended">Recommended</string>
     <string name="emphasis_title">What should Tandem focus on first?</string>

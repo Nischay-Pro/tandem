@@ -46,17 +46,19 @@ internal class StoredRecoveryKeys(
 ) : RecoveryKeys {
     val writes = recoveryKeyWrites
 
+    fun entryName(budgetId: String) = "recovery:$budgetId"
+
     fun entryNames(budgetId: String) =
-        setOf("recovery:$budgetId", "previous-recovery:$budgetId", "recovery-saved:$budgetId", "recovery-prompted:$budgetId")
+        setOf(entryName(budgetId), "previous-recovery:$budgetId", "recovery-saved:$budgetId", "recovery-prompted:$budgetId")
 
     override fun recoveryKey(budgetId: String): ByteArray =
-        Base64.decode(entries.valueOrPut("recovery:$budgetId") { Base64.encode(PlanningCipher.newKey()) })
+        Base64.decode(entries.valueOrPut(entryName(budgetId)) { Base64.encode(PlanningCipher.newKey()) })
 
     override fun setRecoveryKey(
         budgetId: String,
         key: ByteArray,
     ) {
-        entries.set("recovery:$budgetId", Base64.encode(key))
+        entries.set(entryName(budgetId), Base64.encode(key))
         writes.written(budgetId)
     }
 

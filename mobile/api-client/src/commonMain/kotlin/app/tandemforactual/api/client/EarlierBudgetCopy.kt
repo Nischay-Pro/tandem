@@ -17,6 +17,9 @@ data class EarlierBudgetCopy(
     val nowEncrypted: Boolean,
 )
 
+/** The Actual file the open [budgetId] holds, which keeps its id through a sync reset. */
+suspend fun TandemApiClient.openFileId(budgetId: String): String? = budgetMutex.withLock { openBudgets[budgetId]?.fileId }
+
 /**
  * The device's copies, apart from those of [listed] budgets, that hold the Actual file the open [budgetId] does. An
  * encrypted copy can't say which file it holds without its old key, so it's never among them.

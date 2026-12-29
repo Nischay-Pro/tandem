@@ -24,7 +24,6 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_sync_needs_review
 import app.tandemforactual.ui.generated.resources.activity_sync_waiting
-import app.tandemforactual.ui.generated.resources.budget_category_count
 import app.tandemforactual.ui.generated.resources.budget_waiting_to_sync
 import app.tandemforactual.ui.generated.resources.session_list_comma
 import app.tandemforactual.ui.generated.resources.sync_caption_failed
@@ -73,8 +72,6 @@ internal fun budgetDisplayNameForHeader(name: String): String {
     } ?: segments.firstOrNull().orEmpty()
 }
 
-internal fun categoryCountLabel(count: Int): UiText = count.coerceAtLeast(0).let { pluralUiText(Res.plurals.budget_category_count, it, it) }
-
 internal fun mainCloudStatusAccessibilityDescription(
     status: MainCloudStatus,
     pendingWriteStatuses: Collection<String>,
@@ -84,14 +81,7 @@ internal fun mainCloudStatusAccessibilityDescription(
     val rejectedCount = pendingWriteStatuses.count { it == REJECTED_STATUS }
     val reviewCount = conflictCount + uncertainCount + rejectedCount
     if (reviewCount == 0) {
-        return when (status) {
-            MainCloudStatus.OFF -> uiText(Res.string.sync_cloud_off)
-            MainCloudStatus.OFFLINE -> uiText(Res.string.sync_status_offline_title)
-            MainCloudStatus.SYNCED -> uiText(Res.string.sync_cloud_synced)
-            MainCloudStatus.SYNCING -> uiText(Res.string.sync_cloud_syncing)
-            MainCloudStatus.WAITING -> uiText(Res.string.sync_cloud_waiting)
-            MainCloudStatus.ERROR -> uiText(Res.string.sync_cloud_attention)
-        }
+        return cloudStatusDescription(status)
     }
 
     val reasons =
@@ -109,8 +99,22 @@ internal fun mainCloudStatusAccessibilityDescription(
     return pluralUiText(Res.plurals.sync_cloud_review, reviewCount, reviewCount, joined)
 }
 
+private fun cloudStatusDescription(status: MainCloudStatus): UiText =
+    when (status) {
+        MainCloudStatus.OFF -> uiText(Res.string.sync_cloud_off)
+        MainCloudStatus.SAVED_HERE -> uiText(Res.string.sync_saved_on_this_device)
+        MainCloudStatus.OFFLINE -> uiText(Res.string.sync_status_offline_title)
+        MainCloudStatus.SYNCED -> uiText(Res.string.sync_cloud_synced)
+        MainCloudStatus.SYNCING -> uiText(Res.string.sync_cloud_syncing)
+        MainCloudStatus.WAITING -> uiText(Res.string.sync_cloud_waiting)
+        MainCloudStatus.ERROR -> uiText(Res.string.sync_cloud_attention)
+    }
+
 internal enum class MainCloudStatus {
     OFF,
+
+    /** A copy of a budget the server no longer has, which syncs with nothing. */
+    SAVED_HERE,
     OFFLINE,
     SYNCED,
     SYNCING,
@@ -118,8 +122,8 @@ internal enum class MainCloudStatus {
     ERROR,
     ;
 
-    /** A copy of a budget the server no longer has isn't synced with anything, however well its last sync went. */
-    fun savedOnlyHereWhen(gone: Boolean): MainCloudStatus = if (gone && this == SYNCED) OFF else this
+    /** A copy of a budget the server no longer has isn't synced, however well its last sync went. */
+    fun savedOnlyHereWhen(gone: Boolean): MainCloudStatus = if (gone && this == SYNCED) SAVED_HERE else this
 
     /** Offline as soon as the device has no network, rather than synced or waiting until a sync fails. */
     fun offlineWhen(deviceOffline: Boolean): MainCloudStatus =
@@ -253,7 +257,7 @@ internal fun headerSyncCaption(
             pluralUiText(Res.plurals.activity_sync_waiting, waiting, grouped(waiting, separators))
         }
 
-        status == MainCloudStatus.OFF -> {
+        status == MainCloudStatus.OFF || status == MainCloudStatus.SAVED_HERE -> {
             uiText(Res.string.sync_saved_on_this_device)
         }
 

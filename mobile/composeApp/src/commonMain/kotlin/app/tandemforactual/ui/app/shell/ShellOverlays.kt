@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.ui.FirstSyncRecoveryKeyPrompt
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
+import app.tandemforactual.ui.feature.onboarding.EarlierCopyDialog
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transaction_discard_amount_at_payee
@@ -61,6 +62,7 @@ internal fun ShellOverlays(
         QuickJumpSheet(ctx)
         FirstSyncRecoveryKeyPrompt(state, ctx.mobileSession)
         SignInQuestionDialog(state, ctx.mobileSession, ctx.navigation, ctx.route, ctx.coroutineScope)
+        if (!state.biometricLockEnabled || shell.appLockState.unlocked) EarlierCopyDialog(ctx.mobileSession)
     }
     BudgetSwitchSplash(
         state.selectedBudget.takeIf { state.modeSwitchTarget == null && state.budgetSwitchSplashId != null },

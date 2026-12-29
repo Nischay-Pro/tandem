@@ -59,7 +59,7 @@ internal fun MainCloudStatusButton(
             },
         icon =
             when (syncStatus) {
-                MainCloudStatus.OFF, MainCloudStatus.OFFLINE -> Lucide.CloudOff
+                MainCloudStatus.OFF, MainCloudStatus.SAVED_HERE, MainCloudStatus.OFFLINE -> Lucide.CloudOff
                 MainCloudStatus.ERROR -> Lucide.CloudAlert
                 MainCloudStatus.WAITING -> Lucide.CloudUpload
                 else -> Lucide.Cloud
@@ -74,7 +74,7 @@ internal fun MainCloudStatusButton(
 
 internal fun TandemPalette.cloudTint(status: MainCloudStatus): Color =
     when (status) {
-        MainCloudStatus.OFF, MainCloudStatus.OFFLINE, MainCloudStatus.WAITING -> muted
+        MainCloudStatus.OFF, MainCloudStatus.SAVED_HERE, MainCloudStatus.OFFLINE, MainCloudStatus.WAITING -> muted
         MainCloudStatus.SYNCED -> positive
         MainCloudStatus.SYNCING -> syncing
         MainCloudStatus.ERROR -> negative

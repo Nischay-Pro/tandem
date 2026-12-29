@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.ui.core.format.monthIdOf
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.visibleDecimals
+import app.tandemforactual.ui.core.session.REPLACED_BUDGET_ERROR_CODES
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.editingLocked
 import app.tandemforactual.ui.core.state.longValue
@@ -168,7 +169,12 @@ private suspend fun visibleSummary(
     val allowance = month?.longValue(TOTAL_BALANCE_FIELD)?.let { dailyAllowance(it, todayIso, monthStartOf(preferences)) }
     return base.copy(
         state = WatchState.VISIBLE,
-        syncedAtEpochMs = repository.readSyncState(budgetId)?.lastSyncedAtEpochMs,
+        // A budget the server no longer has must not read as synced on the watch or tile.
+        syncedAtEpochMs =
+            repository
+                .readSyncState(budgetId)
+                ?.takeUnless { it.lastErrorCode in REPLACED_BUDGET_ERROR_CODES }
+                ?.lastSyncedAtEpochMs,
         toBudgetMinor = month?.longValue(TO_BUDGET_FIELD),
         leftToSpendMinor = month?.longValue(TOTAL_BALANCE_FIELD),
         perDayMinor = allowance?.perDayMinor,

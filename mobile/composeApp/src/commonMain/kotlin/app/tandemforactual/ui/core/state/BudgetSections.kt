@@ -2,6 +2,10 @@
 
 package app.tandemforactual.ui.core.state
 import androidx.compose.runtime.key
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_category_count
 
 internal fun AppState.isBudgetSectionCollapsed(sectionKey: String): Boolean =
     collapsedBudgetSections.split('\u001f').any { it == sectionKey }
@@ -40,3 +44,5 @@ internal fun AppState.togglePinnedCategory(categoryId: String) {
 }
 
 internal fun AppState.categoryPinKey(categoryId: String): String = "$selectedBudgetId:$categoryId"
+
+internal fun categoryCountLabel(count: Int): UiText = count.coerceAtLeast(0).let { pluralUiText(Res.plurals.budget_category_count, it, it) }
