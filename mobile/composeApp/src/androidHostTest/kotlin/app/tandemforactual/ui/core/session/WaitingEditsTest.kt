@@ -85,6 +85,35 @@ class WaitingEditsTest {
     }
 
     @Test
+    fun whatOnlyTheCopyHoldsCountsAsWaiting() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.unsentInCopy = mapOf("budget-1" to 2)
+
+        val work = syncCenterWork(state, session)
+
+        assertEquals(2, work.waitingCount)
+        assertEquals(true, work.hasUnsentWork)
+        assertEquals(2, session.waitingEditCount("budget-1"))
+        assertEquals(0, session.waitingEditCount("budget-2"))
+    }
+
+    @Test
+    fun anEditTheCopyAlreadyAppliedIsNotCountedTwice() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.pendingWrites = listOf(write(SENDING_STATUS))
+        session.unsentInCopy = mapOf("budget-1" to 1)
+
+        assertEquals(1, syncCenterWork(state, session).waitingCount)
+
+        session.pendingWrites = listOf(write(UNCERTAIN_STATUS))
+
+        assertEquals(0, syncCenterWork(state, session).waitingCount)
+        assertEquals(1, session.pendingEditCount("budget-1"))
+    }
+
+    @Test
     fun extensionRecordsAreAddedWhenGivenAndNoneCountWhileExtensionSyncIsOff() {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         val state = AppState().apply { selectedBudgetId = "budget-1" }

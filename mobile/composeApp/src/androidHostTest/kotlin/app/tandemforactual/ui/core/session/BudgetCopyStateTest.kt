@@ -92,6 +92,30 @@ class BudgetCopyStateTest {
         }
 
     @Test
+    fun theOpenBudgetKnowsWhatOnlyItsCopyHolds() =
+        runBlocking {
+            val copy = ChangedCopy(apart = true)
+            val session = session(withPendingWrite = false, files = copy)
+
+            session.refreshUnsentInCopy("budget-1")
+            assertEquals(2, session.waitingEditCount("budget-1"))
+
+            copy.changes = 0
+            session.refreshUnsentInCopy("budget-1")
+            assertEquals(0, session.waitingEditCount("budget-1"))
+        }
+
+    @Test
+    fun theListCountsTheCopysChangesBesideAWaitingEditWithoutAddingThem() =
+        runBlocking {
+            val session = session(withPendingWrite = true, files = ChangedCopy(apart = true))
+
+            val states = states(session) { it["budget-1"]?.waiting == 2 }
+
+            assertEquals(2, states["budget-1"]?.waiting)
+        }
+
+    @Test
     fun aLockedCopyIsReadFromTheVaultOnce() =
         runBlocking {
             val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })

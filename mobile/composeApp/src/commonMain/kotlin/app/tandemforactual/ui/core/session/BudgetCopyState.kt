@@ -67,7 +67,7 @@ internal fun TandemMobileSession.observeBudgetCopies(
             } else {
                 emit(states.countingCopies(before))
             }
-            val counted = states.filterValues { it.downloaded && !it.hasUnsent }.mapValues { (id) -> savedOnlyInCopy(id) }
+            val counted = states.filterValues { it.downloaded && !it.waitingUncounted }.mapValues { (id) -> savedOnlyInCopy(id) }
             onlyInCopies = counted
             emit(states.countingCopies(counted))
         }
@@ -121,4 +121,4 @@ private suspend fun TandemMobileSession.savedOnlyInCopy(budgetId: String): Int =
     copyOnlyChanges(budgetId, password = null)?.takeIf { it.exact }?.count ?: 0
 
 private fun Map<String, BudgetCopyState>.countingCopies(onlyInCopies: Map<String, Int>): Map<String, BudgetCopyState> =
-    mapValues { (id, state) -> if (state.hasUnsent) state else state.copy(waiting = onlyInCopies[id] ?: 0) }
+    mapValues { (id, state) -> state.copy(waiting = maxOf(state.waiting, onlyInCopies[id] ?: 0)) }

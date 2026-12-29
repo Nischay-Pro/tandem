@@ -33,6 +33,7 @@ internal suspend fun TandemMobileSession.budgetSyncOverview(openBudgetId: String
     return budgets.map { budget ->
         val open = budget.budgetId == openBudgetId
         val sync = if (open) localSyncState else main?.readSyncState(budget.budgetId)
+        refreshUnsentInCopy(budget.budgetId)
         BudgetSyncOverview(
             budgetId = budget.budgetId,
             name = budget.name,

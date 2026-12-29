@@ -363,6 +363,10 @@ internal class TandemMobileSession(
     /** Budgets whose last sync failed while another one was open, so Sync Center can say so. */
     internal var hiddenSyncFailures by mutableStateOf<Set<String>>(emptySet())
 
+    /** Per budget, how many changes only its copy here holds: what the app saved itself and hasn't got up. */
+    var unsentInCopy by mutableStateOf<Map<String, Int>>(emptyMap())
+        internal set
+
     /** What ends the wait for a budget that is still opening. */
     internal val storageChanges = MutableStateFlow(StorageChanges())
 

@@ -14,8 +14,11 @@ import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SUPERSEDED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.format.DecimalSeparators
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.groupDigits
+import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -25,6 +28,7 @@ import app.tandemforactual.ui.generated.resources.budget_category_count
 import app.tandemforactual.ui.generated.resources.budget_waiting_to_sync
 import app.tandemforactual.ui.generated.resources.session_list_comma
 import app.tandemforactual.ui.generated.resources.sync_caption_failed
+import app.tandemforactual.ui.generated.resources.sync_caption_syncing_changes
 import app.tandemforactual.ui.generated.resources.sync_caption_waiting_changes
 import app.tandemforactual.ui.generated.resources.sync_cloud_attention
 import app.tandemforactual.ui.generated.resources.sync_cloud_conflicts
@@ -214,6 +218,7 @@ internal fun headerSyncCaption(
     needsReview: Int,
     lastSyncedAtEpochMs: Long?,
     nowEpochMs: Long,
+    separators: DecimalSeparators = platformDeviceSeparators(),
     formatMoment: (Long, Long) -> String = ::formatMomentAtEpochMilliseconds,
 ): UiText? =
     when {
@@ -222,7 +227,7 @@ internal fun headerSyncCaption(
         }
 
         status == MainCloudStatus.SYNCING && waiting > 0 -> {
-            pluralUiText(Res.plurals.sync_caption_waiting_changes, waiting, waiting)
+            pluralUiText(Res.plurals.sync_caption_syncing_changes, waiting, grouped(waiting, separators))
         }
 
         status == MainCloudStatus.SYNCING -> {
@@ -234,7 +239,7 @@ internal fun headerSyncCaption(
         }
 
         status == MainCloudStatus.WAITING && waiting > 0 -> {
-            pluralUiText(Res.plurals.sync_caption_waiting_changes, waiting, waiting)
+            pluralUiText(Res.plurals.sync_caption_waiting_changes, waiting, grouped(waiting, separators))
         }
 
         status == MainCloudStatus.WAITING -> {
@@ -242,7 +247,7 @@ internal fun headerSyncCaption(
         }
 
         waiting > 0 -> {
-            pluralUiText(Res.plurals.activity_sync_waiting, waiting, waiting)
+            pluralUiText(Res.plurals.activity_sync_waiting, waiting, grouped(waiting, separators))
         }
 
         status == MainCloudStatus.OFF -> {
@@ -257,6 +262,11 @@ internal fun headerSyncCaption(
             syncedCaption(lastSyncedAtEpochMs, nowEpochMs, formatMoment)
         }
     }
+
+private fun grouped(
+    count: Int,
+    separators: DecimalSeparators,
+): String = groupDigits(count.toString(), separators)
 
 internal val UNSYNCED_TRANSACTION_WRITE_STATUSES = setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
 

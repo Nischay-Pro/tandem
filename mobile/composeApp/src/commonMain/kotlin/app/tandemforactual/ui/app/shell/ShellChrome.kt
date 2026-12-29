@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.format.MomentFormatTemplates
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.format.uiText
@@ -104,6 +105,7 @@ internal class ShellChromeState(
                     ctx.mobileSession.reviewEditCount(ctx.state.selectedBudgetId),
                     ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
                     headerClockMs.value,
+                    separators = ctx.mobileSession.budgetDisplaySettings.numberSeparators(),
                     formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
                 )
             }
@@ -206,7 +208,9 @@ internal fun mainCloudStatus(
         persistedSyncStatus = mobileSession.localSyncState?.status,
         pendingWriteStatuses = mobileSession.pendingWrites.map { it.shownStatus },
         hasSuccessfulSync = mobileSession.localSyncState?.lastSyncedAtEpochMs != null,
-        hasPendingBudgetChanges = mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0,
+        hasPendingBudgetChanges =
+            mobileSession.budgetQueue.pendingBudgetMutationCount(state.selectedBudgetId) > 0 ||
+                (mobileSession.unsentInCopy[state.selectedBudgetId] ?: 0) > 0,
         budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
     ).offlineWhen(deviceOffline)
 }

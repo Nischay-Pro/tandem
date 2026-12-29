@@ -138,6 +138,7 @@ private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) 
                 waitingActivityBudgetId = budgetId
             }
         }
+        launch { observeUnsentInCopy(budgetId) }
         with(planning) { observe(budgetId) }
     }
 }

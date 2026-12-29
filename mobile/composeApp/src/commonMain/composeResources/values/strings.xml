@@ -6195,6 +6195,10 @@
         <item quantity="one">Synced %1$d min ago</item>
         <item quantity="other">Synced %1$d min ago</item>
     </plurals>
+    <plurals name="sync_caption_syncing_changes">
+        <item quantity="one">Syncing · %1$d change</item>
+        <item quantity="other">Syncing · %1$d changes</item>
+    </plurals>
     <plurals name="sync_caption_waiting_changes">
         <item quantity="one">Waiting to sync · %1$d change</item>
         <item quantity="other">Waiting to sync · %1$d changes</item>
