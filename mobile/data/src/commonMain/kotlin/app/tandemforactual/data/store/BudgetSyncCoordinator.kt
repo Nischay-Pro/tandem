@@ -21,7 +21,7 @@ suspend fun <T> withoutSyncing(erase: suspend () -> T): T {
 
 private const val MAX_ERROR_CODE_LENGTH = 100
 private const val SYNC_REQUEST_FAILED = "sync-request-failed"
-private const val CANCELLED_SYNC = "sync-cancelled"
+internal const val CANCELLED_SYNC = "sync-cancelled"
 
 data class BudgetSyncSummary(
     val fullSnapshotApplied: Boolean,
@@ -48,8 +48,8 @@ class BudgetSyncCoordinator(
 
     /**
      * Refreshes budget access before syncing writes, or checks one uncertain operation without sending writes. A sync
-     * that doesn't finish is marked failed, whatever stopped it but an erase; a remote failure is thrown as the remote's
-     * own error.
+     * that fails is marked failed unless an erase stopped it, and a cancelled one leaves the state from before it; a
+     * remote failure is thrown as the remote's own error.
      */
     suspend fun synchronize(
         budgetId: String,

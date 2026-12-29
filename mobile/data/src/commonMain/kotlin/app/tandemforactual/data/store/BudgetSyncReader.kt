@@ -49,7 +49,9 @@ internal class BudgetSyncReader(
         var snapshotNeeded: Boolean
         do {
             val page = remote.readChanges(budgetId, generation, cursor, throughCursor, encryptionPassword)
-            snapshotNeeded = page.resetRequired || page.generation != generation || !applyPage(page, budgetId, cursor, throughCursor)
+            val replaced = page.resetRequired || page.generation != generation
+            if (replaced) repository.markFullSyncNeeded(budgetId)
+            snapshotNeeded = replaced || !applyPage(page, budgetId, cursor, throughCursor)
             if (!snapshotNeeded) {
                 if (throughCursor == null) throughCursor = page.throughCursor
                 pageCount += 1
