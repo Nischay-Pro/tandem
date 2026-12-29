@@ -1,5 +1,7 @@
 package app.tandemforactual.data.actual
 
+import kotlin.coroutines.cancellation.CancellationException
+
 /** Sends a sync request to an Actual server's `/sync/sync` endpoint. */
 fun interface ActualSyncTransport {
     suspend fun sync(request: SyncRequest): SyncResponse
@@ -76,51 +78,58 @@ class ActualSyncEngine(
                         since = since,
                     ),
                 )
-            var localTimeChanged = false
-            var syncedTimestamp = ""
-            var lastLogged = 0L
-            val diff =
-                try {
-                    val serverMerkle =
-                        runCatching {
-                            MerkleTrie.fromJson(response.merkle)
-                        }.getOrElse { throw ActualSyncException("invalid-merkle", cause = it) }
-                    guard.locked {
-                        localTimeChanged = clock.clock.timestamp.toString() != currentTime
-                        val latest = latestTimestamp(response.envelopes)
-                        if (latest != null) {
-                            val before = clock.clock.timestamp
-                            val merkleBefore = clock.merkle
-                            receive(clock, latest)
-                            received +=
-                                runCatching {
-                                    store.applyAll(newMessages(response.envelopes), clock, deferUnknownSchema = true)
-                                }.onFailure {
-                                    clock.clock.timestamp = before
-                                    clock.merkle = merkleBefore
-                                }.getOrThrow()
-                        }
-                        syncedTimestamp = clock.clock.timestamp.toString()
-                        lastLogged = store.db.lastLogged()
-                        MerkleTrie.diff(serverMerkle, clock.merkle)
-                    }
-                } finally {
-                    response.release()
-                } ?: return ActualSyncResult(received, syncedTimestamp, lastLogged)
+            val taken =
+                runCatching { takeIn(clock, response, currentTime) }
+                    .also { response.release() }
+                    .getOrElse(fetchFirst::giveUpOrThrow) ?: continue
+            received += taken.received
+            val syncedTimestamp = taken.syncedTimestamp
+            val diff = taken.diff ?: return ActualSyncResult(received, syncedTimestamp, taken.lastLogged)
             if (receiveOnly && diff == prevDiff) return ActualSyncResult(received, syncedTimestamp, confirmedThrough = null)
             if ((count >= MAX_UNCHANGED_ROUNDS && diff == prevDiff) || count >= MAX_ROUNDS) throw ActualSyncException("out-of-sync")
             since = ActualTimestamp(diff, 0, "0").toString()
-            count = if (localTimeChanged) 0 else count + 1
+            count = if (taken.localTimeChanged) 0 else count + 1
             prevDiff = diff
         }
     }
 
-    /** The newest timestamp among [envelopes], read without keeping any of them. */
-    private fun latestTimestamp(envelopes: Iterable<MessageEnvelope>): ActualTimestamp? =
-        envelopes
-            .asSequence()
-            .map { ActualTimestamp.parse(it.timestamp) ?: throw ActualSyncException("invalid-timestamp") }
-            .maxWithOrNull(compareBy<ActualTimestamp> { it.millis }.thenBy { it.counter })
+    private class Taken(
+        val received: Int,
+        val localTimeChanged: Boolean,
+        val syncedTimestamp: String,
+        val lastLogged: Long,
+        val diff: Long?,
+    )
+
+    /** Applies what [response] brought and says where the two logs still differ; a failed apply leaves the clock as it was. */
+    private suspend fun takeIn(
+        clock: StoredClock,
+        response: SyncResponse,
+        currentTime: String,
+    ): Taken {
+        val serverMerkle =
+            runCatching { MerkleTrie.fromJson(response.merkle) }.getOrElse { throw ActualSyncException("invalid-merkle", cause = it) }
+        return guard.locked {
+            val localTimeChanged = clock.clock.timestamp.toString() != currentTime
+            var received = 0
+            val latest = latestTimestamp(response.envelopes)
+            if (latest != null) {
+                val before = clock.clock.timestamp
+                val merkleBefore = clock.merkle
+                receive(clock, latest)
+                received =
+                    runCatching {
+                        store.applyAll(newMessages(response.envelopes), clock, deferUnknownSchema = true)
+                    }.onFailure {
+                        clock.clock.timestamp = before
+                        clock.merkle = merkleBefore
+                    }.getOrThrow()
+            }
+            val syncedTimestamp = clock.clock.timestamp.toString()
+            val diff = MerkleTrie.diff(serverMerkle, clock.merkle)
+            Taken(received, localTimeChanged, syncedTimestamp, store.db.lastLogged(), diff)
+        }
+    }
 
     private fun receive(
         clock: StoredClock,
@@ -140,7 +149,7 @@ class ActualSyncEngine(
         snapshot: String,
     ): List<MessageEnvelope> {
         val pending = guard.locked { store.countAfter(since) }
-        return if (fetchFirst.holdsBack(since, pending)) emptyList() else uploadAllButLast(since, snapshot)
+        return if (fetchFirst.holdsBack(since, pending)) emptyList() else uploadAllButLast(since, maxOf(since, snapshot))
     }
 
     /**
@@ -176,11 +185,14 @@ class ActualSyncEngine(
         }
     }
 
-    /** What [envelopes] holds that the log doesn't, decoded a chunk at a time, so a repeated message costs one lookup and no decoding. */
+    /**
+     * What [envelopes] holds that the log doesn't, looked up a chunk at a time. Another cell under a timestamp the log holds
+     * counts as new, so saving it fails the sync.
+     */
     private fun newMessages(envelopes: Iterable<MessageEnvelope>): Sequence<CrdtMessage> =
         envelopes.asSequence().chunked(RECEIVE_CHUNK_MESSAGES).flatMap { chunk ->
             val logged = store.loggedAmong(chunk.map { it.timestamp })
-            chunk.asSequence().filter { it.timestamp !in logged }.map(::decode)
+            chunk.asSequence().map(::decode).filter { logged[it.timestamp.toString()] != Triple(it.dataset, it.row, it.column) }
         }
 
     private fun envelope(message: CrdtMessage): MessageEnvelope {
@@ -216,16 +228,36 @@ private class FetchFirst(
     private val limit: Int,
 ) {
     private var askedSince: String? = null
+    private var holding = false
+    private var givenUp = false
 
     fun holdsBack(
         since: String,
         pending: Int,
     ): Boolean {
-        if (askedSince?.let { since >= it } == true) return false
-        askedSince = since
-        return pending > limit
+        holding = !givenUp && askedSince?.let { since >= it } != true && pending > limit
+        if (askedSince?.let { since >= it } != true) askedSince = since
+        return holding
+    }
+
+    /**
+     * Nothing, to go on and upload after all, when the reply to a held-back request couldn't be taken in because of [error];
+     * anything else is thrown.
+     */
+    fun giveUpOrThrow(error: Throwable): Nothing? {
+        if (!holding || error !is Exception || error is CancellationException) throw error
+        holding = false
+        givenUp = true
+        return null
     }
 }
+
+/** The newest timestamp among [envelopes], read without keeping any of them. */
+private fun latestTimestamp(envelopes: Iterable<MessageEnvelope>): ActualTimestamp? =
+    envelopes
+        .asSequence()
+        .map { ActualTimestamp.parse(it.timestamp) ?: throw ActualSyncException("invalid-timestamp") }
+        .maxWithOrNull(compareBy<ActualTimestamp> { it.millis }.thenBy { it.counter })
 
 private const val MAX_UPLOAD_BYTES = 4 * 1024 * 1024
 private const val UPLOAD_PAGE_MESSAGES = 2_000

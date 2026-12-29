@@ -1,7 +1,9 @@
 package app.tandemforactual.data.actual
 
+import androidx.sqlite.SQLiteException
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
@@ -9,6 +11,7 @@ private const val NOW = 1_795_254_060_000L
 private const val BYTES = 4_000
 private const val FETCH_FIRST = 100
 private const val MESSAGES = 400
+private const val OTHER_NODE = "0f0f0f0f0f0f0f01"
 
 /** A large log is not sent before the server has been asked what it holds, and what it holds is never sent again. */
 class FetchFirstTest {
@@ -47,7 +50,7 @@ class FetchFirstTest {
                     )
                 }
             store.apply(old, clock, false)
-            val newer = CrdtMessage(ActualTimestamp(NOW - HOUR, 0, "0f0f0f0f0f0f0f01"), "payees", "pn", "name", CrdtValue.Text("New"))
+            val newer = CrdtMessage(ActualTimestamp(NOW - HOUR, 0, OTHER_NODE), "payees", "pn", "name", CrdtValue.Text("New"))
             val server = FakeActualServer((old + newer).map(::envelope))
 
             runBlocking { engine(store, server).fullSync(clock, beforeTheLog) }
@@ -139,14 +142,71 @@ class FetchFirstTest {
             store.apply(held, clock, false)
             val asked = held.map { it.timestamp.toString() } + "2026-01-01T00:00:00.000Z-0000-0000000000000000"
 
-            assertEquals(held.map { it.timestamp.toString() }.toSet(), store.loggedAmong(asked))
-            assertEquals(emptySet(), store.loggedAmong(emptyList()))
+            assertEquals(held.map { it.timestamp.toString() }.toSet(), store.loggedAmong(asked).keys)
+            assertEquals(emptySet(), store.loggedAmong(emptyList()).keys)
             assertEquals(1_200, store.countAfter(ActualTimestamp.zero.toString()))
             assertEquals(0, store.countAfter("9999"))
         } finally {
             store.db.close()
         }
     }
+
+    @Test
+    fun aMessageFromTheFarFutureStillLetsALargeLogGoUpBeforeItFails() {
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            val mine = payees(clock, MESSAGES)
+            store.apply(mine, clock, false)
+            val ahead = CrdtMessage(ActualTimestamp(NOW + DAY, 0, OTHER_NODE), "payees", "pn", "name", CrdtValue.Text("Ahead"))
+            val server = FakeActualServer(listOf(envelope(ahead)))
+
+            val failure = assertFailsWith<ActualSyncException> { runBlocking { engine(store, server).fullSync(clock, beforeTheLog) } }
+
+            assertEquals("clock-drift", failure.reason)
+            assertTrue(server.timestamps.containsAll(mine.map { it.timestamp.toString() }), "${server.timestamps.size} held")
+        } finally {
+            store.db.close()
+        }
+    }
+
+    @Test
+    fun aLostConnectionWhileAskingFirstEndsTheSyncAtOnce() {
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            store.apply(payees(clock, MESSAGES), clock, false)
+            val server = FakeActualServer().apply { lostReplies = setOf(0) }
+
+            assertFailsWith<IllegalStateException> { runBlocking { engine(store, server).fullSync(clock, beforeTheLog) } }
+
+            assertEquals(1, server.requests)
+            assertEquals(0L, server.sentBytes)
+        } finally {
+            store.db.close()
+        }
+    }
+
+    @Test
+    fun anotherChangeUnderATimestampTheLogHoldsFailsTheSync() {
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            val mine = payees(clock, 1)
+            store.apply(mine, clock, false)
+            val other = mine.single().copy(row = "pn", value = CrdtValue.Text("New"))
+            val server = FakeActualServer(listOf(envelope(other)))
+
+            assertFailsWith<SQLiteException> { runBlocking { engine(store, server).fullSync(clock, beforeTheLog) } }
+        } finally {
+            store.db.close()
+        }
+    }
+
+    private fun payees(
+        clock: StoredClock,
+        count: Int,
+    ) = (0 until count).map { CrdtMessage(clock.clock.send(NOW - DAY), "payees", "p$it", "name", CrdtValue.Text("Payee $it")) }
 
     private val beforeTheLog = ActualTimestamp(NOW - 2 * DAY, 0, "0").toString()
 

@@ -215,15 +215,20 @@ fun ActualMessageStore.messagePage(
 fun ActualMessageStore.countAfter(since: String): Int =
     (db.query("SELECT count(*) AS n FROM messages_crdt WHERE timestamp > ?", since).single().getValue("n") as Long).toInt()
 
-/** Which of [timestamps] the log already holds, found a few hundred at a time so no statement binds more than SQLite allows. */
-fun ActualMessageStore.loggedAmong(timestamps: List<String>): Set<String> =
+/**
+ * The dataset, row and column the log holds under each of [timestamps] it has, found a few hundred at a time so no statement
+ * binds more than SQLite allows.
+ */
+fun ActualMessageStore.loggedAmong(timestamps: List<String>): Map<String, Triple<String, String, String>> =
     timestamps
         .chunked(LOOKUP_BATCH)
         .flatMap { batch ->
             db
-                .query("SELECT timestamp FROM messages_crdt WHERE timestamp IN (${batch.joinToString(",") { "?" }})", *batch.toTypedArray())
-                .map { it["timestamp"] as String }
-        }.toSet()
+                .query(
+                    "SELECT timestamp, dataset, row, column FROM messages_crdt WHERE timestamp IN (${batch.joinToString(",") { "?" }})",
+                    *batch.toTypedArray(),
+                ).map { it["timestamp"] as String to Triple(it["dataset"] as String, it["row"] as String, it["column"] as String) }
+        }.toMap()
 
 private const val LOOKUP_BATCH = 500
 

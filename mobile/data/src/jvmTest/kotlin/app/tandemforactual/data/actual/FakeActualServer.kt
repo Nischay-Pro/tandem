@@ -7,11 +7,9 @@ internal class FakeActualServer(
     initial: List<MessageEnvelope> = emptyList(),
 ) : ActualSyncTransport {
     class Call(
-        val since: String,
         val sent: Int,
         val sentBytes: Long,
         val received: Int,
-        val receivedBytes: Long,
     )
 
     private val stored = TreeMap<String, MessageEnvelope>()
@@ -37,7 +35,6 @@ internal class FakeActualServer(
     val timestamps: Set<String> get() = stored.keys
 
     val sentBytes get() = calls.sumOf { it.sentBytes }
-    val receivedBytes get() = calls.sumOf { it.receivedBytes }
 
     private fun insert(messages: List<MessageEnvelope>) {
         val fresh = messages.filter { stored.putIfAbsent(it.timestamp, it) == null }
@@ -50,7 +47,7 @@ internal class FakeActualServer(
         check(index !in lostRequests) { "The connection was lost before request $index" }
         val reply = stored.tailMap(request.since, false).values.toList()
         insert(request.messages)
-        calls += Call(request.since, request.messages.size, request.messages.sumOf(::size), reply.size, reply.sumOf(::size))
+        calls += Call(request.messages.size, request.messages.sumOf(::size), reply.size)
         check(index !in lostReplies) { "The connection was lost after request $index" }
         return SyncResponse(reply, merkle.toJson().toString())
     }
