@@ -41,7 +41,7 @@ Gradle and Xcode fallbacks call it.
 
 `N` counts the releases in a month from `0`. Nightly and local builds carry
 the version of the next release, so they sort after the previous release and
-before their own. The app compares the gateway's version in that order.
+before their own. The app compares the extension sync service's version in that order.
 
 - **iOS:** `CFBundleShortVersionString` holds only `YYYY.M.N`, which is all
   Apple allows. The full version is in the `TandemVersion` Info.plist key,
@@ -63,6 +63,13 @@ published image, rebuild it with
 using a `docker-container` Buildx builder. The printed config digest must
 match the published `linux/amd64` image's.
 
+## Nightlies
+
+When the rolling nightly GitHub prerelease is updated, the workflow posts in
+Discord's `#nightly-builds` and pings the nightly role. If the iOS upload
+doesn't complete, the message lists Android and Wear OS. A failed Discord post
+doesn't block or fail the nightly.
+
 ## Releases
 
 Every Sunday `release.yml` takes the newest `main` commit that was tested on
@@ -82,6 +89,10 @@ nothing:
 Each Sunday release is a beta on both stores: the Google Play testing track
 and the TestFlight public beta. Promotion moves it to production a week later
 (see [Promotion to stable](#promotion-to-stable)).
+
+When the scheduled release sends an iOS build to the TestFlight public beta,
+it posts in Discord's `#beta-testing` without a role ping. A failed Discord
+post doesn't block or fail the release.
 
 Run the workflow by hand for a hotfix release, or with `republish` to upload
 an existing release to Google Play again.
@@ -178,6 +189,17 @@ no job can read a key it doesn't use. Every environment can be used only from
 | `nightly`          | Nightly signing and upload keys                                                                                                                              | `nightly.yml`                                                               |
 | `gradle-cache`     | `GRADLE_ENCRYPTION_KEY`                                                                                                                                      | Other Gradle jobs, on `main` only                                           |
 
+Discord webhooks use repository Actions secrets:
+
+| Repository secret          | Discord channel   |
+| -------------------------- | ----------------- |
+| `DISCORD_WEBHOOK_RELEASES` | `#releases`       |
+| `DISCORD_WEBHOOK_NIGHTLY`  | `#nightly-builds` |
+| `DISCORD_WEBHOOK_BETA`     | `#beta-testing`   |
+
+To rotate a webhook, delete it in Discord, create a new webhook in the same
+channel, and update the matching GitHub Actions secret.
+
 The switches `PLAY_UPLOAD`, `PLAY_PRODUCTION`, `APP_STORE_SUBMIT` and
 `RELEASE_HOLD` are repository variables, read by gate jobs that have no
 environment. Jobs without secrets get no environment. Jobs that also run on
@@ -210,6 +232,11 @@ it to the stores (both are off until set to `true`):
   released by hand after approval. Turn it on once the
   [App Store listing](#app-store-listing) is complete. It needs `APPLE_TEAM_ID`
   and the App Store Connect key used for TestFlight.
+
+A successful promotion posts in Discord's `#releases` and pings the releases
+role when the promoted version is newer than every published stable version.
+Rollbacks and repeat promotions are silent. A failed Discord post doesn't block
+or fail the promotion.
 
 A switch that is off leaves a notice on the run and the store keeps the beta.
 
