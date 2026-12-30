@@ -6,7 +6,9 @@ private typealias View = (String) -> Row?
 /** A split with all its lines and both sides of any transfer among them, or one plain transaction. */
 internal class UndoFamily(
     val rows: Set<String>,
-    val transfer: Boolean,
+    var transfer: Boolean,
+    /** Set when the only harm is that it would come back into a deleted account. */
+    var deleted: Boolean = false,
 )
 
 /** The families a change touched, as they are now and as undoing all of [befores] and its creations would leave them. */
@@ -17,6 +19,9 @@ internal class UndoFamilies(
 ) {
     private val changed = set.rows.filter { it.dataset == "transactions" }
     private val created = changed.filter { it.created }.mapTo(HashSet()) { it.row }
+
+    /** Splits undo turns back into one transaction itself once their lines are gone. */
+    private val stopping = changed.filter { !it.created && it.fields.any(::mayHaveStartedSplit) }.mapTo(HashSet()) { it.row }
     private val end =
         set.rows
             .flatMap { row -> row.fields.map { it.timestamp } }
@@ -34,8 +39,19 @@ internal class UndoFamilies(
     /** The families undo would break, or bring into a deleted account, or whose reconciled figures it would move. */
     fun refused(): List<UndoFamily> {
         val seen = mutableSetOf<String>()
-        return changed.mapNotNull { row -> if (row.row in seen) null else family(row.row).also { seen += it.rows } }.filter { family ->
-            (problems(after, family.rows) - problems(now, family.rows)).isNotEmpty() || family.rows.any(::movesReconciled)
+        val found =
+            changed.mapNotNull { row -> if (row.row in seen) null else family(row.row).also { seen += it.rows } }.associateWith {
+                problems(after, it.rows) - problems(now, it.rows)
+            }
+        val asTheyWere = db.broughtBackAsTheyWere(set, found.filterValues { it.isNotEmpty() }.map { it.key.rows }, end)
+        return found.keys.filter { family ->
+            var new = found.getValue(family)
+            if (family.rows in asTheyWere) new = new.filterTo(HashSet(), ::notFromBefore)
+            val reconciled = family.rows.any(::movesReconciled)
+            family.deleted = !reconciled && new.all { it.startsWith("account ") }
+            // Then the payee that names the other account stays as it is too.
+            family.transfer = family.transfer || new.any { it.startsWith(ONE_SIDE) }
+            new.isNotEmpty() || reconciled
         }
     }
 
@@ -88,7 +104,8 @@ internal class UndoFamilies(
         whole: Row,
         lines: List<Row>,
     ): List<String> {
-        if (!truthy(whole["isParent"]) || lines.isEmpty()) return emptyList()
+        if (!truthy(whole["isParent"])) return emptyList()
+        if (lines.isEmpty()) return if (whole["id"] in stopping) emptyList() else listOf("no lines")
         val differing = SHARED_WITH_LINES.filter { column -> lines.any { number(it[column]) != number(whole[column]) } }
         val total = lines.sumOf { number(it["amount"]) as Long? ?: 0L }
         return if (total == number(whole["amount"])) differing else differing + "total"
@@ -101,7 +118,11 @@ internal class UndoFamilies(
         if (!truthy(line["isChild"])) return emptyList()
         val whole = (line["parent_id"] as String?)?.let(view)
         val orphan = whole == null || truthy(whole["tombstone"]) || !truthy(whole["isParent"])
-        return if (orphan) listOf("orphan") else emptyList()
+        return when {
+            !orphan -> emptyList()
+            truthy(whole?.get("tombstone")) -> listOf(HEADLESS)
+            else -> listOf("orphan")
+        }
     }
 
     /** Actual keeps each side's own date, so dates may differ. */
@@ -109,8 +130,8 @@ internal class UndoFamilies(
         side: Row,
         view: View,
     ): List<String> {
-        val id = side["transferred_id"] as String? ?: return emptyList()
-        val other = view(id)?.takeIf { !truthy(it["tombstone"]) } ?: return listOf("one side")
+        val id = side["transferred_id"] as String? ?: return db.unlinked(side)
+        val other = view(id)?.takeIf { !truthy(it["tombstone"]) } ?: return listOf(ONE_SIDE)
         val found = mutableListOf<String>()
         if (number(side["amount"]) != (number(other["amount"]) as Long?)?.let { -it }) found += "sides"
         if (db.transferAccount(side["description"]) != other["acct"]) found += "payee"
@@ -143,6 +164,13 @@ internal class UndoFamilies(
     ): Boolean = db.first("SELECT id FROM accounts WHERE id = ? AND $flag = 1", account) != null
 }
 
+private const val ONE_SIDE = "one side"
+
+private const val HEADLESS = "headless"
+
+/** A deleted account, or a split deleted by another change, would be new harm even to rows that come back as they were. */
+private fun notFromBefore(problem: String) = problem.startsWith("account ") || problem.startsWith("$HEADLESS ")
+
 private const val SHAPE =
     "SELECT id, acct, amount, date, cleared, reconciled, category, description, tombstone, isParent, isChild, parent_id, " +
         "transferred_id FROM transactions WHERE id = ?"
@@ -157,5 +185,9 @@ private fun ActualDatabase.transferAccount(payee: Any?): Any? =
         payee,
         payee,
     )?.get("transfer_acct")
+
+/** A payee that names an account makes a transfer, which needs its other side. */
+private fun ActualDatabase.unlinked(side: Row): List<String> =
+    if (!truthy(side["isParent"]) && transferAccount(side["description"]) != null) listOf(ONE_SIDE) else emptyList()
 
 private fun number(value: Any?): Any? = (value as? Number)?.toLong() ?: value

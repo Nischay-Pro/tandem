@@ -61,6 +61,7 @@ suspend fun ActualDirectBudget.changeHistory(limit: Int): List<ChangeSet> {
 /** Reverts one edit from the change history against freshly synced state, then uploads the reversal. */
 suspend fun ActualDirectBudget.undoChange(
     id: String,
+    waiting: suspend () -> Set<String>?,
     own: suspend (List<String>) -> List<OwnEdit>,
 ): UndoResult =
     locked {
@@ -70,7 +71,7 @@ suspend fun ActualDirectBudget.undoChange(
         val set =
             history.recent(UNDO_SEARCH_LIMIT).firstOrNull { it.id == id }
                 ?: throw ActualEditException("This change is too old to undo", "change_not_found")
-        history.undo(set, own(set.ownOperationIds(db))).also { synchronize() }
+        history.undo(set, own(set.ownOperationIds(db)), waiting()).also { syncWhenPossible() }
     }
 
 private const val UNDO_SEARCH_LIMIT = 200

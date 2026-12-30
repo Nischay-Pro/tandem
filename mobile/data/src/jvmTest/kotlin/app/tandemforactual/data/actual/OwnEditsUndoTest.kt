@@ -407,7 +407,7 @@ class OwnEditsUndoTest {
             val set = latest()
             later("accounts", checking, "tombstone" to 1L)
 
-            assertEquals(UndoResult(0, 0, 0, kept = 1), undo(set))
+            assertEquals(UndoResult(0, 0, 0, kept = 1, gone = 1), undo(set))
             assertEquals(savings, value(id, "acct"))
         }
 
@@ -420,7 +420,7 @@ class OwnEditsUndoTest {
             val set = latest()
             later("accounts", checking, "tombstone" to 1L)
 
-            assertEquals(UndoResult(0, 0, 0, kept = 1), undo(set))
+            assertEquals(UndoResult(0, 0, 0, kept = 1, gone = 1), undo(set))
             assertEquals(savings, value(id, "acct"))
         }
 
@@ -441,7 +441,7 @@ class OwnEditsUndoTest {
             val set = latest()
             later("schedules", gym, "tombstone" to 1L)
 
-            assertEquals(UndoResult(0, 0, 0, kept = 1), undo(set))
+            assertEquals(UndoResult(0, 0, 0, kept = 1, gone = 1), undo(set))
             assertEquals(rent, value(relinked, "schedule"))
         }
 
@@ -465,7 +465,7 @@ class OwnEditsUndoTest {
             val set = latest()
             later("categories", groceries, "tombstone" to 1L)
 
-            assertEquals(UndoResult(0, 0, 0, kept = 1), undo(set))
+            assertEquals(UndoResult(0, 0, 0, kept = 1, gone = 1), undo(set))
             assertEquals(dining, value(id, "category"))
         }
 }

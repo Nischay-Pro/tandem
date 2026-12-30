@@ -6729,7 +6729,8 @@
     <string name="sync_history_undo_done">Change undone.</string>
     <string name="sync_history_undo_failed">Couldn’t undo this change.</string>
     <string name="sync_history_undo_gone">Can’t undo this change because what it changed was deleted.</string>
-    <string name="sync_history_undo_kept">Kept what would leave amounts that don’t match, change a reconciled transaction or use something deleted.</string>
+    <string name="sync_history_undo_kept">Kept what is in use, and what would leave amounts that don’t match or change a reconciled transaction.</string>
+    <string name="sync_history_undo_kept_deleted">Kept what would use something deleted.</string>
     <string name="sync_history_undo_message">Reverts “%1$s” in Actual for everyone. Later edits stay.</string>
     <string name="sync_history_undo_message_device">Reverts “%1$s” on this device only. Later edits stay.</string>
     <string name="sync_history_undo_message_extension">Reverts “%1$s” in extension data for everyone. Later edits stay.</string>

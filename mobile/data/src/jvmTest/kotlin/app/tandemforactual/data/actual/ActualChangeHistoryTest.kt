@@ -72,6 +72,9 @@ class ActualChangeHistoryTest {
         assertEquals(UndoResult(0, 3), history.undo(edit))
 
         now += 1_000
+        assertEquals(UndoResult(0, 0, kept = 1), history.undo(recent[2]))
+        writer.batch { writer.delete("transactions", transaction) }
+        now += 1_000
         assertEquals(UndoResult(1, 0), history.undo(recent[2]))
         assertEquals(1L, writer.value("payees", payee, "tombstone"))
         assertTrue(

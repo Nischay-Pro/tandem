@@ -9,6 +9,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 import app.tandemforactual.ui.generated.resources.sync_history_undo_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_gone
 import app.tandemforactual.ui.generated.resources.sync_history_undo_kept
+import app.tandemforactual.ui.generated.resources.sync_history_undo_kept_deleted
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import app.tandemforactual.ui.generated.resources.sync_history_undo_partial
 import app.tandemforactual.ui.generated.resources.sync_history_undo_unknown
@@ -34,5 +35,8 @@ class UndoNoticeTest {
         val kept = uiText(Res.string.sync_history_undo_kept) to InlineMessageKind.WARNING
         assertEquals(kept, undoNotice(UndoResult(0, 0, kept = 1), null))
         assertEquals(kept, undoNotice(UndoResult(2, 0, unknown = 1, kept = 1), null))
+        val gone = uiText(Res.string.sync_history_undo_kept_deleted) to InlineMessageKind.WARNING
+        assertEquals(gone, undoNotice(UndoResult(0, 0, kept = 2, gone = 2), null))
+        assertEquals(kept, undoNotice(UndoResult(0, 0, kept = 2, gone = 1), null))
     }
 }

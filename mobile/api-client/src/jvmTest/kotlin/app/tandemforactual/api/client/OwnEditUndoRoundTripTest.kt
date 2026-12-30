@@ -58,6 +58,32 @@ class OwnEditUndoRoundTripTest {
             }
         }
 
+    @Test
+    fun anUndoWhoseUploadFailsStillCountsAsDone(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles(), today = { TODAY })
+            val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                client.signInWithPassword("https://budget.example", "test", "Phone")
+                val budget = client.budget("group").also { it.sync() }
+                val entry = budget.snapshot(TODAY).records.first { it.type == "transaction" && it.body.isPlain() }
+                val repository = LocalBudgetRepository(cache) { 1_000L }
+                val write = write(entry.id, entry.body, JsonObject(mapOf("notes" to JsonPrimitive("Farmers market"))))
+                cache.outboxDao().put(write)
+                budget.submit(write)
+                val latest = client.budgetChangeHistory("group", null).changes.first()
+                server.uploadFailure = """{"status":"error","reason":"internal-error"}"""
+
+                val result = client.undoBudgetChange("group", latest.id, null) { repository.ownTransactionEdits("group", it) }
+
+                assertEquals(1, result.reverted)
+            } finally {
+                cache.closeDatabase()
+                client.close()
+            }
+        }
+
     private fun JsonObject.isPlain() =
         this["isParent"] != JsonPrimitive(true) &&
             this["isChild"] != JsonPrimitive(true) &&

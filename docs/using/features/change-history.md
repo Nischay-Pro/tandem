@@ -41,19 +41,20 @@ The change is reverted in Actual for everyone who uses the budget. Fields that w
 - **Nothing to undo. These fields were changed again later.**
 - **Undone, except fields whose earlier value isn't known.**
 - **Couldn't undo. What these fields were before isn't known.**
-- **Kept what would leave amounts that don't match, change a reconciled transaction or use something deleted.**
+- **Kept what is in use, and what would leave amounts that don't match or change a reconciled transaction.**
+- **Kept what would use something deleted.**
 - **Can't undo this change because what it changed was deleted.** Undo the deletion first to bring it back.
 - **Couldn't undo this change.**, or why it failed.
 
 For a transaction that came with the download, the earlier value is only known for edits made on this device. It isn't known for one that already was a split, a transfer or reconciled when you edited it. This device also forgets it after 90 days, when you use **Download again**, sign out or remove the budget from it, and it isn't known for two edits shown as one change.
 
-Undo also keeps something as it is, and says **Kept what would …**, when taking it back would do harm:
+Undo also keeps something as it is, and says so, when taking it back would do harm:
 
 - A split or transfer whose lines would stop adding up, or whose sides would stop matching. Removed lines then stay removed, and added ones stay.
 - A transaction reconciled after the change: its amount, date, account and cleared state stay, and it isn't deleted.
-- A category, payee, account or schedule deleted since isn't put back, and a transaction isn't restored into a deleted account. A merged category or payee is still put back.
+- A category, payee, account or schedule deleted since isn't put back, and a transaction isn't restored into a deleted account. A merged category or payee is still put back. When this is all that was kept, the message says **Kept what would use something deleted.**
 
-What a kept transaction uses, such as a new account or payee, stays too. Other fields, such as notes, are still restored. A message about an earlier value that isn't known means this device doesn't have what a field held before.
+An account, payee, category or category group you added stays while a transaction or rule uses it, including a change still waiting on this device. A category also stays while it has a budgeted amount or a goal, or while **Roll overspending into next month** (in a tracking budget, **Roll the balance into next month**) is on for it, and a group stays while a category is in it. A schedule you added stays while an action on it is waiting. What a kept transaction uses stays too. Other fields, such as notes, are still restored. A message about an earlier value that isn't known means this device doesn't have what a field held before.
 
 After saving a savings goal or debt details, removing a transaction template, deleting a saved search or marking a reimbursement received, the notice offers **Undo**. After undoing, it offers **Redo**.
 

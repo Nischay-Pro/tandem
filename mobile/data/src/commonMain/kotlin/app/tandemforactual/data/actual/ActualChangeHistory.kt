@@ -56,6 +56,8 @@ data class UndoResult(
     val unknown: Int = 0,
     /** Cells and added rows left because taking them back would do harm. */
     val kept: Int = 0,
+    /** Those of [kept] left because they would use something deleted since. */
+    val gone: Int = 0,
 ) {
     /** The log timestamps the undo's own writes lie between: after the first, up to the second. */
     var wrote: Pair<String, String>? = null
@@ -141,6 +143,7 @@ class ActualChangeHistory(
     fun undo(
         set: ChangeSet,
         own: List<OwnEdit> = emptyList(),
+        waiting: Set<String>? = emptySet(),
     ): UndoResult {
         val ownEdits = OwnEdits(own, db)
         val transactions = set.rows.filter { it.dataset == "transactions" }
@@ -154,13 +157,14 @@ class ActualChangeHistory(
         val before = writer.clock.clock.timestamp
         writer.batch {
             val rows = set.rows.filter { it.dataset !in MAPPING_TABLES }
-            val plan = db.withoutHarm(set, rows.filter { !it.created && !deletedSince(it) }.associateWith { befores(it, ownEdits) })
+            val changed = rows.filter { !it.created && !deletedSince(it) }.associateWith { befores(it, ownEdits) }
+            val plan = db.withoutHarm(set, changed, waiting)
             rows.forEach { row ->
                 val undone =
                     if (row.created) {
-                        undoCreated(row, plan.kept)
+                        undoCreated(row, plan)
                     } else {
-                        plan.befores[row]?.let { undoFields(row, it, plan.left[row] ?: 0) } ?: UndoResult(0, 0, 1)
+                        plan.befores[row]?.let { undoFields(row, it, plan) } ?: UndoResult(0, 0, 1)
                     }
                 result =
                     UndoResult(
@@ -169,6 +173,7 @@ class ActualChangeHistory(
                         result.missing + undone.missing,
                         result.unknown + undone.unknown,
                         result.kept + undone.kept,
+                        result.gone + undone.gone,
                     )
             }
             result = result.withStopped(writer.stopEmptySplits(set.rows), plan.befores)
@@ -183,10 +188,14 @@ class ActualChangeHistory(
     /** Deletes a row the edit created, unless something deleted it since or deleting it would do harm. */
     private fun undoCreated(
         row: RowChange,
-        kept: Set<String>,
+        plan: UndoPlan,
     ): UndoResult {
         if (latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)) return UndoResult(0, 1)
-        if (row.row in kept) return UndoResult(0, 0, kept = 1)
+        if (row.row in plan.kept) {
+            val kept = if (row.row in plan.reported) 1 else 0
+            val deleted = (plan.gone[row] ?: 0) > 0 || row.row in plan.deletedAccount
+            return UndoResult(0, 0, kept = kept, gone = if (deleted) kept else 0)
+        }
         writer.update(row.dataset, row.row, mapOf("tombstone" to 1L))
         return UndoResult(1, 0)
     }
@@ -204,12 +213,14 @@ class ActualChangeHistory(
     private fun undoFields(
         row: RowChange,
         befores: Befores,
-        kept: Int,
+        plan: UndoPlan,
     ): UndoResult {
+        val kept = plan.left[row] ?: 0
         val fields = befores.mapNotNull { (column, before) -> before?.let { column to it.value } }.toMap()
         val unknown = if (row.dataset == "transactions") befores.size - fields.size - kept else 0
         writer.update(row.dataset, row.row, fields)
-        return UndoResult(fields.size, row.fields.size - fields.size - unknown - kept, unknown = unknown, kept = kept)
+        val skipped = row.fields.size - fields.size - unknown - kept
+        return UndoResult(fields.size, skipped, unknown = unknown, kept = kept, gone = plan.gone[row] ?: 0)
     }
 
     private fun deletedSince(row: RowChange): Boolean =
@@ -365,7 +376,7 @@ private fun UndoResult.withStopped(
     return copy(reverted = reverted + stopped.size, skipped = skipped - (stopped.size - asked), unknown = unknown - asked)
 }
 
-private fun mayHaveStartedSplit(field: FieldChange): Boolean =
+internal fun mayHaveStartedSplit(field: FieldChange): Boolean =
     field.column == "isParent" && field.before == null && field.after == CrdtValue.Number(1.0)
 
 private const val EMPTY_SPLIT =
