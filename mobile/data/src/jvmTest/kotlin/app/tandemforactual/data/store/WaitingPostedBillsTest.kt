@@ -113,6 +113,23 @@ class WaitingPostedBillsTest {
         }
 
     @Test
+    fun aScheduleThatPaysNobodyPostsWithoutAPayee() {
+        val rule =
+            """{"id":"api","stage":null,"conditionsOp":"and",""" +
+                """"conditions":[{"op":"is","field":"payee","value":"undefined","type":"id"}],"actions":[]}"""
+        val schedule =
+            SCHEDULE
+                .replace(""""id":"s1"""", """"id":"api-made"""")
+                .replace(""""rule":null""", """"rule":"api"""")
+                .replace(""""payee":"landlord"""", """"payee":null""")
+        posting(storedRecord("rule", "api", rule), storedRecord("schedule", "api-made", schedule)) { repository ->
+            repository.post("op-1", "bill-1", "api-made")
+
+            assertNull(repository.findRecordsByIds(BUDGET, "transaction", listOf("bill-1")).single().payeeId)
+        }
+    }
+
+    @Test
     fun aRuleTandemCannotRunLeavesTheBillAsTheScheduleHasIt() {
         val formula =
             """{"id":"f1","stage":null,"conditionsOp":"and",""" +

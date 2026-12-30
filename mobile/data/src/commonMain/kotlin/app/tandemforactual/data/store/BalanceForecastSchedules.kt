@@ -62,7 +62,8 @@ private fun forecastSchedule(
         nextDate = schedule.field("next_date"),
         exactDate = conditions.firstOrNull { it.field("field") == "date" }?.field("op") == "is",
         postsTransaction = schedule.flag("posts_transaction") == true,
-        payee = schedule.field("payee") ?: find(IS, "payee", "description")?.field("value"),
+        // A schedule read from the budget says who it pays; its rule may name a payee the budget doesn't have.
+        payee = if ("payee" in schedule) schedule.field("payee") else find(IS, "payee", "description")?.field("value"),
         account = schedule.field("account") ?: find(IS, "account", "acct")?.field("value") ?: UNASSIGNED_ACCOUNT,
         amount = scheduledAmount(amount),
         date = date,
