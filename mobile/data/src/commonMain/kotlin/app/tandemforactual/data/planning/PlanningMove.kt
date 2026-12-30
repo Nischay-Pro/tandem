@@ -1,6 +1,6 @@
 package app.tandemforactual.data.planning
 
-import androidx.room3.withWriteTransaction
+import app.tandemforactual.data.store.inOneWrite
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -35,14 +35,13 @@ private class PlanningMove(
         val movable = messages.filter { it.recordType !in PHOTO_TYPES || it.transactionKey() in found }.groupBy { it.recordId }
         val history = sourceDao.allHistory(from.budgetId)
         val clock = sourceDao.clock(from.budgetId)
-        val copied =
-            to.database.withWriteTransaction {
-                val copied = movable.filter { (recordId, rows) -> copy(recordId, rows) }
-                val staying = messages.mapTo(mutableSetOf()) { it.recordId } - copied.keys
-                copyHistory(history.filterNot { it.recordId in staying })
-                clock?.let { if (targetDao.clock(to.budgetId) == null) targetDao.saveClock(it.copy(budgetId = to.budgetId, cursor = 0)) }
-                copied
-            }
+        val copied = mutableMapOf<String, List<PlanningMessageEntity>>()
+        to.database.inOneWrite {
+            movable.filterTo(copied) { (recordId, rows) -> copy(recordId, rows) }
+            val staying = messages.mapTo(mutableSetOf()) { it.recordId } - copied.keys
+            copyHistory(history.filterNot { it.recordId in staying })
+            clock?.let { if (targetDao.clock(to.budgetId) == null) targetDao.saveClock(it.copy(budgetId = to.budgetId, cursor = 0)) }
+        }
         forget(copied.filter { (recordId, rows) -> arrived(recordId, rows) })
     }
 
@@ -83,7 +82,7 @@ private class PlanningMove(
 
     /** Drops what arrived, unless it changed at the source meanwhile. */
     private suspend fun forget(records: Map<String, List<PlanningMessageEntity>>) =
-        from.database.withWriteTransaction {
+        from.database.inOneWrite {
             for ((recordId, rows) in records) {
                 if (sourceDao.messagesFor(from.budgetId, recordId).versions() != rows.versions()) continue
                 rows.forEach { sourceDao.forgetMessage(from.budgetId, it.cell, it.shared) }
