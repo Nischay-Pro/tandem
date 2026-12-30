@@ -351,7 +351,7 @@ class YearReviewFactsTest {
         debtBalanceReductionMinor = debtReductionMinor,
         cardDebtGrew = false,
         payees = emptyList(),
-        biggestPurchase = null,
+        largestPurchases = emptyList(),
         smallestPurchase = null,
         mostExpensiveDay = null,
         leastExpensiveDay = null,

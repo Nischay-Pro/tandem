@@ -120,6 +120,7 @@ class YearReviewFiguresTest {
 
         assertEquals(2, figures.purchaseCount)
         assertEquals(10_000, figures.biggestPurchase?.amountMinor)
+        assertEquals(listOf("split", "single"), figures.largestPurchases.map { it.id })
         assertTrue(figures.biggestPurchase?.multipleCategories == true)
         assertEquals(2, figures.busiestDay?.purchaseCount)
         assertEquals(18_000, figures.busiestDay?.amountMinor)

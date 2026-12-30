@@ -54,6 +54,10 @@ The **Year in review** notification has its own setting under Settings → Notif
 
 It counts the way the reports do: income categories and uncategorized deposits are income, spending is net of refunds, transfers between budget accounts and uncategorized outflows are left out, and categorized transfers to off-budget accounts count as spending when your report settings include them. Amounts and names follow [Privacy mode](../security/privacy-mode.md). Everything is calculated on this device.
 
+### Hide a purchase
+
+Choose **Hide** under the largest purchase to leave it out of the review; the next largest takes its place. It still counts in your transactions, budget, reports and totals. **Undo** beside the confirmation takes it back, and **Show hidden purchases** in the menu at the top right brings back everything hidden for that year. The choice is per budget, and follows your other devices through [Tandem Extension Sync](../tandem-extension.md). Neither hiding nor turning off is offered in the sample budget or while editing is locked.
+
 ### Turn it off
 
 Choose **Turn off Year in review** in the menu at the top right of the review. It leaves the App Menu, Reports and search, and the December reminder stops. The review closes and nothing is deleted. The **Year in review** switch under **Settings** brings it all back. The choice is per budget, and follows your other devices through [Tandem Extension Sync](../tandem-extension.md).

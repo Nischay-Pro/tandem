@@ -31,12 +31,14 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.insights_year_review_options
+import app.tandemforactual.ui.generated.resources.insights_year_review_show_hidden
 import app.tandemforactual.ui.generated.resources.insights_year_review_turn_off
 import app.tandemforactual.ui.generated.resources.insights_year_review_turn_off_cancel
 import app.tandemforactual.ui.generated.resources.insights_year_review_turn_off_confirm
 import app.tandemforactual.ui.generated.resources.insights_year_review_turn_off_message
 import app.tandemforactual.ui.generated.resources.insights_year_review_turn_off_title
 import com.composables.icons.lucide.EllipsisVertical
+import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
@@ -46,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
 private val LocalYearReviewTurnOff = compositionLocalOf<(() -> Unit)?> { null }
 
 /**
- * Gives [content] the way to turn this budget's review off, which goes back to where it was opened
+ * Gives [content] the ways to hide purchases and to turn this budget's review off, which goes back to where it was opened
  * from. Opened while off, as from an old reminder, it leaves for the switch in Settings. Nothing shows before the choice is
  * known.
  */
@@ -61,6 +63,7 @@ internal fun YearReviewSwitchable(
     val off = mobileSession.planning.yearReviewOff(budgetId)
     val known = mobileSession.planning.yearReviewLoaded(budgetId) || mobileSession.planning.planningStore(budgetId) == null
     val canChange = yearReviewCanChange(state)
+    val hiding = rememberYearReviewHiding(budgetId, mobileSession, canChange)
     var leaving by remember(budgetId) { mutableStateOf(false) }
     LaunchedEffect(off) { if (off && !leaving) navigation.replaceTop(AppRoute.SETTINGS) }
     var asking by rememberSaveable(budgetId) { mutableStateOf(false) }
@@ -68,6 +71,7 @@ internal fun YearReviewSwitchable(
     if (known && (!off || leaving)) {
         CompositionLocalProvider(
             LocalYearReviewTurnOff provides { asking = true }.takeIf { canChange },
+            LocalYearReviewHiding provides hiding,
             content = content,
         )
     }
@@ -93,6 +97,14 @@ internal fun YearReviewOptionsMenu() {
             onClick = { expanded = true },
         )
         TandemHeaderMenu(expanded = expanded, onDismiss = { expanded = false }) {
+            val hidden = LocalYearReviewHiddenHere.current
+            val hiding = LocalYearReviewHiding.current
+            if (hidden.isNotEmpty() && hiding != null) {
+                HeaderMenuAction(Lucide.Eye, stringResource(Res.string.insights_year_review_show_hidden)) {
+                    expanded = false
+                    hiding.show(hidden)
+                }
+            }
             HeaderMenuAction(Lucide.EyeOff, stringResource(Res.string.insights_year_review_turn_off)) {
                 expanded = false
                 turnOff()

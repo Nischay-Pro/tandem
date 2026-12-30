@@ -25,10 +25,10 @@ internal fun YearReviewIllustration(
         when (art) {
             YearReviewArt.CUP -> cup(tea = false)
             YearReviewArt.TEA_CUP -> cup(tea = true)
-            YearReviewArt.BAG -> bag()
+            YearReviewArt.BAG -> bag(groceries = true)
+            YearReviewArt.SHOPPING_BAG -> bag(groceries = false)
             YearReviewArt.BOWL -> bowl()
             YearReviewArt.HOUSE -> house()
-            YearReviewArt.GIFT -> gift()
             YearReviewArt.HOTDOG -> hotDog()
             YearReviewArt.CALENDAR -> calendar()
             YearReviewArt.COINS -> coins()
@@ -65,10 +65,14 @@ private fun DrawScope.cup(tea: Boolean) {
     }
 }
 
-private fun DrawScope.bag() {
-    drawOval(Art.green, at(x = 0.26f, y = 0.12f), area(width = 0.2f, height = 0.3f))
-    drawCircle(color = Art.red, radius = size.minDimension * 0.12f, center = at(x = 0.6f, y = 0.34f))
-    block(color = Art.gold, x = 0.44f, y = 0.1f, width = 0.12f, height = 0.38f, corner = 0.06f)
+private fun DrawScope.bag(groceries: Boolean) {
+    if (groceries) {
+        drawOval(Art.green, at(x = 0.26f, y = 0.12f), area(width = 0.2f, height = 0.3f))
+        drawCircle(color = Art.red, radius = size.minDimension * 0.12f, center = at(x = 0.6f, y = 0.34f))
+        block(color = Art.gold, x = 0.44f, y = 0.1f, width = 0.12f, height = 0.38f, corner = 0.06f)
+    } else {
+        ring(color = Art.kraftShade, topLeft = at(x = 0.33f, y = 0.16f), area = area(width = 0.34f, height = 0.4f), width = 0.05f)
+    }
     shape(Art.kraft) { w, h ->
         moveTo(x = w * 0.2f, y = h * 0.36f)
         lineTo(x = w * 0.8f, y = h * 0.36f)
@@ -84,6 +88,7 @@ private fun DrawScope.bag() {
         close()
     }
     block(color = Art.kraftLight, x = 0.19f, y = 0.36f, width = 0.62f, height = 0.08f, corner = 0.02f)
+    if (!groceries) return
     drawCircle(color = Art.cream, radius = size.minDimension * 0.1f, center = at(x = 0.44f, y = 0.65f))
     line(Art.kraftShade, at(x = 0.39f, y = 0.65f), at(x = 0.43f, y = 0.69f))
     line(Art.kraftShade, at(x = 0.43f, y = 0.69f), at(x = 0.5f, y = 0.61f))
@@ -121,17 +126,6 @@ private fun DrawScope.house() {
     block(color = Art.wood, x = 0.42f, y = 0.64f, width = 0.16f, height = 0.26f, corner = 0.06f)
     block(color = Art.glass, x = 0.25f, y = 0.57f, width = 0.12f, height = 0.13f, corner = 0.02f)
     block(color = Art.glass, x = 0.65f, y = 0.57f, width = 0.11f, height = 0.13f, corner = 0.02f)
-}
-
-private fun DrawScope.gift() {
-    block(color = Art.red, x = 0.18f, y = 0.46f, width = 0.64f, height = 0.44f)
-    block(color = Art.redShade, x = 0.62f, y = 0.46f, width = 0.2f, height = 0.44f, corner = 0.02f)
-    block(color = Art.redShade, x = 0.18f, y = 0.46f, width = 0.64f, height = 0.07f, corner = 0.01f)
-    block(color = Art.red, x = 0.13f, y = 0.34f, width = 0.74f, height = 0.14f, corner = 0.03f)
-    block(color = Art.gold, x = 0.43f, y = 0.34f, width = 0.14f, height = 0.56f, corner = 0.01f)
-    ring(color = Art.gold, topLeft = at(x = 0.27f, y = 0.17f), area = area(width = 0.22f, height = 0.18f), width = 0.065f)
-    ring(color = Art.gold, topLeft = at(x = 0.51f, y = 0.17f), area = area(width = 0.22f, height = 0.18f), width = 0.065f)
-    block(color = Art.goldShade, x = 0.44f, y = 0.28f, width = 0.12f, height = 0.08f, corner = 0.03f)
 }
 
 private fun DrawScope.hotDog() {

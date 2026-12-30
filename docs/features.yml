@@ -129,6 +129,8 @@ surfaces:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_status_colours:
     docs: using/features/budgeting.md#budget-view-options
+  menu-action:insights_year_review_show_hidden:
+    docs: using/features/insights.md#hide-a-purchase
   menu-action:insights_year_review_turn_off:
     docs: using/features/insights.md#turn-it-off
   menu-action:menu_switch_budget:

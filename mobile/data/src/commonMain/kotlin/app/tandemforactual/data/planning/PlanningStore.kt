@@ -11,6 +11,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
+private val YEAR_REVIEW_TYPES = setOf(YearReviewSetting.TYPE, HiddenPurchase.TYPE)
+
 /**
  * Reads and writes one budget's planning records. Writes become per-field messages sealed with the budget's planning
  * key, which [PlanningSync] exchanges with other devices; [writeLock] guards writes.
@@ -106,7 +108,7 @@ class PlanningStore(
     fun pendingChanges(): Flow<List<PendingPlanningChange>> =
         combine(dao.observePending(budgetId), dao.observeRecordIds(budgetId)) { rows, _ ->
             // What was chosen about the Year in review shows there, so it isn't listed as waiting.
-            rows.filter { it.recordType != YearReviewSetting.TYPE }.groupBy { it.recordId }.map { (recordId, cells) ->
+            rows.filter { it.recordType !in YEAR_REVIEW_TYPES }.groupBy { it.recordId }.map { (recordId, cells) ->
                 PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
             }
         }
