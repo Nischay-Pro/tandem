@@ -5,12 +5,11 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.session.BEFORE
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.newDatabase
 import app.tandemforactual.ui.core.session.saveEarlierBudget
-import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
@@ -20,7 +19,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -29,17 +27,14 @@ import org.robolectric.RobolectricTestRunner
 /** A start when the chosen budget has no copy here yet, as after closing the app while it downloaded. */
 @RunWith(RobolectricTestRunner::class)
 class StartupBudgetTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
-    private val database = newDatabase()
-    private val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
-
-    @After
-    fun close() {
-        runBlocking { session.stopWork() }
-        database.close()
-    }
+    private val database = databases.open()
+    private val session = databases.track(TandemMobileSession(TandemApiClient(), database, { 1_000L }))
 
     @Test
     fun aChosenEncryptedBudgetIsAskedForItsPasswordInsteadOfOpeningAnotherCopy() {

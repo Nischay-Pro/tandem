@@ -41,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.sync_status_error_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_error_title
 import app.tandemforactual.ui.generated.resources.sync_status_error_waiting
+import app.tandemforactual.ui.generated.resources.sync_status_error_waiting_plans
 import app.tandemforactual.ui.generated.resources.sync_status_heading
 import app.tandemforactual.ui.generated.resources.sync_status_offline_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_offline_title
@@ -167,6 +168,8 @@ internal data class SyncConnection(
     val deviceOnline: Boolean? = null,
     val serverHost: String? = null,
     val budgetReplaced: Boolean = false,
+    /** Everything waiting is a plan, so it is named as one. */
+    val onlyPlansWaiting: Boolean = false,
 )
 
 @Composable
@@ -294,8 +297,19 @@ private fun syncProblemPresentation(
                 title = stringResource(Res.string.sync_status_error_title),
                 detail =
                     when (waitingCount) {
-                        0 -> stringResource(Res.string.sync_status_error_nothing_waiting)
-                        else -> pluralStringResource(Res.plurals.sync_status_error_waiting, waitingCount, waitingCount)
+                        0 -> {
+                            stringResource(Res.string.sync_status_error_nothing_waiting)
+                        }
+
+                        else -> {
+                            val waiting =
+                                if (connection.onlyPlansWaiting) {
+                                    Res.plurals.sync_status_error_waiting_plans
+                                } else {
+                                    Res.plurals.sync_status_error_waiting
+                                }
+                            pluralStringResource(waiting, waitingCount, waitingCount)
+                        }
                     },
                 icon = Lucide.CloudAlert,
                 color = palette.negative,

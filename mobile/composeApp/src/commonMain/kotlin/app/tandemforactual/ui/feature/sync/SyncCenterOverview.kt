@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.syncRecovery
+import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -48,6 +49,7 @@ internal fun SyncCenterOverview(
                 deviceOnline = deviceOnline,
                 serverHost = serverAddressHost(state.serverUrl).takeIf { it.isNotBlank() },
                 budgetReplaced = budgetReplaced,
+                onlyPlansWaiting = mobileSession.waitingEditCount(state.selectedBudgetId, extensionRecords = 0) == 0,
             ),
         syncError = mobileSession.syncError?.resolve(),
         syncRecovery = recovery,

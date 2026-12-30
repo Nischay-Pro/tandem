@@ -49,6 +49,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.NewerActualNotice
 import app.tandemforactual.ui.core.ui.undismissed
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -342,6 +343,7 @@ private fun ReplacedWithPlansDialog(
         message = stringResource(Res.string.sync_download_again_gone_plans),
         confirmLabel = stringResource(Res.string.session_sync_recovery_choose_budget),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
+        confirmTone = TandemActionButtonTone.PRIMARY,
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )

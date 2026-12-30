@@ -1989,6 +1989,9 @@
     <string name="earlier_copy_remove_failed">Couldn’t remove the old copy of %1$s. Try again.</string>
     <string name="earlier_copy_title">Remove old copy?</string>
     <string name="earlier_copy_unsent">An unencrypted old copy of %1$s is on this device. It has unsent changes.</string>
+    <string name="earlier_copy_vault_left">Some plans or receipt photos from before the reset of %1$s didn’t move.</string>
+    <string name="earlier_copy_vault_locked">Plans from before the reset of %1$s are locked with its old password.</string>
+    <string name="earlier_copy_vault_plans">To get plans from before the reset of %1$s back, give it its old password again in Actual.</string>
     <string name="emphasis_detail">Your other goals stay available.</string>
     <string name="emphasis_recommended">Recommended</string>
     <string name="emphasis_title">What should Tandem focus on first?</string>
@@ -2795,6 +2798,7 @@
     <string name="local_data_remove_confirm">Remove</string>
     <string name="local_data_remove_detail">Deletes the copy saved here. Actual isn’t changed.</string>
     <string name="local_data_remove_message">Tandem deletes the copy saved on this device, including any saved password for it. You can download it again from your server. Your budget in Actual isn’t changed.</string>
+    <string name="local_data_remove_message_replaced">Tandem deletes the copy saved on this device, including any saved password for it. It can’t be downloaded again. Your budget in Actual isn’t changed.</string>
     <string name="local_data_remove_title">Remove %1$s from this device?</string>
     <string name="local_data_storage">Storage</string>
     <string name="local_data_this_budget">this budget</string>
@@ -6430,7 +6434,7 @@
     <string name="sync_download_again_copy_only_unknown">Some changes may be saved only on this device. Tandem tries to send them to Actual first. If it can’t, they stay in the copy it sets aside.</string>
     <string name="sync_download_again_dismiss">Keep this copy</string>
     <string name="sync_download_again_gone_plans">This copy and its plans stay on this device.</string>
-    <string name="sync_download_again_gone_title">No longer on the server</string>
+    <string name="sync_download_again_gone_title">This copy no longer syncs</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>
     <string name="sync_download_again_replaces_set_aside">An earlier copy is already set aside and may hold changes Actual never got. Tandem keeps only the newest one, so the earlier copy is deleted.</string>
@@ -7067,6 +7071,10 @@
     <plurals name="sync_status_error_waiting">
         <item quantity="one">Your change is saved on this device.</item>
         <item quantity="other">Your %1$d changes are saved on this device.</item>
+    </plurals>
+    <plurals name="sync_status_error_waiting_plans">
+        <item quantity="one">Your plan change is saved on this device.</item>
+        <item quantity="other">Your %1$d plan changes are saved on this device.</item>
     </plurals>
     <string name="sync_status_heading">%1$s.</string>
     <string name="sync_status_offline_nothing_waiting">Showing the budget saved on this device. The latest from Actual loads when you reconnect.</string>

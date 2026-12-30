@@ -133,6 +133,9 @@ interface PlanningMessageReads {
     @Query("SELECT 1 FROM planning_messages WHERE budgetId = :budgetId LIMIT 1")
     suspend fun hasMessages(budgetId: String): Boolean
 
+    @Query("SELECT 1 FROM planning_messages WHERE budgetId = :budgetId LIMIT 1")
+    fun observeHasMessages(budgetId: String): Flow<Boolean>
+
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId ORDER BY cell, shared LIMIT :limit OFFSET :offset")
     suspend fun messagesPage(
         budgetId: String,

@@ -71,6 +71,13 @@ class SyncOverviewCardTest {
     }
 
     @Test
+    fun plansWaitingAfterAFailedSyncAreNamedAsPlans() {
+        show(sample = false, SyncConnection(serverReachable = true, onlyPlansWaiting = true), waitingCount = 7, syncError = "Sync failed")
+
+        composeTestRule.onNodeWithText("Your 7 plan changes are saved on this device.", substring = true).assertExists()
+    }
+
+    @Test
     fun aBudgetOnTheServerStillOffersToSyncItsChanges() {
         show(sample = false, SyncConnection(serverReachable = true), waitingCount = 2)
 
@@ -94,6 +101,7 @@ class SyncOverviewCardTest {
         onRecover: () -> Unit = {},
         lastSyncedAtEpochMs: Long? = null,
         waitingKnown: Boolean = true,
+        syncError: String? = null,
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
@@ -104,7 +112,7 @@ class SyncOverviewCardTest {
                     waitingCount = waitingCount,
                     isSyncing = false,
                     connection = connection,
-                    syncError = null,
+                    syncError = syncError,
                     syncRecovery = recovery,
                     onRecover = onRecover,
                     lastSyncedAtEpochMs = lastSyncedAtEpochMs,

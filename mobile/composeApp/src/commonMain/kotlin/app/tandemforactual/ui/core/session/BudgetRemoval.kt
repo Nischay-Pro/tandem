@@ -79,6 +79,7 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
     planning.keyring.forget(budgetId)
     preferencesStore?.forgetBudgetServers(listOf(budgetId))
     forgetEarlierCopy(budgetId)
+    forgetEarlierVault(budgetId)
     forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
 }
