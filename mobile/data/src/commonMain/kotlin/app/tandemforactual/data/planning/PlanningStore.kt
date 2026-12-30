@@ -1,12 +1,15 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.UndoResult
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.inOneWrite
 import app.tandemforactual.data.store.requireWritable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -18,10 +21,10 @@ private val UNLISTED_TYPES = setOf(YearReviewSetting.TYPE, HiddenPurchase.TYPE, 
  * key, which [PlanningSync] exchanges with other devices; [writeLock] guards writes.
  */
 class PlanningStore(
-    private val dao: PlanningRecordDao,
-    private val budgetId: String,
+    internal val dao: PlanningRecordDao,
+    internal val budgetId: String,
     private val currentCipher: () -> PlanningCipher,
-    private val writeLock: WriteLock,
+    internal val writeLock: WriteLock,
     private val now: () -> Long,
 ) {
     constructor(
@@ -33,9 +36,9 @@ class PlanningStore(
     ) : this(dao, budgetId, { cipher }, writeLock, now)
 
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
-    private val cipher: PlanningCipher get() = currentCipher()
+    internal val cipher: PlanningCipher get() = currentCipher()
 
-    private val log = PlanningLog(dao, budgetId, now = now)
+    internal val log = PlanningLog(dao, budgetId, now = now)
     private val undoLog = PlanningUndo(dao, budgetId, log)
 
     private fun open(record: PlanningRecordEntity): JsonObject =
@@ -117,5 +120,27 @@ class PlanningStore(
     companion object {
         /** Planning and profile records are what a planning backup holds; anything else on the device stays out. */
         fun isBackedUp(recordType: String): Boolean = recordType.startsWith("planning.") || recordType.startsWith("profile.")
+    }
+}
+
+/**
+ * Saves [records] in one write to [database], which holds this store, so an interruption leaves none of them. [saved]
+ * hears how many are written so far.
+ */
+suspend fun PlanningStore.putAll(
+    database: TandemDatabase,
+    records: List<Triple<String, String, JsonObject>>,
+    saved: (Int) -> Unit,
+) {
+    writeLock.requireWritable(budgetId)
+    planningLock.withLock {
+        // A replaced copy would pass the writes on to another database, from inside this one's write.
+        dao.requireNotReplaced()
+        database.inOneWrite {
+            records.forEachIndexed { index, (recordId, recordType, body) ->
+                log.writeLocked(cipher, recordType, recordId, body, deleted = false)
+                saved(index + 1)
+            }
+        }
     }
 }

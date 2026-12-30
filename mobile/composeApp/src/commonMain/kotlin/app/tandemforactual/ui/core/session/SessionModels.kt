@@ -82,6 +82,8 @@ internal data class UndoNotice(
     val actionLabel: UiText? = null,
     /** True while the change is still being applied, so the countdown starts once people can see it. */
     val applying: (() -> Boolean)? = null,
+    /** A notice with this stays until the person closes it, which then runs it. */
+    val onClose: (suspend () -> Unit)? = null,
 )
 
 internal data class BudgetActionFeedback(

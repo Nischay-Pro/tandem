@@ -114,6 +114,7 @@ class PlanningBackupRestoreTest {
         {
             reports += it
         },
+        lasting = scope,
         restoreBudget = { backup, database, name, password, onUpload ->
             if (uploads) onUpload()
             restoreBudget(backup, database, name, password)
@@ -354,7 +355,12 @@ class PlanningBackupRestoreTest {
 
                 assertEquals(listOf<Pair<String, String?>>("Home (restored)" to null), uploads)
                 assertEquals(listOf(BudgetCatalogItem("b9", "Home (restored)", false)), opened)
-                assertEquals(uiText(Res.string.backup_restored_as_new, "Home (restored)") to InlineMessageKind.SUCCESS, reports.single())
+                val notice = session.transactions.undoNotices.single()
+                assertEquals(
+                    uiText(Res.string.backup_restored_as_new, "Home (restored)") to InlineMessageKind.SUCCESS,
+                    notice.message to notice.kind,
+                )
+                assertTrue(reports.isEmpty())
                 assertEquals(listOf("g1"), session.planning.backupRecords("b9")?.map { it.first })
                 assertTrue(session.planning.backupRecords("b1").isNullOrEmpty())
                 assertNull(flow.pendingRestore)
@@ -464,7 +470,7 @@ class PlanningBackupRestoreTest {
                 assertEquals(uploads, flow.pendingRestore != null)
                 wait.complete(RestoredBudget("b9", "Home", encrypted = true))
                 flow.settle()
-                assertEquals(if (uploads) 1 else 0, reports.size)
+                assertEquals(if (uploads) 1 else 0, session.transactions.undoNotices.size)
                 assertFalse(flow.uploading)
             }
         }
@@ -497,8 +503,9 @@ class PlanningBackupRestoreTest {
         runBlocking {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             val opened = mutableListOf<BudgetCatalogItem>()
+            val session = TandemMobileSession(TandemApiClient(), null, { 100L })
             val flow =
-                flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, _, name, _ ->
+                flow(session, this, reports) { _, _, name, _ ->
                     RestoredBudget("b9", name, encrypted = false)
                 }
             flow.openBudget = { opened += it }
@@ -509,7 +516,10 @@ class PlanningBackupRestoreTest {
             assertNull(flow.restoreError)
             assertNull(flow.pendingRestore)
             assertEquals(listOf(BudgetCatalogItem("b9", "Home (restored)", false)), opened)
-            val (message, kind) = reports.single()
+            val (message, kind) =
+                session.transactions.undoNotices
+                    .single()
+                    .run { message to kind }
             assertEquals(InlineMessageKind.WARNING, kind)
             assertEquals(uiText(Res.string.backup_restored_without_extras, "Home (restored)"), message)
         }

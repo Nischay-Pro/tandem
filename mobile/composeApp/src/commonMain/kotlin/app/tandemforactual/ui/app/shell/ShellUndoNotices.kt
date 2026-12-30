@@ -8,6 +8,7 @@ import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.core.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.platform.screenReaderRunning
 import app.tandemforactual.ui.core.session.UndoNotice
+import app.tandemforactual.ui.core.session.reportUnfinishedRestore
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
@@ -38,13 +40,14 @@ import app.tandemforactual.ui.design.feedback.swipeToDismissNotice
 import kotlinx.coroutines.launch
 
 /**
- * The live undo notices as a deck; every notice times out on its own, and all of them wait while the deck is hovered or
- * focused. A notice for a change still being applied waits until it lands.
+ * The live undo notices as a deck; a notice times out on its own unless it stays until closed, and all of them wait while
+ * the deck is hovered or focused. A notice for a change still being applied waits until it lands.
  */
 @Composable
 internal fun UndoNotices(ctx: ShellContext) {
     val transactions = ctx.mobileSession.transactions
     val notices by transactions.undoNoticeFlow.collectAsState()
+    LaunchedEffect(ctx.mobileSession) { ctx.mobileSession.reportUnfinishedRestore() }
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
@@ -70,9 +73,12 @@ private fun UndoNoticeCard(
 ) {
     val transactions = ctx.mobileSession.transactions
     val actionLabel = undoNoticeActionLabel(notice)?.resolve()
-    val dismiss = { transactions.dismissUndoNotice(notice.id) }
-    val applying = notice.applying?.invoke() == true
-    val countdown = rememberNoticeCountdown(undoNoticeTimeoutMillis(notice, actionLabel != null), paused || applying, dismiss)
+    val dismiss: () -> Unit = {
+        transactions.dismissUndoNotice(notice.id)
+        notice.onClose?.let { ctx.coroutineScope.launch { it() } }
+    }
+    val waits = paused || notice.applying?.invoke() == true || notice.onClose != null
+    val countdown = rememberNoticeCountdown(undoNoticeTimeoutMillis(notice, actionLabel != null), waits, dismiss)
     SurfaceCard(Modifier.swipeToDismissNotice(enabled = front, onDismiss = dismiss)) {
         Box {
             FeedbackMessageView(
@@ -97,7 +103,7 @@ private fun UndoNoticeCard(
                 ),
                 FeedbackPresentation.BANNER,
             )
-            NoticeCountdownBar(countdown, Modifier.align(Alignment.BottomCenter))
+            if (notice.onClose == null) NoticeCountdownBar(countdown, Modifier.align(Alignment.BottomCenter))
         }
     }
 }

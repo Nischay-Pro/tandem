@@ -50,8 +50,9 @@ internal class TransactionController(
         message: UiText,
         budgetId: String,
         kind: InlineMessageKind,
+        onClose: (suspend () -> Unit)? = null,
     ) {
-        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), kind = kind) }
+        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), kind = kind, onClose = onClose) }
     }
 
     /** Confirms a saved transaction in a notice and clears the form's banner, which only ever holds problems. */
@@ -96,10 +97,14 @@ internal class TransactionController(
         liveNotices.update { notices -> notices.filterNot { it.id == id } }
     }
 
-    /** Adds a notice in front of the live ones, dropping the oldest past [UNDO_NOTICE_STACK_LIMIT]. */
+    /** Adds a notice in front of the live ones, dropping the oldest timed one past [UNDO_NOTICE_STACK_LIMIT]. */
     internal fun pushUndoNotice(build: (id: Long) -> UndoNotice) {
         val notice = build(noticeIds.updateAndGet { it + 1 })
-        liveNotices.update { (it + notice).takeLast(UNDO_NOTICE_STACK_LIMIT) }
+        liveNotices.update { notices ->
+            val added = notices + notice
+            val timed = added.filter { it.onClose == null }.takeLast(UNDO_NOTICE_STACK_LIMIT)
+            added.filter { it.onClose != null || it in timed }
+        }
     }
 
     /** The notices whose Undo is working, so a second tap does nothing and the countdown waits. */
