@@ -27,15 +27,19 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.SignCheckFlagsEffect
 import app.tandemforactual.ui.core.ui.SignCheckResultMessage
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.usage.UsageSubject
+import app.tandemforactual.ui.core.usage.transactionCountText
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.IntroCard
+import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -123,7 +127,7 @@ internal fun BankConnectionsScreen(
         state.selectedAccountId = accountId
         navigation.open(AppRoute.ACCOUNT_DETAIL)
     }
-    BankConnectionsDialogs(ui, mobileSession, liveAccounts, linked, actions)
+    BankConnectionsDialogs(ui, mobileSession, state.selectedBudgetId, liveAccounts, linked, actions)
 }
 
 @Composable
@@ -168,7 +172,7 @@ private fun BankConnectionsContent(
         }
         ui.relinkFor?.let { target ->
             InlineMessage(
-                stringResource(Res.string.bank_relink_choose, target.name),
+                stringResource(Res.string.bank_relink_choose, maskedName(target.name)),
                 InlineMessageKind.INFO,
                 onDismiss = { ui.relinkFor = null },
             )
@@ -190,19 +194,14 @@ private fun BankConnectionsContent(
 private fun BankConnectionsDialogs(
     ui: BankConnectionsState,
     mobileSession: TandemMobileSession,
+    budgetId: String,
     liveAccounts: List<LiveAccountSummary>,
     linked: List<LinkedAccount>,
     actions: BankConnectionsActions,
 ) {
     ManageBankLinkDialog(ui.managing, onDismiss = { ui.managing = null }, onRelink = actions::relink, onUnlink = actions::confirmUnlink)
     ui.unlinking?.let { account ->
-        DestructiveConfirmationDialog(
-            title = stringResource(Res.string.bank_unlink_title, maskedName(account.name)),
-            message = stringResource(Res.string.bank_unlink_message),
-            confirmLabel = stringResource(Res.string.bank_unlink),
-            dismissLabel = stringResource(Res.string.bank_cancel),
-            onDismissRequest = { ui.unlinking = null },
-        ) { actions.unlink(account) }
+        UnlinkBankDialog(account, mobileSession, budgetId, onDismiss = { ui.unlinking = null }) { actions.unlink(account) }
     }
     BankBrowserLinkSheet(
         ui.browserProvider,
@@ -373,4 +372,27 @@ private fun ManageBankLinkDialog(
             )
         }
     }
+}
+
+@Composable
+internal fun UnlinkBankDialog(
+    account: LinkedAccount,
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.bank_unlink_title, maskedName(account.name)),
+        message = stringResource(Res.string.bank_unlink_message),
+        confirmLabel = stringResource(Res.string.bank_unlink),
+        dismissLabel = stringResource(Res.string.bank_cancel),
+        content = {
+            if (LocalMaskNames.current) {
+                transactionCountText(mobileSession, budgetId, UsageSubject.ACCOUNT, account.id)?.let { BodyText(it) }
+            }
+        },
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }

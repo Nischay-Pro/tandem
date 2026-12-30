@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.AmountTextField
 import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
@@ -116,7 +117,11 @@ internal fun AssignedAmountSheet(
                         AssignedAmountActions(mobileSession, sheets, canSave, save)
                     },
                 ) {
-                    Text("${category.name} · ${state.selectedMonth}", color = tandemPalette.muted, fontSize = TandemTypography.caption)
+                    Text(
+                        "${maskedName(category.name)} · ${state.selectedMonth}",
+                        color = tandemPalette.muted,
+                        fontSize = TandemTypography.caption,
+                    )
                     AmountTextField(
                         state.budgetDisplaySettings,
                         "assigned.amount",

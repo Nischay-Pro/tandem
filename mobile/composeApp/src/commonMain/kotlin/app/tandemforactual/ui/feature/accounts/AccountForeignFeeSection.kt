@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.CategoryChoiceDialog
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -123,7 +124,7 @@ private fun foreignFeeSummary(
 ): String {
     if (fee == null || !fee.isSet) return stringResource(Res.string.foreign_fee_summary_empty)
     val terms = state.foreignFeeTerms(fee, currency).ifEmpty { stringResource(Res.string.foreign_fee_summary_none) }
-    val category = fee.categoryId?.let { id -> categories.firstOrNull { it.id == id }?.name }
+    val category = fee.categoryId?.let { id -> categories.firstOrNull { it.id == id }?.name?.let { maskedName(it) } }
     return listOfNotNull(terms, stringResource(splitName(fee.split)), category).joinToString(" · ")
 }
 

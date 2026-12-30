@@ -170,6 +170,7 @@ internal fun openCustomReportActivity(
     }
     state.activitySearchQuery = ""
     state.activitySearchFocusRequest += 1
-    state.activitySearchFilters = customReportActivityFilters(source, drill, slice.name, formatCurrency(0L, state.budgetDisplaySettings))
+    state.activitySearchFilters =
+        customReportActivityFilters(source, drill, slice.name, formatCurrency(0L, state.budgetDisplaySettings), slice.named)
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }

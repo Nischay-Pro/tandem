@@ -64,6 +64,7 @@ import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.writeStatusLabel
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -139,7 +140,7 @@ internal fun SyncNeedsReviewSection(
         transactionsNeedingReview.forEachIndexed { index, operation ->
             val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
             SyncChangeRow(
-                title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
+                title = transaction?.payee?.let { maskedName(it) } ?: stringResource(Res.string.sync_transaction_fallback),
                 summary = transactionChangeSummary(operation, transaction, state, mobileSession),
                 status = stringResource(writeStatusLabel(operation.status)),
                 isRejected = operation.status == REJECTED_STATUS,
@@ -305,17 +306,9 @@ private fun patchChanges(
     buildList {
         patch?.longValue(AMOUNT_FIELD)?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
         val payeeId = patch?.stringValue(PAYEE_FIELD) ?: patch?.stringValue(PAYEE_ID_FIELD)
-        payeeId?.let { id ->
-            val value = mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: unnamedPayee(id)
-            add(stringResource(Res.string.sync_change_payee, value))
-        }
+        payeeId?.let { add(stringResource(Res.string.sync_change_payee, shownPayee(it, mobileSession))) }
         val categoryId = patch?.stringValue(CATEGORY_FIELD) ?: patch?.stringValue(CATEGORY_ID_FIELD)
-        categoryId?.let { id ->
-            val value =
-                mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
-                    ?: stringResource(Res.string.sync_value_uncategorized)
-            add(stringResource(Res.string.sync_change_category, value))
-        }
+        categoryId?.let { add(stringResource(Res.string.sync_change_category, shownCategory(it, mobileSession))) }
         patch?.stringValue(DATE_FIELD)?.let { add(stringResource(Res.string.sync_change_date, formatLiveDate(it))) }
         if (patch?.containsKey(NOTES_FIELD) == true) add(stringResource(Res.string.sync_change_notes_updated))
         patch?.booleanValue(CLEARED_FIELD)?.let {
@@ -326,12 +319,32 @@ private fun patchChanges(
         }
     }
 
+/** A real name is masked while names are hidden; the words standing in for a missing one aren't names. */
+@Composable
+private fun shownPayee(
+    id: String,
+    mobileSession: TandemMobileSession,
+): String {
+    val name = mobileSession.storedPayeeRecords.firstOrNull { it.recordId == id }?.recordName()
+    return name?.let { maskedName(it) } ?: unnamedPayee(id)
+}
+
+@Composable
+private fun shownCategory(
+    id: String,
+    mobileSession: TandemMobileSession,
+): String =
+    mobileSession.categoryRecords
+        .firstOrNull { it.recordId == id }
+        ?.recordName()
+        ?.let { maskedName(it) } ?: stringResource(Res.string.sync_value_uncategorized)
+
 @Composable
 internal fun scheduleActionTitle(
     action: String,
     scheduleName: String?,
 ): String {
-    val name = scheduleName ?: stringResource(Res.string.sync_schedule_fallback_name)
+    val name = scheduleName?.let { maskedName(it) } ?: stringResource(Res.string.sync_schedule_fallback_name)
     return when (action) {
         SKIP_ACTION -> stringResource(Res.string.sync_schedule_title_skip, name)
         POST_ACTION -> stringResource(Res.string.sync_schedule_title_post, name)

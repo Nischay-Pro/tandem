@@ -4794,6 +4794,7 @@
         <item quantity="one">Would have caught %1$d past transaction and missed %2$d.</item>
         <item quantity="other">Would have caught %1$d past transactions and missed %2$d.</item>
     </plurals>
+    <string name="rules_suggestion_names_hidden">Show names to add this rule.</string>
     <string name="rules_suggestion_title">“%1$s” → %2$s</string>
     <string name="rules_tags">Tags</string>
     <string name="rules_text">Text</string>
@@ -5412,7 +5413,7 @@
     <string name="session_edit_discarded">Your edit was discarded. Actual wasn’t changed.</string>
     <string name="session_edit_transaction_wrong_account">Sign in to this budget’s account to edit it.</string>
     <string name="session_edit_transactions_wrong_account">Sign in to this budget’s account to edit them.</string>
-    <string name="session_erase_loss">%1$s haven’t synced anywhere else. Erasing deletes them for good.</string>
+    <string name="session_erase_loss">Not synced anywhere else: %1$s. Erasing loses this data for good.</string>
     <plurals name="session_erase_loss_debt_details">
         <item quantity="one">%1$s debt detail</item>
         <item quantity="other">%1$s debt details</item>
@@ -5429,7 +5430,7 @@
         <item quantity="one">%1$s other planning detail</item>
         <item quantity="other">%1$s other planning details</item>
     </plurals>
-    <string name="session_erase_loss_other_budgets">%1$s haven’t synced anywhere else. Erasing deletes them for good. Some belong to other budgets. Open each of those budgets to back them up.</string>
+    <string name="session_erase_loss_other_budgets">Not synced anywhere else: %1$s. Erasing loses this data for good. Some of it belongs to other budgets. Open each of those budgets to back it up.</string>
     <plurals name="session_erase_loss_payment_formats">
         <item quantity="one">%1$s payment format</item>
         <item quantity="other">%1$s payment formats</item>
@@ -6081,6 +6082,10 @@
     <plurals name="shared_bills_pays_every">
         <item quantity="one">pays every %1$d month</item>
         <item quantity="other">pays every %1$d months</item>
+    </plurals>
+    <plurals name="shared_bills_people_count">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
     </plurals>
     <string name="shared_bills_person">Person %1$d</string>
     <string name="shared_bills_person_detail">Their share and how their payments look in your bank</string>

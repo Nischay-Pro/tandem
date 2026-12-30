@@ -10,8 +10,16 @@ import app.tandemforactual.data.store.categoryGroupUsage
 import app.tandemforactual.data.store.categoryUsage
 import app.tandemforactual.data.store.payeeUsage
 import app.tandemforactual.data.store.ruleUsage
+import app.tandemforactual.ui.core.MASKED_NAME
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal enum class UsageSubject {
     PAYEE,
@@ -70,4 +78,31 @@ internal suspend fun loadRecordUsage(
     } catch (_: Exception) {
         UsageState.Unavailable
     }
+}
+
+/** How many transactions [recordId] has, for a question that can't name it; null until counted. */
+@Composable
+internal fun transactionCountText(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    subject: UsageSubject,
+    recordId: String,
+): String? {
+    val usage = rememberRecordUsage(mobileSession, budgetId, subject, recordId) as? UsageState.Ready ?: return null
+    val count = usage.usage.transactions
+    return pluralStringResource(Res.plurals.session_bulk_transaction_count, count.toInt(), formatInteger(count))
+}
+
+/** [name], or while names are hidden its dots with how many transactions it has, to say which one is meant. */
+@Composable
+internal fun countedName(
+    name: String,
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    subject: UsageSubject,
+    recordId: String,
+): String {
+    if (!LocalMaskNames.current) return name
+    val count = transactionCountText(mobileSession, budgetId, subject, recordId) ?: return MASKED_NAME
+    return stringResource(Res.string.session_dot_pair, MASKED_NAME, count)
 }

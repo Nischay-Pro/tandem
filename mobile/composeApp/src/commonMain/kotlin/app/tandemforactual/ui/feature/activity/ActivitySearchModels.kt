@@ -233,6 +233,7 @@ internal fun newSavedSearchId(): String = Uuid.random().toString()
 private val NAME_FIELDS =
     setOf(
         ActivitySearchField.TAG,
+        ActivitySearchField.TAG_SET,
         ActivitySearchField.ACCOUNT,
         ActivitySearchField.CATEGORY,
         ActivitySearchField.CATEGORY_GROUP,

@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TouchTarget
@@ -124,7 +125,7 @@ internal fun TransactionTemplatesRow(
     ) {
         templates.forEach { template ->
             TemplateChip(
-                "${template.payeeName} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
+                "${maskedName(template.payeeName)} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
                 onLongClick = { pendingDelete = template },
             ) { state.applyTemplate(template, mobileSession.accountRecords) }
         }
@@ -135,7 +136,7 @@ internal fun TransactionTemplatesRow(
             message =
                 stringResource(
                     Res.string.transactions_remove_template_message,
-                    template.payeeName,
+                    maskedName(template.payeeName),
                     state.maskAmount(state.formatAmount(template.amountMinor)),
                 ),
             confirmLabel = stringResource(Res.string.transactions_remove),

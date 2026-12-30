@@ -15,6 +15,8 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -26,6 +28,7 @@ import app.tandemforactual.ui.generated.resources.rules_payees_need_rule
 import app.tandemforactual.ui.generated.resources.rules_payees_need_rule_detail
 import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_all
 import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_some
+import app.tandemforactual.ui.generated.resources.rules_suggestion_names_hidden
 import app.tandemforactual.ui.generated.resources.rules_suggestion_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
@@ -134,20 +137,25 @@ internal fun PayeeRuleSuggestionsCard(
         }
     }
     if (suggestions.isEmpty()) return
+    // Both sides of a masked suggestion are dots, so it can't be added without seeing what it matches.
+    val canAdd = enabled && !LocalMaskNames.current
     SectionCard(
         stringResource(Res.string.rules_payees_need_rule),
-        detail = stringResource(Res.string.rules_payees_need_rule_detail),
+        detail =
+            stringResource(
+                if (LocalMaskNames.current) Res.string.rules_suggestion_names_hidden else Res.string.rules_payees_need_rule_detail,
+            ),
     ) {
         suggestions.take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
             ListRow(
-                stringResource(Res.string.rules_suggestion_title, suggestion.match, suggestion.payeeName),
+                stringResource(Res.string.rules_suggestion_title, maskedName(suggestion.match), maskedName(suggestion.payeeName)),
                 suggestionTally(suggestion).resolve(),
-                trailing = stringResource(Res.string.rules_add_rule),
+                trailing = if (LocalMaskNames.current) null else stringResource(Res.string.rules_add_rule),
                 leading = RowLeading.Icon(Lucide.Wand),
                 options = ListRowOptions(muted = !enabled),
                 onClick =
-                    if (enabled) {
+                    if (canAdd) {
                         {
                             suggestion.toRuleDraft().toRequestBody { null }.getOrNull()?.let { body ->
                                 val password = state.encryptedPassword.takeIf { it.isNotBlank() }

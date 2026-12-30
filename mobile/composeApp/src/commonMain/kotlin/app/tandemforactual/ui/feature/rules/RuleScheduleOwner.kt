@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.OP_FIELD
 import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
@@ -34,7 +35,11 @@ internal fun RuleOwnedByScheduleNotice(
     scheduleRecords: List<BudgetRecordEntity>,
     onEditSchedule: (String) -> Unit,
 ) {
-    val name = scheduleRecords.firstOrNull { it.recordId == scheduleId }?.recordName() ?: stringResource(Res.string.schedules_unnamed)
+    val name =
+        maskedNameOr(
+            scheduleRecords.firstOrNull { it.recordId == scheduleId }?.recordName(),
+            stringResource(Res.string.schedules_unnamed),
+        )
     InlineMessage(
         stringResource(Res.string.rules_owned_by_schedule, name),
         InlineMessageKind.INFO,

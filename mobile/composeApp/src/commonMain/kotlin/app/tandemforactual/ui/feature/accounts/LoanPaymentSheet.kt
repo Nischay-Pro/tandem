@@ -45,8 +45,6 @@ import app.tandemforactual.ui.core.state.transactionTakesCategory
 import app.tandemforactual.ui.core.ui.AccountActionDropdown
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -62,14 +60,12 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_close_category
 import app.tandemforactual.ui.generated.resources.accounts_loan_choose_account
 import app.tandemforactual.ui.generated.resources.accounts_loan_paid_from
-import app.tandemforactual.ui.generated.resources.accounts_loan_payment_explainer
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_amount
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_title
 import app.tandemforactual.ui.generated.resources.accounts_uncategorized
 import app.tandemforactual.ui.generated.resources.loan_payment_note_escrow
 import app.tandemforactual.ui.generated.resources.loan_payment_note_interest
 import app.tandemforactual.ui.generated.resources.loan_payment_note_transfer
-import app.tandemforactual.ui.generated.resources.loan_payment_partly_recorded
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
@@ -257,17 +253,10 @@ internal fun LoanPaymentSheet(
                     SourcePicker(sources, chosenSource) { sourceId = it }
                     LoanCategoryPicker(mobileSession, chosenSource, transferPayee, categoryId) { categoryId = it }
                 } else {
-                    PaymentRow(
-                        stringResource(Res.string.accounts_loan_paid_from),
-                        sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
-                        ConceptIcons.account,
-                    )
+                    PaidFromRow(mobileSession, budgetId, started.sourceId, sources)
                 }
                 LoanPaymentAmounts(state, payment, escrowText, started == null) { escrowText = it }
-                BodyText(stringResource(Res.string.accounts_loan_payment_explainer, loan.name))
-                if (started != null) {
-                    InlineMessage(stringResource(Res.string.loan_payment_partly_recorded, loan.name), InlineMessageKind.WARNING)
-                }
+                LoanExplanation(mobileSession, budgetId, loan, partlyRecorded = started != null)
                 mobileSession.transactionWriteMessage?.let { BodyText(it.resolve()) }
             }
         }

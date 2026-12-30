@@ -56,6 +56,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -300,8 +301,12 @@ private fun RegionPlans(
         val sharing = profiles.filter { RetirementPlans.byId(it.planId)?.usesRoomOf(plan.id) == true }
         val accountName =
             profile.accountIds
-                .mapNotNull { id -> context.liveAccounts.firstOrNull { it.id == id }?.name }
-                .takeIf { it.isNotEmpty() }
+                .mapNotNull { id ->
+                    context.liveAccounts
+                        .firstOrNull { it.id == id }
+                        ?.name
+                        ?.let { maskedName(it) }
+                }.takeIf { it.isNotEmpty() }
                 ?.joinToString(", ")
         val (years, missingRates) = context.totals(plan, profile, listOf(profile) + sharing)
         PlanCard(

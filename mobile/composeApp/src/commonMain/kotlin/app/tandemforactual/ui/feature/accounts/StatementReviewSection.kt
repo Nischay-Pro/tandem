@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.importing.pairedRow
 import app.tandemforactual.ui.core.importing.rowLabel
 import app.tandemforactual.ui.core.importing.statementActionLabel
 import app.tandemforactual.ui.core.importing.statementDayDistance
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -222,7 +223,7 @@ private fun StatementReviewRow(
             title = payeeName,
             trailing = money(row.row.amountMinor),
             leading = RowLeading.Payee(payeeName),
-            options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true, readable = true),
+            options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true),
             onClick = onToggle,
             subtitleContent = {
                 TextWithBadge(statementActionLabel(row, action).resolve(), badgeColor = statusColor(action)) {
@@ -245,7 +246,7 @@ private fun ExistingTransactionText(existing: StatementLedgerTransaction) {
     Text(
         stringResource(
             Res.string.accounts_import_in_actual,
-            existing.payeeName ?: existing.importedPayee ?: stringResource(Res.string.accounts_no_payee),
+            maskedNameOr(existing.payeeName ?: existing.importedPayee, stringResource(Res.string.accounts_no_payee)),
             displayTransactionDate(existing.date),
         ),
         color = tandemPalette.text,
@@ -316,9 +317,10 @@ private fun StatementRowChoices(
 
 @Composable
 private fun candidateName(candidate: StatementCandidate): String =
-    candidate.transaction.payeeName?.takeIf(String::isNotBlank)
-        ?: candidate.transaction.importedPayee?.takeIf(String::isNotBlank)
-        ?: stringResource(Res.string.accounts_no_payee)
+    maskedNameOr(
+        candidate.transaction.payeeName?.takeIf(String::isNotBlank) ?: candidate.transaction.importedPayee,
+        stringResource(Res.string.accounts_no_payee),
+    )
 
 @Composable
 private fun candidateDetail(

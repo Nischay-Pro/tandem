@@ -12,9 +12,11 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
+import app.tandemforactual.data.regions.ca.retirement.rrsp.Rrsp
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
@@ -73,6 +75,10 @@ class HideNamesSweepTest {
                 AppRoute.MONTHLY_REVIEW,
                 AppRoute.SCHEDULES,
                 AppRoute.TAGS,
+                AppRoute.SHARED_BILL,
+                AppRoute.SHARED_BILLS,
+                AppRoute.DEBT_PAYOFF,
+                AppRoute.MANAGE_PAYEES,
             )
         assertTrue(expected.all { it.name in shown }, "shown on: $shown")
         assertTrue(found.any { "Marisol" in it }, "no note seen: $found")
@@ -91,6 +97,8 @@ class HideNamesSweepTest {
                 privacyModeEnabled = hideNames
                 privacyMaskNames = hideNames
                 selectedTransactionIsLive = true
+                selectedSharedBillId = "rent"
+                selectedSharedBillMemberTag = "maria"
                 experienceSettingsJson =
                     encodeExperienceSettings(mapOf(selectedBudgetId to ExperienceSettings(selectedGoals = FinancialGoal.entries.toSet())))
             }
@@ -119,9 +127,7 @@ class HideNamesSweepTest {
                 payeeRecords = listOf(record("payee", "costco", LONG_PAYEE, "{}"))
                 transactionRecords = listOf(split)
             }
-        runBlocking { session.planning.saveSavingsGoal("budget", SavingsGoal("trip", GOAL_NAME, 500_000, "USD")) }
-        session.planning.sharedBills =
-            listOf(SharedBill("rent", BILL_NAME, "rent-shared", listOf(SharedBillMember("Maria", "maria", 60_000)), startMonth = "2026-01"))
+        seedPlanning(session)
         val shown = mutableStateOf(SWEPT_ROUTES.first())
         composeTestRule.setContent {
             val route = shown.value
@@ -213,54 +219,22 @@ class HideNamesSweepTest {
                 AppRoute.PERMISSIONS,
                 AppRoute.SETUP_COMPLETE,
                 AppRoute.PERSONALIZE,
-                AppRoute.HOME_LAYOUT,
-                AppRoute.BUDGET_RULES,
                 AppRoute.NEW_TRANSACTION,
                 AppRoute.EDIT_TRANSACTION,
                 AppRoute.CHOOSE_PAYEE,
-                AppRoute.MANAGE_PAYEES,
                 AppRoute.CHOOSE_CATEGORY,
-                AppRoute.CONFLICT_REVIEW,
-                AppRoute.APPEARANCE,
-                AppRoute.BUDGET_PREFERENCES,
-                AppRoute.SYNC_PREFERENCES,
-                AppRoute.SERVER_DEVICE,
                 AppRoute.PLANNING_RECOVERY_KEY,
                 AppRoute.APP_PERMISSIONS,
-                AppRoute.LOCAL_DATA,
-                AppRoute.RECEIPT_PHOTOS,
-                AppRoute.AUTOMATION,
-                AppRoute.CONNECTED_SERVICES,
-                AppRoute.WATCH,
                 AppRoute.ABOUT,
                 AppRoute.MERCHANT_ICON_LICENSES,
-                AppRoute.DEBT_PAYOFF,
-                AppRoute.DATA_HEALTH,
-                AppRoute.REVIEW_TRANSACTIONS,
-                AppRoute.RETIREMENT,
                 AppRoute.RETIREMENT_SETUP,
-                AppRoute.RRSP_ROOM,
-                AppRoute.RETIREMENT_MATCH,
-                AppRoute.RETIREMENT_LIMITS,
                 AppRoute.RESIDENCE,
                 AppRoute.RESIDENCE_PERIOD,
                 AppRoute.RELOCATION,
                 AppRoute.PUBLIC_PENSIONS,
-                AppRoute.WHAT_IF,
-                AppRoute.EXTRA_MONEY,
-                AppRoute.GOAL_TIMELINE,
-                AppRoute.SHARED_BILLS,
-                AppRoute.SHARED_BILL,
                 AppRoute.SHARED_BILL_EDIT,
-                AppRoute.SHARED_BILL_PAYMENT,
-                AppRoute.CUSTOM_REPORT,
-                AppRoute.EXPORT,
                 AppRoute.EXCHANGE_RATES,
-                AppRoute.CRYPTO_HOLDINGS,
-                AppRoute.HOUSEHOLD,
                 AppRoute.HOUSEHOLD_SETUP,
-                AppRoute.PAYCHECK_PLANNER,
-                AppRoute.RETAIL_ORDERS,
             )
         val SWEPT_ROUTES =
             listOf(
@@ -270,6 +244,10 @@ class HideNamesSweepTest {
                 AppRoute.CATEGORY_DETAIL,
                 AppRoute.SCHEDULES,
                 AppRoute.TAGS,
+                AppRoute.SHARED_BILL,
+                AppRoute.SHARED_BILLS,
+                AppRoute.DEBT_PAYOFF,
+                AppRoute.MANAGE_PAYEES,
                 AppRoute.ACCOUNTS,
                 AppRoute.ACCOUNT_DETAIL,
                 AppRoute.ACCOUNT_OPTIONS,
@@ -299,6 +277,47 @@ class HideNamesSweepTest {
                 AppRoute.NOTIFICATIONS,
                 AppRoute.SECURITY_PRIVACY,
                 AppRoute.YEAR_REVIEW,
+                AppRoute.HOME_LAYOUT,
+                AppRoute.BUDGET_RULES,
+                AppRoute.CONFLICT_REVIEW,
+                AppRoute.APPEARANCE,
+                AppRoute.BUDGET_PREFERENCES,
+                AppRoute.SYNC_PREFERENCES,
+                AppRoute.SERVER_DEVICE,
+                AppRoute.HOUSEHOLD,
+                AppRoute.RETAIL_ORDERS,
+                AppRoute.PAYCHECK_PLANNER,
+                AppRoute.CRYPTO_HOLDINGS,
+                AppRoute.RECEIPT_PHOTOS,
+                AppRoute.CONNECTED_SERVICES,
+                AppRoute.WATCH,
+                AppRoute.AUTOMATION,
+                AppRoute.LOCAL_DATA,
+                AppRoute.EXPORT,
+                AppRoute.CUSTOM_REPORT,
+                AppRoute.SHARED_BILL_PAYMENT,
+                AppRoute.SHARED_BILL,
+                AppRoute.SHARED_BILLS,
+                AppRoute.GOAL_TIMELINE,
+                AppRoute.EXTRA_MONEY,
+                AppRoute.WHAT_IF,
+                AppRoute.RETIREMENT_LIMITS,
+                AppRoute.RRSP_ROOM,
+                AppRoute.RETIREMENT_MATCH,
+                AppRoute.RETIREMENT,
+                AppRoute.DEBT_PAYOFF,
+                AppRoute.REVIEW_TRANSACTIONS,
+                AppRoute.DATA_HEALTH,
+                AppRoute.MANAGE_PAYEES,
             )
     }
+}
+
+private fun seedPlanning(session: TandemMobileSession) {
+    runBlocking {
+        session.planning.saveSavingsGoal("budget", SavingsGoal("trip", GOAL_NAME, 500_000, "USD"))
+        session.planning.saveRetirementProfile("budget", RetirementProfile(Rrsp.id, accountIds = listOf("checking")))
+    }
+    session.planning.sharedBills =
+        listOf(SharedBill("rent", BILL_NAME, "rent-shared", listOf(SharedBillMember("Maria", "maria", 60_000)), startMonth = "2026-01"))
 }

@@ -97,7 +97,7 @@ class EraseDataConfirmationTest {
         }
         show()
 
-        awaitText("2 goals and 1 shared bill haven’t synced anywhere else. Erasing deletes them for good.")
+        awaitText("Not synced anywhere else: 2 goals and 1 shared bill. Erasing loses this data for good.")
         composeTestRule.onNodeWithText("Erase").assertIsEnabled()
         composeTestRule.onNodeWithText("Back up first").performClick()
         composeTestRule.runOnIdle { assertEquals(AppRoute.EXPORT, opened) }
@@ -111,7 +111,7 @@ class EraseDataConfirmationTest {
         }
         show()
 
-        awaitText("1 goal haven’t synced anywhere else. Erasing deletes them for good.")
+        awaitText("Not synced anywhere else: 1 goal. Erasing loses this data for good.")
     }
 
     @Test

@@ -13,6 +13,7 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -268,27 +269,27 @@ class HideNamesDialogsTest {
 
     private fun assertNoneOf(names: List<String>) {
         composeTestRule.waitForIdle()
-        val read = readTexts()
+        val read = composeTestRule.spokenTexts()
         assertTrue(read.any { MASKED_NAME in it }, "nothing masked was shown: $read")
         val leaks = read.filter { text -> names.any { it in text } }
         assertTrue(leaks.isEmpty(), "shown or spoken: $leaks")
     }
-
-    private fun readTexts(): List<String> =
-        composeTestRule
-            .onAllNodes(SemanticsMatcher("any node") { true })
-            .fetchSemanticsNodes()
-            .filter { SemanticsProperties.EditableText !in it.config }
-            .flatMap { node ->
-                node.config
-                    .getOrNull(SemanticsProperties.Text)
-                    .orEmpty()
-                    .map { it.text } +
-                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
-                    listOfNotNull(
-                        node.config.getOrNull(SemanticsProperties.StateDescription),
-                        node.config.getOrNull(SemanticsProperties.PaneTitle),
-                        node.config.getOrNull(SemanticsActions.OnClick)?.label,
-                    )
-            }
 }
+
+/** Everything the screen shows or a screen reader says, fields being typed in aside. */
+internal fun ComposeContentTestRule.spokenTexts(): List<String> =
+    onAllNodes(SemanticsMatcher("any node") { true })
+        .fetchSemanticsNodes()
+        .filter { SemanticsProperties.EditableText !in it.config }
+        .flatMap { node ->
+            node.config
+                .getOrNull(SemanticsProperties.Text)
+                .orEmpty()
+                .map { it.text } +
+                node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                listOfNotNull(
+                    node.config.getOrNull(SemanticsProperties.StateDescription),
+                    node.config.getOrNull(SemanticsProperties.PaneTitle),
+                    node.config.getOrNull(SemanticsActions.OnClick)?.label,
+                )
+        }

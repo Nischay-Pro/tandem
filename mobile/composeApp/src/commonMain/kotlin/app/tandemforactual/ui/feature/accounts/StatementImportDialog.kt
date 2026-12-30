@@ -28,6 +28,9 @@ import app.tandemforactual.ui.core.importing.summary
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.ui.CsvColumnPicker
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.hidingNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -134,8 +137,8 @@ internal fun StatementImportDialog(
             )
             ListRow(
                 stringResource(Res.string.header_account),
-                trailing = content.accountName,
-                leading = RowLeading.Account(content.accountName),
+                trailing = maskedName(content.accountName),
+                leading = RowLeading.Account(content.accountName).hidingNames(LocalMaskNames.current),
             )
             StatementParseStatus(content, busy, callbacks.onRetryLedger)
             actionMessage?.let { InlineMessage(it, actionMessageKind) }

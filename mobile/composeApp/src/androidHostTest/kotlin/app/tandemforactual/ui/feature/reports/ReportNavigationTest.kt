@@ -233,7 +233,7 @@ class ReportNavigationTest {
                 ActivitySearchFilter(
                     ActivitySearchField.TAG_SET,
                     "trip food#Weekly",
-                    uiText(Res.string.activity_search_tag_set, "#food + #trip"),
+                    uiText(Res.string.activity_search_tag_set, named("#food + #trip")),
                 ),
                 dates,
             ),

@@ -93,6 +93,7 @@ internal fun ReportStackedBarGraph(
     val update = rememberUpdatedState<(Int?) -> Unit> { scrub = it }
     val width = remember { FloatArray(1) }
     val description = stringResource(Res.string.reports_chart)
+    val shown = series.map { it.shownName() }
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_graph_time_hint)) {
         SectionCardBody {
             Canvas(
@@ -103,7 +104,10 @@ internal fun ReportStackedBarGraph(
                         List(intervals.size) { 0L },
                         description,
                         scrub ?: intervals.lastIndex,
-                        { i -> "${intervals[i]}, " + series.joinToString { "${it.name} ${state.maskedCurrency(it.values[i])}" } },
+                        { i ->
+                            "${intervals[i]}, " +
+                                shown.indices.joinToString { "${shown[it]} ${state.maskedCurrency(series[it].values[i])}" }
+                        },
                         null,
                         "",
                         update,
@@ -138,22 +142,23 @@ internal fun ReportLineGraph(
 ) {
     if (intervals.isEmpty()) return
     val trend = stringResource(Res.string.reports_graph_trend_line)
+    val shown = series.map { it.shownName() }
     val lines =
-        remember(series, report.showTrendLines, trend) {
-            series.map { ChartLine(it.name, it.values, it.color, dashed = false) } +
-                if (report.showTrendLines) series.mapNotNull { it.trendLine(trend) } else emptyList()
+        remember(series, shown, report.showTrendLines, trend) {
+            series.mapIndexed { i, line -> ChartLine(shown[i], line.values, line.color, dashed = false) } +
+                if (report.showTrendLines) series.indices.mapNotNull { series[it].trendLine("${shown[it]} $trend") } else emptyList()
         }
     var scrub by remember(series) { mutableStateOf<Int?>(null) }
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_graph_time_hint)) {
         SectionCardBody {
             LinesChart(
                 lines,
-                series.joinToString { it.name },
+                shown.joinToString(),
                 TIME_GRAPH_HEIGHT,
                 selected = scrub,
                 marker = null,
                 accessibilityPointDescription = { i ->
-                    "${intervals[i]}, " + series.joinToString { "${it.name} ${state.maskedCurrency(it.values[i])}" }
+                    "${intervals[i]}, " + shown.indices.joinToString { "${shown[it]} ${state.maskedCurrency(series[it].values[i])}" }
                 },
                 edgeLabels = intervals.first() to intervals.last(),
                 onScrub = { scrub = it },
@@ -172,11 +177,11 @@ internal fun stackedBarIndexAt(
 ): Int = if (width <= 0f || count == 0) 0 else (x / width * count).toInt().coerceIn(0, count - 1)
 
 /** A series' trend line as Actual fits it, dashed and named "[name] trend". */
-private fun ReportSeries.trendLine(suffix: String): ChartLine? {
+private fun ReportSeries.trendLine(label: String): ChartLine? {
     val (start, end) = reportTrendLine(values) ?: return null
     val last = values.lastIndex
     val points = values.indices.map { i -> (start + (end - start) * i / last).roundToLong() }
-    return ChartLine("$name $suffix", points, color, dashed = true)
+    return ChartLine(label, points, color, dashed = true)
 }
 
 @Composable
@@ -209,7 +214,7 @@ private fun IntervalBreakdown(
     AnimatedVisibility(scrub != null, enter = fadeIn() + expandVertically(), exit = fadeOut() + shrinkVertically()) {
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Text(intervals[shown], color = palette.text, fontSize = TandemTypography.caption)
-            items.forEach { item -> BreakdownRow(item.color, item.name, state.maskedCurrency(item.values[shown]), bold = false) }
+            items.forEach { item -> BreakdownRow(item.color, item.shownName(), state.maskedCurrency(item.values[shown]), bold = false) }
             BreakdownRow(null, stringResource(Res.string.home_total), state.maskedCurrency(series.sumOf { it.values[shown] }), bold = true)
         }
     }

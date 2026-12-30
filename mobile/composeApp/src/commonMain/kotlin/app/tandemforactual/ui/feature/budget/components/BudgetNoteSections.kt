@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.NoteEditor
 import app.tandemforactual.ui.core.ui.NoteSection
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_category_note
@@ -42,7 +43,7 @@ internal fun CategoryNoteSection(
     val editor =
         NoteEditor(
             stringResource(Res.string.budget_category_note),
-            category.name,
+            maskedName(category.name),
             stringResource(Res.string.budget_category_note_placeholder),
             state.readOnlyMode,
         ) { draft ->
@@ -67,7 +68,7 @@ internal fun CategoryGroupNoteSection(
     val editor =
         NoteEditor(
             stringResource(Res.string.budget_group_note),
-            group.name,
+            maskedName(group.name),
             stringResource(Res.string.budget_group_note_placeholder),
             state.readOnlyMode,
         ) { draft ->
