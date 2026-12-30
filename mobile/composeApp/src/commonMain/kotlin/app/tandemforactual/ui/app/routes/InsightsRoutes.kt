@@ -88,8 +88,12 @@ internal val insightsMenu: List<MenuEntry> =
     listOf(
         MenuEntry(125) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Gift, uiText(Res.string.menu_year_review), uiText(Res.string.menu_year_review_hint)) {
-                    open(AppRoute.YEAR_REVIEW)
+                if (yearReview) {
+                    AppMenuItem(Lucide.Gift, uiText(Res.string.menu_year_review), uiText(Res.string.menu_year_review_hint)) {
+                        open(AppRoute.YEAR_REVIEW)
+                    }
+                } else {
+                    null
                 }
             }
         },

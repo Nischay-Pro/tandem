@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.insights
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.namesHidden
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.insights_year_review_biggest_one_off
 import app.tandemforactual.ui.generated.resources.insights_year_review_biggest_purchase
@@ -34,17 +36,19 @@ internal fun YearReviewMomentsPage(
     state: AppState,
     report: YearReviewFigures,
 ) {
-    val purchase = report.biggestPurchase ?: return
-    val weekday = report.mostTransactionsWeekday?.takeIf { report.mostTransactionsWeekdayCount >= MIN_WEEKDAY_PURCHASES }
+    if (!yearReviewHasMoments(report)) return
+    val hidden = yearReviewHiddenHere(report)
+    val moments =
+        Moments(
+            weekday = report.mostTransactionsWeekday?.takeIf { report.mostTransactionsWeekdayCount >= MIN_WEEKDAY_PURCHASES },
+            purchase = report.largestPurchases.firstOrNull { it.id !in hidden },
+            hidden = hidden,
+            undoable = LocalYearReviewHiding.current?.justHidden?.takeIf { it in hidden },
+        )
+    val weekday = moments.weekday
     YearReviewPageLayout(
         title = stringResource(Res.string.insights_year_review_story_highlights),
-        hero = {
-            if (weekday == null) {
-                PurchaseTicket(state, report, purchase)
-            } else {
-                YearReviewFigure(fullWeekdayName(weekday))
-            }
-        },
+        hero = { MomentsHero(state, report, moments) },
         // Away from its figure the sentence is read with the day it speaks of.
         sentence = weekday?.let { { WeekdayHabit(report.weekdayPurchaseCounts, fullWeekdayName(it)) } },
         together =
@@ -56,35 +60,92 @@ internal fun YearReviewMomentsPage(
                     }
                 }
             },
-    ) {
-        if (weekday == null) {
-            emptyList()
-        } else {
-            listOf(
-                yearReviewWeekdayAtom(
-                    report.weekdayPurchaseCounts,
-                    yearReviewWeekOrder(state.budgetDisplaySettings?.firstDayOfWeekIdx, weekdaysInLocaleOrder()),
-                ),
-                YearReviewAtom(
-                    pieces =
-                        listOf(
-                            YearReviewAtom { YearReviewTicketPiece { PurchaseTicketTop(state, report, purchase) } },
-                            YearReviewAtom { YearReviewTicketPiece { PurchaseTicketStub(state, report, purchase) } },
-                        ),
-                ) { PurchaseTicket(state, report, purchase) },
-            )
+    ) { momentsDetail(state, report, moments) }
+}
+
+/** What the page has to show: a day, a purchase that isn't hidden, and the ways back to the ones that are. */
+private class Moments(
+    val weekday: Int?,
+    val purchase: YearReviewPurchase?,
+    val hidden: Set<String>,
+    val undoable: String?,
+)
+
+@Composable
+private fun MomentsHero(
+    state: AppState,
+    report: YearReviewFigures,
+    moments: Moments,
+) {
+    when {
+        moments.weekday != null -> {
+            YearReviewFigure(fullWeekdayName(moments.weekday))
         }
+
+        moments.purchase != null -> {
+            PurchaseWithHide(state, moments.purchase, report, moments)
+        }
+
+        else -> {
+            YearReviewHideSlot(state, null, moments.undoable, moments.hidden)
+        }
+    }
+}
+
+@Composable
+private fun momentsDetail(
+    state: AppState,
+    report: YearReviewFigures,
+    moments: Moments,
+): List<YearReviewAtom> {
+    if (moments.weekday == null) return emptyList()
+    val weekdays =
+        yearReviewWeekdayAtom(
+            report.weekdayPurchaseCounts,
+            yearReviewWeekOrder(state.budgetDisplaySettings?.firstDayOfWeekIdx, weekdaysInLocaleOrder()),
+        )
+    val last =
+        moments.purchase?.let { purchaseAtom(state, it, report, moments) }
+            ?: YearReviewAtom { YearReviewHideSlot(state, null, moments.undoable, moments.hidden) }
+    return listOf(weekdays, last)
+}
+
+private fun purchaseAtom(
+    state: AppState,
+    purchase: YearReviewPurchase,
+    report: YearReviewFigures,
+    moments: Moments,
+): YearReviewAtom =
+    YearReviewAtom(
+        pieces =
+            listOf(
+                YearReviewAtom { YearReviewTicketPiece { PurchaseTicketTop(state, purchase) } },
+                YearReviewAtom { YearReviewTicketPiece { PurchaseTicketStub(state, report, purchase) } },
+                YearReviewAtom { YearReviewHideSlot(state, purchase, moments.undoable, moments.hidden) },
+            ),
+    ) { PurchaseWithHide(state, purchase, report, moments) }
+
+@Composable
+private fun PurchaseWithHide(
+    state: AppState,
+    purchase: YearReviewPurchase,
+    report: YearReviewFigures,
+    moments: Moments,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        PurchaseTicket(state, purchase, report)
+        YearReviewHideSlot(state, purchase, moments.undoable, moments.hidden)
     }
 }
 
 @Composable
 private fun PurchaseTicket(
     state: AppState,
-    report: YearReviewFigures,
     purchase: YearReviewPurchase,
+    report: YearReviewFigures,
 ) {
     YearReviewTicket(
-        top = { PurchaseTicketTop(state, report, purchase) },
+        top = { PurchaseTicketTop(state, purchase) },
         stub = { PurchaseTicketStub(state, report, purchase) },
     )
 }
@@ -92,19 +153,18 @@ private fun PurchaseTicket(
 @Composable
 private fun PurchaseTicketTop(
     state: AppState,
-    report: YearReviewFigures,
     purchase: YearReviewPurchase,
 ) {
     val secret = state.namesHidden || state.privacyModeEnabled
     val art =
         if (secret) {
-            YearReviewArt.GIFT
+            YearReviewArt.SHOPPING_BAG
         } else {
             yearReviewPurchaseArt(purchase.category, purchase.multipleCategories)
         }
     YearReviewTicketTop(art, yearReviewSizingText(state.privacyModeEnabled, state.maskedCurrency(purchase.amountMinor))) {
         val label =
-            if (report.biggestPurchaseIsOneOff) {
+            if (purchase.oneOff) {
                 Res.string.insights_year_review_biggest_one_off
             } else {
                 Res.string.insights_year_review_biggest_purchase

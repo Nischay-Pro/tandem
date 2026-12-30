@@ -4,11 +4,11 @@ internal fun yearReviewPurchaseArt(
     category: String,
     multipleCategories: Boolean,
 ): YearReviewArt {
-    if (multipleCategories) return YearReviewArt.GIFT
+    if (multipleCategories) return YearReviewArt.SHOPPING_BAG
     val words = yearReviewCategoryWords(category)
     val matches =
         ART_WORDS.filter { (_, artWords) -> words.any { it in artWords } }.map { it.first }
-    return matches.singleOrNull() ?: YearReviewArt.GIFT
+    return matches.singleOrNull() ?: YearReviewArt.SHOPPING_BAG
 }
 
 private val ART_WORDS =

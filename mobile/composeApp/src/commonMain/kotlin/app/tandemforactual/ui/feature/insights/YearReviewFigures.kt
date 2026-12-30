@@ -52,6 +52,10 @@ internal data class YearReviewPurchase(
     val amountMinor: Long,
     val multipleCategories: Boolean,
     val multiplePayees: Boolean,
+    /** The transaction's id, the parent's for a split one. */
+    val id: String = "",
+    /** Set apart from the year's regular bills. */
+    val oneOff: Boolean = false,
 )
 
 internal data class YearReviewBusiestDay(
@@ -89,7 +93,8 @@ internal data class YearReviewFigures(
     val categoryPurchaseCounts: List<YearReviewCategoryPurchaseCount>,
     val debtBalanceReductionMinor: Long?,
     val payees: List<YearReviewPayee>,
-    val biggestPurchase: YearReviewPurchase?,
+    /** Every purchase the review may name as the largest, in the order it offers them. */
+    val largestPurchases: List<YearReviewPurchase>,
     val smallestPurchase: YearReviewPurchase?,
     val mostExpensiveDay: YearReviewDaySpending?,
     val leastExpensiveDay: YearReviewDaySpending?,
@@ -103,14 +108,16 @@ internal data class YearReviewFigures(
     val missingRateCurrencies: Set<String>,
     /** Null when a card's balance can't be converted. */
     val cardChange: YearReviewCardChange? = null,
+    /** Over every credit card, however it is classed; null when a balance can't be told. */
+    val cardDebtGrew: Boolean? = null,
     /** Spending against the budget, or null when the two can't be compared. */
     val budget: YearReviewBudgetPerformance? = null,
-    /** Whether regular bills were set aside to find [biggestPurchase]. */
-    val biggestPurchaseIsOneOff: Boolean = false,
     val billsLeftOutOfPayees: Boolean = false,
     val habits: YearReviewHabits = YearReviewHabits(),
 ) {
     val netAfterSpendingMinor: Long get() = incomeMinor - spendingMinor
+
+    val biggestPurchase: YearReviewPurchase? get() = largestPurchases.firstOrNull()
 
     val mostTransactionsWeekdayCount: Int get() = weekdayPurchaseCounts.maxOrNull() ?: 0
 
@@ -134,6 +141,8 @@ internal fun AppCounting.yearReviewFigures(
     cardIds: Set<String> = emptySet(),
     scheduledIds: Set<String> = emptySet(),
     budgetedByMonth: Map<Int, Long> = emptyMap(),
+    /** Purchases that name no place; every total still counts them. */
+    hidden: Set<String> = emptySet(),
 ): YearReviewFigures {
     val yearText = year.toString().padStart(4, '0')
     val end = yearWindow(year, today)
@@ -143,16 +152,11 @@ internal fun AppCounting.yearReviewFigures(
     val previousYear = previousYearData(year, today)
     val earlier = aggregateYearRows(previousYear?.rows.orEmpty(), names).paidPurchases()
     val bills = yearReviewRegularBills(totals.paidPurchases(), scheduledIds, earlier)
-    val places = yearReviewPlaces(totals.payees(names), totals.spentByPayee(bills), TOP_YEAR_REVIEW_ROWS)
-    val oneOff = totals.largestPurchase(excluding = bills)
+    val places = yearReviewPlaces(totals.payees(names, hidden), totals.spentByPayee(bills - hidden), TOP_YEAR_REVIEW_ROWS)
     val yearFlows = flows(window)
     val openingDate = previousIsoDate("$yearText-01-01") ?: "$yearText-01-01"
     val balances = addedBalancesAsOpening(openingDate, end)
     val netWorth = Counting.netWorthHistory(balances.book, listOf(openingDate, end), today, currency, options)
-    val netWorthChange =
-        netWorth
-            .takeIf { it.size >= 2 && it.all { point -> point.missingRates.isEmpty() } }
-            ?.let { it.last().netMinor - it.first().netMinor }
     val cards = balances.cardChange(cardIds, openingDate, end, today)
     // Paying a loan down isn't owing less when the cards took on as much or more, or when they can't be told.
     val debtReduction =
@@ -173,8 +177,7 @@ internal fun AppCounting.yearReviewFigures(
         categoryPurchaseCounts = totals.categoryPurchaseCounts(),
         debtBalanceReductionMinor = debtReduction,
         payees = places.payees,
-        biggestPurchase = oneOff ?: totals.biggestPurchase,
-        biggestPurchaseIsOneOff = oneOff != null && bills.isNotEmpty(),
+        largestPurchases = totals.largestPurchases(bills),
         habits = yearReviewHabits(totals.paidPurchases()),
         billsLeftOutOfPayees = places.billsLeftOut,
         smallestPurchase = totals.smallestPurchase,
@@ -183,7 +186,7 @@ internal fun AppCounting.yearReviewFigures(
         weekdayPurchaseCounts = totals.weekdayPurchaseCounts(),
         busiestDay = totals.busiestDay(),
         previousYear = previousYear?.comparison?.takeIf { counted.unconverted.isEmpty() },
-        netWorthChangeMinor = netWorthChange,
+        netWorthChangeMinor = netWorth.yearChange(),
         accountClassChanges = balances.accountClassChanges(openingDate, end, today),
         unconvertedTransactionCurrencies = counted.unconverted.keys,
         missingRateCurrencies =
@@ -191,6 +194,7 @@ internal fun AppCounting.yearReviewFigures(
                 netWorth.flatMap { it.missingRates } +
                 (previousYear?.missingRateCurrencies ?: emptySet()),
         cardChange = cards,
+        cardDebtGrew = balances.cardDebtGrew(cardIds, openingDate, end, today),
         // Budget months are calendar months, and a total with amounts left out would flatter the budget.
         budget =
             yearReviewBudgetPerformance(budgetedByMonth, totals.monthSpending.asList())
@@ -204,7 +208,6 @@ private class YearReviewRowTotals(
     val monthSpending = LongArray(MONTHS_IN_YEAR)
     val monthIncome = LongArray(MONTHS_IN_YEAR)
     private val incomeEntriesByMonth = Array(MONTHS_IN_YEAR) { mutableMapOf<String, Long>() }
-    private val payeeSpending = mutableMapOf<String, Long>()
     private val spendingByDay = mutableMapOf<String, MutableMap<String, Long>>()
     val purchases = mutableMapOf<String, PurchaseTotals>()
     val purchaseOrder = compareByDescending<YearReviewPurchase> { it.amountMinor }.thenBy { it.date }
@@ -230,14 +233,6 @@ private class YearReviewRowTotals(
             .eachCount()
             .map { (categoryId, count) -> YearReviewCategoryPurchaseCount(categoryId, names.category(categoryId), count) }
             .sortedWith(compareByDescending<YearReviewCategoryPurchaseCount> { it.purchaseCount }.thenBy { it.name.lowercase() })
-
-    val biggestPurchase: YearReviewPurchase?
-        get() =
-            purchases.values
-                .asSequence()
-                .filter { it.amountMinor > 0L }
-                .map(::purchase)
-                .minWithOrNull(purchaseOrder)
 
     val smallestPurchase: YearReviewPurchase?
         get() =
@@ -290,21 +285,32 @@ private class YearReviewRowTotals(
         if (row.kind != FlowKind.SPENDING) return
         monthSpending[month] -= row.amountMinor
         if (row.transaction.transferAccountId != null) return
-        row.transaction.payeeId?.let { id -> payeeSpending[id] = (payeeSpending[id] ?: 0L) - row.amountMinor }
         val day = row.transaction.date
         val key = row.transaction.parentId ?: row.transaction.id
         val dailyPurchases = spendingByDay.getOrPut(day) { mutableMapOf() }
         dailyPurchases[key] = (dailyPurchases[key] ?: 0L) - row.amountMinor
         val purchase = purchases.getOrPut(key) { PurchaseTotals(day) }
         purchase.amountMinor -= row.amountMinor
-        row.transaction.payeeId?.let(purchase.payeeIds::add)
+        row.transaction.payeeId?.let { id ->
+            purchase.payeeIds.add(id)
+            purchase.spentByPayee[id] = (purchase.spentByPayee[id] ?: 0L) - row.amountMinor
+        }
         row.transaction.categoryId?.let(purchase.categoryIds::add)
     }
 
-    fun payees(names: RecordNames): List<YearReviewPayee> {
+    fun payees(
+        names: RecordNames,
+        without: Set<String>,
+    ): List<YearReviewPayee> {
+        val counted = purchases.filterKeys { it !in without }.values
+        val payeeSpending =
+            counted
+                .flatMap { it.spentByPayee.entries }
+                .groupBy({ it.key }, { it.value })
+                .mapValues { (_, amounts) -> amounts.sum() }
         // Each payee's category with the most spent in it, from the purchases that have one of each.
         val categories =
-            purchases.values
+            counted
                 .filter { it.amountMinor > 0L && it.payeeIds.size == 1 && it.categoryIds.size == 1 }
                 .groupBy { it.payeeIds.single() }
                 .mapValues { (_, paid) ->
@@ -353,6 +359,7 @@ private class YearReviewRowTotals(
     ) {
         val payeeIds = mutableSetOf<String>()
         val categoryIds = mutableSetOf<String>()
+        val spentByPayee = mutableMapOf<String, Long>()
         var amountMinor = 0L
     }
 }
@@ -379,12 +386,12 @@ private fun YearReviewRowTotals.spentByPayee(purchaseIds: Set<String>): Map<Stri
         .groupBy { it.payeeId.orEmpty() }
         .mapValues { (_, paid) -> paid.sumOf { it.amountMinor } }
 
-private fun YearReviewRowTotals.largestPurchase(excluding: Set<String>): YearReviewPurchase? =
+/** The largest first, with the regular [bills] after everything else. */
+private fun YearReviewRowTotals.largestPurchases(bills: Set<String>): List<YearReviewPurchase> =
     purchases
-        .filter { (id, totals) -> totals.amountMinor > 0L && id !in excluding }
-        .values
-        .map(::purchase)
-        .minWithOrNull(purchaseOrder)
+        .filterValues { it.amountMinor > 0L }
+        .map { (id, totals) -> purchase(totals).copy(id = id, oneOff = bills.isNotEmpty() && id !in bills) }
+        .sortedWith(compareBy<YearReviewPurchase> { it.id in bills }.then(purchaseOrder))
 
 private fun aggregateYearRows(
     rows: List<CountedRow>,

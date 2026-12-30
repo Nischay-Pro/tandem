@@ -113,6 +113,7 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         notificationPermissionEnabled,
                         onToggleNotificationPermission,
                         backgroundSyncSupported,
+                        mobileSession.planning.yearReviewOff(state.selectedBudgetId),
                     )
                 }
             },

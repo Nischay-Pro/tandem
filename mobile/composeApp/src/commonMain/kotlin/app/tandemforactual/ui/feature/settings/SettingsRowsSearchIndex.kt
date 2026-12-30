@@ -118,7 +118,7 @@ internal fun settingsRowEntries(scope: SettingsSearchScope): List<SettingsEntry>
     budgetRows().takeIf { scope.budget }.orEmpty() +
         dataAndSupportRows() +
         connectedServiceRows() +
-        platformRows(scope.platform) +
+        platformRows(scope.platform, scope.yearReview) +
         listOfNotNull(
             page(AppRoute.RECEIPT_PHOTOS, Res.string.settings_receipts_title, Lucide.Receipt, *RECEIPT_ROWS).takeIf { scope.receipts },
             page(AppRoute.WATCH, Res.string.watch_title, Lucide.Watch, Res.string.watch_linked_watches)
@@ -286,12 +286,16 @@ private fun connectedServiceRows(): List<SettingsEntry> {
         )
 }
 
-private fun platformRows(platform: SettingsSearchPlatform): List<SettingsEntry> {
+private fun platformRows(
+    platform: SettingsSearchPlatform,
+    yearReview: Boolean,
+): List<SettingsEntry> {
     val automation = Res.string.automation_title
     return listOfNotNull(
         page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_app_icon_badge)
             .takeIf { platform.appIconBadge },
-        page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_year_review),
+        page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_year_review)
+            .takeIf { yearReview },
         page(AppRoute.NOTIFICATIONS, Res.string.settings_notifications, Lucide.Bell, Res.string.notifications_break_through_focus)
             .takeIf { platform.focusAlerts },
         page(

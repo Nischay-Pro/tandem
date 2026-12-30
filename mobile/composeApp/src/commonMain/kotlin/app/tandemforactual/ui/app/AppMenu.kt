@@ -78,6 +78,7 @@ internal class MenuContext(
     val onFeedback: () -> Unit,
     val tracking: Boolean = false,
     val openBudgetSheet: (BudgetSheetRequest) -> Unit = {},
+    val yearReview: Boolean = true,
 )
 
 /** One menu entry; [order] keeps the menu in a stable order across features. Returns null when hidden. */
@@ -171,6 +172,7 @@ internal fun appMenuItems(
     onFeedback: () -> Unit,
     tracking: Boolean = false,
     openBudgetSheet: (BudgetSheetRequest) -> Unit = {},
+    yearReview: Boolean = true,
 ): List<AppMenuItem> {
     val context =
         MenuContext(
@@ -190,6 +192,7 @@ internal fun appMenuItems(
             onFeedback,
             tracking,
             openBudgetSheet,
+            yearReview,
         )
     return menuEntries.mapNotNull { it.build(context) }
 }

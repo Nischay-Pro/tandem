@@ -58,7 +58,7 @@ internal fun YearReviewPayeesPage(
             }
         },
     ) { width ->
-        val street = yearReviewStreet(state, places, width)
+        val street = yearReviewStreet(state, places, width, bunting = yearReviewClearlyGoodYear(report))
         if (!report.billsLeftOutOfPayees) {
             street
         } else {
@@ -107,6 +107,7 @@ private fun yearReviewStreet(
     state: AppState,
     places: List<YearReviewStreetPlace>,
     width: Dp,
+    bunting: Boolean,
 ): List<YearReviewAtom> {
     val first = places.firstOrNull() ?: return emptyList()
     val reveal = rememberYearReviewReveal()
@@ -126,7 +127,7 @@ private fun yearReviewStreet(
             val drawn = tallest.yearReviewDrawnIn()
             Column {
                 Box(Modifier.fillMaxWidth().height(drawn + BUNTING_ROOM), contentAlignment = Alignment.BottomCenter) {
-                    YearReviewStreetTrimmings(Modifier.matchParentSize())
+                    YearReviewStreetTrimmings(bunting, Modifier.matchParentSize())
                     val size = DpSize(min(width * FLAGSHIP_SHARE, FLAGSHIP_WIDTH), drawn * first.height)
                     YearReviewShop(state, first.look, size, Modifier.rising(reveal))
                 }

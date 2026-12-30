@@ -29,12 +29,25 @@ import kotlin.math.sin
 import kotlin.math.sqrt
 
 /** The colours of the bicycle and its two riders. */
-private class TandemColors(
+internal class TandemColors(
     val line: Color,
     val frame: Color,
     val frontShirt: Color,
     val rearShirt: Color,
     val helmet: Color,
+    /** The same trousers on both riders, never tinted by their shirts. */
+    val leg: Color,
+    val farLeg: Color,
+) {
+    fun rider(shirt: Color) = TandemRiderColors(shirt, lerp(shirt, TandemBicycle.lineOnLight, FAR_SLEEVE_SHADE), leg, farLeg)
+}
+
+/** What one rider wears, on the near side and on the far one. */
+internal data class TandemRiderColors(
+    val shirt: Color,
+    val farSleeve: Color,
+    val leg: Color,
+    val farLeg: Color,
 )
 
 /** How far the wheels and pedals have turned, in radians, the wind in the scarf, and whether it is Christmas. */
@@ -124,7 +137,7 @@ internal fun DrawScope.drawStandingBicycle(
     }
 }
 
-private fun tandemColors(
+internal fun tandemColors(
     accent: Color,
     dark: Boolean,
 ): TandemColors {
@@ -135,6 +148,8 @@ private fun tandemColors(
         frontShirt = lerp(accent, TandemBicycle.lineOnDark, SHIRT_TINT),
         rearShirt = lerp(TandemBicycle.bread, TandemBicycle.scarf, SHIRT_WARMTH),
         helmet = TandemBicycle.bread,
+        leg = line,
+        farLeg = lerp(line, if (dark) TandemBicycle.lineOnLight else TandemBicycle.lineOnDark, FAR_LEG_SHADE),
     )
 }
 
@@ -223,7 +238,8 @@ private fun DrawScope.drawRider(
     val phase = pose.pedal + if (far) PI.toFloat() else 0f
     val foot = crank + Offset(cos(phase), sin(phase)) * CRANK_LENGTH
     val knee = knee(hip, foot)
-    val leg = if (far) lerp(colors.line, shirt, 0.45f) else colors.line
+    val rider = colors.rider(shirt)
+    val leg = if (far) rider.farLeg else rider.leg
     drawLine(color = leg, start = hip, end = knee, strokeWidth = 5f, cap = StrokeCap.Round)
     drawLine(color = leg, start = knee, end = foot, strokeWidth = 3.8f, cap = StrokeCap.Round)
     drawLine(
@@ -235,7 +251,7 @@ private fun DrawScope.drawRider(
     )
     val shoulder = hip + Offset(10f, -18f)
     val elbow = Offset((shoulder.x + grip.x) / 2f - 1f, (shoulder.y + grip.y) / 2f + 3f)
-    val sleeve = if (far) lerp(shirt, colors.line, 0.3f) else shirt
+    val sleeve = if (far) rider.farSleeve else rider.shirt
     drawLine(color = sleeve, start = shoulder, end = elbow, strokeWidth = 4f, cap = StrokeCap.Round)
     drawLine(color = sleeve, start = elbow, end = grip, strokeWidth = 3f, cap = StrokeCap.Round)
     if (far) return
@@ -325,6 +341,8 @@ private const val BIKE_UNITS = 100f
 private const val FRAME_LIFT = 0.15f
 private const val SHIRT_TINT = 0.3f
 private const val SHIRT_WARMTH = 0.45f
+private const val FAR_SLEEVE_SHADE = 0.25f
+private const val FAR_LEG_SHADE = 0.2f
 private const val WHEEL_X = 33f
 private const val WHEEL_RADIUS = 17f
 private const val PEDAL_RATIO = 0.55f

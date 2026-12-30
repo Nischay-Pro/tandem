@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -175,16 +176,20 @@ internal fun YearReviewPavement() {
     }
 }
 
-/** Summer around the first place's shop: bunting overhead and a tree on either side. */
+/** Summer around the first place's shop: a tree on either side, and [bunting] overhead for a clearly good year. */
 @Composable
-internal fun YearReviewStreetTrimmings(modifier: Modifier = Modifier) {
+internal fun YearReviewStreetTrimmings(
+    bunting: Boolean,
+    modifier: Modifier = Modifier,
+) {
     val scenery = yearReviewScene.scenery
     val flags = List(FLAG_COLORS) { yearReviewItemColor(it) }
     // Lifted towards the text colour, so that the string shows against a night sky too.
     val cord = lerp(scenery.trunk, yearReviewScene.content, CORD_LIFT)
-    Canvas(modifier) {
+    Canvas(if (bunting) modifier.testTag(YEAR_REVIEW_BUNTING_TAG) else modifier) {
         drawTree(scenery, spot(x = 0.09f, y = 1f), size.height * TALL_TREE, 1f, 0)
         drawTree(scenery, spot(x = 0.91f, y = 1f), size.height * SHORT_TREE, 1f, 1)
+        if (!bunting) return@Canvas
         val string = Path()
         string.moveTo(0f, 0f)
         string.quadraticTo(size.width / 2, size.height * BUNTING_SAG * 2, size.width, 0f)
@@ -216,6 +221,8 @@ internal fun YearReviewStreetLamp(modifier: Modifier = Modifier) {
         drawRect(post, glow - Offset(cap.width / 2, cap.width / 2), cap)
     }
 }
+
+internal const val YEAR_REVIEW_BUNTING_TAG = "year-review-bunting"
 
 private const val SHOP_SMALLEST_HEIGHT = 0.35f
 private const val SHOP_HIDDEN_HEIGHT = 0.75f

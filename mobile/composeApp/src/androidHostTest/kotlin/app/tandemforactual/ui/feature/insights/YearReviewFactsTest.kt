@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.insights
 
+import app.tandemforactual.data.counting.AccountClass
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -11,6 +12,46 @@ class YearReviewFactsTest {
         YearReviewFactPrivacy(namesHidden = false, amountsHidden = false, currencyCode = "USD", regionCode = "US")
     private val hotDogs =
         YearReviewFact.LocalTreats("Dining out", requireNotNull(yearReviewLocals("US", "USD").treat), 20)
+
+    @Test
+    fun aYearIsClearlyGoodWithFivePercentLeftAndNoMoreCardDebt() {
+        assertTrue(clearlyGood(income = 60_000, spending = 50_000))
+        assertTrue(clearlyGood(income = 18_000, spending = 17_100))
+        assertFalse(clearlyGood(income = 18_000, spending = 17_950))
+        assertFalse(clearlyGood(income = 18_000, spending = 18_000))
+        assertFalse(clearlyGood(income = 18_000, spending = 21_000))
+        assertFalse(clearlyGood(income = 0, spending = 21_000))
+        assertFalse(clearlyGood(income = 60_000, spending = 50_000, cardDebtGrew = true))
+        assertFalse(clearlyGood(income = 60_000, spending = 50_000, cardDebtGrew = null))
+        assertFalse(clearlyGood(income = 60_000, spending = 50_000, unconverted = setOf("EUR")))
+    }
+
+    @Test
+    fun loansAndMortgagesDoNotCountAgainstTheYear() {
+        val mortgaged =
+            yearOf(income = 60_000, spending = 50_000).copy(
+                accountClassChanges = listOf(YearReviewAccountClassChange(AccountClass.DEBT, -25_000_000)),
+            )
+
+        assertTrue(yearReviewClearlyGoodYear(mortgaged))
+    }
+
+    @Test
+    fun moneySpentIsOnlyJokedAboutAfterAClearlyGoodYear() {
+        val good =
+            report(purchaseCount = 200, purchaseDayCount = 90, coffeePurchases = 0, diningMinor = 3_100)
+                .copy(spendingMinor = 5_473_100)
+        val hard = good.copy(incomeMinor = 5_000_000)
+        val facts = yearReviewFacts(good, open)
+
+        assertEquals(1, facts.filterIsInstance<YearReviewFact.Coins>().size)
+        assertEquals(1, facts.filterIsInstance<YearReviewFact.LocalTreats>().size)
+        assertEquals(
+            listOf(YearReviewFact.PurchaseDays(90), YearReviewFact.Purchases(200)),
+            yearReviewFacts(hard, open),
+        )
+        assertTrue(yearReviewFacts(hard.copy(purchaseCount = 0, purchaseDayCount = 0), open).isEmpty())
+    }
 
     @Test
     fun aYearWithTinyNumbersHasNoFacts() {
@@ -269,6 +310,22 @@ class YearReviewFactsTest {
         assertEquals(YearReviewLandmark.BLUE_WHALE_LENGTH, YearReviewFact.CupStack(276, tea = false).tallerThan)
     }
 
+    private fun yearOf(
+        income: Long,
+        spending: Long,
+        cardDebtGrew: Boolean? = false,
+    ) = report(purchaseCount = 0, purchaseDayCount = 0, coffeePurchases = 0, diningMinor = 0)
+        .copy(incomeMinor = income, spendingMinor = spending, cardDebtGrew = cardDebtGrew)
+
+    private fun clearlyGood(
+        income: Long,
+        spending: Long,
+        cardDebtGrew: Boolean? = false,
+        unconverted: Set<String> = emptySet(),
+    ) = yearReviewClearlyGoodYear(
+        yearOf(income, spending, cardDebtGrew).copy(unconvertedTransactionCurrencies = unconverted),
+    )
+
     private fun treats(
         report: YearReviewFigures,
         privacy: YearReviewFactPrivacy,
@@ -283,7 +340,7 @@ class YearReviewFactsTest {
     ) = YearReviewFigures(
         year = 2026,
         throughDate = "2026-12-31",
-        incomeMinor = 0,
+        incomeMinor = CLEARLY_GOOD_INCOME,
         spendingMinor = diningMinor,
         purchaseCount = purchaseCount,
         purchaseDayCount = purchaseDayCount,
@@ -292,8 +349,9 @@ class YearReviewFactsTest {
         allCategorySpending = listOf(YearReviewCategory("dining", "Dining out", diningMinor)),
         categoryPurchaseCounts = listOf(YearReviewCategoryPurchaseCount("coffee", "Coffee", coffeePurchases)),
         debtBalanceReductionMinor = debtReductionMinor,
+        cardDebtGrew = false,
         payees = emptyList(),
-        biggestPurchase = null,
+        largestPurchases = emptyList(),
         smallestPurchase = null,
         mostExpensiveDay = null,
         leastExpensiveDay = null,
@@ -306,3 +364,5 @@ class YearReviewFactsTest {
         missingRateCurrencies = emptySet(),
     )
 }
+
+private const val CLEARLY_GOOD_INCOME = 100_000_000L
