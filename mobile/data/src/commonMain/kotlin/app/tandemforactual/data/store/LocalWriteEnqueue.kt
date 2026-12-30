@@ -29,6 +29,7 @@ private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(
     val request = original.withCreatedIds(created)
     val replayed = replayedWrite(request)
     if (replayed != null) return replayed
+    request.replacesRejectedOperationId?.let { discardReplacedCreate(it, request.budgetId) }
     val records = database.budgetRecordDao()
     val current = records.find(request.budgetId, request.recordType, request.recordId)
     validateWriteBase(request, current)

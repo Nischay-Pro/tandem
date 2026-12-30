@@ -138,6 +138,7 @@ internal suspend fun TandemMobileSession.recordPayment(
             notes = notes,
             encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
             displaySettings = state.budgetDisplaySettings,
+            waitsForSend = true,
         )
     if (saved) PendingBillTags.tagged(budgetId, bill.tag, TaggedPayment("new:$date:$amountMinor", date, amountMinor, notes))
     return saved

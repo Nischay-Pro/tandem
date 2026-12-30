@@ -5731,6 +5731,7 @@
     <string name="session_transaction_add_rejected">Actual didn’t add this. Review the details.</string>
     <string name="session_transaction_added">Transaction added to Actual.</string>
     <string name="session_transaction_already_in_actual">Already in Actual. Sync to check it.</string>
+    <string name="session_transaction_already_replaced">This entry was already saved again or removed.</string>
     <string name="session_transaction_edit_save_failed">Couldn’t save your edit. Check the budget.</string>
     <string name="session_transaction_matches_actual">Your transaction matches Actual. Removed the waiting edit.</string>
     <string name="session_transaction_needs_review">Review it in Pending Changes before editing.</string>
@@ -5750,6 +5751,10 @@
     <plurals name="session_transactions_deleted">
         <item quantity="one">Transaction deleted</item>
         <item quantity="other">%1$s transactions deleted</item>
+    </plurals>
+    <plurals name="session_transactions_need_decision">
+        <item quantity="one">%1$d change needs a decision</item>
+        <item quantity="other">%1$d changes need a decision</item>
     </plurals>
     <string name="session_undo">Undo</string>
     <string name="session_undo_change_failed">Couldn’t undo this change. Try again.</string>
@@ -6984,6 +6989,7 @@
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
     <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
+    <string name="sync_rejected_edit">Edit</string>
     <string name="sync_rejected_gone_account">This account was deleted in Actual.</string>
     <string name="sync_rejected_gone_category">This category was deleted in Actual.</string>
     <string name="sync_rejected_gone_group">This category group was deleted in Actual.</string>
@@ -7302,6 +7308,7 @@
     <string name="transactions_amount_use_period">Use a period for decimals in this budget, such as %1$s.</string>
     <string name="transactions_amount_whole_only">This budget doesn’t use decimals. Enter a whole amount, such as 12.</string>
     <string name="transactions_budget_format">Budget format: %1$s</string>
+    <string name="transactions_choice_gone">Not available any more. Choose another.</string>
     <string name="transactions_choose_account">Choose account</string>
     <string name="transactions_choose_budget">Choose budget</string>
     <string name="transactions_choose_destination_account">Choose destination account</string>

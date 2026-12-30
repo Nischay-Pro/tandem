@@ -84,6 +84,8 @@ internal data class UndoNotice(
     val applying: (() -> Boolean)? = null,
     /** A notice with this stays until the person closes it, which then runs it. */
     val onClose: (suspend () -> Unit)? = null,
+    /** A rejected write the action opens. */
+    val openWriteId: String? = null,
 )
 
 internal data class BudgetActionFeedback(

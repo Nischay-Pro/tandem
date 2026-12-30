@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.session.transactions
+
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.UNDO_NOTICE_STACK_LIMIT
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.SessionHost
@@ -18,6 +23,9 @@ internal class TransactionController(
     /** Runs after each batch of a bulk action, so a test can change the world between two batches. */
     internal val betweenBulkBatches: suspend () -> Unit = {},
 ) {
+    /** Entries saved without waiting, whose notice is still due should Actual turn one down, while the app runs. */
+    internal var noticeDue by mutableStateOf(emptySet<String>())
+
     /** Shows the shared undo notice for any action, so every undo in the app looks and behaves the same. */
     fun showUndoNotice(
         message: UiText,
@@ -51,18 +59,16 @@ internal class TransactionController(
         budgetId: String,
         kind: InlineMessageKind,
         onClose: (suspend () -> Unit)? = null,
-    ) {
-        pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), kind = kind, onClose = onClose) }
-    }
+    ): Long = pushUndoNotice { UndoNotice(it, message, budgetId, emptySet(), kind = kind, onClose = onClose) }
 
     /** Confirms a saved transaction in a notice and clears the form's banner, which only ever holds problems. */
     fun confirmTransactionSaved(
         budgetId: String,
         message: UiText,
         kind: InlineMessageKind,
-    ) {
+    ): Long {
         host.reportTransactionWriteMessage(null)
-        showNotice(message, budgetId, kind)
+        return showNotice(message, budgetId, kind)
     }
 
     /** Shows a short confirmation in the same place as the undo notice, with nothing to undo. */
@@ -94,17 +100,22 @@ internal class TransactionController(
     }
 
     fun dismissUndoNotice(id: Long) {
+        if (id == TURNED_DOWN_NOTICE_ID) {
+            val turnedDown = host.pendingWrites.filter { it.status == REJECTED_STATUS }
+            turnedDown.forEach { dropDueNotice(it.operationId) }
+        }
         liveNotices.update { notices -> notices.filterNot { it.id == id } }
     }
 
     /** Adds a notice in front of the live ones, dropping the oldest timed one past [UNDO_NOTICE_STACK_LIMIT]. */
-    internal fun pushUndoNotice(build: (id: Long) -> UndoNotice) {
+    internal fun pushUndoNotice(build: (id: Long) -> UndoNotice): Long {
         val notice = build(noticeIds.updateAndGet { it + 1 })
         liveNotices.update { notices ->
             val added = notices + notice
             val timed = added.filter { it.onClose == null }.takeLast(UNDO_NOTICE_STACK_LIMIT)
             added.filter { it.onClose != null || it in timed }
         }
+        return notice.id
     }
 
     /** The notices whose Undo is working, so a second tap does nothing and the countdown waits. */
@@ -120,7 +131,7 @@ internal class TransactionController(
         }
     }
 
-    private val liveNotices = MutableStateFlow<List<UndoNotice>>(emptyList())
+    internal val liveNotices = MutableStateFlow<List<UndoNotice>>(emptyList())
 
     /** The live notices, oldest first, for the shell to collect. */
     val undoNoticeFlow: StateFlow<List<UndoNotice>> = liveNotices

@@ -22,6 +22,7 @@ import io.ktor.http.content.OutgoingContent
 import java.io.File
 import java.io.IOException
 import java.util.Base64
+import kotlinx.coroutines.CompletableDeferred
 
 /** An Actual server with one empty budget, [encrypted] with [SEALED_COPY_PASSWORD] unless told not to, that downloads and syncs. */
 internal class EncryptedActualServer(
@@ -41,10 +42,19 @@ internal class EncryptedActualServer(
 
     @Volatile var down = false
 
+    /** While set, requests wait for it, as on a network that never answers. */
+    @Volatile var held: CompletableDeferred<Unit>? = null
+
+    /** While set, syncing is refused with this reason. */
+    @Volatile var refusal: String? = null
+
     val http =
         HttpClient(
             MockEngine { request ->
                 if (down) throw IOException("offline")
+                held?.await()
+                val refused = refusal?.takeIf { request.url.encodedPath == "/sync/sync" }
+                if (refused != null) return@MockEngine respond(refused, HttpStatusCode.BadRequest)
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
                 val file = """"fileId":"file-1","groupId":"budget-1","name":"Home""""
                 val entries =

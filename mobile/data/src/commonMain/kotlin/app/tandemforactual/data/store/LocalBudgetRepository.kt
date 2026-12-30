@@ -107,6 +107,8 @@ data class LocalWriteRequest(
     val createdAtEpochMs: Long,
     val optimisticProjection: LocalRecordProjection? = null,
     val supersedesConflictOperationId: String? = null,
+    /** A rejected new transaction this one replaces; it goes only when this one is stored. */
+    val replacesRejectedOperationId: String? = null,
 )
 
 data class LocalBudgetMutationOutboxItem(

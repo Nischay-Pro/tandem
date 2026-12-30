@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.state.unlinkReplacedEntry
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_duplicate_reference
 import app.tandemforactual.ui.generated.resources.transactions_duplicate_reference_on
@@ -150,6 +151,8 @@ internal suspend fun fillNewTransaction(
     isIncome: Boolean = false,
     unmatchedNote: String? = payeeHint,
 ) {
+    // A receipt that says nothing only adds its photo; anything read makes this another entry.
+    if (listOfNotNull(amountMinor, payeeHint, date, unmatchedNote).isNotEmpty()) state.unlinkReplacedEntry()
     amountMinor?.let { state.transactionAmount = state.formatAmount(it) }
     if (isIncome) state.transactionType = INCOME
     date?.let { state.transactionDate = it }

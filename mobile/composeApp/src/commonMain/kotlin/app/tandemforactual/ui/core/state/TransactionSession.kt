@@ -34,6 +34,7 @@ internal fun AppState.clearTransactionSession() {
     newTransactionInitialDate = ""
     newTransactionSubmissionId = ""
     newTransactionRestoredUnchecked = false
+    unlinkReplacedEntry()
     transactionType = SPENDING
     transactionNotes = ""
     selectedTransactionAmountMinor = null
@@ -41,6 +42,12 @@ internal fun AppState.clearTransactionSession() {
     selectedTransactionIsLive = false
     selectedTransactionIsTransfer = false
     conflictChoice = ""
+}
+
+/** The form's entry is a new one from here: the rejected one it came from stays, and so does nothing it marked. */
+internal fun AppState.unlinkReplacedEntry() {
+    replacesOperationId = ""
+    replacedCategoryGone = false
 }
 
 /** Forgets everything a screen holds of the budget that was open: chosen records, search, filters, caches and scroll places. */

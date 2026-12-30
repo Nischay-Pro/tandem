@@ -159,6 +159,7 @@ private suspend fun TandemMobileSession.adjustBalanceWithUndo(
             encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
             displaySettings = state.budgetDisplaySettings,
             transactionId = transactionId,
+            waitsForSend = true,
         )
     if (saved) {
         transactions.showUndoNotice(uiText(Res.string.crypto_balance_updated), budgetId) {

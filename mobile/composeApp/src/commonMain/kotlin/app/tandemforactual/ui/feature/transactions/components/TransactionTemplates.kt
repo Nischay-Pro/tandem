@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.unlinkReplacedEntry
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -91,6 +92,7 @@ internal fun AppState.applyTemplate(
     template: TransactionTemplate,
     accounts: List<BudgetRecordEntity>,
 ) {
+    unlinkReplacedEntry()
     transactionType = if (template.income) INCOME else SPENDING
     transactionAmount = formatAmount(template.amountMinor)
     transactionPayee = template.payeeName

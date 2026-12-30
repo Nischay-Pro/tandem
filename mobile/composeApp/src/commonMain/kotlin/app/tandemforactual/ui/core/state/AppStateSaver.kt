@@ -84,6 +84,8 @@ internal val appStateSaver: Saver<AppState, Any> =
                     "transactionDate" to state.transactionDate,
                     "newTransactionInitialDate" to state.newTransactionInitialDate,
                     "newTransactionSubmissionId" to state.newTransactionSubmissionId,
+                    "replacesOperationId" to state.replacesOperationId,
+                    "replacedCategoryGone" to state.replacedCategoryGone,
                     "transactionType" to state.transactionType,
                     "transactionNotes" to state.transactionNotes,
                     "transactionSplit" to state.transactionSplit?.encode(),
@@ -182,6 +184,8 @@ internal val appStateSaver: Saver<AppState, Any> =
                 newTransactionInitialDate = saved["newTransactionInitialDate"] as? String ?: newTransactionInitialDate
                 newTransactionSubmissionId = saved["newTransactionSubmissionId"] as? String ?: newTransactionSubmissionId
                 newTransactionRestoredUnchecked = newTransactionSubmissionId.isNotBlank()
+                replacesOperationId = saved["replacesOperationId"] as? String ?: replacesOperationId
+                replacedCategoryGone = saved["replacedCategoryGone"] as? Boolean ?: replacedCategoryGone
                 transactionType = saved["transactionType"] as? String ?: transactionType
                 transactionNotes = saved["transactionNotes"] as? String ?: transactionNotes
                 transactionSplit = TransactionSplitDraft.decode(saved["transactionSplit"] as? String)

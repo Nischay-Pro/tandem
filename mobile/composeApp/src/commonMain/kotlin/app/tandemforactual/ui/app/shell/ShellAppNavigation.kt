@@ -6,7 +6,9 @@ import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
+import app.tandemforactual.ui.core.state.hasUnsavedTransactionDraft
 import app.tandemforactual.ui.core.state.isSetupRoute
+import app.tandemforactual.ui.core.state.unlinkReplacedEntry
 import kotlinx.coroutines.launch
 
 /** The [AppNavigation] handed to screens, backed by this navigator's back stack. [hasBudget] says if one is saved here. */
@@ -59,6 +61,7 @@ internal fun ShellNavigator.appNavigation(hasBudget: (String) -> Boolean = { fal
         },
         selectTabRoot = this::selectTabRoot,
         afterSignIn = { leaveSignIn(hasBudget) },
+        hasUnsavedDraft = { state.hasUnsavedTransactionDraft(backStack.map { it.route }) },
     )
 }
 
@@ -86,6 +89,7 @@ internal fun latestNavigation(current: () -> AppNavigation): AppNavigation =
         backToList = { current().backToList() },
         selectTabRoot = { current().selectTabRoot(it) },
         afterSignIn = { current().afterSignIn() },
+        hasUnsavedDraft = { current().hasUnsavedDraft() },
     )
 
 private fun ShellNavigator.openRoute(next: AppRoute) {
@@ -101,6 +105,8 @@ private fun ShellNavigator.openRoute(next: AppRoute) {
                 shell.routeTransitionDirection = -1f
                 while (backStack.last().route != next) backStack.removeAt(backStack.lastIndex)
             } else if (backStack.lastOrNull()?.route != next) {
+                // Editing a saved transaction must not show what a form left without a reset still marked.
+                if (next == AppRoute.EDIT_TRANSACTION) state.unlinkReplacedEntry()
                 if (next.isTransactionForm()) {
                     shell.transactionSheetClosing = false
                     shell.transactionSheetPopCount = 1
