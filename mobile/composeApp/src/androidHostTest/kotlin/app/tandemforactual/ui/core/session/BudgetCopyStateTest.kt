@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
+import app.tandemforactual.ui.core.session.budget.saveFileImportFlip
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
@@ -16,6 +17,8 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -89,6 +92,81 @@ class BudgetCopyStateTest {
             assertFalse("budget-1" in seen.first())
             assertEquals(BudgetCopyState(downloaded = false), seen.first()["budget-2"])
             assertEquals(1, seen.count { "budget-1" in it })
+        }
+
+    @Test
+    fun theOpenBudgetKnowsWhatOnlyItsCopyHolds() =
+        runBlocking {
+            val copy = ChangedCopy(apart = true)
+            val session = session(withPendingWrite = false, files = copy)
+
+            session.refreshUnsentInCopy("budget-1")
+            assertEquals(2, session.waitingEditCount("budget-1"))
+
+            copy.changes = 0
+            session.refreshUnsentInCopy("budget-1")
+            assertEquals(0, session.waitingEditCount("budget-1"))
+        }
+
+    @Test
+    fun theListCountsTheCopysChangesBesideAWaitingEditWithoutAddingThem() =
+        runBlocking {
+            val session = session(withPendingWrite = true, files = ChangedCopy(apart = true))
+
+            val states = states(session) { it["budget-1"]?.waiting == 2 }
+
+            assertEquals(2, states["budget-1"]?.waiting)
+        }
+
+    @Test
+    fun aCopyThatNeverConfirmedASyncCountsItsOwnChanges() =
+        runBlocking {
+            val session = session(withPendingWrite = false, files = ChangedCopy(exact = false, apart = true))
+
+            session.refreshUnsentInCopy("budget-1")
+
+            assertEquals(2, session.waitingEditCount("budget-1"))
+            assertEquals(2, states(session) { it["budget-1"]?.waiting == 2 }["budget-1"]?.waiting)
+        }
+
+    @Test
+    fun theSyncCenterListsItsRowsBeforeCountingAndOpensOnlyCopiesItShowsCountsFor() =
+        runBlocking {
+            val copy = ChangedCopy(apart = true)
+            val session = session(withPendingWrite = false, files = copy)
+            session.budgets = shown + BudgetCatalogItem("savings", "Savings", true)
+            val seen = mutableListOf<List<BudgetSyncOverview>>()
+
+            val rows = session.budgetSyncOverview("budget-3") { seen += it }
+
+            assertEquals(listOf("budget-1", "budget-2", "savings"), seen.first().map { it.budgetId })
+            assertEquals(0, seen.first().first().waiting)
+            assertFalse(seen.first().first().counted)
+            assertEquals(2, rows.first().waiting)
+            assertTrue(rows.first().counted)
+            assertTrue(rows.last().locked)
+            assertNull(rows.last().lastSyncedAtEpochMs)
+            assertEquals(listOf("budget-1"), copy.opened)
+        }
+
+    @Test
+    fun anImportSettingSavedToTheCopyIsCountedAtOnce() =
+        runBlocking {
+            val session = session(withPendingWrite = false, files = ChangedCopy(apart = true))
+
+            session.budgetEdits.saveFileImportFlip("budget-1", "checking", "csv", flip = true, encryptionPassword = null)
+
+            assertEquals(2, session.unsentInCopy["budget-1"])
+        }
+
+    @Test
+    fun aBankSyncThatFailsLeavesTheCopyCounted() =
+        runBlocking {
+            val session = session(withPendingWrite = false, files = ChangedCopy(apart = true))
+
+            assertFalse(session.banking.runBankSync("budget-1", null))
+
+            assertEquals(2, session.unsentInCopy["budget-1"])
         }
 
     @Test

@@ -85,6 +85,51 @@ class WaitingEditsTest {
     }
 
     @Test
+    fun whatOnlyTheCopyHoldsCountsAsWaiting() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.unsentInCopy = mapOf("budget-1" to 2)
+
+        val work = syncCenterWork(state, session)
+
+        assertEquals(2, work.waitingCount)
+        assertEquals(true, work.hasUnsentWork)
+        assertEquals(2, session.waitingEditCount("budget-1"))
+        assertEquals(0, session.waitingEditCount("budget-2"))
+    }
+
+    @Test
+    fun anEditTheCopyAlreadyAppliedIsNotCountedTwice() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.pendingWrites = listOf(write(SENDING_STATUS))
+        session.unsentInCopy = mapOf("budget-1" to 1)
+
+        assertEquals(1, syncCenterWork(state, session).waitingCount)
+
+        session.pendingWrites = listOf(write(UNCERTAIN_STATUS))
+
+        assertEquals(1, syncCenterWork(state, session).waitingCount)
+        assertEquals(2, session.pendingEditCount("budget-1"))
+
+        session.unsentInCopy = mapOf("budget-1" to 3)
+
+        assertEquals(2, syncCenterWork(state, session).waitingCount)
+    }
+
+    @Test
+    fun aScheduleChangeWithAnUnknownOutcomeIsStillUnsentWork() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        session.pendingWrites = listOf(write(UNCERTAIN_STATUS, recordType = SCHEDULE_ACTION_RECORD))
+
+        val work = syncCenterWork(state, session)
+
+        assertEquals(0, work.waitingCount)
+        assertEquals(true, work.hasUnsentWork)
+    }
+
+    @Test
     fun extensionRecordsAreAddedWhenGivenAndNoneCountWhileExtensionSyncIsOff() {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         val state = AppState().apply { selectedBudgetId = "budget-1" }

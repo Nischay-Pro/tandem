@@ -125,4 +125,5 @@ internal suspend fun BudgetEdits.saveFileImportFlip(
             host.apiClient.setBudgetFileImportFlip(budgetId, accountId, fileType, flip, encryptionPassword)
         }
     }
+    host.readUnsentInCopy(budgetId)
 }

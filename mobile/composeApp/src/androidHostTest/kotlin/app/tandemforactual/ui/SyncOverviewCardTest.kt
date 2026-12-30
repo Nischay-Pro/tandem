@@ -78,12 +78,22 @@ class SyncOverviewCardTest {
         composeTestRule.onNodeWithText("Sync 2 changes").assertExists()
     }
 
+    @Test
+    fun nothingSaysUpToDateBeforeTheCopyIsRead() {
+        show(sample = false, SyncConnection(serverReachable = true), lastSyncedAtEpochMs = 0L, waitingKnown = false)
+
+        composeTestRule.onNodeWithText("Up to date.").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Ready to sync.").assertExists()
+    }
+
     private fun show(
         sample: Boolean,
         connection: SyncConnection = SyncConnection(serverReachable = false),
         waitingCount: Int = 0,
         recovery: SyncRecovery = SyncRecovery.RETRY,
         onRecover: () -> Unit = {},
+        lastSyncedAtEpochMs: Long? = null,
+        waitingKnown: Boolean = true,
     ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
@@ -97,7 +107,8 @@ class SyncOverviewCardTest {
                     syncError = null,
                     syncRecovery = recovery,
                     onRecover = onRecover,
-                    lastSyncedAtEpochMs = null,
+                    lastSyncedAtEpochMs = lastSyncedAtEpochMs,
+                    waitingKnown = waitingKnown,
                     nowEpochMilliseconds = 0L,
                     onSyncNow = {},
                     onPendingClick = {},

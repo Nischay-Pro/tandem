@@ -14,12 +14,16 @@ internal class ChangedCopy(
     private val exact: Boolean = true,
     private val readable: Boolean = true,
     private val setAside: Boolean = false,
+    /** Whether the changes were saved at separate moments, so each counts; those of one moment are one. */
+    private val apart: Boolean = false,
 ) : ActualBudgetFiles {
     val removed = mutableListOf<String>()
     val retired = mutableListOf<String>()
+    val opened = mutableListOf<String>()
 
     override fun open(budgetId: String): ActualDatabase? {
         check(readable) { "The copy can't be read" }
+        opened += budgetId
         return if (budgetId != "budget-1" || budgetId in removed) null else database(budgetId)
     }
 
@@ -49,7 +53,7 @@ internal class ChangedCopy(
         db.execute("INSERT INTO tandem_direct_sync VALUES (1, 'file-1', ?, NULL, ?)", budgetId, if (exact) 0L else null)
     }
 
-    private fun stamp(counter: Int) = "2026-11-12T00:00:00.000Z-000$counter-0123456789abcdef"
+    private fun stamp(counter: Int) = "2026-11-12T00:00:00.00${if (apart) counter else 0}Z-000$counter-0123456789abcdef"
 
     override fun install(
         budgetId: String,

@@ -63,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.sync_to_review_count
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import app.tandemforactual.ui.generated.resources.sync_trying_again
 import app.tandemforactual.ui.generated.resources.sync_waiting_count
+import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.CloudCheck
 import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Download
@@ -177,6 +178,7 @@ private fun budgetSyncIcon(budget: BudgetSyncOverview): ImageVector =
     when {
         budget.locked -> Lucide.Lock
         budget.lastSyncedAtEpochMs == null -> Lucide.CloudOff
+        !budget.counted -> Lucide.Cloud
         else -> Lucide.CloudCheck
     }
 

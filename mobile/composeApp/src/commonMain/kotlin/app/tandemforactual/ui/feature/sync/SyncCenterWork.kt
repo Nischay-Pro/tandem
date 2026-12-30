@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 
@@ -30,12 +31,14 @@ internal data class SyncCenterWork(
     val schedulesWaiting: List<OutboxOperationEntity>,
     /** Tandem extension records waiting for extension sync, while the server runs it. */
     val extensionWaiting: List<PendingPlanningChange>,
+    /** May be more than the edits listed here: what the app saved itself counts too. */
+    val waitingCount: Int = transactionsWaiting.size + budgetMutations.size + schedulesWaiting.size + extensionWaiting.size,
 ) {
     val attentionCount = transactionsNeedingReview.size + budgetMutationReviews.size + schedulesNeedingReview.size
-    val waitingCount = transactionsWaiting.size + budgetMutations.size + schedulesWaiting.size + extensionWaiting.size
 
     /** Work still to send, including edits whose result is unknown: every sync checks those again. */
-    val hasUnsentWork: Boolean get() = waitingCount > 0 || transactionsNeedingReview.any { it.status == UNCERTAIN_STATUS }
+    val hasUnsentWork: Boolean
+        get() = waitingCount > 0 || (transactionsNeedingReview + schedulesNeedingReview).any { it.status == UNCERTAIN_STATUS }
 }
 
 internal fun syncCenterWork(
@@ -75,5 +78,6 @@ internal fun syncCenterWork(
         mobileSession.planning.pendingChanges
             .takeIf { mobileSession.planning.syncStatus != PlanningSyncStatus.OFF }
             .orEmpty(),
+        waitingCount = mobileSession.waitingEditCount(state.selectedBudgetId),
     )
 }

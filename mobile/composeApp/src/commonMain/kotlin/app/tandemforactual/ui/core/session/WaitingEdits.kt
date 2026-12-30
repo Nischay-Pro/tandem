@@ -17,7 +17,7 @@ import app.tandemforactual.ui.core.state.PlanningSyncStatus
 /**
  * The edits of [budgetId] waiting to be sent, as a person counts them: one per edit made, never one per message Actual
  * stores for it. [writes] are the budget's saved edits; [extensionRecords] is how many Tandem extension records wait,
- * which only the open budget has.
+ * which only the open budget has. Every screen that says what is unsent counts through here.
  */
 internal fun TandemMobileSession.waitingEditCount(
     budgetId: String,
@@ -37,7 +37,12 @@ internal fun TandemMobileSession.waitingEditCountOf(
 ): Int {
     val underReview = budgetQueue.budgetMutationReviewsFor(budgetId).mapTo(mutableSetOf()) { it.operationId }
     val moves = budgetQueue.pendingBudgetMutationsFor(budgetId).count { it.operationId !in underReview }
-    return saved + moves + extensionRecords
+    // The copy's changes include the saved edits it has applied, so the larger of the two is taken, never their sum. An
+    // edit whose outcome is unknown may be among them and already counts for review, but never takes the count to none.
+    val uncertain = pendingWrites.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status == UNCERTAIN_STATUS }
+    val inCopy = unsentInCopy[budgetId] ?: 0
+    val apart = (inCopy - uncertain).coerceAtLeast(minOf(inCopy, 1))
+    return maxOf(saved + moves, apart) + extensionRecords
 }
 
 /** The edits of [budgetId] that Actual has set aside for a decision: unknown, conflicting or rejected ones. */

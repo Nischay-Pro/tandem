@@ -57,6 +57,9 @@ internal interface SessionHost :
 
     fun missingServerFeature(kind: BudgetReorderKind): String?
 
+    /** Reads what only the copy of [budgetId] holds, right after something was saved there without a sync. */
+    val readUnsentInCopy: suspend (String) -> Unit
+
     fun markServerReachable(reachable: Boolean) {
         isServerReachable = reachable
     }

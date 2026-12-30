@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.DeviceCopyChanges
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetCopyReachedActual
@@ -10,12 +11,25 @@ import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
 import app.tandemforactual.data.store.unsentWrites
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 
 /** Changes saved in the device's copy of [budgetId] that haven't reached Actual, or null when it can't be read to tell. */
 internal suspend fun TandemMobileSession.copyOnlyChanges(
     budgetId: String,
     password: String?,
 ): DeviceCopyChanges? = expectedResult { apiClient.deviceCopyChanges(budgetId, replayPassword(budgetId, password)) }.getOrNull()
+
+/** Reads again what only the copy of [budgetId] holds; an earlier count stays when the copy can't be read. */
+internal suspend fun TandemMobileSession.refreshUnsentInCopy(budgetId: String) {
+    val changes = copyOnlyChanges(budgetId, password = null) ?: return
+    unsentInCopy = unsentInCopy + (budgetId to changes.count)
+}
+
+/** What only the copy holds changes with a sync, or with an edit that reached it. */
+internal suspend fun TandemMobileSession.observeUnsentInCopy(budgetId: String) {
+    snapshotFlow { listOf(isSyncing, localSyncState, pendingWrites, budgetQueue.pendingBudgetMutationCount(budgetId)) }
+        .collect { refreshUnsentInCopy(budgetId) }
+}
 
 /** Sends what the device's copy of [budgetId] still holds; whether Actual then has all of it, false when that's unknown. */
 internal suspend fun TandemMobileSession.copyReachedActual(

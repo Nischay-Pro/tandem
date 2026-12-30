@@ -40,6 +40,7 @@ internal fun SyncCenterOverview(
         sample = isDemoBudgetId(state.selectedBudgetId),
         attentionCount = work.attentionCount,
         waitingCount = work.waitingCount,
+        waitingKnown = state.selectedBudgetId in mobileSession.unsentInCopy,
         isSyncing = mobileSession.isSyncing,
         connection =
             SyncConnection(

@@ -247,8 +247,9 @@ private fun rememberBudgetSyncOverview(
         mobileSession.pendingWrites,
         mobileSession.localSyncState,
         mobileSession.hiddenSyncFailures,
+        mobileSession.unsentInCopy[state.selectedBudgetId],
         state.selectedBudgetId,
-    ) { value = mobileSession.budgetSyncOverview(state.selectedBudgetId) }
+    ) { value = mobileSession.budgetSyncOverview(state.selectedBudgetId) { value = it } }
 
 private suspend fun retryFailedSyncWork(
     state: AppState,
