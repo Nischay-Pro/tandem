@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.core.platform.AppPresence
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
@@ -114,10 +115,10 @@ class FullScreenShellTest {
     }
 }
 
-internal fun testShellEnvironment() =
+internal fun testShellEnvironment(database: TandemDatabase? = null) =
     ShellEnvironment(
         deviceName = "test",
-        database = null,
+        database = database,
         deviceCredentialStore = null,
         nowEpochMillis = { 0L },
         allowInsecurePrivateNetwork = false,

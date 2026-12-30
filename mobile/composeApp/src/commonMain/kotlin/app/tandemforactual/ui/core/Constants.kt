@@ -75,6 +75,7 @@ internal const val EMPTY_BUDGET = "files/empty-budget.sqlite"
 internal const val TO_BUDGET_ID = ACTUAL_TO_BUDGET_ID
 
 internal const val BUDGET_MONTHS_HEADER_KEY = "budget-months-header"
+internal const val RESTORE_UNFINISHED_KEY = "internal:restore-unfinished"
 
 internal const val TRANSFER = "Transfer"
 

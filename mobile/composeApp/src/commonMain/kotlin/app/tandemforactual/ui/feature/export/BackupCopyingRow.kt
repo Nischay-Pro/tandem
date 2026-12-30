@@ -2,8 +2,10 @@
 
 package app.tandemforactual.ui.feature.export
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,6 +22,7 @@ import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_copying
@@ -51,13 +54,26 @@ internal fun BackupCopyingRow(
         subtitleContent =
             total?.takeIf { it > 0 }?.let { size ->
                 {
-                    Column(Modifier.padding(top = TandemSpacing.extraSmall)) {
-                        ProgressBar(copying.copied.toFloat() / size, tandemPalette.accent)
-                    }
+                    RowProgress(
+                        stringResource(Res.string.backup_copying_progress, copied, fileSize(size).resolve()),
+                        copying.copied.toFloat() / size,
+                    )
                 }
             },
         trailingContent = {
             TandemActionButton(stringResource(Res.string.backup_copying_cancel), TandemActionButtonTone.NEUTRAL, onClick = onCancel)
         },
     )
+}
+
+/** The count and the bar under a row's title, as a row draws either its subtitle or this. */
+@Composable
+internal fun RowProgress(
+    count: String,
+    fraction: Float,
+) {
+    Column(Modifier.padding(top = TandemSpacing.extraSmall), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+        Text(count, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+        ProgressBar(fraction, tandemPalette.accent)
+    }
 }

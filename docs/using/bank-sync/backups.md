@@ -114,6 +114,8 @@ Then choose where it goes:
 
 A file with only Tandem extras offers only the second choice. Tandem doesn't replace a budget on this device only, because the next sync with Actual would undo it.
 
+The extras are brought in all at once: if anything stops the restore, none of them are. The screen shows how far it got, and leaving it doesn't stop a restore that is already writing; a notice says how it ended and stays until you close it. If Tandem was closed during a restore, it says so when you next open it, until you close that message or a restore succeeds; restore the backup again.
+
 If the new budget is restored but its extras couldn't be brought in, Tandem says so. Open the restored budget and restore the extras from the same backup. Restoring isn't possible while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
 
 ## CSV transaction export
