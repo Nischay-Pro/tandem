@@ -328,6 +328,36 @@ class ArchitectureTest {
         )
     }
 
+    /**
+     * On a driver with its own connection pool a transaction belongs to a thread, so one that suspends into another
+     * database can wait for ever. They stay in the store package, and out of any function that is given two databases.
+     */
+    @Test
+    fun transactionsNeverSpanTwoDatabases() {
+        val transaction = Regex("""\b(withWriteTransaction|withReadTransaction|useWriterConnection|useReaderConnection)\b""")
+        val receiver = Regex("""\bfun\s+(<[^>]*>\s*)?TandemDatabase\??\.""")
+        val parameter = Regex(""":\s*TandemDatabase\b""")
+        check(
+            "transaction",
+            allModules.flatMap { (module, file) ->
+                val outside =
+                    "$module:${file.name} outside the store".takeIf {
+                        transaction.containsMatchIn(file.text) && file.pkg() != "app.tandemforactual.data.store"
+                    }
+                val spanning =
+                    file
+                        .functions(includeNested = true, includeLocal = true)
+                        .filter { transaction.containsMatchIn(it.text) }
+                        .filter { function ->
+                            val declared = function.text.substring(function.text.indexOf("fun "))
+                            val given = parameter.findAll(arguments(declared, declared.indexOf('('))).count()
+                            given + (if (receiver.containsMatchIn(declared)) 1 else 0) > 1
+                        }.map { "$module:${file.name}.${it.name} has two databases" }
+                listOfNotNull(outside) + spanning
+            },
+        )
+    }
+
     /** The text between the parenthesis at [open] and the one that closes it. */
     private fun arguments(
         text: String,
