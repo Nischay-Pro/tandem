@@ -273,7 +273,7 @@ private fun ReconcileIntro(
             onClose = onClose,
             enabled = !busy,
         )
-        BodyText(accountName)
+        BodyText(maskedName(accountName))
         StatementBalanceField(state, accountCurrency, statementBalance, onStatementBalanceChange)
         if (missingStatement) {
             InlineMessage(stringResource(Res.string.accounts_reconcile_enter_balance), InlineMessageKind.INFO)

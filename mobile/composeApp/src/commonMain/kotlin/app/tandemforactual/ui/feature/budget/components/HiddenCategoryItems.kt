@@ -16,6 +16,9 @@ import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupVisi
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.maskedNameOr
+import app.tandemforactual.ui.core.usage.UsageSubject
+import app.tandemforactual.ui.core.usage.countedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -65,7 +68,7 @@ internal fun LazyListScope.hiddenCategoryItems(
             items(hidden.hiddenGroupRecords, key = { "hidden-group:${it.recordId}" }) { record ->
                 SurfaceCard {
                     ListRow(
-                        record.recordName() ?: stringResource(Res.string.budget_hidden_category_group),
+                        maskedNameOr(record.recordName(), stringResource(Res.string.budget_hidden_category_group)),
                         stringResource(Res.string.budget_hidden_category_group_detail),
                         leading = RowLeading.Icon(Lucide.EyeOff),
                         trailing = stringResource(Res.string.budget_show),
@@ -112,7 +115,13 @@ private fun LazyItemScope.HiddenCategoryCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ListRow(
-                hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
+                countedName(
+                    hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
+                    context.mobileSession,
+                    state.selectedBudgetId,
+                    UsageSubject.CATEGORY,
+                    hidden.recordId,
+                ),
                 if (isReordering) null else stringResource(Res.string.budget_hidden),
                 trailing = if (isReordering) null else stringResource(Res.string.budget_show),
                 leading = RowLeading.Icon(Lucide.EyeOff),
@@ -155,7 +164,7 @@ private fun HiddenCategoryReorderActions(
     val reorder = context.reorder
     val hiddenIndex = lists.orderedHiddenCategoryRecords.indexOfFirst { it.recordId == hidden.recordId }
     BudgetItemReorderActions(
-        itemName = hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
+        itemName = maskedNameOr(hidden.recordName(), stringResource(Res.string.budget_hidden_category)),
         isHidden = true,
         canMoveUp = hiddenIndex > 0,
         canMoveDown = hiddenIndex >= 0 && hiddenIndex < lists.hiddenCategoryRecords.lastIndex,

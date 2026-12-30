@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
 import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.sheets.SheetActions
@@ -177,7 +178,7 @@ private fun GoalTemplateEditorContent(
                 )
             },
         ) {
-            Text(category.name, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+            Text(maskedName(category.name), color = tandemPalette.muted, fontSize = TandemTypography.caption)
             PillGrid(
                 GoalTemplateKind.entries.map { it to stringResource(it.label) },
                 draft.kind,

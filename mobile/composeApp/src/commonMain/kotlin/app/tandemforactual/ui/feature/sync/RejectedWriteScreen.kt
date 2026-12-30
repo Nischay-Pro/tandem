@@ -71,7 +71,8 @@ internal fun RejectedWriteScreen(
                 it.operationId == state.selectedConflictOperationId && it.status == REJECTED_STATUS
             } ?: mobileSession.pendingWrites.firstOrNull { it.status == REJECTED_STATUS }
         val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
-        val operationPayee = transaction?.payee?.let { maskedName(it) } ?: stringResource(Res.string.sync_rejected_this_transaction)
+        val operationPayee =
+            transaction?.let { removalSubject(it.payee, it.dateLabel) } ?: stringResource(Res.string.sync_rejected_this_transaction)
         val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
         val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
         var confirmDismiss by rememberSaveable(operation?.operationId) { mutableStateOf(false) }

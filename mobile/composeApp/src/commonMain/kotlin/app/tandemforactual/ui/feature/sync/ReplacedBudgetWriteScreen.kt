@@ -140,9 +140,9 @@ private fun strandedChangeTitle(
     liveSchedules: List<LiveScheduleSummary>,
 ): String =
     if (operation.recordType == SCHEDULE_ACTION_RECORD) {
-        scheduleActionTitle(operation.action, liveSchedules.firstOrNull { it.id == operation.recordId }?.name?.let { maskedName(it) })
+        scheduleActionTitle(operation.action, liveSchedules.firstOrNull { it.id == operation.recordId }?.name)
     } else {
-        liveTransactions.firstOrNull { it.recordId == operation.recordId }?.payee?.let { maskedName(it) }
+        liveTransactions.firstOrNull { it.recordId == operation.recordId }?.let { removalSubject(it.payee, it.dateLabel) }
             ?: stringResource(Res.string.sync_transaction_fallback)
     }
 

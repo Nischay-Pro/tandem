@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.ReportSpecialRow
 import app.tandemforactual.ui.core.ACTIVITY_SEARCH_VALUE_SEPARATOR
 import app.tandemforactual.ui.core.TAG_SET_EXCLUDED
 import app.tandemforactual.ui.core.TAG_SET_SEPARATOR
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -46,6 +47,7 @@ internal fun customReportActivityFilters(
     drill: ReportDrill,
     name: String,
     zero: String,
+    named: Boolean = true,
 ): List<ActivitySearchFilter> {
     val report = source.report
     val result = source.result
@@ -74,7 +76,7 @@ internal fun customReportActivityFilters(
             Res.string.activity_search_payee_is to anyOf,
             nameFor(ReportGrouping.PAYEE),
         ),
-        sliceFilter(drill, name, result.tagScope),
+        sliceFilter(drill, name, named, result.tagScope),
         dateFilter(
             drill.key?.takeIf { drill.grouping == ReportGrouping.INTERVAL }?.let(result.intervalDays::get) ?: (result.from to result.to),
         ),
@@ -97,6 +99,7 @@ internal fun customReportActivityFilters(
 private fun sliceFilter(
     drill: ReportDrill,
     name: String,
+    named: Boolean,
     tagScope: List<String>,
 ): ActivitySearchFilter? {
     if (drill.special == ReportSpecialRow.TRANSFERS) {
@@ -107,7 +110,7 @@ private fun sliceFilter(
         return ActivitySearchFilter(
             ActivitySearchField.TAG_SET,
             drill.tags.joinToString(TAG_SET_SEPARATOR) + TAG_SET_EXCLUDED + others.joinToString(TAG_SET_SEPARATOR),
-            uiText(Res.string.activity_search_tag_set, name),
+            uiText(Res.string.activity_search_tag_set, if (named) named(name) else name.asUiText()),
         )
     }
     val key = drill.key ?: return null

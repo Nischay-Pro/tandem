@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.ReportGrouping
+import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.money.tabularTextStyle
@@ -49,10 +50,14 @@ internal fun reportTableLines(
 ): List<ReportTableLine> {
     val groups =
         result.groups?.takeIf { report.grouping == ReportGrouping.CATEGORY && it.intervals == result.intervals }
-            ?: return result.rows.map { ReportTableLine(names.shown(report, it), it, false) }
+            ?: return result.rows.map { ReportTableLine(names.shown(report, it), it, false, names.isName(report.grouping, it)) }
     return groups.groups.flatMap { group ->
-        listOf(ReportTableLine(names.row(ReportGrouping.GROUP, group.row), group.row, true)) +
-            group.categories.map { ReportTableLine(names.row(ReportGrouping.CATEGORY, it), it, false) }
+        fun line(
+            grouping: ReportGrouping,
+            row: ReportRow,
+            heading: Boolean,
+        ) = ReportTableLine(names.row(grouping, row), row, heading, names.isName(grouping, row))
+        listOf(line(ReportGrouping.GROUP, group.row, true)) + group.categories.map { line(ReportGrouping.CATEGORY, it, false) }
     }
 }
 
@@ -88,7 +93,7 @@ internal fun ReportTable(
             )
             ReportTableRows(lines) { index, line ->
                 TableRow(
-                    line.name,
+                    line.shownName(),
                     line.row.count.toString(),
                     shares?.first?.get(index),
                     state.maskedCurrency(line.row.totalMinor),

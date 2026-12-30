@@ -11,6 +11,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
 import app.tandemforactual.ui.core.state.SelectorItem
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -33,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.rules_cleanup_not_the_same
 import app.tandemforactual.ui.generated.resources.rules_cleanup_set_aside
 import app.tandemforactual.ui.generated.resources.rules_cleanup_transaction_count
 import app.tandemforactual.ui.generated.resources.rules_find_payee
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
@@ -53,16 +56,16 @@ internal fun PayeeGroupCard(
     val result = group.edited(edit)
     val shown = (group.members + edit.added).distinctBy { it.id }
     val detail =
-        group.stripped.takeIf { it.isNotEmpty() }?.let {
+        group.stripped.takeIf { it.isNotEmpty() && !LocalMaskNames.current }?.let {
             stringResource(Res.string.rules_cleanup_set_aside, it.take(MAX_STRIPPED_SHOWN).joinToString(", "))
         }
-    SectionCard(result?.name ?: group.name, detail = detail) {
+    SectionCard(maskedName(result?.name ?: group.name), detail = detail) {
         shown.forEachIndexed { index, member ->
             if (index > 0) DividerLine()
             val kept = result?.keepId == member.id
             val count = pluralStringResource(Res.plurals.rules_cleanup_transaction_count, member.transactions, member.transactions)
             ToggleRow(
-                member.name,
+                maskedName(member.name),
                 if (kept) stringResource(Res.string.rules_cleanup_kept, count) else count,
                 checked = member.id !in edit.left,
                 enabled = enabled,
@@ -70,20 +73,20 @@ internal fun PayeeGroupCard(
         }
         DividerLine()
         result?.let { merged ->
-            val keptName = merged.members.first { it.id == merged.keepId }.name
-            PayeeChoice(stringResource(Res.string.rules_cleanup_keep), Lucide.CircleCheck, keptName, merged.members) { id ->
+            val kept = merged.members.first { it.id == merged.keepId }
+            PayeeChoice(stringResource(Res.string.rules_cleanup_keep), Lucide.CircleCheck, kept, merged.members) { id ->
                 edit = edit.copy(keepId = id)
             }
         }
         val addable = payees.filter { payee -> shown.none { it.id == payee.id } }.sortedBy { it.name.lowercase() }
-        PayeeChoice(stringResource(Res.string.rules_cleanup_add_payee), Lucide.Plus, "", addable) { id ->
+        PayeeChoice(stringResource(Res.string.rules_cleanup_add_payee), Lucide.Plus, null, addable) { id ->
             payees.firstOrNull { it.id == id }?.let { edit = edit.copy(added = edit.added + it) }
         }
         SectionCardBody {
             TextFieldCard(stringResource(Res.string.accounts_name), edit.name ?: group.name, { edit = edit.copy(name = it) })
             ActionButtonRow {
                 TandemActionButton(
-                    stringResource(Res.string.rules_cleanup_merge_into, result?.name ?: group.name),
+                    stringResource(Res.string.rules_cleanup_merge_into, maskedName(result?.name ?: group.name)),
                     TandemActionButtonTone.PRIMARY,
                     icon = Lucide.Merge,
                     enabled = enabled && result != null,
@@ -105,13 +108,13 @@ internal fun PayeeGroupCard(
 private fun PayeeChoice(
     label: String,
     icon: ImageVector,
-    selected: String,
+    selected: PayeeUsage?,
     candidates: List<PayeeUsage>,
     onSelect: (String) -> Unit,
 ) {
     if (candidates.isEmpty()) return
     var expanded by remember { mutableStateOf(false) }
-    ListRow(label, trailing = selected, leading = RowLeading.Icon(icon), onClick = { expanded = true })
+    ListRow(label, trailing = selected?.let { chosenPayee(it) }, leading = RowLeading.Icon(icon), onClick = { expanded = true })
     ChoicePickerSheet(
         expanded,
         ChoicePickerContent(
@@ -120,7 +123,7 @@ private fun PayeeChoice(
             stringResource(Res.string.rules_find_payee),
             candidates.map { SelectorItem(it.id, it.name) },
         ),
-        candidates.firstOrNull { it.name == selected }?.id.orEmpty(),
+        selected?.id.orEmpty(),
         {
             onSelect(it.id)
             expanded = false
@@ -130,3 +133,11 @@ private fun PayeeChoice(
 }
 
 private const val MAX_STRIPPED_SHOWN = 4
+
+/** The payee kept; masked, its transaction count says which one that is. */
+@Composable
+private fun chosenPayee(payee: PayeeUsage): String {
+    if (!LocalMaskNames.current) return payee.name
+    val count = pluralStringResource(Res.plurals.rules_cleanup_transaction_count, payee.transactions, payee.transactions)
+    return stringResource(Res.string.session_dot_pair, maskedName(payee.name), count)
+}

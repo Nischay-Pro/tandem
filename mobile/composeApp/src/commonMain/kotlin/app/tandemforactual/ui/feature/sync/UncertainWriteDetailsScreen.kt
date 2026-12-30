@@ -107,7 +107,8 @@ internal fun UncertainWriteDetailsScreen(
     onReviewRejected: () -> Unit,
     onDone: () -> Unit,
 ) {
-    val operationPayee = transaction?.payee?.let { maskedName(it) } ?: stringResource(Res.string.sync_rejected_this_transaction)
+    val operationPayee =
+        transaction?.let { removalSubject(it.payee, it.dateLabel) } ?: stringResource(Res.string.sync_rejected_this_transaction)
     val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
     val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }

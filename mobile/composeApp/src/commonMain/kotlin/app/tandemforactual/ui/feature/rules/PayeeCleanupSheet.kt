@@ -29,11 +29,14 @@ import app.tandemforactual.data.store.payeeTransactionCounts
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -66,6 +69,7 @@ import app.tandemforactual.ui.generated.resources.rules_cleanup_none_alike
 import app.tandemforactual.ui.generated.resources.rules_cleanup_remove_unused
 import app.tandemforactual.ui.generated.resources.rules_cleanup_show_hidden
 import app.tandemforactual.ui.generated.resources.rules_cleanup_unused_more
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
@@ -192,15 +196,22 @@ internal fun MergeGroupsDialog(
     val merged = groups.sumOf { it.members.size - 1 }
     DestructiveConfirmationDialog(
         title =
-            groups.singleOrNull()?.let { stringResource(Res.string.payee_cleanup_merge_one_title, it.name) }
+            groups.singleOrNull()?.let { stringResource(Res.string.payee_cleanup_merge_one_title, maskedName(it.name)) }
                 ?: pluralStringResource(Res.plurals.payee_cleanup_merge_many_title, groups.size, groups.size),
         message = pluralStringResource(Res.plurals.payee_cleanup_merge_message, merged, merged),
         confirmLabel = stringResource(Res.string.payee_cleanup_merge_confirm),
         dismissLabel = stringResource(Res.string.payee_cleanup_merge_dismiss),
         enabled = enabled,
+        content = { if (LocalMaskNames.current) MovedTransactionCount(groups) },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
+}
+
+@Composable
+private fun MovedTransactionCount(groups: List<PayeeDuplicateGroup>) {
+    val moved = groups.sumOf { group -> group.members.filter { it.id != group.keepId }.sumOf { it.transactions } }
+    BodyText(pluralStringResource(Res.plurals.session_bulk_transaction_count, moved, formatInteger(moved)))
 }
 
 @Composable
@@ -250,8 +261,10 @@ internal fun UnusedPayeesCard(
     var confirming by remember(unused) { mutableStateOf(false) }
     val names = unused.take(MAX_UNUSED_SHOWN).joinToString(", ") { it.second }
     val hiddenCount = unused.size - MAX_UNUSED_SHOWN
-    val detail =
+    val listed =
         if (hiddenCount > 0) pluralStringResource(Res.plurals.rules_cleanup_unused_more, hiddenCount, names, hiddenCount) else names
+    // Payees nothing uses can't be told apart once masked; the button counts them.
+    val detail = listed.takeUnless { LocalMaskNames.current }
     SectionCard(stringResource(Res.string.rules_cleanup_no_transactions), detail = detail) {
         SectionCardBody {
             TandemActionButton(

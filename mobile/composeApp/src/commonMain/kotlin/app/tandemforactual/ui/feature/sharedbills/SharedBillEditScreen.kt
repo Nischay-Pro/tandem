@@ -37,10 +37,12 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.AmountTextField
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -76,6 +78,7 @@ import app.tandemforactual.ui.generated.resources.shared_bills_monthly_share
 import app.tandemforactual.ui.generated.resources.shared_bills_name
 import app.tandemforactual.ui.generated.resources.shared_bills_payment_text
 import app.tandemforactual.ui.generated.resources.shared_bills_payment_text_placeholder
+import app.tandemforactual.ui.generated.resources.shared_bills_people_count
 import app.tandemforactual.ui.generated.resources.shared_bills_person
 import app.tandemforactual.ui.generated.resources.shared_bills_person_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_remove
@@ -87,6 +90,7 @@ import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.UserPlus
 import kotlin.random.Random
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private class MemberDraft(
@@ -210,7 +214,7 @@ private fun DeleteBillButton(
 }
 
 @Composable
-private fun DeleteSharedBillDialog(
+internal fun DeleteSharedBillDialog(
     bill: SharedBill,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
@@ -220,6 +224,11 @@ private fun DeleteSharedBillDialog(
         message = stringResource(Res.string.shared_bills_delete_message),
         confirmLabel = stringResource(Res.string.shared_bills_delete),
         dismissLabel = stringResource(Res.string.shared_bills_cancel),
+        content = {
+            if (LocalMaskNames.current) {
+                BodyText(pluralStringResource(Res.plurals.shared_bills_people_count, bill.members.size, bill.members.size))
+            }
+        },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )

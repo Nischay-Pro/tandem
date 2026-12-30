@@ -40,10 +40,12 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.core.ui.recentMonths
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
+import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -130,15 +132,7 @@ internal fun SharedBillScreen(
         TaggingRulesCard(state, mobileSession, bill, { message = it }) { navigation.open(AppRoute.SHARED_BILL_EDIT) }
     }
     removing?.let { payment ->
-        DestructiveConfirmationDialog(
-            title = stringResource(Res.string.shared_bills_remove_payment_title, maskedName(bill.name)),
-            message = stringResource(Res.string.shared_bills_remove_payment_message),
-            confirmLabel = stringResource(Res.string.shared_bills_remove),
-            dismissLabel = stringResource(Res.string.shared_bills_cancel),
-            enabled = !mobileSession.isSavingTransaction,
-            dismissEnabled = !mobileSession.isSavingTransaction,
-            onDismissRequest = { removing = null },
-        ) {
+        RemovePaymentDialog(bill, payment, mobileSession.isSavingTransaction, onDismiss = { removing = null }) {
             scope.launch {
                 val local = localPaymentId(payment, liveTransactions)
                 val removed =
@@ -151,6 +145,27 @@ internal fun SharedBillScreen(
             }
         }
     }
+}
+
+@Composable
+internal fun RemovePaymentDialog(
+    bill: SharedBill,
+    payment: TaggedPayment,
+    saving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.shared_bills_remove_payment_title, maskedName(bill.name)),
+        message = stringResource(Res.string.shared_bills_remove_payment_message),
+        confirmLabel = stringResource(Res.string.shared_bills_remove),
+        dismissLabel = stringResource(Res.string.shared_bills_cancel),
+        enabled = !saving,
+        dismissEnabled = !saving,
+        content = { if (LocalMaskNames.current) BodyText(formatLiveDate(payment.date)) },
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable

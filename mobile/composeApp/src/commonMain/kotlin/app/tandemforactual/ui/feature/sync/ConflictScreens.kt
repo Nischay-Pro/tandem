@@ -22,12 +22,15 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.LocalMaskNames
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_conflict_discard_confirm
 import app.tandemforactual.ui.generated.resources.sync_conflict_discard_dismiss
 import app.tandemforactual.ui.generated.resources.sync_conflict_discard_message
@@ -95,6 +98,13 @@ internal fun isUncertainWriteOperationNotFound(errorCode: String?): Boolean = er
 
 internal fun isBudgetMutationReviewable(status: String): Boolean =
     status in setOf(QUEUED_STATUS, SENDING_STATUS, UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
+
+/** Who a removal warning is about: with names hidden, the day says which entry it is. */
+@Composable
+internal fun removalSubject(
+    payee: String,
+    date: String,
+): String = if (LocalMaskNames.current) stringResource(Res.string.session_dot_pair, maskedName(payee), date) else payee
 
 @Composable
 internal fun uncertainWriteRemovalWarning(

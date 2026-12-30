@@ -113,7 +113,7 @@ internal fun DebtTermsSheet(
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = account != null, onDismissRequest = close, onDismissed = {}) {
             SheetCard(
-                header = { TandemModalHeader(account?.name.orEmpty(), onClose = close) },
+                header = { TandemModalHeader(maskedName(account?.name.orEmpty()), onClose = close) },
                 actions = {
                     NumberKeypadSlot()
                     SheetActions(

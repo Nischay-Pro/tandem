@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.allCategoryGroups
 import app.tandemforactual.ui.core.state.categoriesInGroup
+import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.core.state.nameChanged
 import app.tandemforactual.ui.core.state.nameClash
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
@@ -148,7 +149,13 @@ private fun HideGroupConfirmation(
     onHidden: () -> Unit,
     onClose: () -> Unit,
 ) {
-    HideConfirmationDialog(visible, group.name, group = true, onDismissRequest = onClose) {
+    HideConfirmationDialog(
+        visible,
+        group.name,
+        group = true,
+        hint = { categoryCountLabel(group.categories.size).resolve() },
+        onDismissRequest = onClose,
+    ) {
         onClose()
         scope.launch {
             val saved =

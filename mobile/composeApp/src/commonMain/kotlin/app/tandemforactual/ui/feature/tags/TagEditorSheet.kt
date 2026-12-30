@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.tagColor
 import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.submitting
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -162,7 +163,7 @@ private fun TagEditorFields(
 
         target != null && !isNew && name != null && name != target.name -> {
             Hint(
-                stringResource(Res.string.tags_rename_notice, target.name),
+                stringResource(Res.string.tags_rename_notice, maskedName(target.name)),
             )
         }
     }
@@ -275,8 +276,8 @@ private fun DeleteTagDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.tags_delete_title, tag.name),
-        message = stringResource(Res.string.tags_delete_message, tag.name),
+        title = stringResource(Res.string.tags_delete_title, maskedName(tag.name)),
+        message = stringResource(Res.string.tags_delete_message, maskedName(tag.name)),
         confirmLabel = stringResource(if (busy) Res.string.tags_deleting else Res.string.tags_delete),
         dismissLabel = stringResource(Res.string.tags_keep),
         enabled = !busy && !readOnly,

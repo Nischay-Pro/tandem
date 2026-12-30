@@ -113,7 +113,7 @@ class PlansSavedOnlyHereTest {
 
         composeTestRule.onNodeWithText("Remove from this device").performScrollTo().performClick()
 
-        awaitText("1 goal haven’t synced anywhere else")
+        awaitText("Not synced anywhere else: 1 goal")
     }
 
     @Test

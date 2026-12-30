@@ -80,7 +80,7 @@ internal fun OrderMatchRows(
                     match.candidates
                         .singleOrNull()
                         ?.takeIf { match.kind == OrderMatchKind.CONFIDENT }
-                        ?.let { stringResource(Res.string.retail_orders_matches, it.payee.ifBlank { it.account }) },
+                        ?.let { stringResource(Res.string.retail_orders_matches, maskedName(it.payee.ifBlank { it.account })) },
                     stringResource(Res.string.retail_orders_paid_in_part).takeIf { match.kind == OrderMatchKind.PARTIAL },
                 ).joinToString(" · "),
             trailing = state.maskedCurrency(match.amountMinor),
