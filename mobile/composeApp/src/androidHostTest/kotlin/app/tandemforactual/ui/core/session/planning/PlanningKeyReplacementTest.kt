@@ -84,7 +84,7 @@ class PlanningKeyReplacementTest {
         val database = databases.open()
         return PlanningController(TandemApiClient(), {
             database
-        }, WriteLock { readOnly }, { 1_000L }, MutableStateFlow(openWithActualKey), onReadOnly)
+        }, WriteLock { readOnly }, { 1_000L }, MutableStateFlow(openWithActualKey), onReadOnly = onReadOnly)
     }
 
     @Test

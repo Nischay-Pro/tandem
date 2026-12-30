@@ -55,6 +55,7 @@ internal class PlanningController private constructor(
         writeLock: WriteLock,
         nowEpochMillis: () -> Long,
         budgetsOpenWithActualKey: StateFlow<Set<String>> = apiClient.budgetsOpenWithKey,
+        vaultLocked: (budgetId: String) -> Boolean = { false },
         onReadOnly: (ReadOnlyReason) -> Unit,
     ) : this(
         apiClient,
@@ -62,7 +63,7 @@ internal class PlanningController private constructor(
         writeLock,
         nowEpochMillis,
         budgetsOpenWithActualKey,
-        PlanningStores(database, writeLock, nowEpochMillis, onReadOnly),
+        PlanningStores(database, writeLock, nowEpochMillis, onReadOnly, vaultLocked),
     )
 
     private constructor(
@@ -130,7 +131,7 @@ internal class PlanningController private constructor(
         budgetId: String,
         began: Int,
     ) {
-        val database = database() ?: return
+        val database = openDatabase(budgetId) ?: return
         var ours = false
         val outcome =
             planningSyncOutcome {
@@ -147,6 +148,9 @@ internal class PlanningController private constructor(
             LastPlanningSync.save(database, budgetId, outcome)
         }
     }
+
+    /** The database holding [budgetId]'s planning, or null while it's an encrypted budget that isn't unlocked. */
+    private fun openDatabase(budgetId: String): TandemDatabase? = database().takeIf { planningStore(budgetId) != null }
 
     /** Runs one exchange over the chosen backend, holding [planningExchangeLock]; false when sync is off. */
     private suspend fun exchange(
@@ -178,7 +182,7 @@ internal class PlanningController private constructor(
      */
     suspend fun replacePlanningKey(budgetId: String): PlanningKeyReplacement {
         val began = budgetErasures.value
-        val dao = database()?.planningRecordDao() ?: return PlanningKeyReplacement.BUDGET_NOT_OPEN
+        val dao = openDatabase(budgetId)?.planningRecordDao() ?: return PlanningKeyReplacement.BUDGET_NOT_OPEN
         if (writableStore(budgetId) == null) return PlanningKeyReplacement.READ_ONLY
         if (keyFollowsActual(budgetId)) return PlanningKeyReplacement.FOLLOWS_ACTUAL_KEY
         val outcome =

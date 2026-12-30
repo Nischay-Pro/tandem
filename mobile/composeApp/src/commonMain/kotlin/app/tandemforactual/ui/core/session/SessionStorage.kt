@@ -16,6 +16,9 @@ import kotlinx.coroutines.withContext
 internal fun TandemMobileSession.encryptedStorageMissing(budgetId: String): Boolean =
     budgetId in encryptedStorageRequired && budgetStorage?.budgetId != budgetId
 
+internal fun TandemMobileSession.vaultLocked(budgetId: String): Boolean =
+    boundEncryptedBudgetId != budgetId && (budgetId in encryptedStorageRequired || budgetId in openedVaults)
+
 internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
     budgetId: String,
     database: TandemDatabase?,
@@ -26,6 +29,7 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             vaultUnsentEditsWatch?.cancel()
             vaultUnsentEditsWatch = null
             budgetStorage = database?.let { BudgetStorage(it, budgetId) }
+            if (database != null) openedVaults += budgetId
             budgetQueue.budgetQueueLoaded = false
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             databaseGeneration += 1
@@ -34,12 +38,17 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             replaced
         }
     if (previous != null && previous.budgetId != null) {
-        sessionScope.launch {
-            delay(ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS)
-            runCatching { previous.database.closeDatabase() }
-        }
+        closeLater(previous.database)
     }
     loadLocalRecords(budgetId)
+}
+
+/** Closes [database] once work already running on it has had time to finish. */
+internal fun TandemMobileSession.closeLater(database: TandemDatabase) {
+    sessionScope.launch {
+        delay(ENCRYPTED_DATABASE_CLOSE_DELAY_MILLIS)
+        runCatching { database.closeDatabase() }
+    }
 }
 
 internal suspend fun TandemMobileSession.unbindEncryptedBudgetDatabase() {

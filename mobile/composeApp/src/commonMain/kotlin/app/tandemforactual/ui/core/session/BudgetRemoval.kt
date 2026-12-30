@@ -5,8 +5,11 @@ import app.tandemforactual.api.client.deleteBudgetFromServer
 import app.tandemforactual.api.client.removeBudget
 import app.tandemforactual.api.client.retireBudget
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.deleteBudget
+import app.tandemforactual.data.planning.handOverPlanning
+import app.tandemforactual.data.planning.hasPlanning
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.emptyLog
@@ -21,6 +24,8 @@ import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.settleAppliedEdit
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.planning.folderMemoryPrefix
+import app.tandemforactual.ui.core.session.planning.withoutExchanging
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_delete_budget_failed
@@ -148,7 +153,7 @@ internal suspend fun TandemMobileSession.downloadAgainBlocker(
 
         boundEncryptedBudgetId == budgetId &&
             replayPassword(budgetId, password) == null &&
-            repository?.hasUnsentWrites(budgetId) == true -> {
+            (repository?.hasUnsentWrites(budgetId) == true || hasVaultPlanning(budgetId)) -> {
             uiText(Res.string.session_download_again_relock_first)
         }
 
@@ -168,36 +173,51 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
     vault: EncryptedBudgetVault?,
     password: String? = null,
 ): Int? {
+    val opened = unlockedVault(budgetId)
     if (downloadAgainBlocker(budgetId, password) != null) return null
     if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, replayPassword(budgetId, password))
-    val unsent = withNothingSending { setCopyAside(budgetId, vault, password) } ?: return null
+    val unsent = withNothingSending { setCopyAside(budgetId, vault, password, opened) } ?: return null
     loadLocalRecords(budgetId)
     loadBudgets()
     return unsent
 }
 
-/** The part of [downloadBudgetAgain] that no edit may be sent during, or the old copy could apply it unnoticed. */
+/**
+ * The part of [downloadBudgetAgain] that no edit may be sent during, or the old copy could apply it unnoticed. [opened] is
+ * the vault that was unlocked when it began; nothing changes once another one, or none, is bound.
+ */
 private suspend fun TandemMobileSession.setCopyAside(
     budgetId: String,
     vault: EncryptedBudgetVault?,
     password: String?,
+    opened: TandemDatabase?,
 ): Int? {
     val inActual = copyReachedActual(budgetId, password)
     if (inActual) budgetQueue.settleAppliedEdit(budgetId) { copyApplied(budgetId, it, password) == true }
     val replay = editsToReplay(budgetId, password, inActual)
     val unsent = unsentChangeCount(budgetId)
     return withContext(NonCancellable) {
-        val encrypted = boundEncryptedBudgetId == budgetId
-        if (encrypted && !storeReplayInNewVault(budgetId, vault, replayPassword(budgetId, password), replay)) {
-            syncPresentation =
-                syncPresentation.failed(uiText(Res.string.session_download_again_keep_failed))
+        val carried = opened != null && (replay.isNotEmpty() || opened.hasPlanning(budgetId))
+        val kept =
+            unlockedVault(budgetId) === opened &&
+                (!carried || storeInNewVault(budgetId, checkNotNull(opened), vault, replayPassword(budgetId, password), replay))
+        if (!kept) {
+            val reason =
+                if (unlockedVault(budgetId) === opened) {
+                    Res.string.session_download_again_keep_failed
+                } else {
+                    Res.string.session_download_again_unlock_first
+                }
+            syncPresentation = syncPresentation.failed(uiText(reason))
             return@withContext null
         }
-        if (encrypted) unbindEncryptedBudgetDatabase()
+        if (opened != null && boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
         apiClient.retireBudget(budgetId)
-        mainStorage?.repository?.removeBudget(budgetId, keeping = if (encrypted) emptyList() else replay)
-        if (!encrypted || replay.isEmpty()) vault?.deleteCurrent(budgetId)
-        markVaultUnsentEdits(budgetId, unsent = encrypted && replay.isNotEmpty())
+        mainStorage?.repository?.removeBudget(budgetId, keeping = if (opened != null) emptyList() else replay)
+        if (opened != null) {
+            if (!carried) vault?.deleteCurrent(budgetId)
+            markVaultUnsentEdits(budgetId, unsent = replay.isNotEmpty())
+        }
         forgetSealedInboxKeys(budgetId)
         forgetCachedBudget(budgetId)
         unsent
@@ -205,17 +225,17 @@ private suspend fun TandemMobileSession.setCopyAside(
 }
 
 /**
- * Replaces an encrypted budget's vault with a new, empty one holding only its unsent edits, so they survive until it's
- * opened and downloaded again. The old vault is replaced only once the new one is saved. False when there's no vault or
- * password to make one with, or it couldn't be saved.
+ * Replaces the vault [opened] with a new one holding only its unsent edits and its planning records, so they survive until
+ * it's opened and downloaded again. The old vault is replaced only once the new one is saved. False when there's no vault
+ * or password to make one with, it couldn't be saved, or [opened] was locked meanwhile.
  */
-private suspend fun TandemMobileSession.storeReplayInNewVault(
+private suspend fun TandemMobileSession.storeInNewVault(
     budgetId: String,
+    opened: TandemDatabase,
     vault: EncryptedBudgetVault?,
     password: String?,
     replay: List<OutboxOperationEntity>,
 ): Boolean {
-    if (replay.isEmpty()) return true
     if (vault == null || password.isNullOrBlank()) return false
     val fresh =
         try {
@@ -225,19 +245,30 @@ private suspend fun TandemMobileSession.storeReplayInNewVault(
         } catch (_: Exception) {
             return false
         }
+    var saved = false
     try {
         LocalBudgetRepository(fresh.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(replay)
-        fresh.commit()
+        withoutExchanging { certain ->
+            check(certain) { "Extension sync is still running" }
+            opened.handOverPlanning(budgetId, fresh.database, folderMemoryPrefix(budgetId)) {
+                check(unlockedVault(budgetId) === opened) { "The budget was locked" }
+                fresh.commit()
+                saved = true
+            }
+        }
     } catch (error: CancellationException) {
-        fresh.discard()
         throw error
     } catch (_: Exception) {
-        fresh.discard()
-        return false
+        // [saved] says whether the new vault took over.
     } finally {
-        runCatching { fresh.database.closeDatabase() }
+        if (saved) {
+            closeLater(fresh.database)
+        } else {
+            fresh.discard()
+            runCatching { fresh.database.closeDatabase() }
+        }
     }
-    return true
+    return saved
 }
 
 private fun TandemMobileSession.forgetCachedBudget(budgetId: String) {

@@ -50,6 +50,10 @@ internal class PlanningLog(
         body: JsonObject,
         deleted: Boolean,
     ) {
+        dao.replacement()?.let { replacedBy ->
+            val log = PlanningLog(replacedBy, budgetId, historyLimit, now)
+            return log.writeLocked(cipher, recordType, recordId, body, deleted)
+        }
         val rows = dao.messagesFor(budgetId, recordId)
         val shared = cells.values(cipher, rows.filter { it.shared })
         val local = cells.values(cipher, rows.filter { !it.shared })
@@ -123,7 +127,17 @@ internal class PlanningLog(
     suspend fun rekey(
         from: PlanningCipher,
         to: PlanningCipher,
-    ) = planningLock.withLock {
+    ): Unit =
+        planningLock.withLock {
+            val replacedBy = dao.replacement()
+            val log = if (replacedBy == null) this else PlanningLog(replacedBy, budgetId, historyLimit, now)
+            log.rekeyLocked(from, to)
+        }
+
+    private suspend fun rekeyLocked(
+        from: PlanningCipher,
+        to: PlanningCipher,
+    ) {
         val moved = linkedSetOf<String>()
         for (row in dao.allMessages(budgetId)) {
             val change = runCatching { from.openChange(budgetId, row.sealed()) }.getOrNull() ?: continue

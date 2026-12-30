@@ -32,11 +32,13 @@ import app.tandemforactual.ui.core.session.copyOnlyChanges
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgainOrKeepChanges
 import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
+import app.tandemforactual.ui.core.session.hasVaultPlanning
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.newerActual
 import app.tandemforactual.ui.core.session.retryFailedWork
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.session.unsentChangeCount
+import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -52,6 +54,7 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.sync_center_choose_budget_detail
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
@@ -59,11 +62,14 @@ import app.tandemforactual.ui.generated.resources.sync_download_again_confirm
 import app.tandemforactual.ui.generated.resources.sync_download_again_copy_only
 import app.tandemforactual.ui.generated.resources.sync_download_again_copy_only_unknown
 import app.tandemforactual.ui.generated.resources.sync_download_again_dismiss
+import app.tandemforactual.ui.generated.resources.sync_download_again_gone_plans
+import app.tandemforactual.ui.generated.resources.sync_download_again_gone_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_lead
 import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
 import app.tandemforactual.ui.generated.resources.sync_download_again_replaces_set_aside
 import app.tandemforactual.ui.generated.resources.sync_download_again_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
+import app.tandemforactual.ui.generated.resources.sync_download_again_unsynced_plans
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -268,6 +274,8 @@ private data class DownloadAgainCheck(
     val blocker: UiText?,
     val copyOnly: DeviceCopyChanges?,
     val replacesEarlierCopy: Boolean,
+    val unsyncedPlans: Boolean,
+    val onlyKeepsPlans: Boolean,
 )
 
 /** Asks before replacing this device's copy of the budget, saying what happens to edits Actual doesn't have yet. */
@@ -286,9 +294,16 @@ private fun DownloadAgainDialog(
                 mobileSession.downloadAgainBlocker(budgetId, password),
                 mobileSession.copyOnlyChanges(budgetId, password),
                 mobileSession.earlierCopiesWithChanges(setOf(budgetId)).isNotEmpty(),
+                mobileSession.unsyncedPlanningRecords().any { it.budgetId == budgetId },
+                budgetId in mobileSession.replacedBudgets && mobileSession.hasVaultPlanning(budgetId),
             )
     }
-    val (count, blocker, copyOnly, replacesEarlierCopy) = check ?: return
+    val answer = check ?: return
+    if (answer.onlyKeepsPlans) {
+        ReplacedWithPlansDialog(onDismiss, onConfirm)
+        return
+    }
+    val (count, blocker, copyOnly, replacesEarlierCopy, unsyncedPlans) = answer
     val warnings =
         listOfNotNull(
             blocker?.resolve() ?: copyOnlyWarning(copyOnly),
@@ -296,11 +311,27 @@ private fun DownloadAgainDialog(
         )
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_download_again_title),
-        message = downloadAgainMessage(count, blocked = blocker != null, onlyInCopy = copyOnly?.count != 0),
+        message = downloadAgainMessage(count, blocked = blocker != null, onlyInCopy = copyOnly?.count != 0, unsyncedPlans),
         confirmLabel = stringResource(Res.string.sync_download_again_confirm),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
         content = { warnings.forEach { InlineMessage(it, InlineMessageKind.WARNING) } },
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
+}
+
+/** A budget the server no longer has gets no fresh download, so its plans keep this copy and another budget is chosen. */
+@Composable
+private fun ReplacedWithPlansDialog(
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.sync_download_again_gone_title),
+        message = stringResource(Res.string.sync_download_again_gone_plans),
+        confirmLabel = stringResource(Res.string.session_sync_recovery_choose_budget),
+        dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
@@ -323,11 +354,13 @@ internal fun downloadAgainMessage(
     count: Int,
     blocked: Boolean,
     onlyInCopy: Boolean = false,
+    unsyncedPlans: Boolean = false,
 ): String =
     listOfNotNull(
         stringResource(Res.string.sync_download_again_lead),
         when {
             blocked || (count == 0 && onlyInCopy) -> null
+            count == 0 && unsyncedPlans -> stringResource(Res.string.sync_download_again_unsynced_plans)
             count == 0 -> stringResource(Res.string.sync_download_again_nothing_unsent)
             else -> pluralStringResource(Res.plurals.sync_download_again_unsent, count, count)
         },

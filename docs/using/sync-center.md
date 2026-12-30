@@ -134,8 +134,10 @@ Tandem sets this device's copy aside as a backup, downloads a fresh one, and ret
 
 If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. After an update it may not know until the next sync, and then says that some changes may be saved only here. It says the same when it can't read the copy. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside. Tandem keeps only the newest copy it set aside, and removes it with the budget. If one that goes may hold changes Actual never got, Tandem says so first.
 
+Plans in an encrypted budget, such as goals and debts, make Tandem keep them in its copy on this device, and it needs the budget unlocked for that too.
+
 For an encrypted budget, Tandem must be able to read those changes first. If it can't, the dialog asks you to unlock the budget, or lock and unlock it again, and **Download again** stays off.
 
-If the server no longer has this budget and changes here still wait, Tandem keeps this device's copy as it is and opens **Switch budget** instead. See [When a budget was reset](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
+If the server no longer has this budget and changes here still wait, Tandem keeps this device's copy as it is and opens **Switch budget** instead. The same goes for an encrypted budget with plans, and the dialog says so. See [When a budget was reset](offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 
 **Start over** isn't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on, or when this device isn't signed in.

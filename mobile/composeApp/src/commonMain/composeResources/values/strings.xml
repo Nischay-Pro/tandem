@@ -6388,6 +6388,8 @@
     </plurals>
     <string name="sync_download_again_copy_only_unknown">Some changes may be saved only on this device. Tandem tries to send them to Actual first. If it can’t, they stay in the copy it sets aside.</string>
     <string name="sync_download_again_dismiss">Keep this copy</string>
+    <string name="sync_download_again_gone_plans">This copy and its plans stay on this device.</string>
+    <string name="sync_download_again_gone_title">No longer on the server</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>
     <string name="sync_download_again_replaces_set_aside">An earlier copy is already set aside and may hold changes Actual never got. Tandem keeps only the newest one, so the earlier copy is deleted.</string>
@@ -6396,6 +6398,7 @@
         <item quantity="one">The %1$d change Actual doesn’t have yet will be sent again after the download.</item>
         <item quantity="other">The %1$d changes Actual doesn’t have yet will be sent again after the download.</item>
     </plurals>
+    <string name="sync_download_again_unsynced_plans">Unsynced plans stay on this device.</string>
     <string name="sync_edited_was">Edited on this device · was %1$s</string>
     <string name="sync_error_what_went_wrong">What went wrong</string>
     <string name="sync_extension_label">Extension</string>
