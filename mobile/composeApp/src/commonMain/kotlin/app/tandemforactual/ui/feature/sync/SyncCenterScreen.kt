@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.DeviceCopyChanges
+import app.tandemforactual.api.client.successorOf
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.core.session.copyOnlyChanges
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgainOrKeepChanges
 import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.hasVaultPlanning
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.newerActual
@@ -179,10 +181,14 @@ private fun DownloadAgainConfirmation(
         onDismiss()
         val budget = BudgetCatalogItem(state.selectedBudgetId, state.selectedBudget, state.selectedBudgetEncrypted)
         mobileSession.sessionScope.launch {
+            val successor = expectedResult { mobileSession.apiClient.successorOf(budget.budgetId) }.getOrNull()
             val downloaded = mobileSession.downloadBudgetAgainOrKeepChanges(budget.budgetId, vault, password) != null
             withContext(Dispatchers.Main) {
                 if (downloaded && state.selectedBudgetId == budget.budgetId) {
-                    if (budget.budgetId in mobileSession.replacedBudgets) navigation.open(AppRoute.SWITCH_BUDGET) else onOpenBudget(budget)
+                    val replaced = budget.budgetId in mobileSession.replacedBudgets
+                    val removed = mobileSession.cachedBudgets.none { it.budgetId == budget.budgetId }
+                    val next = if (replaced) successor.takeIf { removed } else budget
+                    if (next == null) navigation.open(AppRoute.SWITCH_BUDGET) else onOpenBudget(next)
                 }
             }
         }
