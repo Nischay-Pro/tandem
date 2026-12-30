@@ -179,7 +179,9 @@ A sync reset in Actual, such as turning on encryption, gives a budget a fresh hi
 
 If the new budget is encrypted, Tandem asks, when the old copy can be removed, whether to remove it or keep it. **Switch budget** shows the copy until it's removed. If you close the question without choosing, Tandem asks again after a restart.
 
-Tandem doesn't remove an old copy that holds unsent changes, a plan that didn't move or a receipt photo, or that is your open budget. For an encrypted new budget, **Switch budget** says why. If the new budget isn't encrypted, Tandem sets the old copy aside without asking. An old copy that was already encrypted stays as it is, with its plans.
+Tandem doesn't remove an old copy that holds unsent changes, a plan that didn't move or a receipt photo, or that is your open budget. **Switch budget** says why. If the new budget isn't encrypted and nothing keeps the old copy, Tandem sets it aside without asking. An old copy that was already encrypted stays as it is, with its plans.
+
+If Tandem is closed before the new encrypted budget has downloaded, the next start asks for its password again rather than opening the old copy.
 
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 

@@ -135,8 +135,14 @@ suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
     emptyLog()
 }
 
-/** Empties the database's log, which can hold rows from before they were deleted. */
-suspend fun TandemDatabase.emptyLog() = execute("PRAGMA wal_checkpoint(TRUNCATE)")
+/**
+ * Empties the database's log, which can hold rows from before they were deleted. False when a reader kept it from
+ * being emptied.
+ */
+suspend fun TandemDatabase.emptyLog(): Boolean =
+    useWriterConnection { connection ->
+        connection.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() && it.getLong(0) == 0L }
+    }
 
 private suspend fun TandemDatabase.execute(statement: String) =
     useWriterConnection { connection ->

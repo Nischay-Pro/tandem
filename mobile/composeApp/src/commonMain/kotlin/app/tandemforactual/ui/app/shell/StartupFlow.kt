@@ -172,29 +172,7 @@ private fun leaveStartupRoute(
         AppStartupDestination.WAIT -> {}
 
         AppStartupDestination.CACHED_BUDGET -> {
-            val localCachedBudgets = mobileSession.cachedBudgets
-            val availableCachedBudgets =
-                cachedBudgetsWithLocalSnapshots(
-                    decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson),
-                    localCachedBudgets,
-                )
-            val selectedCachedBudget = availableCachedBudgets.firstOrNull { it.budgetId == state.selectedBudgetId }
-            val firstCachedBudget = selectedCachedBudget ?: availableCachedBudgets.firstOrNull()
-            if (hasEncryptedStore) {
-                state.selectedBudgetEncrypted = true
-                openStartPage(state, shell, navigator)
-            } else if (firstCachedBudget != null) {
-                state.selectedBudget = cachedBudgetName(state.selectedBudgetId, state.selectedBudget, firstCachedBudget)
-                state.selectedBudgetId = firstCachedBudget.budgetId
-                state.selectedBudgetEncrypted = firstCachedBudget.isEncrypted
-                if (setupUnfinished(state)) {
-                    state.connectionsAsked = true
-                    backStack.clear()
-                    backStack.add(navigator.newRouteEntry(AppRoute.FIRST_SYNC))
-                } else {
-                    openStartPage(state, shell, navigator)
-                }
-            }
+            openSavedBudget(state, shell, navigator, mobileSession, hasEncryptedStore)
         }
 
         AppStartupDestination.BUDGET_CHOOSER -> {
@@ -206,6 +184,47 @@ private fun leaveStartupRoute(
             backStack.clear()
             backStack.add(navigator.newRouteEntry(AppRoute.WELCOME))
         }
+    }
+}
+
+/**
+ * Opens the chosen budget's saved copy, or another one when it's gone. An encrypted budget with no copy yet, as after
+ * closing the app while it downloaded, asks for its password instead: another copy can be its old unencrypted one.
+ */
+private fun openSavedBudget(
+    state: AppState,
+    shell: AppShellState,
+    navigator: ShellNavigator,
+    mobileSession: TandemMobileSession,
+    hasEncryptedStore: Boolean,
+) {
+    val saved =
+        cachedBudgetsWithLocalSnapshots(
+            decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson),
+            mobileSession.cachedBudgets,
+        )
+    val chosen = saved.firstOrNull { it.budgetId == state.selectedBudgetId }
+    if (hasEncryptedStore) {
+        state.selectedBudgetEncrypted = true
+        openStartPage(state, shell, navigator)
+        return
+    }
+    if (chosen == null && state.selectedBudgetEncrypted && state.selectedBudgetId.isNotBlank()) {
+        shell.backStack.clear()
+        shell.backStack.add(navigator.newRouteEntry(AppRoute.BUDGET_CHOOSER))
+        shell.backStack.add(navigator.newRouteEntry(AppRoute.BUDGET_UNLOCK))
+        return
+    }
+    val opened = chosen ?: saved.firstOrNull() ?: return
+    state.selectedBudget = cachedBudgetName(state.selectedBudgetId, state.selectedBudget, opened)
+    state.selectedBudgetId = opened.budgetId
+    state.selectedBudgetEncrypted = opened.isEncrypted
+    if (setupUnfinished(state)) {
+        state.connectionsAsked = true
+        shell.backStack.clear()
+        shell.backStack.add(navigator.newRouteEntry(AppRoute.FIRST_SYNC))
+    } else {
+        openStartPage(state, shell, navigator)
     }
 }
 

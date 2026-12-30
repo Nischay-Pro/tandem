@@ -8,15 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.ui.core.session.EarlierCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.closeEarlierCopyQuestion
-import app.tandemforactual.ui.core.session.keepEarlierCopy
 import app.tandemforactual.ui.core.session.markedEarlierCopies
-import app.tandemforactual.ui.core.session.removeEarlierCopy
+import app.tandemforactual.ui.core.session.startKeepingEarlierCopy
+import app.tandemforactual.ui.core.session.startRemovingEarlierCopy
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -29,10 +28,11 @@ import app.tandemforactual.ui.generated.resources.earlier_copy_message
 import app.tandemforactual.ui.generated.resources.earlier_copy_open
 import app.tandemforactual.ui.generated.resources.earlier_copy_photo
 import app.tandemforactual.ui.generated.resources.earlier_copy_plan
+import app.tandemforactual.ui.generated.resources.earlier_copy_remove_failed
 import app.tandemforactual.ui.generated.resources.earlier_copy_title
 import app.tandemforactual.ui.generated.resources.earlier_copy_unsent
 import app.tandemforactual.ui.generated.resources.local_data_remove_confirm
-import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Asks about an old unencrypted copy once [quietScreen] shows no sheet or dialog to interrupt. */
@@ -46,7 +46,7 @@ internal fun EarlierCopyDialog(
     val ready = quietScreen && openLayerCount == 0
     LaunchedEffect(question, ready) { if (ready) shown = true }
     if (shown) {
-        EarlierCopyChoice(mobileSession, question, onClose = { mobileSession.closeEarlierCopyQuestion(question) })
+        EarlierCopyChoice(mobileSession, question, asked = true, onClose = { mobileSession.closeEarlierCopyQuestion(question) })
     }
 }
 
@@ -55,23 +55,25 @@ internal fun EarlierCopyDialog(
 private fun EarlierCopyChoice(
     mobileSession: TandemMobileSession,
     copy: EarlierCopy,
+    asked: Boolean,
     onClose: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
+    val failed = copy.budgetId in mobileSession.earlierCopies.failed
+    val message = if (copy.need == null && !failed) Res.string.earlier_copy_message else copy.status(failed)
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.earlier_copy_title),
-        message = stringResource(Res.string.earlier_copy_message, copy.name),
+        message = stringResource(message, copy.name),
         confirmLabel = stringResource(Res.string.local_data_remove_confirm),
         dismissLabel = stringResource(Res.string.earlier_copy_keep),
         preferDismiss = true,
         onDismissAction = {
             onClose()
-            scope.launch { mobileSession.keepEarlierCopy(copy) }
+            mobileSession.startKeepingEarlierCopy(copy)
         },
         onDismissRequest = onClose,
         onConfirm = {
             onClose()
-            scope.launch { mobileSession.removeEarlierCopy(copy) }
+            mobileSession.startRemovingEarlierCopy(copy, asked)
         },
     )
 }
@@ -86,22 +88,24 @@ internal fun KeptCopyNotices(mobileSession: TandemMobileSession) {
     ) { value = mobileSession.markedEarlierCopies() }
     var asking by remember { mutableStateOf<EarlierCopy?>(null) }
     copies.forEach { copy ->
+        val failed = copy.need == null && copy.budgetId in mobileSession.earlierCopies.failed
         InlineMessage(
-            stringResource(
-                when (copy.need) {
-                    null -> Res.string.earlier_copy_kept
-                    BudgetNeed.OPEN -> Res.string.earlier_copy_open
-                    BudgetNeed.UNSENT -> Res.string.earlier_copy_unsent
-                    BudgetNeed.MAY_BE_UNSENT -> Res.string.earlier_copy_maybe_unsent
-                    BudgetNeed.PHOTO -> Res.string.earlier_copy_photo
-                    BudgetNeed.PLAN -> Res.string.earlier_copy_plan
-                },
-                copy.name,
-            ),
-            InlineMessageKind.WARNING,
+            stringResource(copy.status(failed), copy.name),
+            if (failed) InlineMessageKind.ERROR else InlineMessageKind.WARNING,
             actionLabel = if (copy.need == null) stringResource(Res.string.local_data_remove_confirm) else null,
             onAction = if (copy.need == null) ({ asking = copy }) else null,
         )
     }
-    asking?.let { EarlierCopyChoice(mobileSession, it, onClose = { asking = null }) }
+    asking?.let { EarlierCopyChoice(mobileSession, it, asked = false, onClose = { asking = null }) }
 }
+
+/** Why the copy is still here: its removal [failed], or what it holds. */
+private fun EarlierCopy.status(failed: Boolean): StringResource =
+    when (need) {
+        null -> if (failed) Res.string.earlier_copy_remove_failed else Res.string.earlier_copy_kept
+        BudgetNeed.OPEN -> Res.string.earlier_copy_open
+        BudgetNeed.UNSENT -> Res.string.earlier_copy_unsent
+        BudgetNeed.MAY_BE_UNSENT -> Res.string.earlier_copy_maybe_unsent
+        BudgetNeed.PHOTO -> Res.string.earlier_copy_photo
+        BudgetNeed.PLAN -> Res.string.earlier_copy_plan
+    }

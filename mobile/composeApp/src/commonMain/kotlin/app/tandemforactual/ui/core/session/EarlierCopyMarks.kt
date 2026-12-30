@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.hasDeviceCopy
 import app.tandemforactual.data.store.BudgetNeed
+import kotlinx.coroutines.launch
 
 private const val MARK_PREFIX = "internal:earlier-copy:"
 private const val KEPT_PREFIX = "internal:kept-earlier-copy:"
@@ -19,6 +20,9 @@ internal data class EarlierCopy(
 
 internal class EarlierCopyState {
     var question by mutableStateOf<EarlierCopy?>(null)
+
+    /** Copies whose last removal failed. */
+    var failed by mutableStateOf(emptySet<String>())
 
     /** Bumped when a mark changes, so the lists read them again. */
     var marks by mutableIntStateOf(0)
@@ -44,6 +48,31 @@ internal suspend fun TandemMobileSession.keepEarlierCopy(copy: EarlierCopy) {
     earlierCopies.question = null
 }
 
+/** Keeps [copy] in the session's own scope, which outlasts the question and the page. */
+internal fun TandemMobileSession.startKeepingEarlierCopy(copy: EarlierCopy) {
+    sessionScope.launch { expectedResult { keepEarlierCopy(copy) } }
+}
+
+/**
+ * Removes [copy] in the session's own scope, which outlasts the question and the page. When [asked] by the question and
+ * the copy stays, the question comes back saying why.
+ */
+internal fun TandemMobileSession.startRemovingEarlierCopy(
+    copy: EarlierCopy,
+    asked: Boolean,
+) {
+    earlierCopies.failed -= copy.budgetId
+    sessionScope.launch {
+        val result = expectedResult { removeEarlierCopy(copy) }
+        if (result.isFailure) {
+            earlierCopies.failed += copy.budgetId
+            earlierCopies.marks += 1
+        }
+        val need = result.getOrNull()
+        if (asked && (result.isFailure || need != null)) earlierCopies.question = copy.copy(need = need)
+    }
+}
+
 internal fun TandemMobileSession.closeEarlierCopyQuestion(copy: EarlierCopy) {
     earlierCopies.closed += copy.budgetId
     earlierCopies.question = null
@@ -55,19 +84,26 @@ internal suspend fun TandemMobileSession.markEarlierCopy(copy: EarlierCopy) {
     earlierCopies.marks += 1
 }
 
-/** The unencrypted old copies still on this device that this sign-in may see, each with why it has to stay now. */
-internal suspend fun TandemMobileSession.markedEarlierCopies(): List<EarlierCopy> =
-    preferencesStore
-        ?.read()
-        .orEmpty()
-        .filterKeys { it.startsWith(MARK_PREFIX) }
-        .map { (key, name) -> EarlierCopy(key.removePrefix(MARK_PREFIX), name) }
-        .filter { mayShowBudget(it.budgetId) && apiClient.hasDeviceCopy(it.budgetId) }
-        .map { it.copy(need = needOf(it.budgetId)) }
+/**
+ * The unencrypted old copies still on this device that this sign-in may see, each with why it has to stay now. A note
+ * left about a copy that's gone is dropped.
+ */
+internal suspend fun TandemMobileSession.markedEarlierCopies(): List<EarlierCopy> {
+    val (here, gone) =
+        preferencesStore
+            ?.read()
+            .orEmpty()
+            .filterKeys { it.startsWith(MARK_PREFIX) }
+            .map { (key, name) -> EarlierCopy(key.removePrefix(MARK_PREFIX), name) }
+            .filter { mayShowBudget(it.budgetId) }
+            .partition { apiClient.hasDeviceCopy(it.budgetId) }
+    gone.forEach { expectedResult { forgetEarlierCopy(it.budgetId) } }
+    return here.map { it.copy(need = needOf(it.budgetId)) }
+}
 
 /** Drops the notes about [budgetId] once its copy is gone from this device. */
 internal suspend fun TandemMobileSession.forgetEarlierCopy(budgetId: String) {
-    preferencesStore?.remove(MARK_PREFIX + budgetId)
     preferencesStore?.remove(KEPT_PREFIX + budgetId)
+    preferencesStore?.remove(MARK_PREFIX + budgetId)
     earlierCopies.marks += 1
 }

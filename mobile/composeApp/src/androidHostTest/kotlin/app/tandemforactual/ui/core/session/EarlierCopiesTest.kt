@@ -169,6 +169,29 @@ class EarlierCopiesTest {
         }
 
     @Test
+    fun plansThatCantMoveWithoutEncryptionAreSaidInTheList() =
+        withEarlierCopy(encrypted = false) {
+            putGoal("budget-1", "Summer holiday")
+
+            sync()
+
+            assertUntouched()
+            assertEquals("Holiday", goalName(BEFORE))
+            assertEquals(listOf(QUESTION.copy(need = BudgetNeed.PLAN)), session.markedEarlierCopies())
+        }
+
+    @Test
+    fun plansLeftBesideACopyThatWasOnlySetAsideAreSaidToo() =
+        withEarlierCopy(OldCopy(setAsideOnly = true), encrypted = false) {
+            putGoal("budget-1", "Summer holiday")
+
+            sync()
+
+            assertUntouched()
+            assertEquals(listOf(QUESTION.copy(need = BudgetNeed.PLAN)), session.markedEarlierCopies())
+        }
+
+    @Test
     fun aCheckThatFailsKeepsTheCopyAsPossiblyUnsent() =
         withEarlierCopy(OldCopy(setAsideUnreadable = true)) {
             sync()

@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.EarlierBudgetCopy
 import app.tandemforactual.api.client.earlierBudgetCopies
+import app.tandemforactual.api.client.hasDeviceCopy
 import app.tandemforactual.api.client.removeBudget
 import app.tandemforactual.api.client.retireBudget
 import app.tandemforactual.api.client.setAsideCopyMayHoldChanges
@@ -31,11 +32,10 @@ internal suspend fun TandemMobileSession.settleEarlierCopies(budgetId: String) {
         // A vault still being made can be thrown away, so nothing moves into it yet.
         if (earlierCopies.uncommittedVault == budgetId) return@expectedResult
         val needsVault = budgetVault != null && copies.any { it.nowEncrypted }
-        earlier.forEach { movePlans(it, budgetId, needsVault) }
+        // A move that fails leaves the plans where they were, which the list then says.
+        earlier.forEach { expectedResult { movePlans(it, budgetId, needsVault) } }
         val name = budgets.firstOrNull { it.budgetId == budgetId }?.name.orEmpty()
-        copies
-            .filter { it.budgetId in earlier && (it.current || it.nowEncrypted) }
-            .forEach { settle(it, name) }
+        copies.filter { it.budgetId in earlier }.forEach { settle(it, name) }
     }
 }
 
@@ -78,13 +78,29 @@ private suspend fun TandemMobileSession.settle(
 ) {
     val id = copy.budgetId
     val need = needOf(id)
-    if (!copy.nowEncrypted) {
-        if (need == null) dropEarlierCopy(id, delete = false)
-        return
-    }
     val found = EarlierCopy(id, name, need)
-    markEarlierCopy(found)
-    if (need == null && mayAskAbout(id)) earlierCopies.question = found
+    val plansStay =
+        mainStorage
+            ?.database
+            ?.planningRecordDao()
+            ?.allMessages(id)
+            .orEmpty()
+            .isNotEmpty()
+    when {
+        copy.nowEncrypted -> {
+            markEarlierCopy(found)
+            if (need == null && mayAskAbout(id)) earlierCopies.question = found
+        }
+
+        // Plans that couldn't move are said in the list, as nothing else would show they're still here.
+        plansStay -> {
+            markEarlierCopy(found)
+        }
+
+        need == null && copy.current -> {
+            dropEarlierCopy(id, delete = false)
+        }
+    }
 }
 
 /** Why [budgetId] has to stay on this device; possibly unsent changes when that can't be checked. */
@@ -132,19 +148,30 @@ private suspend fun TandemMobileSession.dropEarlierCopy(
 ) {
     val main = mainStorage ?: return
     if (!main.repository.removeUnneededBudget(budgetId)) return
-    expectedResult { main.database.emptyLog() }
-    if (delete) apiClient.removeBudget(budgetId) else apiClient.retireBudget(budgetId)
-    forgetEarlierCopy(budgetId)
+    val logEmptied = main.database.emptyLog()
+    if (delete) {
+        check(logEmptied) { "The removed rows are still in the database log" }
+        apiClient.removeBudget(budgetId)
+        check(!apiClient.hasDeviceCopy(budgetId)) { "The budget copy is still here" }
+    } else {
+        apiClient.retireBudget(budgetId)
+    }
     forgetCachedBudget(budgetId)
+    // Last, so a removal stopped before here is offered again.
+    forgetEarlierCopy(budgetId)
     budgetCatalogVersion += 1
 }
 
-/** Removes the old copy unless it has to stay, checked again as something may have been written since. */
-internal suspend fun TandemMobileSession.removeEarlierCopy(copy: EarlierCopy) {
+/**
+ * Removes the old copy unless it has to stay, checked again as something may have been written since. Returns why it
+ * stays, or null once it's gone.
+ */
+internal suspend fun TandemMobileSession.removeEarlierCopy(copy: EarlierCopy): BudgetNeed? {
     earlierCopies.question = null
     val id = copy.budgetId
-    if (!mayShowBudget(id)) return
+    if (!mayShowBudget(id)) return null
     earlierCopies.holding -= id
     val need = needOf(id)
-    if (need == null) expectedResult { dropEarlierCopy(id, delete = true) } else markEarlierCopy(copy.copy(need = need))
+    if (need == null) dropEarlierCopy(id, delete = true) else markEarlierCopy(copy.copy(need = need))
+    return need
 }
