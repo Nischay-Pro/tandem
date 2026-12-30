@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.planning.planningExchangeLock
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_download_again_keep_failed
+import app.tandemforactual.ui.generated.resources.session_download_again_sync_running
 import app.tandemforactual.ui.generated.resources.session_download_again_unlock_first
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -36,6 +37,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
@@ -238,6 +241,19 @@ class PlansVaultSwapTest {
             assertEquals(records, newPlans().all(BUDGET_ID).size)
             assertEquals(messages, newPlans().allMessages(BUDGET_ID).size)
             assertEquals(history, newPlans().allHistory(BUDGET_ID).size)
+        }
+
+    @Test(timeout = LIMIT)
+    fun aSyncThatDoesNotStopLeavesTheVaultAsItWasAndSaysSo() =
+        swap {
+            var left: Int? = 0
+
+            // Virtual time: the wait for the sync ends at once.
+            runTest { planningExchangeLock.withLock { left = downloadAgain() } }
+
+            assertNull(left)
+            assertEquals(uiText(Res.string.session_download_again_sync_running), session.syncPresentation.error)
+            assertNothingChanged()
         }
 
     @Test(timeout = LIMIT)

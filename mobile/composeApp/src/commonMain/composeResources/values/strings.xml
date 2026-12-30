@@ -5399,6 +5399,7 @@
     <string name="session_dot_pair">%1$s · %2$s</string>
     <string name="session_download_again_keep_failed">Couldn’t keep the unsent changes, so nothing was downloaded.</string>
     <string name="session_download_again_relock_first">Lock and unlock this budget first to keep unsent changes.</string>
+    <string name="session_download_again_sync_running">A sync is still running. Try again in a moment.</string>
     <string name="session_download_again_unlock_first">Unlock this budget first to keep unsent changes.</string>
     <string name="session_edit_discarded">Your edit was discarded. Actual wasn’t changed.</string>
     <string name="session_edit_transaction_wrong_account">Sign in to this budget’s account to edit it.</string>

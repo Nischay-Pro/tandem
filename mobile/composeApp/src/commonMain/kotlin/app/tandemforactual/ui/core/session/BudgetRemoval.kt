@@ -31,12 +31,14 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_delete_budget_failed
 import app.tandemforactual.ui.generated.resources.session_download_again_keep_failed
 import app.tandemforactual.ui.generated.resources.session_download_again_relock_first
+import app.tandemforactual.ui.generated.resources.session_download_again_sync_running
 import app.tandemforactual.ui.generated.resources.session_download_again_unlock_first
 import app.tandemforactual.ui.generated.resources.session_remove_budget_blocked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
 internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
@@ -198,16 +200,15 @@ private suspend fun TandemMobileSession.setCopyAside(
     val unsent = unsentChangeCount(budgetId)
     return withContext(NonCancellable) {
         val carried = opened != null && (replay.isNotEmpty() || opened.hasPlanning(budgetId))
-        val kept =
-            unlockedVault(budgetId) === opened &&
-                (!carried || storeInNewVault(budgetId, checkNotNull(opened), vault, replayPassword(budgetId, password), replay))
-        if (!kept) {
-            val reason =
-                if (unlockedVault(budgetId) === opened) {
-                    Res.string.session_download_again_keep_failed
-                } else {
-                    Res.string.session_download_again_unlock_first
-                }
+        val stillOpen = unlockedVault(budgetId) === opened
+        val failure =
+            if (stillOpen && carried) {
+                storeInNewVault(budgetId, checkNotNull(opened), vault, replayPassword(budgetId, password), replay)
+            } else {
+                null
+            }
+        if (!stillOpen || failure != null) {
+            val reason = failure?.takeIf { unlockedVault(budgetId) === opened } ?: Res.string.session_download_again_unlock_first
             syncPresentation = syncPresentation.failed(uiText(reason))
             return@withContext null
         }
@@ -226,8 +227,8 @@ private suspend fun TandemMobileSession.setCopyAside(
 
 /**
  * Replaces the vault [opened] with a new one holding only its unsent edits and its planning records, so they survive until
- * it's opened and downloaded again. The old vault is replaced only once the new one is saved. False when there's no vault
- * or password to make one with, it couldn't be saved, or [opened] was locked meanwhile.
+ * it's opened and downloaded again. The old vault is replaced only once the new one is saved. Null once it is, else why
+ * nothing was replaced.
  */
 private suspend fun TandemMobileSession.storeInNewVault(
     budgetId: String,
@@ -235,40 +236,41 @@ private suspend fun TandemMobileSession.storeInNewVault(
     vault: EncryptedBudgetVault?,
     password: String?,
     replay: List<OutboxOperationEntity>,
-): Boolean {
-    if (vault == null || password.isNullOrBlank()) return false
+): StringResource? {
+    if (vault == null || password.isNullOrBlank()) return Res.string.session_download_again_keep_failed
     val fresh =
         try {
             vault.create(budgetId, password)
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            return false
+            return Res.string.session_download_again_keep_failed
         }
-    var saved = false
+    var failure: StringResource? = Res.string.session_download_again_keep_failed
     try {
         LocalBudgetRepository(fresh.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(replay)
         withoutExchanging { certain ->
+            if (!certain) failure = Res.string.session_download_again_sync_running
             check(certain) { "Extension sync is still running" }
             opened.handOverPlanning(budgetId, fresh.database, folderMemoryPrefix(budgetId)) {
                 check(unlockedVault(budgetId) === opened) { "The budget was locked" }
                 fresh.commit()
-                saved = true
+                failure = null
             }
         }
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        // [saved] says whether the new vault took over.
+        // [failure] says whether the new vault took over.
     } finally {
-        if (saved) {
+        if (failure == null) {
             closeLater(fresh.database)
         } else {
             fresh.discard()
             runCatching { fresh.database.closeDatabase() }
         }
     }
-    return saved
+    return failure
 }
 
 private fun TandemMobileSession.forgetCachedBudget(budgetId: String) {
