@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import app.tandemforactual.ui.core.UNDO_ACTION_NOTICE_MILLIS
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.saveYearReviewChoice
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.namesHidden
@@ -64,7 +65,7 @@ internal fun rememberYearReviewHiding(
     canChange: Boolean,
 ): YearReviewHiding {
     var justHidden by rememberSaveable(budgetId) { mutableStateOf<String?>(null) }
-    val scope = rememberCoroutineScope()
+    val page = rememberCoroutineScope()
     val accessibility = LocalAccessibilityManager.current
     LaunchedEffect(justHidden) {
         if (justHidden == null) return@LaunchedEffect
@@ -77,8 +78,16 @@ internal fun rememberYearReviewHiding(
         hidden = mobileSession.planning.hiddenPurchases(budgetId),
         justHidden = justHidden,
         canChange = canChange,
-        hide = { id -> scope.launch { if (mobileSession.planning.hidePurchase(budgetId, id)) justHidden = id } },
-        show = { ids -> scope.launch { if (mobileSession.planning.showPurchases(budgetId, ids)) justHidden = null } },
+        hide = { id ->
+            mobileSession.saveYearReviewChoice(budgetId, { hidePurchase(budgetId, id) }) { saved ->
+                if (saved) page.launch { justHidden = id }
+            }
+        },
+        show = { ids ->
+            mobileSession.saveYearReviewChoice(budgetId, { showPurchases(budgetId, ids) }) { saved ->
+                if (saved) page.launch { justHidden = null }
+            }
+        },
     )
 }
 

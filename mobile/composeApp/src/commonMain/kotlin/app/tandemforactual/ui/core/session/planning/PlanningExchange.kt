@@ -221,11 +221,14 @@ internal object LastPlanningSync {
         database: TandemDatabase,
         budgetId: String,
         status: PlanningSyncStatus,
+        /** False when an attempt ended as off without this device having chosen that. */
+        offByChoice: Boolean = true,
     ) {
         expectedResult {
             val preferences = AppPreferencesStore(database)
             preferences.putValue(key(budgetId), status.name)
-            if (status == PlanningSyncStatus.SYNCED || status == PlanningSyncStatus.OFF) preferences.putValue(doneKey(budgetId), "true")
+            val done = status == PlanningSyncStatus.SYNCED || (status == PlanningSyncStatus.OFF && offByChoice)
+            if (done) preferences.putValue(doneKey(budgetId), "true")
         }
     }
 

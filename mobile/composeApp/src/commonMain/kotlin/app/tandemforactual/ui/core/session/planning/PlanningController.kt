@@ -152,7 +152,7 @@ internal class PlanningController private constructor(
             stopIfErasedSince(began)
             syncStatus = outcome
             if (outcome == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
-            LastPlanningSync.save(database, budgetId, outcome)
+            LastPlanningSync.save(database, budgetId, outcome, route.access?.backend == PlanningSyncBackend.OFF)
             syncsRecorded++
         }
     }

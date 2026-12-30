@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.insights
 
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
@@ -17,8 +18,12 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.app.appMenuItems
 import app.tandemforactual.ui.app.shell.yearReviewReminder
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.LastPlanningSync
+import app.tandemforactual.ui.core.session.planning.PlanningSyncAccess
+import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
+import app.tandemforactual.ui.core.session.planning.saveYearReviewChoice
 import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -37,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_year_review
 import app.tandemforactual.ui.generated.resources.notifications_year_review
 import app.tandemforactual.ui.generated.resources.route_year_review
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -227,6 +233,48 @@ class YearReviewTurnOffTest {
 
             assertNotNull(session.yearReviewReminder(store, BUDGET, "2026-12-05"))
         }
+
+    @Test
+    fun confirmingTwiceGoesBackOnce() {
+        showReview()
+        composeTestRule.onNodeWithContentDescription("Year in review options").performClick()
+        composeTestRule.onNodeWithText("Turn off Year in review").performClick()
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodesWithText("Turn off").fetchSemanticsNodes().size == 1 }
+        val button = composeTestRule.onNodeWithText("Turn off").fetchSemanticsNode()
+        val confirm = checkNotNull(button.config[SemanticsActions.OnClick].action)
+
+        composeTestRule.runOnUiThread {
+            confirm()
+            confirm()
+        }
+
+        composeTestRule.waitUntil(5_000) { wentBack > 0 }
+        repeat(20) {
+            composeTestRule.waitForIdle()
+            Thread.sleep(25)
+        }
+        assertEquals(1, wentBack)
+    }
+
+    @Test
+    fun aSyncBeforeTheSyncChoiceIsReadIsNotTheFirstSync(): Unit =
+        runBlocking {
+            session.planning.sync(BUDGET)
+            assertFalse(session.planning.firstSyncDone(BUDGET))
+
+            session.planning.syncAccess = PlanningSyncAccess(PlanningSyncBackend.OFF)
+            session.planning.sync(BUDGET)
+
+            assertTrue(session.planning.firstSyncDone(BUDGET))
+        }
+
+    @Test
+    fun aChoiceThatCannotBeSavedSaysSo() {
+        session.saveYearReviewChoice(BUDGET, { false })
+
+        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        assertEquals(uiText(Res.string.session_change_save_failed), session.transactions.undoNotice?.message)
+    }
 
     private fun turnOff() {
         runBlocking {

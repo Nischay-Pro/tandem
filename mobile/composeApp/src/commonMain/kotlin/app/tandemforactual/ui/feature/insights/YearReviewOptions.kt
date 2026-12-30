@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.HeaderMenuAction
 import app.tandemforactual.ui.app.TandemHeaderMenu
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.saveYearReviewChoice
 import app.tandemforactual.ui.core.session.planning.yearReviewCanChange
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -67,7 +68,7 @@ internal fun YearReviewSwitchable(
     var leaving by remember(budgetId) { mutableStateOf(false) }
     LaunchedEffect(off) { if (off && !leaving) navigation.replaceTop(AppRoute.SETTINGS) }
     var asking by rememberSaveable(budgetId) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val page = rememberCoroutineScope()
     if (known && (!off || leaving)) {
         CompositionLocalProvider(
             LocalYearReviewTurnOff provides { asking = true }.takeIf { canChange },
@@ -76,10 +77,13 @@ internal fun YearReviewSwitchable(
         )
     }
     TurnOffDialog(asking, onDismiss = { asking = false }) {
+        // The dialog can be tapped again while it closes, which would go back twice.
+        if (leaving) return@TurnOffDialog
         asking = false
         leaving = true
-        scope.launch {
-            if (mobileSession.planning.setYearReviewOff(budgetId, true)) navigation.back() else leaving = false
+        mobileSession.saveYearReviewChoice(budgetId, { setYearReviewOff(budgetId, true) }) { saved ->
+            // Does nothing once the page has been left.
+            page.launch { if (saved) navigation.back() else leaving = false }
         }
     }
 }

@@ -6,12 +6,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.APP_LANGUAGES
 import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.format.LanguagePickerSheet
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.saveYearReviewChoice
 import app.tandemforactual.ui.core.session.planning.yearReviewCanChange
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -41,7 +41,6 @@ import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.WalletCards
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -84,7 +83,6 @@ internal fun YearReviewToggle(
 ) {
     val budgetId = state.selectedBudgetId
     if (budgetId.isBlank()) return
-    val scope = rememberCoroutineScope()
     DividerLine()
     ToggleRow(
         stringResource(Res.string.route_year_review),
@@ -92,7 +90,9 @@ internal fun YearReviewToggle(
         !mobileSession.planning.yearReviewOff(budgetId),
         enabled = yearReviewCanChange(state),
         leadingIcon = Lucide.Gift,
-    ) { on -> scope.launch { mobileSession.planning.setYearReviewOff(budgetId, !on) } }
+    ) { on ->
+        mobileSession.saveYearReviewChoice(budgetId, { setYearReviewOff(budgetId, !on) })
+    }
 }
 
 @Composable
