@@ -266,6 +266,8 @@ private suspend fun TandemMobileSession.storeInNewVault(
         // [failure] says whether the new vault took over.
     } finally {
         if (failure == null) {
+            // A lock during the handover forgot the key before the new vault kept it.
+            if (boundEncryptedBudgetId != budgetId) vault.forgetKey(budgetId)
             closeLater(fresh.database)
         } else {
             fresh.discard()

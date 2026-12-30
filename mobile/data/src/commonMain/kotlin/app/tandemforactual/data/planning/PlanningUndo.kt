@@ -4,7 +4,6 @@ import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.UndoResult
-import kotlinx.coroutines.sync.withLock
 
 private const val SCAN_PER_SET = 40
 
@@ -37,8 +36,8 @@ internal class PlanningUndo(
         cipher: PlanningCipher,
         changeId: String,
     ): UndoResult =
-        planningLock.withLock {
-            val stamp = ActualTimestamp.parse(changeId) ?: return@withLock UndoResult(0, 0)
+        withPlanningLock {
+            val stamp = ActualTimestamp.parse(changeId) ?: return@withPlanningLock UndoResult(0, 0)
             val from = ActualTimestamp(stamp.millis, 0, "").toString()
             val until = ActualTimestamp(stamp.millis + 1, 0, "").toString()
             revert(cipher, dao.historyBetween(budgetId, from, until).filter { ActualTimestamp.parse(it.timestamp)?.node == stamp.node })
@@ -49,7 +48,7 @@ internal class PlanningUndo(
         cipher: PlanningCipher,
         mark: String,
     ): UndoResult =
-        planningLock.withLock {
+        withPlanningLock {
             val node =
                 cells
                     .clock()

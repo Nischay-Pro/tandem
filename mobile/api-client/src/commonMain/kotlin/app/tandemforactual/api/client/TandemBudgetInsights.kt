@@ -10,16 +10,6 @@ import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.TaggedPayment
 import kotlinx.serialization.json.JsonObject
 
-suspend fun TandemApiClient.budgetChangeHistory(
-    budgetId: String,
-    encryptionPassword: String?,
-    limit: Int = 60,
-): BudgetChangeHistory =
-    call {
-        val budget = budget(budgetId, encryptionPassword)
-        BudgetChangeHistory(budget.deviceNode, budget.changeHistory(limit))
-    }
-
 /** Each account's transactions, keyed by account id, for sorting contributions from growth and withdrawals. */
 suspend fun TandemApiClient.budgetAccountMovements(
     budgetId: String,

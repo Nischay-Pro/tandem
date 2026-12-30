@@ -8,8 +8,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PHOTO_TYPES
 import app.tandemforactual.data.planning.deleteAll
 import app.tandemforactual.data.planning.deleteBudgetHoldingLock
-import app.tandemforactual.data.planning.planningLock
-import kotlinx.coroutines.sync.withLock
+import app.tandemforactual.data.planning.withPlanningLock
 
 suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperationEntity>) {
     database.withWriteTransaction {
@@ -91,7 +90,7 @@ suspend fun LocalBudgetRepository.budgetNeed(budgetId: String): BudgetNeed? =
 
 /** [removeBudget] unless there's a [budgetNeed], checked in the same transaction, so nothing written meanwhile is lost. */
 suspend fun LocalBudgetRepository.removeUnneededBudget(budgetId: String): Boolean =
-    planningLock.withLock {
+    withPlanningLock {
         database.withWriteTransaction {
             val unneeded = budgetNeed(budgetId) == null
             if (unneeded) {

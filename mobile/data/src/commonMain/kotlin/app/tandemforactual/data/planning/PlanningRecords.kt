@@ -9,7 +9,6 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.sync.withLock
 
 /**
  * A Tandem-only planning record, such as a savings goal or a debt's terms, as rebuilt from its messages. Its contents
@@ -305,9 +304,9 @@ suspend fun PlanningRecordDao.storeIfNewer(message: PlanningMessageEntity): Bool
         ) > 0
 
 /** Forgets one budget's planning records, messages, clock and history. */
-suspend fun PlanningRecordDao.deleteBudget(budgetId: String): Unit = planningLock.withLock { deleteBudgetHoldingLock(budgetId) }
+suspend fun PlanningRecordDao.deleteBudget(budgetId: String): Unit = withPlanningLock { deleteBudgetHoldingLock(budgetId) }
 
-/** [deleteBudget] for a caller that already holds [planningLock], which is taken before any transaction, never inside one. */
+/** [deleteBudget] for a caller that already holds [withPlanningLock], which is taken before any transaction, never inside one. */
 internal suspend fun PlanningRecordDao.deleteBudgetHoldingLock(budgetId: String) {
     deleteRecords(budgetId)
     deleteMessages(budgetId)

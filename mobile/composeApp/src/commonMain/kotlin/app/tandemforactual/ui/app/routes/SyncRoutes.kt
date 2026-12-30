@@ -28,6 +28,7 @@ import app.tandemforactual.ui.feature.sync.ReplacedBudgetWriteScreen
 import app.tandemforactual.ui.feature.sync.ScheduleChangeReviewScreen
 import app.tandemforactual.ui.feature.sync.SyncCenterScreen
 import app.tandemforactual.ui.feature.sync.UncertainWriteScreen
+import app.tandemforactual.ui.feature.sync.WaitingRowSources
 import app.tandemforactual.ui.feature.sync.selectedReplacedBudgetWrite
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_change_history
@@ -123,7 +124,8 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
         AppRoute.CHANGE_HISTORY to
             @Composable { ctx ->
                 with(ctx) {
-                    ChangeHistoryScreen(state, mobileSession)
+                    val sources = WaitingRowSources(navigation, liveTransactions, liveBudgetMonth, liveSchedules)
+                    ChangeHistoryScreen(state, mobileSession, sources)
                 }
             },
     )

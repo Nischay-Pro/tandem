@@ -1,7 +1,6 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.store.inOneWrite
-import kotlinx.coroutines.sync.withLock
 
 /**
  * Moves the planning at [from], a budget from before a sync reset, to [to], sealed again and sent again by extension
@@ -13,7 +12,7 @@ suspend fun movePlanning(
     from: PlanningPlace,
     to: PlanningPlace,
     knownTransactions: suspend (Set<String>) -> Set<String>,
-) = planningLock.withLock {
+) = withPlanningLock {
     // Checked inside the lock, as the target can have been replaced since it was chosen.
     to.database.planningRecordDao().requireNotReplaced()
     PlanningMove(from, to).run(knownTransactions)

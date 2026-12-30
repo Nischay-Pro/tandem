@@ -41,6 +41,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -55,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.sync_history_empty_title
 import app.tandemforactual.ui.generated.resources.sync_history_error_detail
 import app.tandemforactual.ui.generated.resources.sync_history_error_title
 import app.tandemforactual.ui.generated.resources.sync_history_hide_details
+import app.tandemforactual.ui.generated.resources.sync_history_not_updated
 import app.tandemforactual.ui.generated.resources.sync_history_show_details
 import app.tandemforactual.ui.generated.resources.sync_history_undo_action
 import com.composables.icons.lucide.CalendarClock
@@ -97,13 +100,19 @@ internal fun LazyListScope.changeSetItems(
     }
 }
 
+/** Says the list may be missing Actual's newer changes. */
+internal fun LazyListScope.changeHistoryStaleItem(stale: Boolean) {
+    if (!stale) return
+    item(key = "stale") { InlineMessage(stringResource(Res.string.sync_history_not_updated), InlineMessageKind.WARNING) }
+}
+
 internal fun LazyListScope.changeHistoryStatusItems(
     history: BudgetChangeHistory?,
     loading: Boolean,
     isEmpty: Boolean,
 ) {
     when {
-        history == null && loading -> {
+        loading && (history == null || isEmpty) -> {
             item(key = "loading") {
                 Box(Modifier.fillMaxWidth().padding(TandemSpacing.extraLarge), contentAlignment = Alignment.Center) {
                     TandemLoadingIndicator(Modifier.size(24.dp), tandemPalette.accent, 2.dp)

@@ -55,23 +55,31 @@ suspend fun ActualDirectBudget.ruleDiagnostics(): List<RuleFinding> = locked { A
 
 suspend fun ActualDirectBudget.changeHistory(limit: Int): List<ChangeSet> {
     syncWhenPossible()
-    return locked { ActualChangeHistory(writer).recent(limit) }
+    return deviceChangeHistory(limit)
 }
 
-/** Reverts one edit from the change history against freshly synced state, then uploads the reversal. */
+/** The edits this device already holds, without asking Actual. */
+suspend fun ActualDirectBudget.deviceChangeHistory(limit: Int): List<ChangeSet> = locked { ActualChangeHistory(writer).recent(limit) }
+
+/**
+ * Reverts one edit from the change history against freshly synced state, then uploads the reversal. The budget is held
+ * only while reverting, so other saves don't wait for the server.
+ */
 suspend fun ActualDirectBudget.undoChange(
     id: String,
     waiting: suspend () -> Set<String>?,
     own: suspend (List<String>) -> List<OwnEdit>,
-): UndoResult =
-    locked {
+): UndoResult {
+    writeLock.requireWritable(groupId)
+    synchronize()
+    return locked {
         writeLock.requireWritable(groupId)
-        synchronize()
         val history = ActualChangeHistory(writer)
         val set =
             history.recent(UNDO_SEARCH_LIMIT).firstOrNull { it.id == id }
                 ?: throw ActualEditException("This change is too old to undo", "change_not_found")
-        history.undo(set, own(set.ownOperationIds(db)), waiting()).also { syncWhenPossible() }
-    }
+        history.undo(set, own(set.ownOperationIds(db)), waiting())
+    }.also { syncWhenPossible() }
+}
 
 private const val UNDO_SEARCH_LIMIT = 200
