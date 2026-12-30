@@ -9,6 +9,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.planning.PlanningMessagePage
+import app.tandemforactual.data.planning.PlanningRecordDao
 import app.tandemforactual.data.planning.PlanningStartOverRefused
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningTransport
@@ -155,6 +156,48 @@ class PlansVaultSwapTest {
         }
     }
 
+    /** Every column of the three tables, byte arrays as lists, which the entities' own equality doesn't all compare. */
+    private suspend fun rows(dao: PlanningRecordDao): List<Set<List<Any>>> =
+        listOf(
+            dao.all(BUDGET_ID).mapTo(mutableSetOf()) {
+                listOf(
+                    it.budgetId,
+                    it.recordId,
+                    it.recordType,
+                    it.updatedAtEpochMs,
+                    it.deleted,
+                    it.iv.toList(),
+                    it.ciphertext.toList(),
+                )
+            },
+            dao.allMessages(BUDGET_ID).mapTo(mutableSetOf()) {
+                listOf(
+                    it.budgetId,
+                    it.cell,
+                    it.shared,
+                    it.timestamp,
+                    it.recordType,
+                    it.recordId,
+                    it.field,
+                    it.iv.toList(),
+                    it.ciphertext.toList(),
+                    it.pending,
+                )
+            },
+            dao.allHistory(BUDGET_ID).mapTo(mutableSetOf()) {
+                listOf(
+                    it.budgetId,
+                    it.timestamp,
+                    it.shared,
+                    it.recordType,
+                    it.recordId,
+                    it.field,
+                    it.iv.toList(),
+                    it.ciphertext.toList(),
+                )
+            },
+        )
+
     private fun once(
         matching: (String) -> Boolean,
         action: () -> Unit,
@@ -229,18 +272,13 @@ class PlansVaultSwapTest {
     fun hundredsOfPlansMoveIntoTheNewVaultWhileExtensionSyncIsHeldOff() =
         swap {
             repeat(MANY) { plans.put("goal-$it", SavingsGoal.TYPE, JsonObject(mapOf("target" to JsonPrimitive(it)))) }
-            val from = old.planningRecordDao()
-            val records = from.all(BUDGET_ID).size
-            val messages = from.allMessages(BUDGET_ID).size
-            val history = from.allHistory(BUDGET_ID).size
+            val before = rows(old.planningRecordDao())
             commitHook = { assertTrue(planningExchangeLock.isLocked) }
 
             assertEquals(0, downloadAgain())
 
-            assertTrue(records >= MANY && messages >= MANY && history >= MANY)
-            assertEquals(records, newPlans().all(BUDGET_ID).size)
-            assertEquals(messages, newPlans().allMessages(BUDGET_ID).size)
-            assertEquals(history, newPlans().allHistory(BUDGET_ID).size)
+            assertTrue(before.all { it.size >= MANY })
+            assertEquals(before, rows(newPlans()))
         }
 
     @Test(timeout = LIMIT)
