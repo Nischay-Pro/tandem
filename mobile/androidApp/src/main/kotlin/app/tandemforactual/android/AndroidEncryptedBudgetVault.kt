@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.tandemDatabaseBuilder
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
+import app.tandemforactual.ui.core.session.isVaultFile
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -132,9 +133,13 @@ class AndroidEncryptedBudgetVault(
     override fun deleteAll() {
         opened.keys.toList().forEach { budgetId -> opened.remove(budgetId)?.fill(0) }
         AndroidInboxFile.deleteAll(appContext)
-        entries.all.values
-            .mapNotNull { (it as? String)?.let(VaultEntry::parse) }
-            .forEach { deleteDatabaseFiles(appContext, it.fileName) }
+        // Every vault file, whether or not an entry names it or the entries can be read.
+        appContext.databaseList().filter(::isVaultFile).forEach { appContext.getDatabasePath(it).delete() }
+        runCatching {
+            entries.all.values
+                .mapNotNull { (it as? String)?.let(VaultEntry::parse) }
+                .forEach { deleteDatabaseFiles(appContext, it.fileName) }
+        }
         entries.edit(commit = true) { clear() }
     }
 }

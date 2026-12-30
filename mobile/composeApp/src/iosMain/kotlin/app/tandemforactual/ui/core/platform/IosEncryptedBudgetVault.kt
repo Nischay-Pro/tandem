@@ -9,6 +9,8 @@ import app.tandemforactual.data.database.unlockEncryptedTandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
+import app.tandemforactual.ui.core.session.isVaultFile
+import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -117,6 +119,8 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
 
     override fun deleteAll() {
         IosInboxFile.deleteAll()
+        // Every vault file, whether or not an entry names it or the entries can be read.
+        deleteVaultFiles()
         entries().values.forEach { deleteEncryptedTandemDatabase(encryptedTandemDatabasePath(it.fileName)) }
         defaults.removeObjectForKey(VAULT_KEY)
     }
@@ -133,6 +137,17 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         val stored: Map<Any?, Any?> = entries.mapValues { it.value.serialize() }
         defaults.setObject(stored, forKey = VAULT_KEY)
     }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private fun deleteVaultFiles() {
+    val files = NSFileManager.defaultManager
+    files
+        .contentsOfDirectoryAtPath(encryptedTandemDatabasePath(""), null)
+        .orEmpty()
+        .filterIsInstance<String>()
+        .filter(::isVaultFile)
+        .forEach { files.removeItemAtPath(encryptedTandemDatabasePath(it), null) }
 }
 
 private fun IosVaultEntry.fileExists() = NSFileManager.defaultManager.fileExistsAtPath(encryptedTandemDatabasePath(fileName))
