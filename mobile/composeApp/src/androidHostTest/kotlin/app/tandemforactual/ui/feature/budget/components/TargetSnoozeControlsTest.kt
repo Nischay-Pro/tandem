@@ -8,10 +8,14 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.restoreStoredSession
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.TargetSnooze
 import app.tandemforactual.data.planning.targetSnoozes
 import app.tandemforactual.ui.BUDGET
+import app.tandemforactual.ui.SESSION
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.named
@@ -25,6 +29,11 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sync.ChangeHistoryScreen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_target_snoozed_notice
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
@@ -55,10 +64,10 @@ class TargetSnoozeControlsTest {
         }
     }
 
-    private fun showTemplates() =
+    private fun showTemplates(shown: TandemMobileSession = session) =
         show {
             val scope = rememberCoroutineScope()
-            CategoryTemplatesSection(state, session, groceries, scope)
+            CategoryTemplatesSection(state, shown, groceries, scope)
         }
 
     private fun snooze(month: String) = runBlocking { session.planning.snoozeTarget(BUDGET, "groceries", month) }
@@ -76,6 +85,10 @@ class TargetSnoozeControlsTest {
 
     private fun waitGone(text: String) =
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText(text)).fetchSemanticsNodes().isEmpty() }
+
+    /** The page shows a save before its coroutine has let go of the planning lock, which every test shares. */
+    private fun waitForTheSaveToEnd(saving: TandemMobileSession) =
+        composeTestRule.waitUntil(5_000) { saving.transactions.undoNotice != null }
 
     @Test
     fun snoozingShowsTheStateAndTheNoticeUndoesIt() {
@@ -96,6 +109,60 @@ class TargetSnoozeControlsTest {
         composeTestRule.onNodeWithText("Snooze target this month").assertExists()
     }
 
+    /** A signed-in session whose look at where the templates are kept waits for [answer], then fails. */
+    private fun sessionAnsweringOn(answer: CountDownLatch): TandemMobileSession {
+        val http = HttpClient(MockEngine { respond("""{"status":"ok","data":{}}""", HttpStatusCode.OK) })
+        val client = TandemApiClient(http = http, budgetFiles = HeldBudgetFiles(answer))
+        runBlocking { client.restoreStoredSession(SESSION) }
+        return TandemMobileSession(client, database, { now }).apply { categoryRecords = listOf(category()) }
+    }
+
+    private class HeldBudgetFiles(
+        private val answer: CountDownLatch,
+    ) : ActualBudgetFiles {
+        override fun sealedKeyInfo(budgetId: String): String? {
+            answer.await()
+            error("No copy")
+        }
+
+        override fun open(budgetId: String): ActualDatabase? = null
+
+        override fun install(
+            budgetId: String,
+            bytes: ByteArray,
+        ): ActualDatabase = error("No copy")
+
+        override fun remove(budgetId: String) = Unit
+
+        override fun snapshot(
+            budgetId: String,
+            write: (path: String) -> Unit,
+        ): ByteArray = ByteArray(0)
+
+        override fun retire(
+            budgetId: String,
+            label: String,
+        ) = Unit
+    }
+
+    @Test
+    fun theSnoozeButtonAppearsOnlyWhereItStays() {
+        val answer = CountDownLatch(1)
+        val held = sessionAnsweringOn(answer)
+        with(held.planning) { observing.observe(BUDGET) }
+        showTemplates(held)
+        try {
+            composeTestRule.waitForIdle()
+            composeTestRule.onNodeWithText("Snooze target this month").assertDoesNotExist()
+        } finally {
+            answer.countDown()
+        }
+        waitFor("Snooze target this month")
+        composeTestRule.onNodeWithText("Snooze target this month").performClick()
+        waitFor("Snoozed this month")
+        waitForTheSaveToEnd(held)
+    }
+
     @Test
     fun unsnoozingLetsTheTargetCountAgain() {
         snooze(currentMonthId())
@@ -104,6 +171,7 @@ class TargetSnoozeControlsTest {
         now = 60_000
         composeTestRule.onNodeWithText("Unsnooze target").performClick()
         waitGone("Snoozed this month")
+        waitForTheSaveToEnd(session)
         assertEquals(emptyList(), snoozes())
     }
 

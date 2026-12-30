@@ -20,6 +20,7 @@ import app.tandemforactual.ui.LOCATION
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.SESSION
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.awaitBesideCompose
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
@@ -167,6 +168,9 @@ internal abstract class PlanningStartOverFixture {
             .getValue("keyId")
             .jsonPrimitive
             .content
+
+    /** For a sync run once a page is up, which may have started one of its own. */
+    protected fun <T> besideCompose(work: suspend () -> T): T = composeTestRule.awaitBesideCompose(databases.scope(), work)
 
     protected fun stuckDevice(
         goal: String,

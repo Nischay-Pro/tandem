@@ -88,7 +88,7 @@ internal class PlanningStartOverRecoveryTest : PlanningStartOverFixture() {
             folder.afterKeyWrite = null
             throw java.io.IOException("timed out")
         }
-        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        assertEquals(PlanningStartOver.FAILED, besideCompose { tablet.planning.startOver.start(BUDGET) })
         val newRecovery = tablet.planning.keyring.recoveryKey(BUDGET)
         assertFalse(newRecovery.contentEquals(oldRecovery))
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
@@ -117,7 +117,7 @@ internal class PlanningStartOverRecoveryTest : PlanningStartOverFixture() {
             folder.beforeKeyWrite = null
             throw java.io.IOException("timed out")
         }
-        assertEquals(PlanningStartOver.FAILED, runBlocking { tablet.planning.startOver.start(BUDGET) })
+        assertEquals(PlanningStartOver.FAILED, besideCompose { tablet.planning.startOver.start(BUDGET) })
         assertEquals(sharedBefore, sharedKeyId())
         assertContentEquals(oldRecovery, tablet.planning.keyring.recoveryKey(BUDGET))
         assertNull(tablet.planning.keyring.pendingStartOver(BUDGET))
@@ -179,7 +179,7 @@ internal class PlanningStartOverRecoveryTest : PlanningStartOverFixture() {
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, restarted.planning.syncStatus)
         show { PlanningStartOverAction(rememberPlanningStartOver(restarted, BUDGET)) }
         composeTestRule.onNodeWithText("Start over without the recovery key").assertDoesNotExist()
-        assertEquals(PlanningStartOver.FAILED, runBlocking { restarted.planning.startOver.start(BUDGET) })
+        assertEquals(PlanningStartOver.FAILED, besideCompose { restarted.planning.startOver.start(BUDGET) })
         assertEquals(uploaded, folder.files.keys.toSet())
     }
 

@@ -24,11 +24,12 @@ class TestDatabases : ExternalResource() {
     private val scopes = mutableListOf<CoroutineScope>()
     private val sessions = mutableListOf<TandemMobileSession>()
 
-    fun open(): TandemDatabase =
+    /** [beforeQuery] runs on the query's thread, to make a test's database slow at a chosen moment. */
+    fun open(beforeQuery: () -> Unit = {}): TandemDatabase =
         Room
             .inMemoryDatabaseBuilder<TandemDatabase>()
             .setDriver(AndroidSQLiteDriver())
-            .setQueryCoroutineContext(queries)
+            .setQueryCoroutineContext(TrackedDispatcher(beforeQuery, queries.running))
             .build()
             .also { databases += it }
 
@@ -91,9 +92,10 @@ class TestDatabases : ExternalResource() {
             }
         }
 
-    private class TrackedDispatcher : CoroutineDispatcher() {
-        private val running = AtomicInteger()
-
+    private class TrackedDispatcher(
+        private val beforeQuery: () -> Unit = {},
+        val running: AtomicInteger = AtomicInteger(),
+    ) : CoroutineDispatcher() {
         override fun dispatch(
             context: CoroutineContext,
             block: Runnable,
@@ -101,6 +103,7 @@ class TestDatabases : ExternalResource() {
             running.incrementAndGet()
             Dispatchers.IO.dispatch(context) {
                 try {
+                    beforeQuery()
                     block.run()
                 } finally {
                     running.decrementAndGet()
