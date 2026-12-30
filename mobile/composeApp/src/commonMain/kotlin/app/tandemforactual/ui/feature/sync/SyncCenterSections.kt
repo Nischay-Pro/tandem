@@ -277,7 +277,13 @@ private fun NewRecoveryKeySheet(
     val encrypted = state.selectedBudgetEncrypted
     SaveRecoveryKeySheet(
         startOver.showingNewKey,
-        remember(budgetId, encrypted, startOver.showingNewKey) { if (encrypted) "" else formatRecoveryKey(keyring.recoveryKey(budgetId)) },
+        remember(budgetId, encrypted, startOver.showingNewKey) {
+            keyring
+                .storedRecoveryKey(budgetId)
+                ?.takeUnless { encrypted }
+                ?.let(::formatRecoveryKey)
+                .orEmpty()
+        },
         state.biometricLockEnabled,
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)

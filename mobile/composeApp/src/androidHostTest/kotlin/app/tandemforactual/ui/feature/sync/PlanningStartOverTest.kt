@@ -110,6 +110,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
     fun settingsRemindsToSaveTheRecoveryKeyUntilItIsSaved() {
         val phone = device()
         show { Column { PlanningRecoveryKeyRows(state, phone) } }
+        besideCompose { phone.planning.sync(BUDGET) }
 
         composeTestRule.onNodeWithText("Save your recovery key").performClick()
         waitForText("I’ve saved it")

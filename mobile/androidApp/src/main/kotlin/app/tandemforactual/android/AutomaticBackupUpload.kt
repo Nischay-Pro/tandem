@@ -6,6 +6,7 @@ import androidx.work.WorkerParameters
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.session.PendingWebDavBackup
 import app.tandemforactual.ui.core.session.QueuedWebDavBackup
+import app.tandemforactual.ui.core.session.readUnlessLost
 import app.tandemforactual.ui.core.session.uploadQueuedWebDavBackup
 import java.io.File
 
@@ -82,7 +83,7 @@ class AutomaticBackupUploadWorker(
             uploadQueuedWebDavBackup(
                 AppPreferencesStore(database),
                 pending,
-                password = { AndroidDeviceCredentialStore(applicationContext, BACKUP_WEBDAV_STORE).read() },
+                password = { AndroidDeviceCredentialStore(applicationContext, BACKUP_WEBDAV_STORE).readUnlessLost() },
                 now = System::currentTimeMillis,
             )
         return if (finished) Result.success() else Result.retry()

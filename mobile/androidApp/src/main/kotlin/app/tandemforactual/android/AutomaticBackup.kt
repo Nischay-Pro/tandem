@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.session.BackupFolderAccess
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.QueuedWebDavBackup
 import app.tandemforactual.ui.core.session.SyncNetwork
+import app.tandemforactual.ui.core.session.readUnlessLost
 import app.tandemforactual.ui.core.session.runAutomaticBackup
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
@@ -148,7 +149,7 @@ private class AndroidAutomaticBackupPlatform(
 ) : AutomaticBackupPlatform {
     private val pending = PendingWebDavUpload(context)
 
-    override fun storedSession(): String? = AndroidDeviceCredentialStore(context).read()
+    override fun storedSession(): String? = AndroidDeviceCredentialStore(context).readUnlessLost()
 
     override fun backgroundPassword(budgetId: String): String? =
         BackgroundBudgetKey

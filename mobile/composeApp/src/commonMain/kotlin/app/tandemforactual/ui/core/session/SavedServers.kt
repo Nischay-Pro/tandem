@@ -12,7 +12,7 @@ internal suspend fun TandemMobileSession.loadSavedServers(): Boolean {
     val store = savedServerStore ?: return true
     val state =
         try {
-            decodeSavedServers(withContext(Dispatchers.Default) { store.read() })
+            decodeSavedServers(withContext(Dispatchers.Default) { store.readUnlessLost() })
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {

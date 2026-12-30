@@ -8,11 +8,13 @@ import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.LostDeviceCredentialException
 import java.nio.charset.StandardCharsets
 import java.security.GeneralSecurityException
 import java.security.KeyStore
 import java.security.ProviderException
 import java.util.concurrent.ConcurrentHashMap
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -47,8 +49,13 @@ internal class AndroidDeviceCredentialStore(
         val iv = encrypted.copyOfRange(0, IV_SIZE)
         val ciphertext = encrypted.copyOfRange(IV_SIZE, encrypted.size)
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, encryptionKey(), GCMParameterSpec(GCM_TAG_BITS, iv))
-        return String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
+        val key = storedKey() ?: throw LostDeviceCredentialException()
+        cipher.init(Cipher.DECRYPT_MODE, key, GCMParameterSpec(GCM_TAG_BITS, iv))
+        return try {
+            String(cipher.doFinal(ciphertext), StandardCharsets.UTF_8)
+        } catch (error: AEADBadTagException) {
+            throw LostDeviceCredentialException(error)
+        }
     }
 
     override fun write(value: String) {
@@ -92,12 +99,15 @@ internal class AndroidDeviceCredentialStore(
         if (keyStore.containsAlias(keyAlias)) keyStore.deleteEntry(keyAlias)
     }
 
-    private fun encryptionKey(): SecretKey {
-        val keyStore = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }
-        val storedKey = keyStore.getKey(keyAlias, null)
-        if (storedKey is SecretKey) return storedKey
+    private fun storedKey(): SecretKey? = KeyStore.getInstance(ANDROID_KEYSTORE).apply { load(null) }.getKey(keyAlias, null) as? SecretKey
 
-        val strongBox = prefersStrongBox(Build.VERSION.SDK_INT, hasStrongBox())
+    private fun encryptionKey(): SecretKey = storedKey() ?: newKey()
+
+    private fun newKey(): SecretKey {
+        val hasStrongBox =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
+                appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
+        val strongBox = prefersStrongBox(Build.VERSION.SDK_INT, hasStrongBox)
         val strongBoxFailure =
             try {
                 return generateKey(strongBox)
@@ -126,10 +136,6 @@ internal class AndroidDeviceCredentialStore(
         generator.init(spec.build())
         return generator.generateKey()
     }
-
-    private fun hasStrongBox(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.P &&
-            appContext.packageManager.hasSystemFeature(PackageManager.FEATURE_STRONGBOX_KEYSTORE)
 
     private companion object {
         const val PREFERENCES_NAME = "tandem_secure_session"

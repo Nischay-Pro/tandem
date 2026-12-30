@@ -80,6 +80,16 @@ An earlier version of Tandem could make this device's copy of a budget with a pa
 - When the other password opens the copy, the copy takes the budget's right password. Your changes, goals and plans stay as they were, and the other password stops working.
 - If you don't know it, tap **Open without the old copy** and confirm. Tandem downloads the budget again. The old copy stays on this device, locked, and Tandem can't open it for you later. It's deleted when you remove the budget or erase Tandem's data. Tandem warns you first whenever something you do would delete it.
 
+## When a saved sign-in or key can't be read
+
+On Android, what Tandem saves is sealed with a key in the Android Keystore. If the device no longer has that key, for example after a tool moved the app's data back, what was sealed can't be read again. Tandem asks for what it needs instead:
+
+- You sign in again, with any custom headers. If background sync is on, it says so once.
+- Other saved servers and the WebDAV backup password have to be entered again.
+- A budget password saved for background sync is asked for again, and linked watches need linking again.
+- A planning recovery key is needed again to open shared planning details. Settings shows a key only once it is known to fit. Planning details kept only on this device can't be opened.
+- A backup passphrase has to be set again. Automatic backups wait until then and never save an unencrypted copy instead.
+
 ## Lock budget
 
 When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem closes the budget and forgets its encryption password for this session. To open the budget again, enter the password, or use biometrics if you saved it.

@@ -187,7 +187,12 @@ private suspend fun prepare(
         } else {
             null
         }
-    val passphrase = platform.passphrase()
+    val passphrase =
+        try {
+            platform.passphrase()
+        } catch (_: LostDeviceCredentialException) {
+            return BackupPreparation.Skip(BackupProblem.PASSPHRASE_LOST)
+        }
     return if (AutomaticBackups.needsPassphrase(budget.encrypted, passphrase != null)) {
         BackupPreparation.Skip(BackupProblem.NEEDS_PASSPHRASE)
     } else {
