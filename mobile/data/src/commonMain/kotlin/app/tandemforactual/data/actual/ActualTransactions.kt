@@ -202,7 +202,7 @@ class ActualTransactions(
                 if (deleted.isNotEmpty()) {
                     db
                         .query(
-                            "SELECT id FROM v_transactions_internal WHERE parent_id IN (${deleted.joinToString { "?" }})",
+                            "SELECT id FROM v_transactions_internal WHERE ${linesOf(deleted.size)}",
                             *deleted.toTypedArray(),
                         ).forEach { deletedIds += it["id"] as String }
                 }

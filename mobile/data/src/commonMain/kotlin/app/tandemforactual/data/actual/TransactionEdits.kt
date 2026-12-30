@@ -33,7 +33,7 @@ internal class TransactionEdits(
     ): Map<String, Any?>? {
         val parentId = part.value("parentId") as String?
         val parent = parentId?.let(transactions::get) ?: return null
-        val left = db.query("SELECT amount FROM v_transactions WHERE parent_id = ? AND id != ?", parentId, partId)
+        val left = db.query("SELECT amount FROM v_transactions WHERE ${linesOf(1)} AND id != ?", parentId, partId)
         val unassigned = parent.amount() - left.sumOf(Row::amount)
         val changes = if (left.isEmpty()) mapOf("is_parent" to false, "error" to null) else mapOf("error" to splitError(unassigned))
         return changes + ("id" to parentId)
@@ -209,7 +209,7 @@ internal class TransactionEdits(
         val inherited = changes.filterKeys { it in SPLIT_LINE_FIELDS }
         if (inherited.isEmpty() && "payee" !in changes) return emptyList()
         val oldPayee = latest.value("payee")
-        return db.query("SELECT id, payee FROM v_transactions WHERE parent_id = ?", parentId).map { line ->
+        return db.query("SELECT id, payee FROM v_transactions WHERE ${linesOf(1)}", parentId).map { line ->
             val payee = if ("payee" in changes && line["payee"] == oldPayee) mapOf("payee" to changes["payee"]) else emptyMap()
             inherited + payee + ("id" to line["id"])
         }

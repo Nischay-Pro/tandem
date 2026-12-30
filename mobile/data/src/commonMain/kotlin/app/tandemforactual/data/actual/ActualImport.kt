@@ -345,7 +345,7 @@ class ActualImport(
         val clearedChanged = existing["cleared"] != updates["cleared"]
         val dateChanged = updates.containsKey("date") && existing["date"] != updates["date"]
         if (truthy(match["is_parent"]) && (clearedChanged || dateChanged)) {
-            db.query("SELECT id FROM v_transactions WHERE parent_id = ?", match["id"]).forEach {
+            db.query("SELECT id FROM v_transactions WHERE ${linesOf(1)}", match["id"]).forEach {
                 updated +=
                     buildMap {
                         put("id", it["id"])

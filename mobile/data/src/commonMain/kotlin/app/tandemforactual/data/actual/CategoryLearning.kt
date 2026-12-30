@@ -7,7 +7,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 
-private const val LINE_QUERY = "SELECT id, category FROM v_transactions WHERE parent_id = ? AND is_parent = 0 AND category IS NOT NULL"
+private val LINE_QUERY = "SELECT id, category FROM v_transactions WHERE ${linesOf(1)} AND is_parent = 0 AND category IS NOT NULL"
 
 /** The synced preference that turns learning off for the whole budget; learning is on unless it is `false`. */
 const val LEARN_CATEGORIES_PREFERENCE = "learn-categories"
@@ -28,7 +28,7 @@ internal class CategoryLearning(
      * category the save sent, the new ones counting as sent.
      */
     fun categoriesBefore(rowId: String): Map<String, String?> =
-        db.query("SELECT id, category FROM v_transactions WHERE id = ? OR parent_id = ?", rowId, rowId).associate {
+        db.query("SELECT id, category FROM v_transactions WHERE $WITH_ITS_LINES", rowId, rowId, rowId).associate {
             it["id"] as String to it["category"] as String?
         }
 

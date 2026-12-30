@@ -221,6 +221,10 @@ internal fun headerSyncCaption(
             pluralUiText(Res.plurals.activity_sync_needs_review, needsReview, needsReview)
         }
 
+        status == MainCloudStatus.SYNCING && waiting > 0 -> {
+            pluralUiText(Res.plurals.sync_caption_waiting_changes, waiting, waiting)
+        }
+
         status == MainCloudStatus.SYNCING -> {
             uiText(Res.string.sync_syncing)
         }
