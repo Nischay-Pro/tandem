@@ -15,12 +15,9 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.restoreDiscardedCreate
-import app.tandemforactual.data.store.waitingPostedBillIds
 import app.tandemforactual.ui.core.BULK_BATCH_SIZE
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
-import app.tandemforactual.ui.core.format.formatInteger
-import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.UndoNotice
@@ -31,19 +28,15 @@ import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
 import app.tandemforactual.ui.core.session.transferSideWaitingMessage
 import app.tandemforactual.ui.core.session.waitingSelection
-import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
 import app.tandemforactual.ui.generated.resources.session_bulk_deleting
-import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
-import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_delete_failed
 import app.tandemforactual.ui.generated.resources.session_delete_remove_failed
 import app.tandemforactual.ui.generated.resources.session_delete_review_first
 import app.tandemforactual.ui.generated.resources.session_delete_stale
 import app.tandemforactual.ui.generated.resources.session_delete_transaction_wrong_account
-import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import kotlin.uuid.Uuid
 
 /** Deletes right away and offers an undo while the deletions are still waiting to sync. */
@@ -80,19 +73,7 @@ internal suspend fun TransactionController.deleteSelectionWithUndo(
     if (group != null) host.loadLocalRecords(budgetId)
     val covered = deleted.flatMapTo(HashSet()) { deletes.getValue(it) }
     if (deleted.isNotEmpty()) {
-        val count = covered.size
-        val deletedMessage =
-            progress.stopped(
-                pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)),
-                deleted.size,
-            )
-        val message =
-            if (waitingBills.isEmpty()) {
-                deletedMessage
-            } else {
-                val left = pluralUiText(Res.plurals.session_bulk_transaction_count, waitingBills.size, formatInteger(waitingBills.size))
-                uiText(Res.string.session_bulk_message_left_out, deletedMessage, left)
-            }
+        val message = deletedMessage(covered.size, deleted.size, deletes.size, progress, waitingBills.size)
         pushUndoNotice { id ->
             UndoNotice(
                 id = id,
@@ -182,6 +163,23 @@ internal suspend fun TransactionController.deleteTransaction(
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
+    // A read that fails is said like a write that does: a confirmed delete runs where nothing else would catch it.
+    return recoverExpected(
+        { deleteSaved(localRepository, budgetId, transactionId, group, onDiscardedCreate) },
+        { error ->
+            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_delete_failed)))
+            false
+        },
+    )
+}
+
+private suspend fun TransactionController.deleteSaved(
+    localRepository: LocalBudgetRepository,
+    budgetId: String,
+    transactionId: String,
+    group: String?,
+    onDiscardedCreate: (String) -> Unit,
+): Boolean {
     val pendingForRecord =
         localRepository
             .readPendingWritesFor(budgetId, TRANSACTION_RECORD, listOf(transactionId))

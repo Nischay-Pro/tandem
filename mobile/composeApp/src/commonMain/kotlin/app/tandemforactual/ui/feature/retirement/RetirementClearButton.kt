@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -32,7 +31,6 @@ internal fun ClearRetirementSetupButton(
     mobileSession: TandemMobileSession,
 ) {
     var confirming by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     TandemActionButton(
         stringResource(Res.string.retirement_clear_action),
         TandemActionButtonTone.DESTRUCTIVE,
@@ -48,7 +46,7 @@ internal fun ClearRetirementSetupButton(
             onDismissRequest = { confirming = false },
             onConfirm = {
                 confirming = false
-                scope.launch { mobileSession.clearRetirementSetup(budgetId) }
+                mobileSession.sessionScope.launch { mobileSession.clearRetirementSetup(budgetId) }
             },
         )
     }

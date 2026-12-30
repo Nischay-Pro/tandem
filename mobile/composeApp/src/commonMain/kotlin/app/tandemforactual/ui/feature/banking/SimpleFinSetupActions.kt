@@ -42,7 +42,7 @@ internal class SimpleFinSetupActions(
 
     private fun updateSimpleFin(change: suspend () -> Unit) {
         ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = true, error = null) ?: return
-        scope.launch {
+        mobileSession.sessionScope.launch {
             try {
                 expectedResult { change() }.fold(
                     {

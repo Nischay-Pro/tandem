@@ -4,13 +4,14 @@ package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionSelection
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.feature.activity.components.ActivitySelectionState
+import app.tandemforactual.ui.feature.activity.components.rememberOnScreen
+import app.tandemforactual.ui.feature.activity.components.showUnseenWriteFailure
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_bulk_delete_confirm
 import app.tandemforactual.ui.generated.resources.activity_bulk_delete_keep
@@ -57,20 +58,25 @@ internal fun ActivityBulkDeleteEffect(
             selection.answerDelete(confirmed = true)
         }
     }
+    val onScreen = rememberOnScreen()
     LaunchedEffect(selection.confirmBulkDelete) {
-        if (selection.confirmBulkDelete) {
+        if (selection.confirmBulkDelete && selection.deleteClaim.take()) {
             val started = selection.generation
             val ids = selection.selectedTransactionIds
-            var remaining: Set<String>? = null
-            try {
-                val now = fetch(ids).count { it.reconciled }
-                if (now > selection.warnedReconciled) {
-                    selection.askToDelete(started)
-                } else {
-                    remaining = deleteTransactionSelection(mobileSession, budgetId, ids).remaining
+            // In the session's scope, so leaving the page can't stop a confirmed delete part way.
+            mobileSession.sessionScope.launch {
+                var remaining: Set<String>? = null
+                try {
+                    val now = fetch(ids).count { it.reconciled }
+                    if (now > selection.warnedReconciled) {
+                        selection.askToDelete(started)
+                    } else {
+                        remaining = deleteTransactionSelection(mobileSession, budgetId, ids).remaining
+                        if (!onScreen.value && remaining == ids) mobileSession.showUnseenWriteFailure(budgetId)
+                    }
+                } finally {
+                    selection.endDelete(started, remaining)
                 }
-            } finally {
-                selection.endDelete(started, remaining)
             }
         }
     }
@@ -82,7 +88,7 @@ internal fun ReconciledDeleteDialog(
     budgetId: String,
     selection: ActivitySelectionState,
 ) {
-    val scope = rememberCoroutineScope()
+    val scope = mobileSession.sessionScope
     if (selection.row.reconciledDeleteId == null) return
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.activity_delete_reconciled_title),

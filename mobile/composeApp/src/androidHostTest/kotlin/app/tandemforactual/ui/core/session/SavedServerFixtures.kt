@@ -64,14 +64,18 @@ internal fun unreachableServer() = HttpClient(MockEngine { respond("", HttpStatu
 internal fun fakeServer(
     budgetIds: List<String>,
     requests: MutableList<HttpRequestData> = mutableListOf(),
+    before: suspend () -> Unit = {},
+    listed: String? = null,
 ) = HttpClient(
     MockEngine { request ->
         requests += request
+        before()
         if (request.asksForARefusedReturn()) {
             return@MockEngine respond("""{"status":"error","reason":"Invalid redirect URL"}""", HttpStatusCode.BadRequest)
         }
         val path = request.url.encodedPath
-        val files = budgetIds.joinToString(",") { """{"fileId":"f-$it","groupId":"$it","name":"Trip","encryptKeyId":null}""" }
+        val files =
+            listed ?: budgetIds.joinToString(",") { """{"fileId":"f-$it","groupId":"$it","name":"Trip","encryptKeyId":null}""" }
         val body =
             when {
                 path.endsWith(

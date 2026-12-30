@@ -25,6 +25,8 @@ internal class ActivitySelectionState {
     var confirmBulkDelete by mutableStateOf(false)
         private set
     var warnedReconciled by mutableStateOf(0)
+    val deleteClaim = OnceClaim()
+    val actionClaim = OnceClaim()
     var isDeletingSelection by mutableStateOf(false)
         private set
     var isSelectingAll by mutableStateOf(false)
@@ -103,6 +105,7 @@ internal class ActivitySelectionState {
     /** Closes the delete question, and starts the delete when [confirmed] and the selection is still there. */
     fun answerDelete(confirmed: Boolean) {
         askingToDelete = false
+        deleteClaim.reset()
         confirmBulkDelete = confirmed && selectionMode && selectedTransactionIds.isNotEmpty()
         isDeletingSelection = confirmBulkDelete
     }
@@ -139,6 +142,17 @@ internal class ActivitySelectionState {
         } else if (selectionMode) {
             selectedTransactionIds = ids
         }
+    }
+}
+
+/** Lets a confirmed action start once, so a page composed again can't start it twice. */
+internal class OnceClaim {
+    private var taken = false
+
+    fun take(): Boolean = !taken.also { taken = true }
+
+    fun reset() {
+        taken = false
     }
 }
 

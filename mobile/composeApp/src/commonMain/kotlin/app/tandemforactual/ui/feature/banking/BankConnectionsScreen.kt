@@ -80,7 +80,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Unlink
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -120,7 +119,7 @@ internal fun BankConnectionsScreen(
     }
     val actions = BankConnectionsActions(ui, scope, state, mobileSession, password)
     BankConnectionsRestoreEffect(state, mobileSession, ui, actions, linked)
-    BankConnectionsContent(state, mobileSession, liveAccounts, linked, ui, actions, password, scope) { accountId ->
+    BankConnectionsContent(state, mobileSession, liveAccounts, linked, ui, actions, password) { accountId ->
         state.selectedAccountId = accountId
         navigation.open(AppRoute.ACCOUNT_DETAIL)
     }
@@ -136,7 +135,6 @@ private fun BankConnectionsContent(
     ui: BankConnectionsState,
     actions: BankConnectionsActions,
     password: String?,
-    scope: CoroutineScope,
     onOpenAccount: (String) -> Unit,
 ) {
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -160,13 +158,13 @@ private fun BankConnectionsContent(
             loadState = ui.syncIntervalLoadState,
             onRetry = ui::reloadBankDetails,
         ) { minutes ->
-            scope.launch { mobileSession.banking.setSyncInterval(state.selectedBudgetId, minutes, password) }
+            mobileSession.sessionScope.launch { mobileSession.banking.setSyncInterval(state.selectedBudgetId, minutes, password) }
         }
         BankReviewNewCard(
             mobileSession.banking.reviewsNewTransactionsForBudget(state.selectedBudgetId),
             enabled = !state.readOnlyMode,
         ) { on ->
-            scope.launch { mobileSession.banking.setReviewNewTransactions(state.selectedBudgetId, on, password) }
+            mobileSession.sessionScope.launch { mobileSession.banking.setReviewNewTransactions(state.selectedBudgetId, on, password) }
         }
         ui.relinkFor?.let { target ->
             InlineMessage(

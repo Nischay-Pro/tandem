@@ -5276,6 +5276,7 @@
     <string name="session_bulk_category_cleared">Category cleared</string>
     <string name="session_bulk_category_set">Category set</string>
     <string name="session_bulk_change_failed">Tandem couldn’t change these transactions. Try again.</string>
+    <string name="session_bulk_delete_rest_left">%1$s · the rest are still there</string>
     <string name="session_bulk_deleting">Deleting</string>
     <string name="session_bulk_duplicated">Duplicated</string>
     <string name="session_bulk_marked_cleared">Marked cleared</string>
@@ -5294,6 +5295,7 @@
     <string name="session_bulk_payee_cleared">Payee cleared</string>
     <string name="session_bulk_payee_set">Payee set</string>
     <string name="session_bulk_progress">%1$s · %2$s of %3$s</string>
+    <string name="session_bulk_rest_unchanged">%1$s · the rest are unchanged</string>
     <string name="session_bulk_schedule_linked">Linked to schedule</string>
     <string name="session_bulk_schedule_unlinked">Schedule unlinked</string>
     <string name="session_bulk_skipped_all">%1$s skipped: changed meanwhile</string>

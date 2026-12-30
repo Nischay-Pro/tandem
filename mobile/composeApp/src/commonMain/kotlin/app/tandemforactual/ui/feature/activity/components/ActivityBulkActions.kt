@@ -6,6 +6,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.extractTagsFromText
@@ -26,6 +28,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
@@ -42,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.setup_continue
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -213,17 +217,37 @@ private fun ActivityBulkRunEffect(
     budgetId: String,
     selection: ActivitySelectionState,
 ) {
+    val onScreen = rememberOnScreen()
     LaunchedEffect(selection.runningBulkAction) {
-        val action = selection.runningBulkAction ?: return@LaunchedEffect
+        val action = selection.runningBulkAction?.takeIf { selection.actionClaim.take() } ?: return@LaunchedEffect
         val started = selection.generation
         val ids = selection.selectedTransactionIds.toList()
-        val done =
-            when (action) {
-                is ActivityBulkAction.Edit -> mobileSession.transactions.applyBulkEdit(budgetId, ids, action.edit)
-                ActivityBulkAction.Duplicate -> mobileSession.transactions.duplicateTransactions(budgetId, ids)
-                ActivityBulkAction.Merge -> mobileSession.transactions.mergeTransactions(budgetId, ids)
+        mobileSession.sessionScope.launch {
+            try {
+                val done =
+                    when (action) {
+                        is ActivityBulkAction.Edit -> mobileSession.transactions.applyBulkEdit(budgetId, ids, action.edit)
+                        ActivityBulkAction.Duplicate -> mobileSession.transactions.duplicateTransactions(budgetId, ids)
+                        ActivityBulkAction.Merge -> mobileSession.transactions.mergeTransactions(budgetId, ids)
+                    }
+                if (!done && !onScreen.value) mobileSession.showUnseenWriteFailure(budgetId)
+                if (done && action == ActivityBulkAction.Merge && selection.generation == started) selection.clear()
+            } finally {
+                selection.runningBulkAction = null
+                selection.actionClaim.reset()
             }
-        selection.runningBulkAction = null
-        if (done && action == ActivityBulkAction.Merge && selection.generation == started) selection.clear()
+        }
     }
+}
+
+/** False once the page that started something was left, so its result has to be said elsewhere. */
+@Composable
+internal fun rememberOnScreen(): State<Boolean> {
+    val onScreen = remember { mutableStateOf(true) }
+    DisposableEffect(Unit) { onDispose { onScreen.value = false } }
+    return onScreen
+}
+
+internal fun TandemMobileSession.showUnseenWriteFailure(budgetId: String) {
+    transactionWriteMessage?.let { transactions.showNotice(it, budgetId, InlineMessageKind.ERROR) }
 }

@@ -143,7 +143,7 @@ internal class BankConnectionsActions(
     fun unlink(account: LinkedAccount) {
         ui.managing = null
         ui.unlinking = null
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val done =
                 state.submitting(BANK_CONNECTIONS_FORM) {
                     mobileSession.banking.unlinkBankAccount(state.selectedBudgetId, account.id, password)
@@ -155,7 +155,7 @@ internal class BankConnectionsActions(
     fun linkInto(account: LiveAccountSummary) {
         val (provider, providerAccount) = ui.linking ?: return
         ui.linking = null
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val done =
                 state.submitting(BANK_CONNECTIONS_FORM) {
                     mobileSession.banking.linkBankAccount(state.selectedBudgetId, account.id, provider, providerAccount, password)
@@ -167,7 +167,7 @@ internal class BankConnectionsActions(
     fun linkIntoNew(offBudget: Boolean) {
         val (provider, providerAccount) = ui.linking ?: return
         ui.linking = null
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val done =
                 state.submitting(BANK_CONNECTIONS_FORM) {
                     mobileSession.banking.linkBankAccountToNewAccount(
@@ -183,7 +183,7 @@ internal class BankConnectionsActions(
     }
 
     fun syncLinkedAccounts() {
-        scope.launch { mobileSession.banking.runBankSync(state.selectedBudgetId, password) }
+        mobileSession.sessionScope.launch { mobileSession.banking.runBankSync(state.selectedBudgetId, password) }
     }
 
     private fun linkTo(
@@ -191,7 +191,7 @@ internal class BankConnectionsActions(
         provider: BankProvider,
         providerAccount: BankProviderAccount,
     ) {
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val done =
                 state.submitting(BANK_CONNECTIONS_FORM) {
                     mobileSession.banking.linkBankAccount(state.selectedBudgetId, target.id, provider, providerAccount, password)

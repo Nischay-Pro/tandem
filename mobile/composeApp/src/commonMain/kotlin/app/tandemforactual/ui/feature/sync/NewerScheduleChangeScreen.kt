@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,7 +31,9 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_what_happened
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_newer_use_mine
 import app.tandemforactual.ui.generated.resources.sync_schedule_discard_message
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.stringResource
 
 /** A schedule change that stopped because another device changed the schedule later: send it anyway, or keep that one. */
@@ -45,7 +46,6 @@ internal fun NewerScheduleChangeScreen(
     liveSchedules: List<LiveScheduleSummary>,
     onDiscard: (String) -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     var confirming by rememberSaveable(operation.operationId) { mutableStateOf(false) }
     var answering by remember(operation.operationId) { mutableStateOf(false) }
     val actual = liveSchedules.firstOrNull { it.id == operation.recordId }
@@ -71,10 +71,13 @@ internal fun NewerScheduleChangeScreen(
             answering = answering,
             onUse = {
                 answering = true
-                scope.launch {
+                val page = mobileSession.feedback.currentBudgetActionMessageOwner
+                mobileSession.sessionScope.launch {
                     val queued = mobileSession.schedules.useOverNewerChange(operation)
                     answering = false
-                    if (queued) navigation.back()
+                    withContext(Dispatchers.Main) {
+                        if (queued && mobileSession.feedback.currentBudgetActionMessageOwner == page) navigation.back()
+                    }
                 }
             },
             onKeep = { confirming = true },

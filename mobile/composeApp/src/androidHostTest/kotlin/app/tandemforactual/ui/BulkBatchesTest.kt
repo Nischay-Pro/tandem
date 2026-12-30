@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.whileOpen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
 import app.tandemforactual.ui.generated.resources.session_bulk_category_set
+import app.tandemforactual.ui.generated.resources.session_bulk_rest_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_stopped
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_dot_pair
@@ -199,6 +200,13 @@ class BulkBatchesTest {
             assertFalse(session.transactions.applyBulkEdit(BUDGET, everyRow, BulkTransactionEdit.SetCategory("food")))
             assertEquals(BORDER, queued().size)
             assertEquals(ReadOnlyReason.LOCKED, session.writeLock.reason())
+            val said =
+                uiText(
+                    Res.string.session_dot_pair,
+                    uiText(Res.string.session_bulk_category_set),
+                    pluralUiText(Res.plurals.session_bulk_transaction_count, BORDER, formatInteger(BORDER)),
+                )
+            assertEquals(uiText(Res.string.session_bulk_rest_unchanged, said), session.transactions.undoNotice?.message)
         }
 
     @Test

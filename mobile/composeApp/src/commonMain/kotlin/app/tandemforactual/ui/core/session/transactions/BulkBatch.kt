@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.session.postedBillWaitingMessage
 import app.tandemforactual.ui.core.session.transferSideWaitingMessage
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_nothing_to_change
+import app.tandemforactual.ui.generated.resources.session_bulk_rest_unchanged
 import app.tandemforactual.ui.generated.resources.session_bulk_skipped_all
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import kotlin.uuid.Uuid
@@ -30,11 +31,8 @@ internal suspend fun TransactionController.runBulkBatches(
     val failed = bulkBatchLoop(budgetId, ids, run, progress, plan)
     progress.finish()
     if (run.changed > 0) {
-        offerBulkUndo(
-            budgetId,
-            run,
-            progress.stopped(bulkMessage(verb, run.changed, run.unchanged, run.leftOut, run.skipped), run.processed),
-        )
+        val said = progress.stopped(bulkMessage(verb, run.changed, run.unchanged, run.leftOut, run.skipped), run.processed)
+        offerBulkUndo(budgetId, run, if (failed) uiText(Res.string.session_bulk_rest_unchanged, said) else said)
     } else if (!failed) {
         if (run.lastWaiting != null) return refuseWaiting(run)
         host.reportTransactionWriteMessage(
