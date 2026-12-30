@@ -35,7 +35,7 @@ import kotlinx.coroutines.withContext
 /** Planning records Actual doesn't hold, kept encrypted on the device and optionally shared through extension sync. */
 internal class PlanningController private constructor(
     private val apiClient: TandemApiClient,
-    private val database: () -> TandemDatabase?,
+    private val database: (budgetId: String) -> TandemDatabase?,
     internal val writeLock: WriteLock,
     private val nowEpochMillis: () -> Long,
     /** Budgets this device has open with their Actual key; their planning key follows that key and is never replaced. */
@@ -53,7 +53,7 @@ internal class PlanningController private constructor(
     YearReviewPlanning by parts.yearReview {
     constructor(
         apiClient: TandemApiClient,
-        database: () -> TandemDatabase?,
+        database: (budgetId: String) -> TandemDatabase?,
         writeLock: WriteLock,
         nowEpochMillis: () -> Long,
         budgetsOpenWithActualKey: StateFlow<Set<String>> = apiClient.budgetsOpenWithKey,
@@ -70,7 +70,7 @@ internal class PlanningController private constructor(
 
     private constructor(
         apiClient: TandemApiClient,
-        database: () -> TandemDatabase?,
+        database: (budgetId: String) -> TandemDatabase?,
         writeLock: WriteLock,
         nowEpochMillis: () -> Long,
         budgetsOpenWithActualKey: StateFlow<Set<String>>,
@@ -84,7 +84,7 @@ internal class PlanningController private constructor(
     var syncsRecorded by mutableIntStateOf(0)
         private set
 
-    suspend fun firstSyncDone(budgetId: String): Boolean = database()?.let { LastPlanningSync.done(it, budgetId) } == true
+    suspend fun firstSyncDone(budgetId: String): Boolean = database(budgetId)?.let { LastPlanningSync.done(it, budgetId) } == true
 
     /** Records with changes extension sync hasn't stored yet, for the pending changes list. */
     var pendingChanges by mutableStateOf<List<PendingPlanningChange>>(emptyList())
@@ -101,7 +101,7 @@ internal class PlanningController private constructor(
 
     /** Opens the planning sync backend this device chose, one budget at a time. */
     internal val route =
-        PlanningSyncRoute(apiClient, database, { keyring.key(it) }) { url, user, password ->
+        PlanningSyncRoute(apiClient, ::openDatabase, { keyring.key(it) }) { url, user, password ->
             WebDavClient.connect(url, user, password)
         }
 
@@ -159,7 +159,7 @@ internal class PlanningController private constructor(
     }
 
     /** The database holding [budgetId]'s planning, or null while it's an encrypted budget that isn't unlocked. */
-    private fun openDatabase(budgetId: String): TandemDatabase? = database().takeIf { planningStore(budgetId) != null }
+    private fun openDatabase(budgetId: String): TandemDatabase? = database(budgetId).takeIf { planningStore(budgetId) != null }
 
     /** Runs one exchange over the chosen backend, holding [planningExchangeLock]; false when sync is off. */
     private suspend fun exchange(
@@ -259,7 +259,7 @@ internal class PlanningController private constructor(
     fun CoroutineScope.observe(budgetId: String) {
         val store = planningStore(budgetId) ?: return
         launch {
-            val problem = database()?.let { LastPlanningSync.problem(it, budgetId) }
+            val problem = database(budgetId)?.let { LastPlanningSync.problem(it, budgetId) }
             if (problem != null && syncStatus == PlanningSyncStatus.WAITING) syncStatus = problem
         }
         parts.observe(this, store, budgetId)

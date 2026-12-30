@@ -144,9 +144,12 @@ internal class TandemMobileSession(
     internal val storage: BudgetStorage? get() = budgetStorage ?: mainStorage
     override val repository: LocalBudgetRepository? get() = storage?.repository
 
+    /** The open vault holds only its own budget's planning, whichever budget asks while it is open. */
+    private val planningDatabase = { budgetId: String -> (budgetStorage?.takeIf { it.budgetId == budgetId } ?: mainStorage)?.database }
+
     /** Goals, debts, retirement, reimbursements and the other planning records Actual doesn't hold. */
     override val planning =
-        PlanningController(apiClient, { storage?.database }, writeLock, nowEpochMillis, vaultLocked = ::vaultLocked) { reportReadOnly(it) }
+        PlanningController(apiClient, planningDatabase, writeLock, nowEpochMillis, vaultLocked = ::vaultLocked) { reportReadOnly(it) }
 
     override val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
         get() = queuePersistenceOverride ?: storage?.queuePersistence
@@ -170,8 +173,9 @@ internal class TandemMobileSession(
 
     internal var encryptedStorageRequired by mutableStateOf<Set<String>>(emptySet())
 
-    /** Budgets whose vault was open in this session, which stay encrypted once it's locked or set aside. */
+    /** Budgets whose vault was open, or that were restored as encrypted, in this session; they stay locked without one. */
     internal val openedVaults = mutableSetOf<String>()
+    internal val storedVaults = StoredVaults(budgetVault)
 
     var isUsingLocalServer by mutableStateOf(false)
         internal set

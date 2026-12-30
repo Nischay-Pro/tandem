@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
@@ -81,6 +82,9 @@ internal fun RrspRoomScreen(
     val fhsa = carried.firstOrNull { it.planId == Fhsa.id }
     val fhsaBefore = remember { mutableStateOf(fhsa?.fhsaContributedBefore.hundredthsIn(year)) }
     val fhsaOpened = remember { mutableStateOf(fhsa?.fhsaOpenedYear?.toString()) }
+    val keep: suspend (List<RetirementProfile>) -> Boolean = { changed ->
+        mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.saveRetirementProfiles(budget, changed) }
+    }
     NumberKeypadPage(state.budgetDisplaySettings.numberSeparators()) { keypad ->
         PageColumn(verticalSpacing = TandemSpacing.large) {
             if (rrsp != null || carried.isEmpty()) {
@@ -101,14 +105,14 @@ internal fun RrspRoomScreen(
                 val changed =
                     listOfNotNull(rrspSaved.takeIf { rrsp != null || carried.isEmpty() }) +
                         carried.map { withCraFigures(it, year, starts.getValue(it.planId).value, fhsaTyped) }
-                submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, changed)) navigation.back() }
+                submit.attempt { if (keep(changed)) navigation.back() }
             }
             if (rrsp?.rrspInputs?.isNotEmpty() == true || carried.any(::hasCraFigures)) {
                 UseLimitsButton(enabled && !submit.running) {
                     val cleared =
                         listOfNotNull(rrsp?.copy(rrspInputs = emptyMap())) +
                             carried.map { it.copy(roomStart = null, fhsaContributedBefore = null, fhsaOpenedYear = null) }
-                    submit.attempt { if (mobileSession.planning.saveRetirementProfiles(state.selectedBudgetId, cleared)) navigation.back() }
+                    submit.attempt { if (keep(cleared)) navigation.back() }
                 }
             }
         }

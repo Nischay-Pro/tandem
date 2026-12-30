@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.LocalShareText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.loadActualLoginMethods
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -124,7 +125,16 @@ internal fun HouseholdScreen(
     ) { draft ->
         val node = thisNode
         renaming = false
-        if (node != null) scope.launch { mobileSession.planning.nameDevice(state.selectedBudgetId, node, draft) }
+        if (node !=
+            null
+        ) {
+            scope.launch {
+                mobileSession.finishing(
+                    state.selectedBudgetId,
+                    failed = { false },
+                ) { budget -> mobileSession.planning.nameDevice(budget, node, draft) }
+            }
+        }
     }
 }
 

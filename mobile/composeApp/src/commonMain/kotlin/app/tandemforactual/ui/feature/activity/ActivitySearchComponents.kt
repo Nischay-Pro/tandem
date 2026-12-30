@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -229,6 +230,8 @@ internal fun ActivitySaveSearchSheet(
     SaveActivitySearchSheet(saveSearch) { name ->
         val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
         val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
-        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
+        scope.launch {
+            mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.saveSearch(budget, entry.toSavedSearch(id)) }
+        }
     }
 }

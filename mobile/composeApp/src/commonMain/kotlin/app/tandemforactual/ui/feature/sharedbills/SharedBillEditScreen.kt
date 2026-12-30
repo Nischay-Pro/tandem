@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -123,6 +124,7 @@ internal fun SharedBillEditScreen(
         }
     UnsavedChangesGuard(state, AppRoute.SHARED_BILL_EDIT, billEdits(name, dueDay, members) != baseline)
     val scope = rememberCoroutineScope()
+    val budgetId = state.selectedBudgetId
     var confirmingDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     val valid = name.isNotBlank() && members.any { it.name.isNotBlank() } && (dueDay.isBlank() || dueDay.toIntOrNull() in 1..28)
@@ -142,7 +144,7 @@ internal fun SharedBillEditScreen(
                 val bill = buildSharedBill(existing, name, dueDay, members, settings, mobileSession.planning.sharedBills)
                 scope.launch {
                     try {
-                        if (mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)) {
+                        if (mobileSession.finishing(budgetId) { mobileSession.planning.saveSharedBill(it, bill) }) {
                             state.selectedSharedBillId = bill.id
                             state.unsavedChangesRoute = null
                             navigation.back()
@@ -159,7 +161,7 @@ internal fun SharedBillEditScreen(
         DeleteSharedBillDialog(existing, onDismiss = { confirmingDelete = false }) {
             confirmingDelete = false
             scope.launch {
-                if (mobileSession.planning.deleteSharedBill(state.selectedBudgetId, existing.id)) {
+                if (mobileSession.finishing(budgetId) { mobileSession.planning.deleteSharedBill(it, existing.id) }) {
                     state.unsavedChangesRoute = null
                     navigation.backToList()
                 }

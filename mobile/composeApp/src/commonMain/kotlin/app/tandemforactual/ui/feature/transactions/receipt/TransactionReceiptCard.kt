@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.IMPORTED_ID_FIELD
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.loadReceiptPhoto
 import app.tandemforactual.ui.core.session.planning.receiptPhotoKeys
 import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
@@ -216,8 +217,8 @@ private fun rememberReceiptPhotoActions(
     val actions =
         remember(budgetId, keys) {
             ReceiptPhotoActions(
-                save = { mobileSession.saveReceiptPhoto(budgetId, keys, it) },
-                delete = { mobileSession.removeReceiptPhoto(budgetId, keys) },
+                save = { mobileSession.finishing(budgetId) { budget -> mobileSession.saveReceiptPhoto(budget, keys, it) } },
+                delete = { mobileSession.finishing(budgetId) { budget -> mobileSession.removeReceiptPhoto(budget, keys) } },
                 inScope = { block -> scope.launch { block() } },
             )
         }

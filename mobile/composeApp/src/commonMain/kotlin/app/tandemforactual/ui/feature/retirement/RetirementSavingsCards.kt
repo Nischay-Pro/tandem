@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.retirementTargets
 import app.tandemforactual.ui.core.session.planning.saveRetirementTargets
 import app.tandemforactual.ui.core.state.AppState
@@ -135,7 +136,10 @@ internal fun RetirementSavingsCards(
 
     fun save(changed: RetirementTargets) =
         submit.attempt {
-            val saved = state.submitting("retirement-targets") { mobileSession.planning.saveRetirementTargets(budgetId, changed) }
+            val saved =
+                state.submitting("retirement-targets") {
+                    mobileSession.finishing(budgetId) { budget -> mobileSession.planning.saveRetirementTargets(budget, changed) }
+                }
             if (saved) editing = false
         }
     SavingsRateCard(progress.rate, targets.targetSavingsRateBasisPoints, state.privacyModeEnabled) { editing = true }

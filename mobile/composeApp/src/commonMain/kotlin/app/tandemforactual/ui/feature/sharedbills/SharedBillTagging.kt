@@ -31,9 +31,11 @@ internal suspend fun TandemMobileSession.retagPayment(
     notes: String,
     onSaved: () -> Unit = {},
 ): Boolean {
+    val budgetId = state.selectedBudgetId
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val saved =
         transactions.updateTransaction(
-            budgetId = state.selectedBudgetId,
+            budgetId = budgetId,
             transactionId = paymentId,
             amountText = formatAmount(amountMinor, state.budgetDisplaySettings),
             notes = notes,
@@ -42,7 +44,7 @@ internal suspend fun TandemMobileSession.retagPayment(
             displaySettings = state.budgetDisplaySettings,
         )
     if (saved) onSaved()
-    if (saved) synchronize(state.selectedBudgetId, state.encryptedPassword.takeIf { it.isNotBlank() })
+    if (saved) synchronize(budgetId, password)
     return saved
 }
 
@@ -52,9 +54,10 @@ internal suspend fun TandemMobileSession.tagPayment(
     member: SharedBillMember,
     payment: PaymentCandidate,
 ): Boolean {
+    val budgetId = state.selectedBudgetId
     val notes = SharedBills.tagNotes(payment.notes, bill, member)
     return retagPayment(state, payment.id, payment.amountMinor, notes) {
-        PendingBillTags.tagged(state.selectedBudgetId, bill.tag, TaggedPayment(payment.id, payment.date, payment.amountMinor, notes))
+        PendingBillTags.tagged(budgetId, bill.tag, TaggedPayment(payment.id, payment.date, payment.amountMinor, notes))
     }
 }
 
@@ -83,12 +86,14 @@ internal suspend fun TandemMobileSession.dismissShare(
     state: AppState,
     bill: SharedBill,
     paymentId: String,
-): Boolean =
-    savePlanningWithUndo(state.selectedBudgetId, uiText(Res.string.shared_bills_marked_not_a_share)) {
-        val saved = planning.planningStore(state.selectedBudgetId)?.sharedBills()?.first()
+): Boolean {
+    val budgetId = state.selectedBudgetId
+    return savePlanningWithUndo(budgetId, uiText(Res.string.shared_bills_marked_not_a_share)) {
+        val saved = planning.planningStore(budgetId)?.sharedBills()?.first()
         val current = saved?.firstOrNull { it.id == bill.id } ?: bill
-        planning.saveSharedBill(state.selectedBudgetId, current.copy(notShares = (current.notShares + paymentId).distinct()))
+        planning.saveSharedBill(budgetId, current.copy(notShares = (current.notShares + paymentId).distinct()))
     }
+}
 
 /** Takes [bill]'s tags off a payment read from the budget file; [localId] is the device's id for it. */
 internal suspend fun TandemMobileSession.untagPayment(
@@ -96,10 +101,12 @@ internal suspend fun TandemMobileSession.untagPayment(
     bill: SharedBill,
     payment: TaggedPayment,
     localId: String,
-): Boolean =
-    retagPayment(state, localId, payment.amountMinor, SharedBills.untagNotes(payment.notes, bill)) {
-        PendingBillTags.untagged(state.selectedBudgetId, bill.tag, payment.id, localId)
+): Boolean {
+    val budgetId = state.selectedBudgetId
+    return retagPayment(state, localId, payment.amountMinor, SharedBills.untagNotes(payment.notes, bill)) {
+        PendingBillTags.untagged(budgetId, bill.tag, payment.id, localId)
     }
+}
 
 /** What a member paid in cash or by check, from what was typed: only an amount above zero counts as their payment. */
 internal fun cashPaymentMinor(
@@ -118,10 +125,11 @@ internal suspend fun TandemMobileSession.recordPayment(
     note: String,
 ): Boolean {
     if (amountMinor <= 0) return false
+    val budgetId = state.selectedBudgetId
     val notes = SharedBills.tagNotes(note, bill, member)
     val saved =
         transactions.createTransaction(
-            budgetId = state.selectedBudgetId,
+            budgetId = budgetId,
             accountId = accountId,
             payeeId = null,
             categoryId = null,
@@ -131,6 +139,6 @@ internal suspend fun TandemMobileSession.recordPayment(
             encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
             displaySettings = state.budgetDisplaySettings,
         )
-    if (saved) PendingBillTags.tagged(state.selectedBudgetId, bill.tag, TaggedPayment("new:$date:$amountMinor", date, amountMinor, notes))
+    if (saved) PendingBillTags.tagged(budgetId, bill.tag, TaggedPayment("new:$date:$amountMinor", date, amountMinor, notes))
     return saved
 }

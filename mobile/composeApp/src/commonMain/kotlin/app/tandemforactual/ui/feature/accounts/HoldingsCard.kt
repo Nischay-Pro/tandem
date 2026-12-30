@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.LocalPriceSource
 import app.tandemforactual.ui.core.session.planning.PriceFetchProblem
 import app.tandemforactual.ui.core.session.planning.PriceFetchResult
@@ -102,8 +103,8 @@ private fun rememberHoldingEditor(
         val done =
             state.submitting("holding-${account.id}") {
                 when {
-                    saved != null -> planning.saveHolding(budgetId, saved)
-                    selected != null -> planning.deleteHolding(budgetId, selected.id)
+                    saved != null -> mobileSession.finishing(budgetId) { budget -> planning.saveHolding(budget, saved) }
+                    selected != null -> mobileSession.finishing(budgetId) { budget -> planning.deleteHolding(budget, selected.id) }
                     else -> true
                 }
             }

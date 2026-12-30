@@ -50,7 +50,7 @@ private class PinnedPlanningDatabase(
 }
 
 internal class PlanningStores(
-    private val database: () -> TandemDatabase?,
+    private val database: (budgetId: String) -> TandemDatabase?,
     private val writeLock: WriteLock,
     private val nowEpochMillis: () -> Long,
     private val onReadOnly: (ReadOnlyReason) -> Unit,
@@ -58,7 +58,7 @@ internal class PlanningStores(
 ) : PlanningStoreAccess {
     override var keyring = PlanningKeyring(null)
 
-    override val hasDatabase: Boolean get() = database() != null
+    override val hasDatabase: Boolean get() = database("") != null
 
     override fun planningStore(budgetId: String): PlanningStore? = databaseOf(budgetId)?.let { storeOn(it, budgetId) }
 
@@ -76,7 +76,7 @@ internal class PlanningStores(
         databaseOf(budgetId)?.let { PinnedPlanningDatabase(budgetId, it) } ?: EmptyCoroutineContext
 
     /** Null for an encrypted budget whose vault isn't open, so its planning never lands in the main database. */
-    private fun databaseOf(budgetId: String): TandemDatabase? = if (vaultLocked(budgetId)) null else database()
+    private fun databaseOf(budgetId: String): TandemDatabase? = if (vaultLocked(budgetId)) null else database(budgetId)
 
     private fun storeOn(
         database: TandemDatabase,

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -86,9 +87,21 @@ internal fun DepositCard(
         val done =
             state.submitting("deposit-${account.id}") {
                 when {
-                    saved != null -> mobileSession.planning.saveDepositTerms(state.selectedBudgetId, saved)
-                    terms != null -> mobileSession.planning.deleteDepositTerms(state.selectedBudgetId, terms.id)
-                    else -> true
+                    saved != null -> {
+                        mobileSession.finishing(
+                            state.selectedBudgetId,
+                        ) { budget -> mobileSession.planning.saveDepositTerms(budget, saved) }
+                    }
+
+                    terms != null -> {
+                        mobileSession.finishing(
+                            state.selectedBudgetId,
+                        ) { budget -> mobileSession.planning.deleteDepositTerms(budget, terms.id) }
+                    }
+
+                    else -> {
+                        true
+                    }
                 }
             }
         if (done) opening.close()

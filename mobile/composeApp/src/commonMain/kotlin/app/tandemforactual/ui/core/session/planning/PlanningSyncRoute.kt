@@ -80,7 +80,7 @@ internal fun planningSyncAccess(
  */
 internal class PlanningSyncRoute(
     private val apiClient: TandemApiClient,
-    private val database: () -> TandemDatabase?,
+    private val database: (budgetId: String) -> TandemDatabase?,
     private val key: (String) -> ByteArray,
     var connect: (url: String, user: String, password: String) -> WebDavClient,
 ) {
@@ -127,9 +127,11 @@ internal class PlanningSyncRoute(
     ) {
         val url = chosen.webDavUrl ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
         val password = chosen.webDavPassword() ?: throw WebDavException(null, WebDavProblem.SIGN_IN_REJECTED)
+        // Looked up before connecting: the budget's vault may be locked while that waits.
+        val storage = checkNotNull(database(budgetId))
         connect(url, chosen.webDavUser.orEmpty(), password).use { folder ->
             folder.check()
-            exchange(transport(folder, budgetId, url))
+            exchange(transport(folder, storage, budgetId, url))
         }
     }
 
@@ -140,15 +142,17 @@ internal class PlanningSyncRoute(
     ) {
         val location = chosen.folder ?: throw PlanningFolderException(PlanningFolderProblem.MISSING)
         val open = chosen.openFolder ?: throw PlanningFolderException(PlanningFolderProblem.ACCESS_LOST)
-        exchange(transport(open(location), budgetId, location))
+        val storage = checkNotNull(database(budgetId))
+        exchange(transport(open(location), storage, budgetId, location))
     }
 
     private fun transport(
         folder: PlanningFolder,
+        storage: TandemDatabase,
         budgetId: String,
         location: String,
     ): PlanningTransport {
-        val memory = PreferenceFolderMemory(AppPreferencesStore(checkNotNull(database())), memoryKey(budgetId, location))
+        val memory = PreferenceFolderMemory(AppPreferencesStore(storage), memoryKey(budgetId, location))
         return FolderPlanningTransport(folder, budgetId, { key(budgetId) }, memory)
     }
 }

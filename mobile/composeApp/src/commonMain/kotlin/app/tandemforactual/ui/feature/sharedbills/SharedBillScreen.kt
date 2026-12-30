@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -139,8 +140,9 @@ internal fun SharedBillScreen(
             onDismissRequest = { removing = null },
         ) {
             scope.launch {
+                val local = localPaymentId(payment, liveTransactions)
                 val removed =
-                    mobileSession.untagPayment(state, bill, payment, localPaymentId(payment, liveTransactions))
+                    mobileSession.finishing(state.selectedBudgetId) { mobileSession.untagPayment(state, bill, payment, local) }
                 if (!removed) {
                     message =
                         (mobileSession.transactionWriteMessage?.load(state.namesHidden) ?: updateFailed) to InlineMessageKind.ERROR

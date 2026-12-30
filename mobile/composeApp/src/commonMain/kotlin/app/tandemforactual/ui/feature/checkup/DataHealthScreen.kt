@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.deleteBudgetRule
 import app.tandemforactual.ui.core.session.budget.editBudgetRule
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -263,7 +264,12 @@ private fun RuleFindingActions(
         },
         onIgnore = { shown ->
             onDone()
-            scope.launch { mobileSession.planning.ignoreChecks(budgetId, listOf(shown.key)) }
+            scope.launch {
+                mobileSession.finishing(
+                    budgetId,
+                    failed = { false },
+                ) { budget -> mobileSession.planning.ignoreChecks(budget, listOf(shown.key)) }
+            }
         },
     )
 }

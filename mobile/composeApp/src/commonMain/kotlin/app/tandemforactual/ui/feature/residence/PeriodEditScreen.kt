@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.flagCode
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
@@ -104,16 +105,27 @@ internal fun PeriodEditScreen(
                     )
                 submit.attempt {
                     val planning = mobileSession.planning
-                    if (planning.saveJurisdictionPeriods(state.selectedBudgetId, listOf(period))) {
-                        planning.addRegion(state.selectedBudgetId, draft.region)
-                        navigation.back()
-                    }
+                    val saved =
+                        mobileSession.finishing(state.selectedBudgetId) { budget ->
+                            planning.saveJurisdictionPeriods(budget, listOf(period)).also {
+                                if (it) planning.addRegion(budget, period.region)
+                            }
+                        }
+                    if (saved) navigation.back()
                 }
             }
             if (existing != null) {
                 PeriodDeleteButton(enabled = !state.readOnlyMode && !submit.running) {
                     submit.attempt {
-                        if (mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)) navigation.back()
+                        if (mobileSession.finishing(state.selectedBudgetId) { budget ->
+                                mobileSession.planning.deleteJurisdictionPeriod(
+                                    budget,
+                                    existing.id,
+                                )
+                            }
+                        ) {
+                            navigation.back()
+                        }
                     }
                 }
             }
