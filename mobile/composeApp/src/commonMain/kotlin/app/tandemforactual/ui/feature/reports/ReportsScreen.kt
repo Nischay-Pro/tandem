@@ -146,7 +146,7 @@ internal fun ReportsScreen(
             DashboardCard("reports-period", fullWidth = true) {
                 ReportsPeriodItem(state, mobileSession.budgetMonthIds, periodMode, rangePreset)
             },
-            DashboardCard("reports-more") { ReportsMoreCard(mobileSession.planning.customReports.size, onOpenInsight) },
+            DashboardCard("reports-more") { ReportsMoreCard(state.selectedBudgetId, mobileSession, onOpenInsight) },
         ) +
             ReportKind.entries.map { kind ->
                 DashboardCard("report-card-${kind.name}") {
@@ -252,9 +252,11 @@ internal fun ReportsPeriodItem(
 /** Links to the custom reports, dashboards, spending trends and spending forecast screens. */
 @Composable
 private fun ReportsMoreCard(
-    saved: Int,
+    budgetId: String,
+    mobileSession: TandemMobileSession,
     onOpenInsight: (AppRoute) -> Unit,
 ) {
+    val saved = mobileSession.planning.customReports.size
     SurfaceCard {
         ListRow(
             stringResource(Res.string.route_custom_reports),
@@ -274,14 +276,7 @@ private fun ReportsMoreCard(
             onClick = { onOpenInsight(AppRoute.DASHBOARDS) },
         )
         DividerLine()
-        ListRow(
-            stringResource(Res.string.route_year_review),
-            stringResource(Res.string.menu_year_review_hint),
-            leading = RowLeading.Icon(Lucide.Gift),
-            modifier = Modifier.focusReturnPoint(),
-            onClick = { onOpenInsight(AppRoute.YEAR_REVIEW) },
-        )
-        DividerLine()
+        if (!mobileSession.planning.yearReviewOff(budgetId)) YearReviewRow(onOpenInsight)
         ListRow(
             stringResource(Res.string.route_money_flow),
             stringResource(Res.string.reports_money_flow_detail),
@@ -303,6 +298,18 @@ private fun ReportsMoreCard(
             onClick = { onOpenInsight(AppRoute.SPENDING_FORECAST) },
         )
     }
+}
+
+@Composable
+private fun YearReviewRow(onOpenInsight: (AppRoute) -> Unit) {
+    ListRow(
+        stringResource(Res.string.route_year_review),
+        stringResource(Res.string.menu_year_review_hint),
+        leading = RowLeading.Icon(Lucide.Gift),
+        modifier = Modifier.focusReturnPoint(),
+        onClick = { onOpenInsight(AppRoute.YEAR_REVIEW) },
+    )
+    DividerLine()
 }
 
 /** The tappable icon, title and chevron at the top of a report card. */

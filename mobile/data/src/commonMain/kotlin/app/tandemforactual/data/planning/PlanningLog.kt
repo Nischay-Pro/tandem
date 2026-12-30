@@ -12,8 +12,9 @@ internal val planningLock = Mutex()
 
 private const val MAX_HISTORY = 5_000
 
-/** Receipt photos are attachments rather than edits, and too large to keep twice; recent currencies are bookkeeping. */
-private val UNTRACKED = setOf(ReceiptPhotos.TYPE, ReceiptPhotos.PART_TYPE, RecentCurrencies.TYPE)
+/** Receipt photos are attachments rather than edits, and too large to keep twice; the others are bookkeeping. */
+private val UNTRACKED =
+    setOf(ReceiptPhotos.TYPE, ReceiptPhotos.PART_TYPE, RecentCurrencies.TYPE, YearReviewSetting.TYPE, HiddenPurchase.TYPE)
 
 /**
  * A budget's planning messages, applied with Actual's rules: each field of each record keeps the message with the newest

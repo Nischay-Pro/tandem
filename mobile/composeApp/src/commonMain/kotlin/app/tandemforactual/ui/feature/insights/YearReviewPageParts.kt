@@ -32,7 +32,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -218,12 +220,15 @@ internal fun YearReviewHero(
 internal fun YearReviewCaption(
     text: String,
     modifier: Modifier = Modifier,
+    size: TextUnit = TandemTypography.cardTitle,
+    textAlign: TextAlign = TextAlign.Unspecified,
 ) {
     Text(
         text,
         modifier = modifier,
+        textAlign = textAlign,
         color = yearReviewScene.secondary,
-        fontSize = TandemTypography.cardTitle,
+        fontSize = size,
         lineHeight = TandemTypography.textLineHeight,
     )
 }

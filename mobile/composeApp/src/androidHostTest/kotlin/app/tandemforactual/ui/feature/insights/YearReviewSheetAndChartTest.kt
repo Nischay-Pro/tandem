@@ -157,6 +157,14 @@ class YearReviewSheetAndChartTest {
     }
 
     @Test
+    @Config(qualifiers = "w411dp-h923dp-mdpi")
+    fun thePageOfTheLargestPurchaseIsNamedForIt() {
+        page = YearReviewPageKind.MOMENTS.ordinal
+        composeTestRule.setContent { Story(1f, reduceMotion = true) }
+        assertTrue(composeTestRule.onAllNodes(hasText("Purchases that stood out")).fetchSemanticsNodes().isNotEmpty())
+    }
+
+    @Test
     @Config(qualifiers = "w361dp-h349dp-mdpi")
     fun theSentenceInItsOwnViewNamesTheDay() {
         page = YearReviewPageKind.MOMENTS.ordinal

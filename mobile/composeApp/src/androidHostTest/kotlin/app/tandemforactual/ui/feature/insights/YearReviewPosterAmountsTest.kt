@@ -291,7 +291,7 @@ class YearReviewPosterAmountsTest {
             categoryPurchaseCounts = emptyList(),
             debtBalanceReductionMinor = null,
             payees = emptyList(),
-            biggestPurchase = null,
+            largestPurchases = emptyList(),
             smallestPurchase = null,
             mostExpensiveDay = null,
             leastExpensiveDay = null,

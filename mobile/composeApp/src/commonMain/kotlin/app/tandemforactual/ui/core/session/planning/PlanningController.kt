@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session.planning
 
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiClient
@@ -48,7 +49,8 @@ internal class PlanningController private constructor(
     HouseholdPlanning by parts.household,
     SavingsPlanning by parts.savings,
     SavedViewsPlanning by parts.savedViews,
-    TargetSnoozePlanning by parts.targetSnoozes {
+    TargetSnoozePlanning by parts.targetSnoozes,
+    YearReviewPlanning by parts.yearReview {
     constructor(
         apiClient: TandemApiClient,
         database: () -> TandemDatabase?,
@@ -77,6 +79,12 @@ internal class PlanningController private constructor(
 
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
         internal set
+
+    /** Counts the sync outcomes saved, for what waits on a budget's first sync. */
+    var syncsRecorded by mutableIntStateOf(0)
+        private set
+
+    suspend fun firstSyncDone(budgetId: String): Boolean = database()?.let { LastPlanningSync.done(it, budgetId) } == true
 
     /** Records with changes extension sync hasn't stored yet, for the pending changes list. */
     var pendingChanges by mutableStateOf<List<PendingPlanningChange>>(emptyList())
@@ -145,7 +153,8 @@ internal class PlanningController private constructor(
             stopIfErasedSince(began)
             syncStatus = outcome
             if (outcome == PlanningSyncStatus.SYNCED) keyStatus.synced(budgetId)
-            LastPlanningSync.save(database, budgetId, outcome)
+            LastPlanningSync.save(database, budgetId, outcome, route.access?.backend == PlanningSyncBackend.OFF)
+            syncsRecorded++
         }
     }
 
@@ -267,6 +276,7 @@ internal class PlanningController private constructor(
         val savings = SavingsPlanningState(stores)
         val savedViews = SavedViewsPlanningState(stores)
         val targetSnoozes = TargetSnoozeState(stores)
+        val yearReview = YearReviewPlanningState(stores)
 
         fun observe(
             scope: CoroutineScope,
@@ -280,6 +290,7 @@ internal class PlanningController private constructor(
             savings.observe(scope, store)
             savedViews.observe(scope, store)
             targetSnoozes.observe(scope, store)
+            yearReview.observe(scope, store, budgetId)
         }
     }
 }

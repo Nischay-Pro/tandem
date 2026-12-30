@@ -41,6 +41,19 @@ internal fun YearReviewScreen(
     liveAccounts: List<LiveAccountSummary>,
     liveBudgetMonth: LiveBudgetMonthSummary?,
 ) {
+    YearReviewSwitchable(state, navigation, mobileSession) {
+        YearReviewContent(state, navigation, mobileSession, liveAccounts, liveBudgetMonth)
+    }
+}
+
+@Composable
+private fun YearReviewContent(
+    state: AppState,
+    navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
+    liveAccounts: List<LiveAccountSummary>,
+    liveBudgetMonth: LiveBudgetMonthSummary?,
+) {
     val today = rememberTodayIsoDate()
     val currentYear = today.take(4).toInt()
     val currentYearAvailable = today >= "$currentYear-12-01"

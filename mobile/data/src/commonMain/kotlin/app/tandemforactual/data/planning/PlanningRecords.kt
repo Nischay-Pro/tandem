@@ -332,4 +332,4 @@ data class UnsyncedPlanningRecord(
 suspend fun PlanningRecordDao.deviceOnlyPlanningRecords(): List<UnsyncedPlanningRecord> =
     deviceOnlyRecords().filter { PlanningStore.isBackedUp(it.recordType) && it.recordType !in BOOKKEEPING_TYPES }
 
-private val BOOKKEEPING_TYPES = setOf(ReceiptPhotos.PART_TYPE, RecentCurrencies.TYPE)
+private val BOOKKEEPING_TYPES = setOf(ReceiptPhotos.PART_TYPE, RecentCurrencies.TYPE, YearReviewSetting.TYPE, HiddenPurchase.TYPE)

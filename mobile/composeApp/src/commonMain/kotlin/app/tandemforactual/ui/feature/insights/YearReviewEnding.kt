@@ -34,10 +34,20 @@ internal sealed interface YearReviewEnding {
     ) : YearReviewEnding
 }
 
+/** The share of income left over, 0 when nothing was or it can't be told. */
+private fun yearReviewKeptPercent(report: YearReviewFigures): Int =
+    yearReviewPercent(report.netAfterSpendingMinor, report.incomeMinor)
+        .takeIf { report.unconvertedTransactionCurrencies.isEmpty() } ?: 0
+
+/** Money left over and no more card debt, both for certain. Loans and mortgages don't count. */
+internal fun yearReviewClearlyGoodYear(report: YearReviewFigures): Boolean =
+    yearReviewKeptPercent(report) >= WORTH_SAYING_PERCENT && report.cardDebtGrew == false
+
 /** The most worth saying of what is true; money is only claimed when every amount could be converted. */
 internal fun yearReviewEnding(report: YearReviewFigures): YearReviewEnding? {
     val complete = report.unconvertedTransactionCurrencies.isEmpty()
-    val kept = yearReviewPercent(report.netAfterSpendingMinor, report.incomeMinor).takeIf { complete } ?: 0
+    // Money left over is no praise while the cards owe more.
+    val kept = yearReviewKeptPercent(report).takeIf { report.cardDebtGrew != true } ?: 0
     val before = report.previousYear?.spendingMinor ?: 0L
     val less = yearReviewPercent(before - report.spendingMinor, before).takeIf { complete } ?: 0
     return when {
