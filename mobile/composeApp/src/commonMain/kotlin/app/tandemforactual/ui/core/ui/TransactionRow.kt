@@ -168,7 +168,7 @@ private fun TransactionRowContent(
     ) {
         ListRow(
             maskedName(transaction.payee),
-            maskedName(secondaryLabel),
+            maskedSubtitle(secondaryLabel, transaction, extras.showDate),
             amountText.takeUnless { customTrailing },
             leading = transactionRowLeading(transaction, activityStyle, selectionMode, selected),
             options =

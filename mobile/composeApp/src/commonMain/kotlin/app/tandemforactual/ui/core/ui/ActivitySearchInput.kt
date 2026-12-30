@@ -35,6 +35,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.templates.FocusOnOpen
 import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldState
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -45,6 +46,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_search_clear
 import app.tandemforactual.ui.generated.resources.activity_search_placeholder
+import app.tandemforactual.ui.generated.resources.activity_search_searching
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
@@ -57,6 +59,7 @@ internal fun ActivitySearchInput(
     autoFocus: Boolean = false,
     focusRequestKey: Int = 0,
     placeholder: String? = null,
+    busy: Boolean = false,
 ) {
     val palette = tandemPalette
     val searchPlaceholder = placeholder ?: stringResource(Res.string.activity_search_placeholder)
@@ -70,10 +73,22 @@ internal fun ActivitySearchInput(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
+            SearchLeadingIcon(busy)
             SearchTextField(state, searchPlaceholder, focusRequester)
             if (state.text.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
         }
+    }
+}
+
+/** The search symbol, or while [busy] a spinner in its place, which takes no room from the results. */
+@Composable
+private fun SearchLeadingIcon(busy: Boolean) {
+    val modifier = Modifier.size(TandemIconSize.medium)
+    if (busy) {
+        val searching = stringResource(Res.string.activity_search_searching)
+        TandemLoadingIndicator(modifier.semantics { contentDescription = searching }, tandemPalette.accent, 2.dp)
+    } else {
+        Icon(Lucide.Search, contentDescription = null, modifier = modifier, tint = tandemPalette.muted)
     }
 }
 

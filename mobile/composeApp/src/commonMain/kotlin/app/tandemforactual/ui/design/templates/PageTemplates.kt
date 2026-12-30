@@ -40,12 +40,15 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 /** Extra room under a page's last item for floating buttons drawn over the page. */
 internal val LocalFloatingActionClearance = compositionLocalOf { 0.dp }
 
+/** How far a page's first item sits under what is above it. */
+internal val LocalPageTopPadding = compositionLocalOf { TandemSpacing.medium }
+
 /** The page's padding, with room at the bottom for any floating buttons and bottom bar over it. */
 @Composable
 internal fun pageContentPadding(horizontal: Dp): PaddingValues =
     PaddingValues(
         start = horizontal,
-        top = TandemSpacing.medium,
+        top = LocalPageTopPadding.current,
         end = horizontal,
         bottom = TandemSpacing.medium + LocalFloatingActionClearance.current + bottomBarOverlap(),
     )

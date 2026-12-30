@@ -7,6 +7,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.defaultMinSize
@@ -20,6 +21,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -73,6 +75,9 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.stringResource
+
+/** Set where height is scarce, so a trailing value that would go under the title shares its line instead. */
+internal val LocalShortRows = staticCompositionLocalOf { false }
 
 @Composable
 internal fun ListRow(
@@ -421,7 +426,8 @@ private fun ListRowText(
     stackedTrailing: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+    val onTitleLine = stackedTrailing.takeIf { LocalShortRows.current }
+    val heading: @Composable () -> Unit = {
         val badge = options.titleBadge
         if (badge == null) {
             ListRowTitle(title, titleColor, options)
@@ -429,6 +435,20 @@ private fun ListRowText(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 ListRowTitle(title, titleColor, options, Modifier.weight(1f, fill = false))
                 Badge(badge)
+            }
+        }
+    }
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+        if (onTitleLine == null) {
+            heading()
+        } else {
+            FlowRow(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                itemVerticalAlignment = Alignment.CenterVertically,
+            ) {
+                heading()
+                onTitleLine()
             }
         }
         if (subtitleContent != null) {
@@ -451,7 +471,7 @@ private fun ListRowText(
                 )
             }
         }
-        if (stackedTrailing != null) {
+        if (stackedTrailing != null && onTitleLine == null) {
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { stackedTrailing() }
         }
     }

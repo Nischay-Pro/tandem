@@ -53,12 +53,13 @@ internal fun SheetCard(
     maxWidth: Dp = SHEET_CARD_MAX_WIDTH,
     spacing: Dp = TandemSpacing.medium,
     scrollBody: Boolean = true,
+    slim: Boolean = false,
     header: (@Composable ColumnScope.() -> Unit)? = null,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     body: @Composable ColumnScope.() -> Unit,
 ) {
     KeypadBesideWhenShort(side = actions) {
-        SheetCardContent(modifier, maxWidth, spacing, scrollBody, header, actions.takeUnless { LocalKeypadBeside.current }, body)
+        SheetCardContent(modifier, maxWidth, spacing, scrollBody, slim, header, actions.takeUnless { LocalKeypadBeside.current }, body)
     }
 }
 
@@ -68,6 +69,7 @@ private fun SheetCardContent(
     maxWidth: Dp,
     spacing: Dp,
     scrollBody: Boolean,
+    slim: Boolean,
     header: (@Composable ColumnScope.() -> Unit)?,
     actions: (@Composable ColumnScope.() -> Unit)?,
     body: @Composable ColumnScope.() -> Unit,
@@ -97,7 +99,7 @@ private fun SheetCardContent(
                 .fillMaxWidth(),
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(vertical = if (cramped) TandemSpacing.small else TandemSpacing.large),
+                Modifier.fillMaxWidth().padding(vertical = sheetCardInset(cramped, slim)),
                 verticalArrangement = Arrangement.spacedBy(spacing),
             ) {
                 header?.let { SheetCardSection(spacing, Modifier, content = it) }
@@ -128,6 +130,17 @@ private fun SheetCardContent(
         }
     }
 }
+
+/** The room above and below a sheet card's content; [slim] leaves only an edge. */
+private fun sheetCardInset(
+    cramped: Boolean,
+    slim: Boolean,
+): Dp =
+    when {
+        slim -> TandemSpacing.xxSmall
+        cramped -> TandemSpacing.small
+        else -> TandemSpacing.large
+    }
 
 @Composable
 private fun SheetCardSection(

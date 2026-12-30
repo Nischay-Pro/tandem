@@ -25,16 +25,15 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.isTransferPayee
 import app.tandemforactual.ui.core.state.rememberBudgetText
 import app.tandemforactual.ui.core.ui.OnOpened
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.review_choose_category
 import app.tandemforactual.ui.generated.resources.review_no_matching_categories
@@ -90,20 +89,19 @@ internal fun ReviewCategoryPicker(
     OnOpened(visible, budgetId, "review-search-open") { query = "" }
     val shown = ActualPickerSearch.CATEGORIES.matches(categories, query, { it.second })
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
-        SheetCard(
-            scrollBody = false,
-            maxWidth = 480.dp,
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(stringResource(Res.string.review_choose_category), onClose = onDismiss)
+        SearchSheetCard(
+            stringResource(Res.string.review_choose_category),
+            onDismiss,
+            field = {
+                TextFieldCard(
+                    stringResource(Res.string.review_search),
+                    query,
+                    { query = it },
+                    TextFieldOptions(placeholder = stringResource(Res.string.review_search_placeholder), searchField = true),
+                )
             },
+            frame = SearchSheetFrame(maxWidth = 480.dp),
         ) {
-            TextFieldCard(
-                stringResource(Res.string.review_search),
-                query,
-                { query = it },
-                TextFieldOptions(placeholder = stringResource(Res.string.review_search_placeholder)),
-            )
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 shown.forEachIndexed { index, (id, name) ->
                     if (index > 0) DividerLine()

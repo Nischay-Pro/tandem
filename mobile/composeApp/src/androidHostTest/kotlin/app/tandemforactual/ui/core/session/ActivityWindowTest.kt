@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import android.os.Looper
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.ActivityScanOrder
 import app.tandemforactual.data.store.ActivitySearchSpec
@@ -23,6 +24,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 
 /** The Activity list reads its rows in windows of the database and keeps only the rows near the view. */
 @RunWith(RobolectricTestRunner::class)
@@ -176,15 +178,52 @@ class ActivityWindowTest {
         onSession(records(TRANSACTIONS)) { session, change ->
             val searchWindow = session.activity.searchWindow
             searchWindow.search(BUDGET, ActivitySearchSpec(), newestFirstOrder)
-            withTimeout(COUNT_TIMEOUT_MS) { while (searchWindow.matchCount == null) delay(POLL_MS) }
+            until { searchWindow.matchCount != null }
             assertEquals(TRANSACTIONS.toLong(), searchWindow.matchCount)
 
             val deepest = records(TRANSACTIONS).first()
             change(records(TRANSACTIONS).filter { it.recordId != deepest.recordId })
             searchWindow.refresh(BUDGET)
             assertEquals(null, searchWindow.matchCount)
-            withTimeout(COUNT_TIMEOUT_MS) { while (searchWindow.matchCount == null) delay(POLL_MS) }
+            until { searchWindow.matchCount != null }
             assertEquals(TRANSACTIONS - 1L, searchWindow.matchCount)
+        }
+
+    @Test
+    fun searchRowsAlreadyReadStayAsTheyWereWhenTheNextPageArrives() =
+        onSession(records(TRANSACTIONS)) { session, _ ->
+            val searchWindow = session.activity.searchWindow
+            searchWindow.search(BUDGET, ActivitySearchSpec(), newestFirstOrder)
+            until { searchWindow.matchCount != null }
+            val read = searchWindow.rows
+
+            searchWindow.loadMore(BUDGET)
+            until { searchWindow.rows.size > ACTIVITY_TRANSACTION_PAGE_SIZE }
+
+            assertEquals(ACTIVITY_TRANSACTION_PAGE_SIZE, read.size)
+        }
+
+    /** The screen reads the rows on the main thread, so they may only change there. */
+    @Test
+    fun searchResultsArrivePublishedOnTheMainThread() =
+        onSession(records(TRANSACTIONS)) { session, _ ->
+            val searchWindow = session.activity.searchWindow
+            searchWindow.search(BUDGET, ActivitySearchSpec(), newestFirstOrder)
+
+            delay(UNPUBLISHED_MS)
+            assertTrue(searchWindow.rows.isEmpty(), "rows changed while the main thread was busy")
+
+            until { searchWindow.matchCount != null }
+            assertEquals(ACTIVITY_TRANSACTION_PAGE_SIZE, searchWindow.rows.size)
+        }
+
+    /** Runs what waits for the main thread, which these tests run on, until [done]. */
+    private suspend fun until(done: () -> Boolean) =
+        withTimeout(COUNT_TIMEOUT_MS) {
+            while (!done()) {
+                shadowOf(Looper.getMainLooper()).idle()
+                delay(POLL_MS)
+            }
         }
 
     @Test
@@ -286,5 +325,6 @@ class ActivityWindowTest {
         const val TRANSACTIONS = 260
         const val COUNT_TIMEOUT_MS = 20_000L
         const val POLL_MS = 50L
+        const val UNPUBLISHED_MS = 3_000L
     }
 }

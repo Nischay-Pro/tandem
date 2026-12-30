@@ -229,6 +229,7 @@ private fun TextFieldCardFrame(
         focused = isFocused,
         compactEnd = options.isSecret && !options.large,
         compactWhenCramped = options.searchField,
+        endsInButton = options.onClear != null,
     ) {
         field(
             TextFieldParts(

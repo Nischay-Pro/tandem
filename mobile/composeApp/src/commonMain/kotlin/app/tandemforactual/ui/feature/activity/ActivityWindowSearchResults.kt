@@ -61,6 +61,7 @@ internal fun ColumnScope.ActivityWindowResults(
     search: String,
     selection: ActivitySelectionState,
     listState: LazyListState,
+    compact: Boolean,
     header: @Composable ColumnScope.() -> Unit,
 ) {
     val window = mobileSession.activity.searchWindow
@@ -82,6 +83,9 @@ internal fun ColumnScope.ActivityWindowResults(
         if (items.isEmpty() && !window.hasFirstPage && window.error == null) item(key = "search-loading") { SkeletonRows() }
         itemsIndexed(items, key = { position, item -> "search:${item.recordId ?: position}" }) { position, item ->
             val previousDate = items.getOrNull(position - 1)?.dateIso
+            val grouped = state.activitySortOrder.groupsByDate
+            // A low window with the keyboard up has no room for a date heading above the first match.
+            val dateInRow = !grouped || (compact && position == 0)
             ActivitySearchResultRow(
                 state,
                 mobileSession,
@@ -92,8 +96,9 @@ internal fun ColumnScope.ActivityWindowResults(
                 selection,
                 syncOperations,
                 canEdit,
-                showDateHeader = state.activitySortOrder.groupsByDate && previousDate != item.dateIso,
+                showDateHeader = !dateInRow && previousDate != item.dateIso,
                 runningBalance = null,
+                showDateInRow = dateInRow,
             )
         }
         windowStatusItems(window, budgetId, emptyMessage)

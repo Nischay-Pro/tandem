@@ -37,18 +37,17 @@ import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.about_nothing_matches
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
@@ -244,27 +243,28 @@ internal fun ActivityBulkPickerSheet(
     val newTag = typedTag?.takeIf { tag -> options.none { it.id == tag } }
     val matches = current.bulkMatches(options, query)
     TandemChoiceDialog(visible = picker != null, onDismissRequest = onDismiss) {
-        SheetCard(
-            scrollBody = false,
-            maxWidth = 480.dp,
-            spacing = TandemSpacing.small,
-            header = { TandemModalHeader(stringResource(current.title()), onClose = onDismiss) },
+        val field: @Composable () -> Unit = {
+            TextFieldCard(
+                stringResource(
+                    if (current == ActivityBulkPicker.ADD_TAG) Res.string.activity_bulk_tag else Res.string.choice_sheet_search,
+                ),
+                query,
+                { query = it },
+                TextFieldOptions(
+                    placeholder =
+                        if (current == ActivityBulkPicker.ADD_TAG) "work" else stringResource(Res.string.activity_bulk_type_to_filter),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { typedTag?.let { onPick(current, ActivityBulkOption(it, "#$it")) } }),
+                    searchField = true,
+                ),
+            )
+        }
+        SearchSheetCard(
+            stringResource(current.title()),
+            onDismiss,
+            field = field.takeIf { current != ActivityBulkPicker.REMOVE_TAG },
+            frame = SearchSheetFrame(maxWidth = 480.dp),
         ) {
-            if (current != ActivityBulkPicker.REMOVE_TAG) {
-                TextFieldCard(
-                    stringResource(
-                        if (current == ActivityBulkPicker.ADD_TAG) Res.string.activity_bulk_tag else Res.string.choice_sheet_search,
-                    ),
-                    query,
-                    { query = it },
-                    TextFieldOptions(
-                        placeholder =
-                            if (current == ActivityBulkPicker.ADD_TAG) "work" else stringResource(Res.string.activity_bulk_type_to_filter),
-                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                        keyboardActions = KeyboardActions(onDone = { typedTag?.let { onPick(current, ActivityBulkOption(it, "#$it")) } }),
-                    ),
-                )
-            }
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 newTag?.let { tag ->
                     ListRow(

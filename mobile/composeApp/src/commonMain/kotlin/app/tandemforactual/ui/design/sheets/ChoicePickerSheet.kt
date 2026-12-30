@@ -21,7 +21,6 @@ import app.tandemforactual.ui.core.ui.SelectorSearchField
 import app.tandemforactual.ui.core.ui.selectorChoices
 import app.tandemforactual.ui.core.ui.selectorSearchDone
 import app.tandemforactual.ui.core.ui.selectorSections
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.NoMatchesMessage
@@ -72,15 +71,16 @@ internal fun ChoicePickerSheet(
         onSelect(item)
     }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
-        SheetCard(
-            modifier = Modifier.fillMaxHeight(PICKER_SHEET_HEIGHT),
-            scrollBody = false,
-            spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title = content.title, onClose = onDismiss) },
-        ) {
-            SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {
-                selectorSearchDone(sections.matches, query, choose, offered?.let { { name: String -> it.onCreate(name) } })
-            }
+        SearchSheetCard(
+            content.title,
+            onDismiss,
+            field = {
+                SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {
+                    selectorSearchDone(sections.matches, query, choose, offered?.let { { name: String -> it.onCreate(name) } })
+                }
+            },
+            frame = SearchSheetFrame(Modifier.fillMaxHeight(PICKER_SHEET_HEIGHT)),
+        ) { typing ->
             offered?.error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
             LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                 if (offered != null) {
@@ -89,7 +89,7 @@ internal fun ChoicePickerSheet(
                     }
                 }
                 if (sections.matches.isEmpty() && offered == null) item(key = "choice-no-matches") { NoMatchesMessage() }
-                selectorChoices(sections, { it.id == selectedId }, content.balances, choose)
+                selectorChoices(sections, { it.id == selectedId }, content.balances, choose, bare = typing)
             }
         }
     }

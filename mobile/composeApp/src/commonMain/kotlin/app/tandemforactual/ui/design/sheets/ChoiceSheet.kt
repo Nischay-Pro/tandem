@@ -3,11 +3,9 @@
 package app.tandemforactual.ui.design.sheets
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -19,7 +17,6 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.movableContentOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -31,6 +28,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.hasMoreToSearch
@@ -40,7 +38,6 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -49,6 +46,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.choice_sheet_clear
@@ -92,52 +90,46 @@ internal fun ChoiceSheet(
     val window = currentWindowSizeInfo()
     val compact = window.heightDp < COMPACT_CHOICE_HEIGHT_DP
     val tight = LocalDensity.current.fontScale >= TIGHT_CHOICE_FONT_SCALE || window.widthDp < TIGHT_CHOICE_WIDTH_DP
+    val field: @Composable () -> Unit = {
+        ChoiceSearchField(query, { query = it })
+    }
+    val actions = ChoiceHeaderActions(chosen.isNotEmpty(), { chosen = emptySet() }, { onDone(chosen) }, onDismiss)
     val searchable = options.size > PICKER_SEARCH_THRESHOLD
-    val searchField =
-        remember(title) {
-            movableContentOf<Modifier> { modifier ->
-                Box(modifier) {
-                    TextFieldCard(
-                        stringResource(Res.string.choice_sheet_search),
-                        query,
-                        { query = it },
-                        TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
-                    )
-                }
-            }
+    val sheetActions: @Composable ColumnScope.() -> Unit = {
+        ChoiceSheetActions(canClear = actions.canClear, onClear = actions.onClear, onDone = actions.onDone)
+    }
+    // In a low window the buttons stand beside the search, or under it when tight, instead of at the sheet's foot.
+    val lowField: @Composable () -> Unit = {
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+            field()
+            if (compact && tight && !keyboardCrampsPage()) ChoiceButtonRow(actions)
         }
-    val actions: @Composable ColumnScope.() -> Unit = {
-        ChoiceSheetActions(canClear = chosen.isNotEmpty(), onClear = { chosen = emptySet() }, onDone = { onDone(chosen) })
+    }
+    val lowHeader: @Composable ColumnScope.() -> Unit = {
+        ChoiceCaption(title)
+        if (!searchable) ChoiceButtonRow(actions)
     }
     TandemTaskSheet(visible = true, onDismissRequest = onDismiss, onDismissed = {}) {
-        SheetCard(
-            modifier = if (compact) Modifier.semantics { paneTitle = title } else Modifier,
-            scrollBody = compact,
-            header = {
-                if (compact) {
-                    CompactChoiceHeader(
-                        title,
-                        if (searchable) searchField else null,
-                        tight,
-                        ChoiceHeaderActions(chosen.isNotEmpty(), { chosen = emptySet() }, { onDone(chosen) }, onDismiss),
-                    )
-                } else {
-                    TandemModalHeader(title, onClose = onDismiss)
-                }
-            },
-            actions = if (compact) null else actions,
+        SearchSheetCard(
+            title,
+            onDismiss,
+            field = lowField.takeIf { searchable },
+            frame =
+                SearchSheetFrame(
+                    modifier = if (compact) Modifier.semantics { paneTitle = title } else Modifier,
+                    header = lowHeader.takeIf { compact },
+                    actions = sheetActions.takeUnless { compact },
+                    spacing = TandemSpacing.medium,
+                ),
+            fieldEnd = { typing -> ChoiceFieldEnd(actions, typing, compact, tight) },
         ) {
-            if (searchable && !compact) searchField(Modifier)
             val matches = choiceMatches(options, query, search)
-            val rows: @Composable ColumnScope.() -> Unit = {
+            val listHeight = if (compact) Dp.Unspecified else 360.dp
+            Column(Modifier.weight(1f, fill = false).heightIn(max = listHeight).verticalScroll(rememberScrollState())) {
                 ChoiceRows(matches, chosen, search.hasMoreToSearch(matches.size)) { chosen = it }
+                if (compact) ChoicePickedCount(title, chosen.size)
             }
-            if (compact) {
-                Column(content = rows)
-            } else {
-                Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState()), content = rows)
-            }
-            ChoicePickedCount(title, chosen.size)
+            if (!compact) ChoicePickedCount(title, chosen.size)
         }
     }
 }
@@ -149,35 +141,72 @@ private class ChoiceHeaderActions(
     val onClose: () -> Unit,
 )
 
-/** The picker's header in a low window: its name, then search, Clear, Done and close in one row, or search above them when tight. */
 @Composable
-private fun CompactChoiceHeader(
-    title: String,
-    search: (@Composable (Modifier) -> Unit)?,
-    tight: Boolean,
-    actions: ChoiceHeaderActions,
+private fun ChoiceSearchField(
+    query: String,
+    onQueryChange: (String) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-        Text(
-            title,
-            Modifier.semantics { heading() },
-            color = tandemPalette.text,
-            fontSize = TandemTypography.caption,
-            fontWeight = FontWeight.Bold,
-        )
-        if (tight && search != null) search(Modifier.fillMaxWidth())
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            if (!tight && search != null) search(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-            TandemActionButton(
-                stringResource(Res.string.choice_sheet_clear),
-                TandemActionButtonTone.NEUTRAL,
-                enabled = actions.canClear,
-                onClick = actions.onClear,
-            )
-            TandemActionButton(stringResource(Res.string.choice_sheet_done), TandemActionButtonTone.PRIMARY, onClick = actions.onDone)
-            TandemModalCloseButton(onClick = actions.onClose)
-        }
+    TextFieldCard(
+        stringResource(Res.string.choice_sheet_search),
+        query,
+        onQueryChange,
+        TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter), searchField = true),
+    )
+}
+
+/** The picker's name in a low window, where the full header would take the choices' room. */
+@Composable
+private fun ChoiceCaption(title: String) {
+    Text(
+        title,
+        Modifier.semantics { heading() },
+        color = tandemPalette.text,
+        fontSize = TandemTypography.caption,
+        fontWeight = FontWeight.Bold,
+    )
+}
+
+/** What stands beside the search field: Done while typing, and in a low window Clear, Done and close otherwise. */
+@Composable
+private fun ChoiceFieldEnd(
+    actions: ChoiceHeaderActions,
+    typing: Boolean,
+    compact: Boolean,
+    tight: Boolean,
+) {
+    val low = !typing && compact && !tight
+    if (low) ChoiceClearButton(actions)
+    if (typing || low) ChoiceDoneButton(actions)
+    if (low) TandemModalCloseButton(onClick = actions.onClose)
+}
+
+/** Clear, Done and close on their own line, for a low window with no room beside the search. */
+@Composable
+private fun ChoiceButtonRow(actions: ChoiceHeaderActions) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ChoiceClearButton(actions)
+        ChoiceDoneButton(actions)
+        TandemModalCloseButton(onClick = actions.onClose)
     }
+}
+
+@Composable
+private fun ChoiceClearButton(actions: ChoiceHeaderActions) {
+    TandemActionButton(
+        stringResource(Res.string.choice_sheet_clear),
+        TandemActionButtonTone.NEUTRAL,
+        enabled = actions.canClear,
+        onClick = actions.onClear,
+    )
+}
+
+@Composable
+private fun ChoiceDoneButton(actions: ChoiceHeaderActions) {
+    TandemActionButton(stringResource(Res.string.choice_sheet_done), TandemActionButtonTone.PRIMARY, onClick = actions.onDone)
 }
 
 @Composable

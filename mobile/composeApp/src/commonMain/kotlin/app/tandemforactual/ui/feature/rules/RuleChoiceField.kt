@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.rules
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -28,11 +29,12 @@ import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -75,30 +77,29 @@ internal fun RuleChoiceField(
         query = ""
     }
     TandemChoiceDialog(visible = expanded, onDismissRequest = close) {
-        SheetCard(
-            scrollBody = false,
-            maxWidth = 420.dp,
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(title = chooseTitle, onClose = close)
-            },
-            actions = {
-                if (multiple) {
-                    TandemActionButton(
-                        doneLabel,
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.fillMaxWidth(),
-                        enabled = picked.isNotEmpty(),
-                    ) {
-                        onSelect(options.map { it.first }.filter { it in picked })
-                        close()
-                    }
-                }
-            },
+        val field: @Composable () -> Unit = {
+            ActivitySearchInput(query, onValueChange = { query = it }, placeholder = findHint)
+        }
+        val apply = {
+            onSelect(options.map { it.first }.filter { it in picked })
+            close()
+        }
+        val done: @Composable ColumnScope.() -> Unit = {
+            TandemActionButton(
+                doneLabel,
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                enabled = picked.isNotEmpty(),
+                onClick = apply,
+            )
+        }
+        SearchSheetCard(
+            chooseTitle,
+            close,
+            field = field.takeIf { options.size > PICKER_SEARCH_THRESHOLD },
+            frame = SearchSheetFrame(maxWidth = 420.dp, actions = done.takeIf { multiple }),
+            fieldEnd = { typing -> if (typing) RuleChoiceFieldEnd(doneLabel.takeIf { multiple && picked.isNotEmpty() }, apply, close) },
         ) {
-            if (options.size > PICKER_SEARCH_THRESHOLD) {
-                ActivitySearchInput(query, onValueChange = { query = it }, placeholder = findHint)
-            }
             val shown =
                 remember(options, query) {
                     val needle = normalisedText(query.trim())
@@ -113,6 +114,20 @@ internal fun RuleChoiceField(
                 }
             }
         }
+    }
+}
+
+/** Beside the search while typing: [done] applies the picks; with nothing to apply, a close button. */
+@Composable
+private fun RuleChoiceFieldEnd(
+    done: String?,
+    onDone: () -> Unit,
+    onClose: () -> Unit,
+) {
+    if (done != null) {
+        TandemActionButton(done, TandemActionButtonTone.PRIMARY, onClick = onDone)
+    } else {
+        TandemModalCloseButton(onClick = onClose)
     }
 }
 

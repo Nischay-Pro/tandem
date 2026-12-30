@@ -8,13 +8,13 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -52,8 +52,12 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SkeletonRows
+import app.tandemforactual.ui.design.templates.SearchPage
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
+import app.tandemforactual.ui.design.templates.searchPageCompacts
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.activity.components.ActivitySavedSearchControls
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchEvaluationState
 import app.tandemforactual.ui.feature.activity.components.ActivitySearchIndexState
@@ -67,9 +71,11 @@ import app.tandemforactual.ui.feature.activity.components.rememberWindowedRefine
 import app.tandemforactual.ui.feature.activity.components.rememberWindowedSearch
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_empty_title
+import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
 import app.tandemforactual.ui.generated.resources.activity_search_no_matches
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -100,19 +106,19 @@ internal fun ActivitySearchScreen(
         search = it
         state.activitySearchQuery = it
     }
+    var fieldFocused by remember { mutableStateOf(false) }
+    // The selected total is in the title bar, so selecting keeps it.
+    val compact = searchPageCompacts(fieldFocused) && !selection.selectionMode
+    val signs = compactSearchSigns(compact, windowed, resultsListState, mobileSession, search to filters)
     Box(Modifier.fillMaxSize()) {
-        Column(
-            modifier = Modifier.fillMaxSize().imePadding().padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        SearchPage(
+            compact,
+            onFocusChange = { fieldFocused = it },
+            field = { ActivitySearchInput(search, onSearchChange, autoFocusSearch && focusOnOpen, focusRequest, busy = signs.busy) },
+            compactEnd = { ActiveFilterCount(filters.size) },
         ) {
-            ActivitySearchInput(
-                value = search,
-                onValueChange = onSearchChange,
-                autoFocus = autoFocusSearch && focusOnOpen,
-                focusRequestKey = focusRequest,
-            )
-            ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
-            ActivitySearchProgress(mobileSession)
+            if (!compact) ActivitySavedSearchControls(state, mobileSession, scope, search, saveSearch, onSearchChange)
+            ActivitySearchProgress(mobileSession, signs.quiet)
             val writeError = mobileSession.transactionWriteMessage.takeIf { selection.selectionMode }
             writeError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             if (windowed) ActivitySelectionLimitNotice(selection)
@@ -126,6 +132,7 @@ internal fun ActivitySearchScreen(
                 selection,
                 resultsListState,
                 liveAccounts,
+                compact,
             ) {
                 ActivitySearchSuggestions(
                     state,
@@ -140,6 +147,17 @@ internal fun ActivitySearchScreen(
     }
     ActivitySaveSearchSheet(state, mobileSession, scope, saveSearch, search, filters)
     ActivitySearchBulk(memory?.searchableRecords, state, mobileSession, selection, onActivitySelectionTotalChanged)
+}
+
+/** Says that filters are on while their chips make room for the results. */
+@Composable
+private fun ActiveFilterCount(count: Int) {
+    if (count == 0) return
+    Text(
+        pluralStringResource(Res.plurals.activity_saved_search_filters, count, count),
+        color = tandemPalette.accent,
+        fontSize = TandemTypography.caption,
+    )
 }
 
 private fun shownCount(
@@ -171,10 +189,21 @@ private fun ColumnScope.ActivitySearchResults(
     selection: ActivitySelectionState,
     resultsListState: LazyListState,
     liveAccounts: List<LiveAccountSummary>,
+    compact: Boolean,
     header: @Composable ColumnScope.() -> Unit,
 ) {
     if (memory == null) {
-        ActivityWindowResults(state, mobileSession, navigation, merchantIconMatcher, search, selection, resultsListState, header)
+        ActivityWindowResults(
+            state,
+            mobileSession,
+            navigation,
+            merchantIconMatcher,
+            search,
+            selection,
+            resultsListState,
+            compact,
+            header,
+        )
         return
     }
     val index = memory.index
@@ -332,6 +361,7 @@ internal fun ActivitySearchResultRow(
     isLiveBudget: Boolean,
     showDateHeader: Boolean,
     runningBalance: Long?,
+    showDateInRow: Boolean = !state.activitySortOrder.groupsByDate,
 ) {
     val transactionId = transaction.recordId
     val canEdit = isLiveBudget && !state.readOnlyMode
@@ -342,7 +372,7 @@ internal fun ActivitySearchResultRow(
         selectionMode = selection.selectionMode,
         selected = transactionId != null && transactionId in selection.selectedTransactionIds,
         showDateHeader = showDateHeader,
-        showDateInRow = !state.activitySortOrder.groupsByDate,
+        showDateInRow = showDateInRow,
         showAccount = true,
         showDivider = true,
         syncStatus = transactionSyncOperation(syncOperations, transaction)?.status,

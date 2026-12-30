@@ -36,11 +36,11 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.design.buttons.SelectableTile
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -147,23 +147,18 @@ private fun IconPickerContent(
     extra: (@Composable ColumnScope.() -> Unit)?,
 ) {
     val normalizedQuery = query.trim()
-    SheetCard(
-        scrollBody = false,
-        maxWidth = 520.dp,
-        spacing = TandemSpacing.small,
-        header = {
-            TandemModalHeader(
-                title = stringResource(Res.string.icon_picker_title, itemName),
-                onClose = close,
+    SearchSheetCard(
+        stringResource(Res.string.icon_picker_title, itemName),
+        close,
+        field = {
+            ActivitySearchInput(
+                query,
+                onValueChange = onQueryChange,
+                placeholder = stringResource(Res.string.icon_picker_search_placeholder),
             )
         },
+        frame = SearchSheetFrame(maxWidth = 520.dp, above = extra),
     ) {
-        extra?.invoke(this)
-        ActivitySearchInput(
-            query,
-            onValueChange = onQueryChange,
-            placeholder = stringResource(Res.string.icon_picker_search_placeholder),
-        )
         IconPickerLoading(query = normalizedQuery, loaded = thesvgChoices != null)
         val shown = rememberShownIconChoices(choices, normalizedQuery, selectedKey, thesvgChoices, automaticIcon)
         IconPickerEmptyState(shown = shown, query = normalizedQuery, catalogLoaded = thesvgChoices != null)

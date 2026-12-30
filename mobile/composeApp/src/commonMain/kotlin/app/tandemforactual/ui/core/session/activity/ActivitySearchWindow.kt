@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.core.session.activity
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -24,9 +23,11 @@ import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_activity_older_failed
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The transactions a search finds, read from the database a page at a time while the search runs in steps, so a rare
@@ -36,7 +37,9 @@ internal class ActivitySearchWindow(
     private val host: SessionHost,
     private val preparation: ActivitySearchPreparation,
 ) {
-    val rows = mutableStateListOf<BudgetRecordEntity>()
+    /** The matches read so far. A list once read never changes; what is read here is published on the main thread. */
+    var rows by mutableStateOf(emptyList<BudgetRecordEntity>())
+        private set
 
     /** How many rows match, known once the search has been through the whole list. */
     var matchCount by mutableStateOf<Long?>(null)
@@ -53,6 +56,10 @@ internal class ActivitySearchWindow(
 
     /** Counts the times [rows] changed, so what is built from them is built again. */
     var version by mutableStateOf(0)
+        private set
+
+    /** The search the [rows] answer. */
+    var answered by mutableStateOf<ActivitySearchSpec?>(null)
         private set
 
     /** The rows as the list shows them, built by the shell from [rows]. */
@@ -90,25 +97,28 @@ internal class ActivitySearchWindow(
         searched = wanted
         val repository = host.repository ?: return
         job =
-            host.sessionScope.launch {
+            host.sessionScope.launch(Dispatchers.Main.immediate) {
                 isSearching = true
                 hasFirstPage = false
                 error = null
                 recoverExpected({
-                    preparation.await()
-                    val scan = order.build(repository, budgetId)
-                    val first = repository.searchActivityRows(budgetId, spec, scan, ACTIVITY_TRANSACTION_PAGE_SIZE)
+                    val (scan, first) =
+                        withContext(Dispatchers.Default) {
+                            preparation.await()
+                            val scan = order.build(repository, budgetId)
+                            scan to repository.searchActivityRows(budgetId, spec, scan, ACTIVITY_TRANSACTION_PAGE_SIZE)
+                        }
                     Snapshot.withMutableSnapshot {
-                        rows.clear()
-                        rows.addAll(first.rows)
+                        rows = first.rows
                         scanOrder = scan
                         next = first.next
                         hasMore = first.next != null
                         hasFirstPage = true
+                        answered = spec
                         matchCount = null
                         version += 1
                     }
-                    matchCount = repository.countActivitySearch(budgetId, spec)
+                    matchCount = withContext(Dispatchers.Default) { repository.countActivitySearch(budgetId, spec) }
                 }) { if (host.repository === repository) error = uiText(Res.string.session_activity_older_failed) }
                 isSearching = false
             }
@@ -127,13 +137,15 @@ internal class ActivitySearchWindow(
         val repository = host.repository ?: return
         if (isSearching) return
         job =
-            host.sessionScope.launch {
+            host.sessionScope.launch(Dispatchers.Main.immediate) {
                 isSearching = true
                 recoverExpected({
                     val page =
-                        repository.searchActivityRows(budgetId, current.spec, scan, ACTIVITY_TRANSACTION_PAGE_SIZE, after)
+                        withContext(Dispatchers.Default) {
+                            repository.searchActivityRows(budgetId, current.spec, scan, ACTIVITY_TRANSACTION_PAGE_SIZE, after)
+                        }
                     Snapshot.withMutableSnapshot {
-                        rows.addAll(page.rows)
+                        rows = rows + page.rows
                         next = page.next
                         hasMore = page.next != null
                         version += 1
@@ -154,7 +166,7 @@ internal class ActivitySearchWindow(
         val current = searched?.takeIf { it.budgetId == budgetId && hasFirstPage } ?: return
         val repository = host.repository ?: return
         recoverExpected({
-            val held = rows.toList()
+            val held = rows
             val size = minOf(held.size, maxOf(visibleEnd + ACTIVITY_REFRESH_MARGIN, ACTIVITY_TRANSACTION_PAGE_SIZE)).coerceAtLeast(1)
             val scan = current.order.build(repository, budgetId)
             val read = repository.searchActivityRows(budgetId, current.spec, scan, size)
@@ -164,8 +176,7 @@ internal class ActivitySearchWindow(
             val changed = updated != held
             Snapshot.withMutableSnapshot {
                 if (changed) {
-                    rows.clear()
-                    rows.addAll(updated)
+                    rows = updated
                     version += 1
                 }
                 scanOrder = scan
@@ -186,10 +197,13 @@ internal class ActivitySearchWindow(
         countJob?.cancel()
         matchCount = null
         countJob =
-            host.sessionScope.launch {
-                delay(ACTIVITY_SEARCH_RECOUNT_QUIET_MS)
+            host.sessionScope.launch(Dispatchers.Main.immediate) {
                 recoverExpected({
-                    val counted = repository.countActivitySearch(current.budgetId, current.spec)
+                    val counted =
+                        withContext(Dispatchers.Default) {
+                            delay(ACTIVITY_SEARCH_RECOUNT_QUIET_MS)
+                            repository.countActivitySearch(current.budgetId, current.spec)
+                        }
                     if (searched == current) matchCount = counted
                 }) { }
             }
@@ -235,10 +249,11 @@ internal class ActivitySearchWindow(
         job?.cancel()
         job = null
         searched = null
+        answered = null
         next = null
         isSearching = false
         Snapshot.withMutableSnapshot {
-            rows.clear()
+            rows = emptyList()
             items = emptyList()
             matchCount = null
             hasMore = false

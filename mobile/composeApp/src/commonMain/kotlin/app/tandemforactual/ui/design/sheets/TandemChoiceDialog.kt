@@ -22,6 +22,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -53,7 +54,7 @@ internal fun TandemChoiceDialog(
                     Modifier
                         .fillMaxSize()
                         .safeDrawingPadding()
-                        .padding(vertical = TandemSpacing.small),
+                        .padding(vertical = if (keyboardCrampsPage()) TandemSpacing.xxSmall else TandemSpacing.small),
                 ) {
                     AnimatedVisibility(
                         visibleState = visibility,

@@ -24,7 +24,6 @@ import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.rows.ListRowDivider
 import app.tandemforactual.ui.design.rows.ListSectionHeader
 import app.tandemforactual.ui.design.templates.ChoiceRow
-import app.tandemforactual.ui.design.templates.SearchPageField
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
@@ -190,18 +189,18 @@ internal fun SelectorSearchField(
     placeholder: String,
     query: String,
     onQueryChange: (String) -> Unit,
-    page: Boolean = false,
     onDone: () -> Unit,
 ) {
     var focusedOnce by rememberSaveable { mutableStateOf(false) }
     val options =
         TextFieldOptions(
             placeholder = placeholder,
+            searchField = true,
             autoFocus = !focusedOnce,
             onSubmit = onDone,
             onFocusedChange = { focused -> if (focused) focusedOnce = true },
         )
-    if (page) SearchPageField(label, query, onQueryChange, options) else TextFieldCard(label, query, onQueryChange, options)
+    TextFieldCard(label, query, onQueryChange, options)
 }
 
 internal fun LazyListScope.selectorChoices(
@@ -209,8 +208,11 @@ internal fun LazyListScope.selectorChoices(
     isSelected: (SelectorItem) -> Boolean,
     balances: SelectorBalances?,
     onSelect: (SelectorItem) -> Unit,
+    bare: Boolean = false,
 ) {
-    items(sections.rows, key = SelectorRow::key, contentType = SelectorRow::contentType) { row ->
+    // While typing in a low window nothing stands between the search field and the first choice.
+    val rows = if (bare) sections.rows.dropWhile { it !is SelectorRow.Choice } else sections.rows
+    items(rows, key = SelectorRow::key, contentType = SelectorRow::contentType) { row ->
         Column(tandemListItemModifier(tandemReduceMotion)) {
             when (row) {
                 is SelectorRow.Header -> {
