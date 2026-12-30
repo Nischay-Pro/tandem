@@ -45,7 +45,7 @@ class ActualBudgetEdits(
             .reconcile(accountId, rows, reviewed = reviewed)
             .also { TandemFileImports(db).add(it.rows) }
 
-    val schedules = ActualScheduleEdits(writer, today)
+    val schedules = ActualScheduleEdits(writer, today, release = release)
 
     internal fun fail(message: String): Nothing = throw ActualEditException(message)
 

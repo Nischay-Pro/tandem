@@ -113,7 +113,7 @@ internal fun SourceStepContent(
     }
     SectionCard(stringResource(Res.string.migration_target_title)) {
         ListRow(
-            title = stringResource(Res.string.migration_target_new, budgetName),
+            title = stringResource(Res.string.migration_target_new),
             leading = RowLeading.Icon(if (intoNewBudget) Lucide.Check else Lucide.ArrowRightLeft),
             onClick = { onSelectTarget(true) },
         )
@@ -133,7 +133,7 @@ internal fun FileStepContent(
     enabled: Boolean,
     onPickFile: () -> Unit,
 ) {
-    BodyText(stringResource(Res.string.migration_step_instructions, stringResource(sourceLabelRes(source))))
+    BodyText(stringResource(Res.string.migration_step_instructions, stringResource(sourceNameRes(source))))
     val guideRes =
         when (source) {
             MigrationSource.YNAB -> Res.string.migration_guide_ynab
@@ -165,7 +165,7 @@ internal fun ReviewStepContent(
     onOptionsChange: (MigrationReviewOptions) -> Unit,
 ) {
     val destination = stringResource(if (intoNewBudget) Res.string.migration_destination_new else Res.string.migration_destination_current)
-    BodyText(stringResource(Res.string.migration_review_note, stringResource(sourceLabelRes(source)), destination))
+    BodyText(stringResource(Res.string.migration_review_note, stringResource(sourceNameRes(source)), destination))
     SectionCard("") {
         ToggleRow(
             stringResource(Res.string.migration_option_run_rules),
@@ -210,7 +210,7 @@ internal fun DoneStepContent(
 ) {
     val target = stringResource(if (intoNewBudget) Res.string.migration_destination_new else Res.string.migration_destination_current)
     InlineMessage(
-        summary ?: stringResource(Res.string.migration_done_message, stringResource(sourceLabelRes(source)), target),
+        summary ?: stringResource(Res.string.migration_done_message, stringResource(sourceNameRes(source)), target),
         if (summary != null) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
     )
 }

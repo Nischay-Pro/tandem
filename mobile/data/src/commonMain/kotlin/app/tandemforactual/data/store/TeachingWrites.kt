@@ -10,5 +10,13 @@ import kotlinx.serialization.json.jsonObject
 fun LocalWriteRequest.teachingCategories(): LocalWriteRequest =
     copy(patchJson = JsonObject(Json.parseToJsonElement(patchJson).jsonObject + (TEACHES_CATEGORIES to JsonPrimitive(true))).toString())
 
+/** This patch with the learning mark of [original], which the fields a create is sent with leave out. */
+internal fun JsonObject.retainingTeachMarkOf(original: String): JsonObject =
+    if (original.teachesCategories()) JsonObject(this + (TEACHES_CATEGORIES to JsonPrimitive(true))) else this
+
+/** Whether a write's patch carries the mark that makes Actual learn from its save. */
+fun String.teachesCategories(): Boolean =
+    runCatching { Json.parseToJsonElement(this).jsonObject.containsKey(TEACHES_CATEGORIES) }.getOrDefault(false)
+
 /** A write's fields without the mark that only tells Actual to learn from the save. */
 fun JsonObject.withoutTeachMark(): JsonObject = JsonObject(this - TEACHES_CATEGORIES)

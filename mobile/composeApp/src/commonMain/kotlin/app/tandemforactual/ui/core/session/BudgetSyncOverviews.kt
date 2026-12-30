@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.data.store.BudgetSyncStatus
 import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
@@ -43,7 +44,10 @@ private suspend fun TandemMobileSession.syncRow(
         open = open,
         locked = budget.isEncrypted && !open,
         lastSyncedAtEpochMs = sync?.lastSyncedAtEpochMs,
-        failed = sync?.lastErrorCode != null || budget.budgetId in hiddenSyncFailures,
+        failed =
+            sync?.status == BudgetSyncStatus.FAILED.name ||
+                sync?.status == BudgetSyncStatus.NEEDS_FULL_SYNC.name ||
+                budget.budgetId in hiddenSyncFailures,
         waiting =
             if (open) {
                 waitingEditCount(budget.budgetId, extensionRecords = openExtensionRecords())

@@ -18,6 +18,14 @@ internal val LocalMaskNames = compositionLocalOf { false }
 @ReadOnlyComposable
 internal fun maskedName(name: String): String = if (LocalMaskNames.current) MASKED_NAME else name
 
+/** [name] masked while names are hidden, or [fallback] as it is when there's no name. */
+@Composable
+@ReadOnlyComposable
+internal fun maskedNameOr(
+    name: String?,
+    fallback: String,
+): String = if (name.isNullOrBlank()) fallback else maskedName(name)
+
 /** A payee or account's logo and first letter give the name away, so [maskNames] swaps them for a plain symbol. */
 internal fun RowLeading.hidingNames(maskNames: Boolean): RowLeading =
     when {

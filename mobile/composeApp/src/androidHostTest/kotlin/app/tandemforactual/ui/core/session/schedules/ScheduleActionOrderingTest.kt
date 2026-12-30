@@ -58,6 +58,17 @@ class ScheduleActionOrderingTest {
 
     private fun payload(payeeId: String) = """{"fields":{"payeeId":"$payeeId"}}"""
 
+    @Test
+    fun actionsQueuedInTheSameMillisecondKeepTheirQueueOrderWhateverTheirIds() {
+        for (ids in listOf("a" to "z", "z" to "a")) {
+            val first = scheduleAction(ids.first, status = "queued", createdAtEpochMs = 5)
+            val second = scheduleAction(ids.second, status = "queued", createdAtEpochMs = 5)
+
+            assertEquals(first, nextQueuedScheduleAction(listOf(first, second)))
+            assertNull(nextQueuedScheduleAction(listOf(first, second)) { it == first })
+        }
+    }
+
     private fun scheduleAction(
         id: String,
         status: String,

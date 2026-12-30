@@ -21,8 +21,9 @@ class ActualPostingTest {
         val writer: ActualWriter,
     ) {
         var today = "2026-11-21"
+        var release = ActualRelease.newest
         val transactions = ActualTransactions(writer)
-        val schedules = ActualScheduleEdits(writer, { today }, transactions)
+        val schedules = ActualScheduleEdits(writer, { today }, transactions, { release })
         val engine = ActualRuleEngine(db) { transactions.insertPayee(it) }
 
         fun id(
@@ -365,6 +366,20 @@ class ActualPostingTest {
         assertEquals(0L, completed())
         assertEquals("2026-12-02", f.schedules.nextDate(id))
         assertFailsWith<ActualEditException> { f.schedules.setCompleted("missing", true) }
+    }
+
+    @Test
+    fun postingEarlyLeavesTheNextDateOnActual2611AndMovesItOnFrom2612() {
+        val f = fixture("parity-envelope")
+        val id = f.db.first("SELECT id FROM schedules WHERE tombstone = 0")!!["id"] as String
+        f.release = ActualRelease.ACTUAL_26_11
+        f.schedules.post(id, "2026-12-02", 0, "posted-1")
+        assertEquals("2026-12-02", f.schedules.nextDate(id))
+        f.schedules.unpost(id, "2026-12-02", "posted-1")
+
+        f.release = ActualRelease.ACTUAL_26_12
+        f.schedules.post(id, "2026-12-02", 0, "posted-2")
+        assertEquals("2027-01-02", f.schedules.nextDate(id))
     }
 
     @Test

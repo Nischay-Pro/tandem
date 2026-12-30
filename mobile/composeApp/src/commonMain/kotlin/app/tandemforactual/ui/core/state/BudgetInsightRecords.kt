@@ -4,11 +4,13 @@ package app.tandemforactual.ui.core.state
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
 import app.tandemforactual.ui.generated.resources.accounts_uncategorized
@@ -82,6 +84,11 @@ internal data class RecordNames(
     fun category(id: String?): String =
         id?.takeIf { it.isNotEmpty() }?.let { categories[it] ?: fallbacks.deletedCategory } ?: fallbacks.uncategorized
 }
+
+/** [RecordNames.category] as a page shows it: a real name is masked while names are hidden. */
+@Composable
+@ReadOnlyComposable
+internal fun RecordNames.shownCategory(id: String?): String = categories[id]?.let { maskedName(it) } ?: category(id)
 
 /** [records] as transaction list rows, named from [names] and dated relative to [todayIso]. */
 internal fun transactionListItems(

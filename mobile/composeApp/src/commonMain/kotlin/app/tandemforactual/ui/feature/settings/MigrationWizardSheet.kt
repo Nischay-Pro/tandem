@@ -51,8 +51,6 @@ import app.tandemforactual.ui.generated.resources.migration_error_name
 import app.tandemforactual.ui.generated.resources.migration_error_not_supported
 import app.tandemforactual.ui.generated.resources.migration_error_password
 import app.tandemforactual.ui.generated.resources.migration_progress
-import app.tandemforactual.ui.generated.resources.migration_result_summary
-import app.tandemforactual.ui.generated.resources.migration_result_summary_with_budgets
 import app.tandemforactual.ui.generated.resources.migration_step_label
 import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
@@ -385,7 +383,7 @@ private suspend fun executeMigration(
                 val emptyBytes = Res.readBytes("files/empty-budget.sqlite")
                 mobileSession.apiClient.importMigrationFileAsNewBudget(
                     emptyDatabase = emptyBytes,
-                    newBudgetName = "$budgetName (${getString(sourceLabelRes(source))})",
+                    newBudgetName = importedBudgetName(source),
                     source = source,
                     filePath = filePath,
                     runRules = options.runRules,
@@ -427,26 +425,6 @@ private suspend fun executeMigration(
         Result.failure(Exception(getString(Res.string.migration_error_generic)))
     } catch (_: IllegalStateException) {
         Result.failure(Exception(getString(Res.string.migration_error_generic)))
-    }
-
-private suspend fun formatMigrationSummary(res: MigrationCommitResult): String =
-    if (res.monthlyAllocationsImported > 0) {
-        getString(
-            Res.string.migration_result_summary_with_budgets,
-            res.transactionsImported,
-            res.accountsCreated,
-            res.categoriesCreated,
-            res.monthlyAllocationsImported,
-            res.skippedCount,
-        )
-    } else {
-        getString(
-            Res.string.migration_result_summary,
-            res.transactionsImported,
-            res.accountsCreated,
-            res.categoriesCreated,
-            res.skippedCount,
-        )
     }
 
 private suspend fun migrationErrorMessage(errorCode: String): String =

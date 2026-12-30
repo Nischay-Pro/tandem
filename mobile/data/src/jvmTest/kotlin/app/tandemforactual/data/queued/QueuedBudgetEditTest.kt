@@ -55,6 +55,8 @@ class QueuedBudgetEditTest {
 
         assertEquals(listOf("c", "a"), order)
         assertEquals(listOf("c", "a", "e", "b", "d"), orderBudgetMutations(items, order, { it.first }, { it.second }).map { it.first })
+        val tied = listOf("z" to 2L, "a" to 2L)
+        assertEquals(listOf("z", "a"), orderBudgetMutations(tied, emptyList(), { it.first }, { it.second }).map { it.first })
         assertEquals(emptyList(), budgetMutationOperationOrder(null))
         assertEquals(emptyList(), budgetMutationOperationOrder("""{"operationOrder":"a"}"""))
     }

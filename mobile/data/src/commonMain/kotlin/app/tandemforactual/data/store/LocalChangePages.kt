@@ -6,6 +6,19 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
 import kotlinx.serialization.json.put
 
+internal const val GENERATION_CHANGED = "generation-changed"
+internal const val CURSOR_MISMATCH = "cursor-mismatch"
+
+/** Stored before the download, so that stopping the download doesn't leave the old copy looking synced. */
+internal suspend fun LocalBudgetRepository.markFullSyncNeeded(budgetId: String) {
+    database.withWriteTransaction {
+        val dao = database.budgetSyncStateDao()
+        dao.find(budgetId)?.let {
+            dao.put(it.copy(status = BudgetSyncStatus.NEEDS_FULL_SYNC.name, lastErrorCode = GENERATION_CHANGED))
+        }
+    }
+}
+
 suspend fun LocalBudgetRepository.applyChangePage(page: BudgetChangePage): ChangePageResult {
     validateChangePage(page)
     return database.withWriteTransaction {
@@ -23,7 +36,7 @@ suspend fun LocalBudgetRepository.applyChangePage(page: BudgetChangePage): Chang
                     status = BudgetSyncStatus.NEEDS_FULL_SYNC.name,
                     lastAttemptAtEpochMs = now(),
                     lastSyncedAtEpochMs = old?.lastSyncedAtEpochMs,
-                    lastErrorCode = if (generationChanged) "generation-changed" else "cursor-mismatch",
+                    lastErrorCode = if (generationChanged) GENERATION_CHANGED else CURSOR_MISMATCH,
                 ),
             )
             return@withWriteTransaction ChangePageResult.NEEDS_FULL_SYNC

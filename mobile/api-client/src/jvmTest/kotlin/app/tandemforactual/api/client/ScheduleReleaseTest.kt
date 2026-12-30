@@ -3,6 +3,7 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.actual.create
+import app.tandemforactual.data.actual.post
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -95,6 +96,29 @@ class ScheduleReleaseTest {
                 assertEquals(ShortMonths.LAST_DAY, phone.shortMonthsByBudget.value["group"])
             }
             phone.close()
+        }
+
+    @Test
+    fun aPostWhileTheServerCannotBeReadFollowsTheReleaseTheBudgetRemembers(): Unit =
+        runBlocking {
+            val server = FakeActualServer().apply { actualVersion = "26.11.0" }
+            val files = TempBudgetFiles()
+            val first = signedIn(server, files)
+            first.budget("group").also { it.refreshProjection(TODAY) }.createBill("rent", TODAY)
+
+            server.versionHidden = true
+            val second = signedIn(server, files)
+            val budget = second.budget("group")
+            val (due, after) =
+                budget.edit(TODAY, null) {
+                    val due = checkNotNull(it.schedules.nextDate("rent"))
+                    it.schedules.post("rent", due, 0, null)
+                    due to it.schedules.nextDate("rent")
+                }
+            assertNull(second.requireServer().knownReleaseOrNull)
+            assertEquals(due, after)
+            second.close()
+            first.close()
         }
 
     private fun schedule(start: String) =

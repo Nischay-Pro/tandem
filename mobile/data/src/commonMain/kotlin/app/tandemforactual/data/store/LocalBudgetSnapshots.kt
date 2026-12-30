@@ -26,13 +26,16 @@ suspend fun LocalBudgetRepository.markSyncStarted(budgetId: String) {
                 status = BudgetSyncStatus.SYNCING.name,
                 lastAttemptAtEpochMs = now(),
                 lastSyncedAtEpochMs = old?.lastSyncedAtEpochMs,
-                lastErrorCode = null,
+                lastErrorCode = old?.lastErrorCode,
             ),
         )
     }
 }
 
-/** Fails instead when every budget was erased since [budgetErasures] was [began]. */
+/**
+ * Fails instead when every budget was erased since [budgetErasures] was [began]. A sync that was only stopped isn't a
+ * failure: it leaves the state from before it started.
+ */
 suspend fun LocalBudgetRepository.markSyncFailed(
     budgetId: String,
     errorCode: String,
@@ -43,6 +46,10 @@ suspend fun LocalBudgetRepository.markSyncFailed(
     database.withWriteTransaction {
         stopIfErasedSince(began)
         val old = database.budgetSyncStateDao().find(budgetId)
+        if (errorCode == CANCELLED_SYNC) {
+            if (old?.status == BudgetSyncStatus.SYNCING.name) restoreStateBeforeSync(old)
+            return@withWriteTransaction
+        }
         database.budgetSyncStateDao().put(
             BudgetSyncStateEntity(
                 budgetId = budgetId,
@@ -54,6 +61,21 @@ suspend fun LocalBudgetRepository.markSyncFailed(
                 lastErrorCode = errorCode,
             ),
         )
+    }
+}
+
+/** [markSyncStarted] keeps the error code and the last success, which tell what the status was before it. */
+private suspend fun LocalBudgetRepository.restoreStateBeforeSync(started: BudgetSyncStateEntity) {
+    val status =
+        when (started.lastErrorCode) {
+            GENERATION_CHANGED, CURSOR_MISMATCH -> BudgetSyncStatus.NEEDS_FULL_SYNC
+            null -> BudgetSyncStatus.READY.takeIf { started.lastSyncedAtEpochMs != null }
+            else -> BudgetSyncStatus.FAILED
+        }
+    if (status == null) {
+        database.budgetSyncStateDao().deleteBudget(started.budgetId)
+    } else {
+        database.budgetSyncStateDao().put(started.copy(status = status.name))
     }
 }
 

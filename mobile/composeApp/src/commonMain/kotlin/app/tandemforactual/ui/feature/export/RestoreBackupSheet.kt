@@ -52,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.backup_restore_title
 import app.tandemforactual.ui.generated.resources.nav_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import app.tandemforactual.ui.generated.resources.setup_encrypted
+import app.tandemforactual.ui.generated.resources.setup_new_budget_name
 import org.jetbrains.compose.resources.stringResource
 
 /** Shows what an opened backup holds and where it can go, and restores it only when its button is pressed. */
@@ -89,6 +90,7 @@ internal fun RestoreBackupSheet(
         ) {
             BackupFacts(backup, flow.openedWithPassphrase)
             RestoreTargetChoices(flow, backup, currentBudget)
+            if (newBudget) RestoreNameField(flow, backup, canRestore) { flow.confirmRestore(password) }
             if (newBudget && flow.needsBudgetPassword) {
                 TextFieldCard(
                     stringResource(Res.string.setup_budget_encryption_password),
@@ -100,6 +102,21 @@ internal fun RestoreBackupSheet(
             FieldErrorMessage(flow.restoreError?.resolve())
         }
     }
+}
+
+@Composable
+private fun RestoreNameField(
+    flow: BackupFlow,
+    backup: OpenedBackup.Contents,
+    canRestore: Boolean,
+    onRestore: () -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.setup_new_budget_name),
+        flow.restoreName ?: restoredName(backup).resolve(),
+        { flow.restoreName = it },
+        TextFieldOptions(onSubmit = { if (canRestore && !flow.restoring) onRestore() }),
+    )
 }
 
 @Composable

@@ -103,7 +103,7 @@ fun budgetMutationOperationOrder(metadataJson: String?): List<String> =
         ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
         .orEmpty()
 
-/** [items] in queue order: as [operationOrder] lists them, then the rest oldest first. */
+/** [items] in queue order: as [operationOrder] lists them, then the rest oldest first, equal times keeping the order [items] came in. */
 fun <T> orderBudgetMutations(
     items: List<T>,
     operationOrder: List<String>,
@@ -111,9 +111,5 @@ fun <T> orderBudgetMutations(
     createdAtEpochMs: (T) -> Long,
 ): List<T> {
     val sequenceById = operationOrder.withIndex().associate { it.value to it.index }
-    return items.sortedWith(
-        compareBy<T> { sequenceById[operationId(it)] ?: Int.MAX_VALUE }
-            .thenBy(createdAtEpochMs)
-            .thenBy(operationId),
-    )
+    return items.sortedWith(compareBy<T> { sequenceById[operationId(it)] ?: Int.MAX_VALUE }.thenBy(createdAtEpochMs))
 }

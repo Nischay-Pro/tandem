@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.sheets.FigureConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
@@ -23,7 +24,7 @@ internal fun HideConfirmationDialog(
 ) {
     FigureConfirmationDialog(
         visible = visible,
-        title = stringResource(Res.string.budget_hide_title, name),
+        title = stringResource(Res.string.budget_hide_title, maskedName(name)),
         figures = emptyList(),
         result = null,
         note = stringResource(if (group) Res.string.budget_hide_group_note else Res.string.budget_hide_category_note),

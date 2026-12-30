@@ -30,6 +30,7 @@ import app.tandemforactual.data.store.markWriteRejected
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.remapPendingPayeeReferences
+import app.tandemforactual.data.store.teachesCategories
 import app.tandemforactual.ui.app.shell.BudgetActions
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import app.tandemforactual.ui.core.INCOME
@@ -213,6 +214,7 @@ class UnsentTransactionEditTest {
             categoryId: String? = actual.food,
             removeSplit: Boolean = false,
             shownAmount: Long? = null,
+            learnCategories: Boolean = false,
         ) {
             val write = queued()
             val saved =
@@ -229,6 +231,7 @@ class UnsentTransactionEditTest {
                     date = TODAY,
                     updateDetails = true,
                     removeSplit = removeSplit,
+                    learnCategories = learnCategories,
                 )
             assertTrue(saved, session.transactionWriteMessage?.toString())
             val after = queued()
@@ -283,6 +286,20 @@ class UnsentTransactionEditTest {
                 actual.db.close()
                 file.delete()
             }
+        }
+
+    @Test
+    fun aFormSaveTeachesOnlyWhatItGivesAnUnsentTransactionToLearnFrom() =
+        withPhone {
+            add()
+            edit("12.50", "after", learnCategories = true)
+            assertFalse(queued().patchJson.teachesCategories())
+
+            edit("12.50", "after", categoryId = actual.bills, learnCategories = true)
+            assertTrue(queued().patchJson.teachesCategories())
+
+            edit("13.00", "twice", categoryId = actual.bills, learnCategories = true)
+            assertTrue(queued().patchJson.teachesCategories())
         }
 
     @Test

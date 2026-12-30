@@ -27,6 +27,7 @@ import app.tandemforactual.ui.app.openingInPane
 import app.tandemforactual.ui.app.paneStackTransform
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemBackHandler
@@ -148,7 +149,7 @@ private fun AccountDetailPane(ctx: ScreenContext) {
                 if (showTransaction) {
                     Column(Modifier.fillMaxSize().backProgress(back)) {
                         PaneHeader(
-                            state.transactionPayee.ifBlank { stringResource(AppRoute.TRANSACTION_DETAIL.title) },
+                            maskedNameOr(state.transactionPayee, stringResource(AppRoute.TRANSACTION_DETAIL.title)),
                             closeTransaction,
                             back = true,
                         )

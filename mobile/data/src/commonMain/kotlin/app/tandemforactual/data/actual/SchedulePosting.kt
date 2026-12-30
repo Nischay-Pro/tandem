@@ -25,7 +25,7 @@ fun ActualScheduleEdits.post(
         if (schedule.value("next_date") != expectedNextDate) changed()
         val paying = linkedFrom(id, paidFrom(schedule, expectedNextDate))
         if (paying.size > expectedPosted) return@batch paying.first()
-        postNext(schedule, transactionId, postDate).also { advanceEarlyPost(schedule) }
+        postNext(schedule, transactionId, postDate).also { if (release() >= ActualRelease.ACTUAL_26_12) advanceEarlyPost(schedule) }
     }
 
 /**
@@ -109,7 +109,7 @@ private fun ActualScheduleEdits.linkedFrom(
 
 private const val EARLIEST_DATE = "0001-01-01"
 
-/** Actual 26.12: a schedule posted before its date skips to the next one, or completes when it has none. */
+/** Actual 26.12 and later: a schedule posted before its date skips to the next one, or completes when it has none; 26.11 leaves it. */
 private fun ActualScheduleEdits.advanceEarlyPost(schedule: JsonObject) {
     val next = Day.parse(schedule.value("next_date") as String)
     if (next <= Day.parse(today())) return

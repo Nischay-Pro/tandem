@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
 import app.tandemforactual.ui.core.ui.DevicePermission
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -192,8 +193,26 @@ class SetupChoicesTest {
         composeTestRule.onNodeWithText("Connections to other services").assertDoesNotExist()
     }
 
-    private fun showFirstSync(state: AppState) {
+    @Test
+    fun aDownloadedBudgetStaysOpenOnBack() {
+        val state = AppState().apply { selectedBudgetId = "budget-2" }
+        state.hasCompletedSyncOnboarding = true
+        state.pendingBudgetSelectionOrigin = BudgetSelectionSnapshot("budget-1", "Demo household", false)
         val mobileSession = TandemMobileSession(TandemApiClient(), null, { 0L })
+        showFirstSync(state, mobileSession)
+        composeTestRule.onNodeWithText("Opening your budget").assertExists()
+        assertEquals("budget-1", state.pendingBudgetSelectionOrigin?.budgetId)
+
+        mobileSession.syncCompleteBudgetId = "budget-2"
+
+        composeTestRule.waitForIdle()
+        assertNull(state.pendingBudgetSelectionOrigin)
+    }
+
+    private fun showFirstSync(
+        state: AppState,
+        mobileSession: TandemMobileSession = TandemMobileSession(TandemApiClient(), null, { 0L }),
+    ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {})

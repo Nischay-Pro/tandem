@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.AccountActionDropdown
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.UsageState
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
@@ -81,7 +82,7 @@ internal fun CloseAccountDialog(
     val categoryMissing = needsCategory && transferCategories.none { it.id == transferCategoryId }
     val bankLinked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).any { it.id == liveAccount.id }
     DestructiveConfirmationDialog(
-        title = stringResource(Res.string.accounts_close_title, liveAccount.name),
+        title = stringResource(Res.string.accounts_close_title, maskedName(liveAccount.name)),
         message = stringResource(closeAccountMessage((usage as? UsageState.Ready)?.usage?.transactions, bankLinked)),
         confirmLabel =
             stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.accounts_closing else Res.string.accounts_close_account),

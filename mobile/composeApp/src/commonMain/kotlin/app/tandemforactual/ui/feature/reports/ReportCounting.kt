@@ -30,6 +30,7 @@ internal fun countedCategoryPoints(
     unnamed: String,
 ): List<CategorySpendingPoint> =
     flows.spendingByCategory
+        .filterValues { it != 0L }
         .map { (id, spent) -> CategorySpendingPoint(id, categoryNames[id] ?: unnamed, spent) }
         .sortedWith(compareByDescending<CategorySpendingPoint> { it.spendingMinor }.thenBy { it.category.lowercase() })
 

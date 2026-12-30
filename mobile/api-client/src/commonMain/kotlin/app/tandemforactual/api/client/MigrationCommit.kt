@@ -33,11 +33,13 @@ data class MigrationCommitResult(
     val budgetName: String? = null,
     val monthlyAllocationsImported: Int = 0,
     val monthlyAllocationsSkipped: Int = 0,
+    val monthlyAllocationsKept: Int = 0,
 )
 
 internal data class AllocationCommitStats(
     val imported: Int,
     val skipped: Int,
+    val kept: Int = 0,
 )
 
 internal data class AccountRef(
@@ -269,5 +271,6 @@ private suspend fun commitStagedPages(
         skippedCount = rows.skippedDuplicates,
         monthlyAllocationsImported = allocations.imported,
         monthlyAllocationsSkipped = allocations.skipped,
+        monthlyAllocationsKept = allocations.kept,
     )
 }

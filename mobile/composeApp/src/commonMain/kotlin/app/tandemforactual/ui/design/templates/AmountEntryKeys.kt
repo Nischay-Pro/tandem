@@ -10,7 +10,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_amount_below_zero
 import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
 
-/** The keypad's keys for [target]; Done finishes any waiting sum first. */
+/** The keypad's keys for [target]; Done finishes any waiting sum first, and stays for a note that sum left. */
 internal fun AmountEntryState.keypadActions(
     target: AmountTarget,
     onDone: () -> Unit,
@@ -20,7 +20,7 @@ internal fun AmountEntryState.keypadActions(
         onDelete = { deleteAmountDigit(target) },
         onOperator = { chooseAmountOperator(target, it) },
         onEquals = { finishAmountSum(target) },
-        onDone = { if (finishAmountSum(target)) onDone() },
+        onDone = { if (finishAmountSum(target) && amountEntryNote == null) onDone() },
         onDecimal = { typeIntoAmount(target) { it.withDecimalPoint(target.fractionDigits) } },
         onClear = { clearAmount(target) },
     )
@@ -63,6 +63,7 @@ private fun AmountEntryState.typeIntoAmount(
     amountSelected = false
     enterNewOperand = false
     amountEntryMessage = null
+    amountEntryNote = null
     target.write(amount)
 }
 
@@ -85,6 +86,7 @@ private fun AmountEntryState.chooseAmountOperator(
     }
     expression = started.copy(operators = started.operators + operator)
     amountEntryMessage = null
+    amountEntryNote = null
     target.write(total)
 }
 
@@ -92,6 +94,7 @@ private fun AmountEntryState.chooseAmountOperator(
 internal fun AmountEntryState.finishAmountSum(target: AmountTarget): Boolean {
     amountSelected = false
     amountEntryMessage = null
+    amountEntryNote = null
     val sum = expression
     if (sum.operands.isNotEmpty() && !writeSum(target, sum)) return false
     expression = AmountExpression()
@@ -106,10 +109,11 @@ private fun AmountEntryState.writeSum(
 ): Boolean {
     val total = target.total(sum)
     val note = total?.takeIf { it < 0L }?.let(target.onNegative)
+    amountEntryNote = note
     when {
         total == null -> showCalculatorError(target, sum)
         total >= 0L -> target.write(total)
-        else -> amountEntryMessage = note ?: uiText(Res.string.transactions_amount_below_zero)
+        note == null -> amountEntryMessage = uiText(Res.string.transactions_amount_below_zero)
     }
     return total != null && (total >= 0L || note != null)
 }
@@ -117,6 +121,7 @@ private fun AmountEntryState.writeSum(
 private fun AmountEntryState.deleteAmountDigit(target: AmountTarget) {
     amountSelected = false
     amountEntryMessage = null
+    amountEntryNote = null
     enterNewOperand = false
     val sum = expression
     val emptyAfterOperator = !sum.awaitingOperand && sum.operands.size > 1 && sum.operands.last() == AmountOperand.Typed("")

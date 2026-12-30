@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.planning.BudgetBackupFile
+import app.tandemforactual.data.planning.OpenedBackup
 import kotlin.time.Clock
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -19,13 +20,24 @@ suspend fun TandemApiClient.budgetBackup(
     download: Boolean = true,
 ): ByteArray {
     val files = budgetFiles ?: throw TandemApiException("not_supported")
-    val database = call { budget(budgetId, encryptionPassword, download).snapshot(files, budgetId) }
+    val (database, encrypted) =
+        call {
+            val budget = budget(budgetId, encryptionPassword, download)
+            budget.locked {
+                val encrypted = budget.isEncryptedCopy()
+                budget.snapshot(files, budgetId) to encrypted
+            }
+        }
     val metadata =
         buildJsonObject {
             put("id", budgetId)
             put("budgetName", budgetName)
             put("exportedBy", "Tandem")
             put("exportedAt", Clock.System.now().toEpochMilliseconds())
+            if (encrypted) put(OpenedBackup.ENCRYPTED_BUDGET, true)
         }
     return BudgetBackupFile.build(database, metadata.toString(), planningJson, passphrase)
 }
+
+/** Whether Actual encrypted this budget; a read that fails throws rather than calling it plain. */
+private fun ActualDirectBudget.isEncryptedCopy() = db.first("SELECT 1 FROM tandem_prefs WHERE id = 'keyId' AND value IS NOT NULL") != null

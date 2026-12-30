@@ -16,13 +16,16 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.hasWaitingPart
 import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.data.store.syncedPartIds
+import app.tandemforactual.data.store.teachesCategories
 import app.tandemforactual.data.store.teachingCategories
+import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.IS_PARENT_FIELD
 import app.tandemforactual.ui.core.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SUBTRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
@@ -129,6 +132,13 @@ internal suspend fun TransactionController.updateTransaction(
     if (patch.isEmpty()) return resolveNoOpTransactionEdit(localRepository, budgetId, editBase)
     return saveTransactionEdit(localRepository, budgetId, transactionId, editBase, patch, removeSplit, learnCategories)
 }
+
+/**
+ * Whether a form save teaches Actual a category. An unsent entry that only had its category set in bulk, or came from
+ * elsewhere, teaches nothing until the form itself gives it one; one already marked as typed stays marked.
+ */
+private fun TransactionEditBase.teachesFromThisSave(patch: JsonObject): Boolean =
+    queuedCreate == null || queuedCreate.patchJson.teachesCategories() || CATEGORY_FIELD in patch || SUBTRANSACTIONS_FIELD in patch
 
 private class TransactionEditBase(
     val pendingForRecord: List<OutboxOperationEntity>,
@@ -323,6 +333,7 @@ private suspend fun TransactionController.saveTransactionEdit(
                             if (removeSplit) mapOf(IS_PARENT_FIELD to JsonPrimitive(false)) else emptyMap(),
                     )
                 val operationId = Uuid.random().toString()
+                val teaches = learnCategories && editBase.teachesFromThisSave(patch)
                 localRepository.enqueueWrite(
                     LocalWriteRequest(
                         operationId = operationId,
@@ -337,7 +348,7 @@ private suspend fun TransactionController.saveTransactionEdit(
                         optimisticJson = optimistic.toString(),
                         createdAtEpochMs = host.nowEpochMillis(),
                         optimisticProjection = optimistic.toProjection(),
-                    ).let { if (learnCategories) it.teachingCategories() else it },
+                    ).let { if (teaches) it.teachingCategories() else it },
                 )
                 host.reportTransactionWriteMessage(null)
                 host.loadLocalRecords(budgetId)

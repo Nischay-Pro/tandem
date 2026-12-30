@@ -2,7 +2,11 @@ package app.tandemforactual.ui.design.sheets
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
@@ -61,3 +65,27 @@ internal fun Modifier.focusReturnPoint(): Modifier =
         val requester = remember { FocusRequester() }
         onFocusChanged { target.focusChanged(requester, it.isFocused) }.focusRequester(requester)
     }
+
+/**
+ * For a control that opens a page which replaces its own: focus goes back to it when its page returns. Put [point]
+ * before the clickable and call [leaving] on the click.
+ */
+internal class FocusComeback(
+    val point: Modifier,
+    val leaving: () -> Unit,
+)
+
+@Composable
+internal fun rememberFocusComeback(): FocusComeback {
+    var owed by rememberSaveable { mutableStateOf(false) }
+    val requester = remember { FocusRequester() }
+    LaunchedEffect(Unit) {
+        if (owed) {
+            owed = false
+            // After the returning page has put focus on itself.
+            withFrameNanos {}
+            runCatching { requester.requestFocus() }
+        }
+    }
+    return FocusComeback(Modifier.focusRequester(requester)) { owed = true }
+}

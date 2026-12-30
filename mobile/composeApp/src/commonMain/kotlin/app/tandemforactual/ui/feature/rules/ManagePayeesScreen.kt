@@ -132,13 +132,19 @@ private fun PayeeConfirmDialogs(
 }
 
 @Composable
-private fun defaultCategoryLabel(
+internal fun defaultCategoryLabel(
     defaults: List<String>,
     categoryOptions: List<Pair<String, String>>,
 ): String =
     when {
-        defaults.size > 1 -> stringResource(Res.string.rules_multiple_rules)
-        else -> categoryOptions.firstOrNull { it.first == defaults.singleOrNull() }?.second ?: stringResource(Res.string.rules_no_default)
+        defaults.size > 1 -> {
+            stringResource(Res.string.rules_multiple_rules)
+        }
+
+        else -> {
+            val name = categoryOptions.firstOrNull { it.first == defaults.singleOrNull() }?.second
+            name?.let { maskedName(it) } ?: stringResource(Res.string.rules_no_default)
+        }
     }
 
 /** Payee rows that open the manage sheet, where the payee's transactions and rules are a tap away. */

@@ -8,10 +8,10 @@ Move historical transactions from another budgeting app into Tandem, or clone an
 
 Open **Settings → Your data → Import from another app** to walk through the four steps:
 
-1. **Choose source and target:** pick **New budget** (leaves your current budget untouched and creates an unencrypted copy named `<current budget> (<source>)`) or **Current budget** (unlock encrypted budgets first).
+1. **Choose source and target:** pick **New budget** (leaves your current budget untouched and creates an unencrypted budget named `Imported from <source>`) or **Current budget** (unlock encrypted budgets first).
 2. **Pick your file:** choose the CSV export or zipped `.ynab4` folder on this device.
 3. **Review and options:** adjust the import options and tap Continue to import your file.
-4. **Done:** review how many transactions, accounts, categories, monthly budgets (YNAB4), and skipped rows were processed.
+4. **Done:** review how many transactions, accounts, categories, monthly budgets (YNAB4), and skipped rows were processed. The summary also says how many budget amounts you already had stayed as they were.
 
 ### Supported importers
 

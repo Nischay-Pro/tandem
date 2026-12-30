@@ -19,6 +19,7 @@ class ActualScheduleEdits(
     internal val writer: ActualWriter,
     internal val today: () -> String,
     internal val transactions: ActualTransactions = ActualTransactions(writer),
+    internal val release: () -> ActualRelease = { ActualRelease.newest },
 ) {
     internal val db get() = writer.db
 

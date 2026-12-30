@@ -24,7 +24,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -271,7 +270,7 @@ private fun ColumnScope.ActivitySearchResultList(
     LazyColumn(
         state = resultsListState,
         modifier = Modifier.weight(1f).fillMaxWidth(),
-        contentPadding = PaddingValues(bottom = if (selection.selectionMode) 88.dp else 0.dp),
+        contentPadding = PaddingValues(bottom = selection.barInset()),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         leadingItems()

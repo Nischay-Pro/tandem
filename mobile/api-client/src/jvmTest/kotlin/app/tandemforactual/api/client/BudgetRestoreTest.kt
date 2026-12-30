@@ -59,6 +59,7 @@ class BudgetRestoreTest {
             val client = signedIn(server, files)
             client.createBudgetPayee("group", "In the backup", null)
             val backup = client.backupOf("group", null)
+            assertFalse(backup.budgetEncrypted)
             client.createBudgetPayee("group", "Made later", null)
 
             val restored = client.restoreBudgetAsNew(backup.database!!, backup.metadataJson, "Household (restored)", null)
@@ -90,6 +91,25 @@ class BudgetRestoreTest {
         }
 
     @Test
+    fun theEncryptionMarkIsReadTogetherWithTheCopy(): Unit =
+        runBlocking {
+            val sealing = SealingBudgetFiles()
+            var afterCopy: () -> Unit = {}
+            val files =
+                object : ActualBudgetFiles by sealing {
+                    override fun snapshot(
+                        budgetId: String,
+                        write: (path: String) -> Unit,
+                    ) = sealing.snapshot(budgetId, write).also { afterCopy() }
+                }
+            val client = signedIn(FakeActualServer(), files)
+            val budget = client.budget("locked", "secret")
+            afterCopy = { budget.db.execute("DELETE FROM tandem_prefs WHERE id = 'keyId'") }
+
+            assertTrue(client.backupOf("locked", "secret").budgetEncrypted)
+        }
+
+    @Test
     fun anEncryptedBudgetNeedsItsPasswordAndGoesUpUnderTheSameKey(): Unit =
         runBlocking {
             val server = FakeActualServer()
@@ -97,6 +117,7 @@ class BudgetRestoreTest {
             val client = signedIn(server, files)
             client.createBudgetPayee("locked", "Sealed payee", "secret")
             val backup = client.backupOf("locked", "secret")
+            assertTrue(backup.budgetEncrypted)
 
             assertEquals(
                 "budget_password_required",

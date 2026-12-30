@@ -258,6 +258,7 @@ class MigrationYnab4IncomeTest {
             val again = client.importMigrationToBudget(budgetId, null, MigrationSource.YNAB4, budgetedTwice())
 
             assertEquals(0, again.monthlyAllocationsImported)
+            assertEquals(2, again.monthlyAllocationsKept)
             assertEquals(before, state())
         }
 

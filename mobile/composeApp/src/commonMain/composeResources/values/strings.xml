@@ -910,7 +910,7 @@
     <string name="backup_restore_from_file">Restore from a backup file</string>
     <string name="backup_restore_from_file_detail">See what’s in it before anything changes</string>
     <string name="backup_restore_new_message">Adds “%1$s” to your server. “%2$s” stays as it is.</string>
-    <string name="backup_restore_no_local_replace">Can’t replace a budget on this device only.</string>
+    <string name="backup_restore_no_local_replace">A backup can’t overwrite a budget you already have.</string>
     <string name="backup_restore_password_incorrect">That budget encryption password doesn’t open this budget.</string>
     <string name="backup_restore_password_required">Enter this budget’s encryption password.</string>
     <string name="backup_restore_section">Restore</string>
@@ -2903,10 +2903,15 @@
     <string name="migration_guide_simplifi">1. Open Simplifi → Transactions → Export CSV\n2. Split entries keep the date, account, and payee automatically</string>
     <string name="migration_guide_ynab">1. Open YNAB on the web\n2. Click your plan name → Export Plan\n3. Extract Register.csv and choose it here</string>
     <string name="migration_guide_ynab4">1. Locate your .ynab4 budget folder on desktop\n2. Compress it into a .zip archive\n3. Choose the .zip file (reads Budget.yfull)</string>
+    <string name="migration_new_budget_name">Imported from %1$s</string>
     <string name="migration_option_run_rules">Run existing budget rules</string>
     <string name="migration_option_run_rules_detail">Off by default so rules don’t overwrite imported history</string>
     <string name="migration_option_unreviewed">Mark imported transactions as #unreviewed</string>
     <string name="migration_progress">Imported %1$d transactions…</string>
+    <plurals name="migration_result_kept_budgets">
+        <item quantity="one">%1$d budget amount you already had stayed as it was.</item>
+        <item quantity="other">%1$d budget amounts you already had stayed as they were.</item>
+    </plurals>
     <string name="migration_result_summary">Imported %1$d transactions (%2$d new accounts, %3$d new categories, %4$d skipped).</string>
     <string name="migration_result_summary_with_budgets">Imported %1$d transactions (%2$d new accounts, %3$d new categories, %4$d monthly budgets, %5$d skipped).</string>
     <string name="migration_review_note">Ready to import %1$s data into %2$s on this device.</string>
@@ -2916,17 +2921,18 @@
     <string name="migration_source_mint_detail">Transactions .csv</string>
     <string name="migration_source_monarch">Monarch</string>
     <string name="migration_source_monarch_detail">Transactions .csv</string>
+    <string name="migration_source_name_ynab">YNAB</string>
     <string name="migration_source_simplifi">Simplifi</string>
     <string name="migration_source_simplifi_detail">Transactions .csv</string>
     <string name="migration_source_ynab">YNAB (web / CSV)</string>
     <string name="migration_source_ynab4">YNAB4 (desktop)</string>
     <string name="migration_source_ynab4_detail">Zipped .ynab4 folder (Budget.yfull)</string>
     <string name="migration_source_ynab_detail">Register.csv export</string>
-    <string name="migration_step_instructions">Export your transactions from %1$s on the web, then continue to review options.</string>
+    <string name="migration_step_instructions">Choose the file you exported from %1$s, then continue.</string>
     <string name="migration_step_label">Step %1$d of %2$d</string>
     <string name="migration_step_source">Where are you switching from?</string>
     <string name="migration_target_current">Current budget (%1$s)</string>
-    <string name="migration_target_new">New budget (%1$s)</string>
+    <string name="migration_target_new">New budget</string>
     <string name="migration_target_title">Import into</string>
     <string name="migration_title">Import from another app</string>
     <string name="mode_advanced">Advanced</string>
@@ -7290,7 +7296,7 @@
     <string name="transactions_fx_look_up">Look up the rate</string>
     <string name="transactions_fx_looking_up">Looking up the rate for %1$s…</string>
     <string name="transactions_fx_market_about">The mid-market rate from %1$s. Banks usually charge a little more, so change it to match your statement.</string>
-    <string name="transactions_fx_no_currency_description">Budget without a currency. Choose this amount’s currency</string>
+    <string name="transactions_fx_no_currency_description">Your budget has no currency set. Which currency is this amount in?</string>
     <string name="transactions_fx_off">Exchange rates are off. Turn them on in Settings → Connected services.</string>
     <string name="transactions_fx_offline">You’re offline, so Tandem can’t look the rate up.</string>
     <string name="transactions_fx_prompt_later">Not now</string>

@@ -78,4 +78,13 @@ class BudgetBackupFileTest {
         val count = ByteArray(4) { (claimed shr (24 - 8 * it)).toByte() }
         return "TNDMBK01".encodeToByteArray() + count + salt + iv + sealed
     }
+
+    @Test
+    fun aBackupSaysWhenItsBudgetNeedsAPassword() {
+        fun backup(metadataJson: String?) = OpenedBackup.Contents(null, metadataJson, null, null, null, null, null)
+
+        assertTrue(backup("""{"budgetEncrypted":true}""").budgetEncrypted)
+        assertFalse(backup("""{"id":"budget-1"}""").budgetEncrypted)
+        assertFalse(backup(null).budgetEncrypted)
+    }
 }

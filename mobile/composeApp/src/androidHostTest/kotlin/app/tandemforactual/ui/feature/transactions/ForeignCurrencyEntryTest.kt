@@ -172,7 +172,7 @@ class ForeignCurrencyEntryTest {
 
         composeTestRule.onNodeWithText("Currency").assertExists()
         composeTestRule.onNodeWithText("USD").assertDoesNotExist()
-        composeTestRule.onNodeWithContentDescription("Budget without a currency. Choose this amount’s currency").performClick()
+        composeTestRule.onNodeWithContentDescription("Your budget has no currency set. Which currency is this amount in?").performClick()
         assertTrue(entry.pickerOpen)
 
         composeTestRule.runOnIdle { entry.choose("EUR", none, account) }

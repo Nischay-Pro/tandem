@@ -170,7 +170,7 @@ class ActualDirectBudget private constructor(
             synchronize()
             runSchedules(today)
             val made = currentCoroutineContext()[EditMadeAt]?.let { arrivals.momentOf(it.epochMillis) }
-            val result = editLog.applyOnce(once, made) { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
+            val result = editLog.applyOnce(once, made) { block(ActualBudgetEdits(writer, { today }, release = { releaseForEdits })) }
             runSchedulesLocally(today)
             syncWhenPossible(failIfReplaced = once != null)
             result
