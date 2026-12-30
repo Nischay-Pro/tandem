@@ -85,10 +85,10 @@ class PlanningAndScheduleActionsOutliveTheirScreenTest {
         composeTestRule.onNodeWithText("Clear retirement setup").performScrollTo().performClick()
         composeTestRule.onNode(hasText("Clear") and hasAnyAncestor(isDialog())).performClick()
 
-        composeTestRule.waitUntil(5_000) {
+        composeTestRule.awaitWithMainLooper {
             session.transactions.undoNotice?.message == uiText(Res.string.retirement_clear_done)
         }
-        composeTestRule.waitUntil(5_000) { session.planning.maritalStatus == null }
+        composeTestRule.awaitWithMainLooper { session.planning.maritalStatus == null }
     }
 
     @Test
@@ -97,7 +97,7 @@ class PlanningAndScheduleActionsOutliveTheirScreenTest {
 
         composeTestRule.onNodeWithText("Post now").performClick()
 
-        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        composeTestRule.awaitWithMainLooper { session.transactions.undoNotice != null }
     }
 
     @Test
@@ -107,7 +107,7 @@ class PlanningAndScheduleActionsOutliveTheirScreenTest {
         composeTestRule.onNodeWithText("Delete").performScrollTo().performClick()
         confirmDelete()
 
-        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        composeTestRule.awaitWithMainLooper { session.transactions.undoNotice != null }
     }
 
     @Test
@@ -121,7 +121,7 @@ class PlanningAndScheduleActionsOutliveTheirScreenTest {
         composeTestRule.onNodeWithText("Delete").performScrollTo().performClick()
         confirmDelete()
 
-        composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+        composeTestRule.awaitWithMainLooper { session.transactions.undoNotice != null }
     }
 
     @Test
@@ -140,7 +140,7 @@ class PlanningAndScheduleActionsOutliveTheirScreenTest {
 
         composeTestRule.onNodeWithText("Use my change").performScrollTo().performClick()
 
-        composeTestRule.waitUntil(5_000) { backs > 0 }
+        composeTestRule.awaitWithMainLooper { backs > 0 }
         assertEquals(1, backs)
     }
 

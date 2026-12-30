@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -119,6 +120,9 @@ internal fun TransactionDetailScreen(
 ) {
     val isLive = state.selectedTransactionIsLive
     val amount = state.selectedTransactionAmountMinor
+    // Kept above what the delete itself takes off the page, so the way back isn't lost with it.
+    var deleted by remember(state.selectedTransactionRecordId) { mutableStateOf(false) }
+    LaunchedEffect(deleted) { if (deleted) navigation.back() }
     if (!isLive || amount == null || state.selectedTransactionRecordId.isBlank()) {
         TransactionUnavailable(state, navigation)
         return
@@ -169,7 +173,7 @@ internal fun TransactionDetailScreen(
         EditTransactionButton(state, mobileSession, navigation, split, reconciled, loaded = saved != null)
         TransactionFollowUpActions(state, mobileSession, navigation, split)
         DeleteTransactionButton(state, mobileSession, wholeTransactionId, transactionIsReconciled(records, wholeTransactionId)) {
-            navigation.back()
+            deleted = true
         }
     }
 }

@@ -354,7 +354,7 @@ internal fun ActivitySearchResultRow(
             if (canEdit && !selection.selectionMode && transactionId != null) {
                 {
                     selection.row.deleteOne(transactionId, transaction.reconciled == true) {
-                        scope.launch {
+                        mobileSession.sessionScope.launch {
                             mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
                         }
                     }

@@ -9,10 +9,18 @@ import app.tandemforactual.data.store.readPendingWritesFor
 import app.tandemforactual.ui.core.BULK_BATCH_SIZE
 import app.tandemforactual.ui.core.EMPTY_JSON_OBJECT
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bulk_delete_rest_left
+import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import app.tandemforactual.ui.generated.resources.session_delete_transaction_wrong_account
+import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import kotlin.uuid.Uuid
 
 /** Deletes [ids] a batch at a time, in order, and returns the ones deleted; it stops at the first that can't be. */
@@ -49,7 +57,9 @@ private suspend fun TransactionController.deleteChunk(
     group: String?,
     discardedCreates: MutableMap<String, String>,
 ): List<String> {
-    if (group != null && chunk.size > 1 && enqueueCleanDeletes(budgetId, chunk, group)) return chunk
+    // A batch that can't be read goes one at a time, which says why.
+    val together = group != null && chunk.size > 1 && recoverExpected({ enqueueCleanDeletes(budgetId, chunk, group) }, { false })
+    if (together) return chunk
     val done = ArrayList<String>()
     for (id in chunk) {
         if (!deleteTransaction(budgetId, id, group) { discardedCreates[id] = it }) break
@@ -106,4 +116,19 @@ internal fun TransactionController.deleteRequest(
         createdAtEpochMs = host.nowEpochMillis(),
         optimisticProjection = null,
     )
+}
+
+/** What the notice says about [count] deleted transactions, and about the rest when [done] of [total] deletes ran. */
+internal fun deletedMessage(
+    count: Int,
+    done: Int,
+    total: Int,
+    progress: BulkProgress,
+    waiting: Int,
+): UiText {
+    val stopped = progress.stopped(pluralUiText(Res.plurals.session_transactions_deleted, count, formatInteger(count)), done)
+    val deleted = if (progress.cancelled || done == total) stopped else uiText(Res.string.session_bulk_delete_rest_left, stopped)
+    if (waiting == 0) return deleted
+    val left = pluralUiText(Res.plurals.session_bulk_transaction_count, waiting, formatInteger(waiting))
+    return uiText(Res.string.session_bulk_message_left_out, deleted, left)
 }

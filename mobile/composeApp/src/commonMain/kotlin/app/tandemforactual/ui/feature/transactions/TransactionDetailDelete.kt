@@ -7,7 +7,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -40,11 +39,10 @@ internal fun DeleteTransactionButton(
     reconciled: Boolean,
     onDeleted: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     var confirming by remember(transactionId) { mutableStateOf(false) }
     val delete = {
         confirming = false
-        scope.launch {
+        mobileSession.sessionScope.launch {
             if (mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))) onDeleted()
         }
         Unit

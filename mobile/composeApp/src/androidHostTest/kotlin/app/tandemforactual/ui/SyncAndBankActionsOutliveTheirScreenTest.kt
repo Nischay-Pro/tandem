@@ -17,6 +17,8 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeDown
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.ui.core.format.uiText
@@ -94,18 +96,19 @@ class SyncAndBankActionsOutliveTheirScreenTest {
 
         composeTestRule.onNode(hasText("Download again") and hasClickAction()).performScrollTo().performClick()
         val confirm = hasText("Download again") and hasClickAction() and hasAnyAncestor(isDialog()) and isEnabled()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.awaitWithMainLooper { composeTestRule.onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
         holding = true
         composeTestRule.onNode(confirm).performClick()
         leaveAndLetTheServerAnswer()
 
-        composeTestRule.waitUntil(5_000) { opened != null }
+        composeTestRule.awaitWithMainLooper { opened != null }
         assertEquals(BudgetCatalogItem(BUDGET, "Household", false), opened)
     }
 
     @Test
     fun aBankSyncStillReportsItsFailureAfterLeavingAccounts() {
-        val session = signedInSession()
+        // With no copy on the device the bank sync has to ask the server, which is held until the page is gone.
+        val session = signedInSession(NoBudgetCopy)
         session.feedback.setBudgetActionRoute(AppRouteEntry(AppRoute.ACCOUNTS, 1))
         show { AccountsScreen(state, navigation, emptyList(), null, session) }
         composeTestRule.waitForIdle()
@@ -114,7 +117,7 @@ class SyncAndBankActionsOutliveTheirScreenTest {
         composeTestRule.onRoot().performTouchInput { swipeDown() }
         leaveAndLetTheServerAnswer()
 
-        composeTestRule.waitUntil(5_000) { session.budgetActionMessage != null }
+        composeTestRule.awaitWithMainLooper { session.budgetActionMessage != null }
     }
 
     private fun show(content: @Composable () -> Unit) {
@@ -126,13 +129,13 @@ class SyncAndBankActionsOutliveTheirScreenTest {
     }
 
     private fun leaveAndLetTheServerAnswer() {
-        composeTestRule.waitUntil(5_000) { held }
+        composeTestRule.awaitWithMainLooper { held }
         composeTestRule.runOnUiThread { here = false }
         composeTestRule.waitForIdle()
         release.complete(Unit)
     }
 
-    private fun signedInSession(): TandemMobileSession =
+    private fun signedInSession(files: ActualBudgetFiles? = null): TandemMobileSession =
         runBlocking {
             val preferences = AppPreferencesStore(database)
             seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, withPendingWrite = false, saveOwner = false)
@@ -147,8 +150,29 @@ class SyncAndBankActionsOutliveTheirScreenTest {
                         }
                     },
                 )
-            val session = databases.track(TandemMobileSession(TandemApiClient(http = server), database, { 1_000L }))
+            val session = databases.track(TandemMobileSession(TandemApiClient(http = server, budgetFiles = files), database, { 1_000L }))
             assertTrue(session.signInWithPassword(FIRST_SERVER, "secret", "Phone"))
             session
         }
+
+    private object NoBudgetCopy : ActualBudgetFiles {
+        override fun open(budgetId: String): ActualDatabase? = null
+
+        override fun install(
+            budgetId: String,
+            bytes: ByteArray,
+        ): ActualDatabase = error("The server has no budget to give")
+
+        override fun remove(budgetId: String) = Unit
+
+        override fun snapshot(
+            budgetId: String,
+            write: (path: String) -> Unit,
+        ): ByteArray = ByteArray(0)
+
+        override fun retire(
+            budgetId: String,
+            label: String,
+        ) = Unit
+    }
 }

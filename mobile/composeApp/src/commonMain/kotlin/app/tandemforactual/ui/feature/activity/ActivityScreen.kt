@@ -173,7 +173,7 @@ private class ActivityRowContext(
         reconciled: Boolean,
     ) {
         selection.row.deleteOne(transactionId, reconciled) {
-            scope.launch {
+            mobileSession.sessionScope.launch {
                 mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
             }
         }

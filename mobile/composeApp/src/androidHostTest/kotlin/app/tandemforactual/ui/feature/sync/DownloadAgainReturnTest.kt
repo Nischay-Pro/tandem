@@ -13,6 +13,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.awaitWithMainLooper
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.FIRST_SERVER
 import app.tandemforactual.ui.core.session.SyncPresentationState
@@ -65,9 +66,9 @@ class DownloadAgainReturnTest {
 
         composeTestRule.onNode(hasText("Download again") and hasClickAction()).performScrollTo().performClick()
         val confirm = hasText("Download again") and hasClickAction() and hasAnyAncestor(isDialog()) and isEnabled()
-        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
+        composeTestRule.awaitWithMainLooper { composeTestRule.onAllNodes(confirm).fetchSemanticsNodes().isNotEmpty() }
         composeTestRule.onNode(confirm).performClick()
-        composeTestRule.waitUntil(5_000) { opened != null }
+        composeTestRule.awaitWithMainLooper { opened != null }
 
         assertEquals(BudgetCatalogItem("budget-1", "Household", false), opened)
         assertFalse("budget-1" in session.replacedBudgets)
