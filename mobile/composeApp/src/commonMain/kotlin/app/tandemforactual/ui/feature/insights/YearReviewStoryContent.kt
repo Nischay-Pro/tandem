@@ -21,7 +21,6 @@ import app.tandemforactual.ui.generated.resources.insights_year_review_by_payee
 import app.tandemforactual.ui.generated.resources.insights_year_review_money_title
 import app.tandemforactual.ui.generated.resources.insights_year_review_next_year
 import app.tandemforactual.ui.generated.resources.insights_year_review_ride_title
-import app.tandemforactual.ui.generated.resources.insights_year_review_story_highlights
 import app.tandemforactual.ui.generated.resources.insights_year_review_trivia_title
 import app.tandemforactual.ui.generated.resources.route_year_review
 import kotlin.math.roundToInt
@@ -98,9 +97,11 @@ internal fun yearReviewTone(
 private fun yearReviewStagePages(
     kinds: List<YearReviewPageKind>,
     year: Int,
-    overspent: Boolean,
+    report: YearReviewFigures?,
 ): List<YearReviewStagePage> {
+    val overspent = report != null && report.netAfterSpendingMinor < 0L
     val southern = remember { yearReviewIsSouthern(platformDeviceRegion()) }
+    val moments = report?.let { stringResource(yearReviewMomentsTitle(it, yearReviewHiddenHere(it))) }
     return kinds.mapIndexed { index, kind ->
         val title =
             when (kind) {
@@ -109,7 +110,7 @@ private fun yearReviewStagePages(
                 YearReviewPageKind.RIDE -> stringResource(Res.string.insights_year_review_ride_title)
                 YearReviewPageKind.CATEGORIES -> stringResource(Res.string.insights_year_review_by_category)
                 YearReviewPageKind.PAYEES -> stringResource(Res.string.insights_year_review_by_payee)
-                YearReviewPageKind.MOMENTS -> stringResource(Res.string.insights_year_review_story_highlights)
+                YearReviewPageKind.MOMENTS -> checkNotNull(moments)
                 YearReviewPageKind.FACTS -> stringResource(Res.string.insights_year_review_trivia_title)
                 YearReviewPageKind.BALANCES -> stringResource(Res.string.insights_year_review_balances_title)
                 YearReviewPageKind.FINISH -> stringResource(Res.string.insights_year_review_next_year, year + 1)
@@ -152,7 +153,7 @@ internal fun YearReviewStory(
         } else {
             yearReviewPageKinds(yearReviewContent(state, ready, plans))
         }
-    val pages = yearReviewStagePages(kinds, year, ready != null && ready.netAfterSpendingMinor < 0L)
+    val pages = yearReviewStagePages(kinds, year, ready)
     YearReviewOfferHidden(ready) {
         key(ready != null) {
             YearReviewStage(
@@ -213,7 +214,7 @@ private fun yearReviewContent(
         money = report.incomeMinor != 0L || report.spendingMinor != 0L,
         ride = yearReviewMonthsToCompare(report.months.map { it.spendingMinor }),
         categories = report.categories.isNotEmpty(),
-        payees = report.payees.isNotEmpty(),
+        payees = yearReviewNamedPayees(report).isNotEmpty(),
         moments = yearReviewHasMoments(report),
         facts = yearReviewHasFacts(state, report),
         balances =

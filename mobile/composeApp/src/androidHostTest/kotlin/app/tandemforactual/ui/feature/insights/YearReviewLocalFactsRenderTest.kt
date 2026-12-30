@@ -66,6 +66,8 @@ class YearReviewLocalFactsRenderTest(
         val digits: Int = 2,
         val incomeMinor: Long = spendingMinor * 2,
         val coffees: Int = 0,
+        /** Where Fun facts stands; a hard year has no places page before it. */
+        val page: Int = YearReviewPageKind.FACTS.ordinal,
     ) {
         override fun toString() = name
     }
@@ -143,7 +145,7 @@ class YearReviewLocalFactsRenderTest(
         composeTestRule.setContent {
             TandemTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 key(drawing) {
-                    val actions = YearReviewStoryActions(YearReviewPageKind.FACTS.ordinal, {}, {}, {}, {})
+                    val actions = YearReviewStoryActions(case.page, {}, {}, {}, {})
                     YearReviewStory(state, navigation, session, emptyList(), null, LAYOUT_YEAR, report, actions)
                 }
             }
@@ -260,6 +262,7 @@ class YearReviewLocalFactsRenderTest(
                 absent = listOf("coins", "hot dog"),
                 incomeMinor = 3_602_500,
                 coffees = 70,
+                page = YearReviewPageKind.FACTS.ordinal - 1,
             )
 
         private val CASES =

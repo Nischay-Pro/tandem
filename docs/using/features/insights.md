@@ -24,15 +24,19 @@ With **Hide amounts** on, amounts are hidden. See [Privacy mode](../security/pri
 
 Open **Year in review** from the App Menu or the Reports screen. A year unlocks on December 1 and stays available after that. Until then you can open earlier years, and Tandem shows how many days are left.
 
+A year is clearly good when at least 5% of your income was left over and you owed no more on your credit cards than when it started. Loans and mortgages don't count towards this. After any other year, or when this can't be told, the review skips the playful facts.
+
+After a hard year, one with less than 5% of your income left over or more owed on your credit cards, it also names no place and no single purchase. A year without recorded income, or with a currency Tandem has no rate for, only counts as hard when you owed more on your cards.
+
 It's a story you swipe through, with a tandem bicycle riding through the seasons of your year. The region in your phone's settings changes a few things: in the southern hemisphere the story ends on a summer night, and where feet are usual, heights are in feet. Your location is never used. You can also tap the edges, use the arrow keys, or use the previous and next actions of a screen reader. It never advances by itself. Pages without data are left out:
 
 - The year on its cover.
 - In and out: what you kept, money in and spending, the year before, and how spending compared with your budget, over the months that have both a budget and spending.
-- Your months as one mountain the bicycle rides along, its ridge following your spending, with all twelve as bars below to tap. A year with spending in only one month skips this page. Then your top categories and the places you spent, each category in its own colour.
-- Purchases that stood out: your busiest weekday with purchases for each day of the week, your largest one-off purchase.
-- Fun facts, such as your longest run of days without a purchase. After a year in which at least 5% of your income was left over and you owed no more on your credit cards than when it started, they can also show your coffee or tea purchases as stacked cups, your spending as a stack of coins (for currencies the app knows the coin of, and only while amounts are shown) and, in the United States and Canada with a budget in that country's dollars, your dining out in Costco hot dog combos. Other years leave these out. Loans and mortgages don't count towards this. The circled **i** beside a fact says what it is based on.
+- Your months as one mountain the bicycle rides along, its ridge following your spending, with all twelve as bars below to tap. A year with spending in only one month skips this page. Then your top categories and, unless it was a hard year, the places you spent, each category in its own colour.
+- Purchases that stood out: your busiest weekday with purchases for each day of the week and, unless it was a hard year, your largest one-off purchase. Without a purchase to show, the page is called **Busiest day** if you have a busiest weekday, and after a hard year it is skipped without a busiest weekday.
+- Fun facts, such as your longest run of days without a purchase. After a clearly good year they can also show your coffee or tea purchases as stacked cups, your spending as a stack of coins (for currencies the app knows the coin of, and only while amounts are shown) and, in the United States and Canada with a budget in that country's dollars, your dining out in Costco hot dog combos. The circled **i** beside a fact says what it is based on.
 - Balances and your plans as of today. Credit cards have their own line when they changed, unless you classed one as debt, which keeps it with the loans.
-- A summary that opens on one good thing about your year (never the share of income left over when your credit cards owe more than before), with other years to pick. **Share Tandem** previews a picture of your year to send through your device's share sheet, or shares just a link.
+- A summary that opens on one good thing about your year (never the share of income left over when your credit cards owe more than before), with your top category, your top payee unless it was a hard year, and other years to pick. **Share Tandem** previews a picture of your year to send through your device's share sheet, or shares just a link.
 
 **Regular bills** are purchases linked to a schedule or paying a repeating schedule's payee about its amount, payees paid a similar amount once or twice a month in at least three months and two thirds of the months since the first payment, and similar amounts paid a quarter or half a year apart at least three times, or a year apart at least twice. The year before counts towards those. The largest one-off purchase and the places you spent leave them out; categories don't. With fewer than three months of purchases, no monthly bill is recognised. When leaving bills out would leave fewer than three places, they stay.
 
@@ -56,7 +60,7 @@ It counts the way the reports do: income categories and uncategorized deposits a
 
 ### Hide a purchase
 
-Choose **Hide** under the largest purchase to leave it out of the review; the next largest takes its place. The places you spent are ranked without it, so its payee isn't named for it. It still counts in your transactions, budget, reports and totals. **Undo** beside the confirmation takes it back, and once something is hidden, **Show hidden** stays beside **Hide** and brings back everything hidden for that year. **Show hidden purchases** in the menu at the top right does the same. The choice is per budget, and follows your other devices through [Tandem Extension Sync](../tandem-extension.md). Neither hiding nor turning off is offered in the sample budget or while editing is locked.
+Unless it was a hard year, choose **Hide** under the largest purchase to leave it out of the review; the next largest takes its place. The places you spent are ranked without it, so its payee isn't named for it. It still counts in your transactions, budget, reports and totals. **Undo** beside the confirmation takes it back, and once something is hidden, **Show hidden** stays beside **Hide** and brings back everything hidden for that year. **Show hidden purchases** in the menu at the top right does the same. The choice is per budget, and follows your other devices through [Tandem Extension Sync](../tandem-extension.md). Neither hiding nor turning off is offered in the sample budget or while editing is locked.
 
 ### Turn it off
 

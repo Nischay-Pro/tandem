@@ -224,11 +224,11 @@ private fun hideDescription(
     return stringResource(Res.string.insights_year_review_hide_purchase, payee, state.maskedCurrency(purchase.amountMinor))
 }
 
-/** The hidden ones among this year's purchases; one since deleted is not. */
+/** The hidden ones among the purchases this year could name; one since deleted is not. */
 @Composable
 internal fun yearReviewHiddenHere(report: YearReviewFigures): Set<String> {
     val hidden = LocalYearReviewHiding.current?.hidden.orEmpty()
-    return report.largestPurchases.mapNotNullTo(mutableSetOf()) { item -> item.id.takeIf { it in hidden } }
+    return yearReviewNamedPurchases(report).mapNotNullTo(mutableSetOf()) { item -> item.id.takeIf { it in hidden } }
 }
 
 /** This year's hidden purchases, for the menu to bring back. */

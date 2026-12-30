@@ -263,7 +263,7 @@ class YearReviewHidingTest {
         hide("laptop")
         showPage()
 
-        composeTestRule.onNodeWithText("Purchases that stood out").assertExists()
+        composeTestRule.onNodeWithText("Busiest day").assertExists()
         composeTestRule.onNodeWithText("Largest", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("Show hidden").assertExists()
     }
