@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.store.countWrites
+import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -47,7 +48,7 @@ private suspend fun TandemMobileSession.syncRow(
             if (open) {
                 waitingEditCount(budget.budgetId, extensionRecords = openExtensionRecords())
             } else {
-                waitingEditCountOf(budget.budgetId, main?.sentWriteCount(budget.budgetId) ?: 0, extensionRecords = 0)
+                waitingEditCount(budget.budgetId, main?.readPendingWrites(budget.budgetId).orEmpty(), extensionRecords = 0)
             },
         needsReview =
             if (open) {

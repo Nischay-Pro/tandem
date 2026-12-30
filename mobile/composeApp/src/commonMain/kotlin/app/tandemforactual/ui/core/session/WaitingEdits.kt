@@ -1,8 +1,6 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -25,25 +23,27 @@ internal fun TandemMobileSession.waitingEditCount(
     extensionRecords: Int = openExtensionRecords(),
 ): Int {
     val sendable = setOf(QUEUED_STATUS, SENDING_STATUS)
-    val saved = writes.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in sendable }
-    return waitingEditCountOf(budgetId, saved, extensionRecords)
+    val sent = writes.filter { it.budgetId == budgetId && it.recordType in SENT_RECORDS }
+    val saved = sent.filter { it.status in sendable }
+    val underReview = budgetQueue.budgetMutationReviewsFor(budgetId).mapTo(mutableSetOf()) { it.operationId }
+    val moves = budgetQueue.pendingBudgetMutationsFor(budgetId).filter { it.operationId !in underReview }
+    val missing = notInCopy[budgetId].orEmpty()
+    val outside = saved.count { it.operationId in missing } + moves.count { it.operationId in missing }
+    // An edit whose outcome is unknown may be among the copy's changes and already counts for review.
+    val uncertain = sent.count { it.status == UNCERTAIN_STATUS }
+    return unsentTotal(saved.size + moves.size, outside, unsentInCopy[budgetId] ?: 0, uncertain) + extensionRecords
 }
 
-/** The same count from how many saved edits wait, for a budget whose writes aren't held in memory. */
-internal fun TandemMobileSession.waitingEditCountOf(
-    budgetId: String,
-    saved: Int,
-    extensionRecords: Int,
-): Int {
-    val underReview = budgetQueue.budgetMutationReviewsFor(budgetId).mapTo(mutableSetOf()) { it.operationId }
-    val moves = budgetQueue.pendingBudgetMutationsFor(budgetId).count { it.operationId !in underReview }
-    // The copy's changes include the saved edits it has applied, so the larger of the two is taken, never their sum. An
-    // edit whose outcome is unknown may be among them and already counts for review, but never takes the count to none.
-    val uncertain = pendingWrites.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status == UNCERTAIN_STATUS }
-    val inCopy = unsentInCopy[budgetId] ?: 0
-    val apart = (inCopy - uncertain).coerceAtLeast(minOf(inCopy, 1))
-    return maxOf(saved + moves, apart) + extensionRecords
-}
+/**
+ * The copy's changes include the [queued] edits it has applied, so the larger of the two is taken, never their sum, and
+ * the edits it doesn't hold, [outside] of it, are added. [uncertain] ones never take the copy's count to none.
+ */
+internal fun unsentTotal(
+    queued: Int,
+    outside: Int,
+    inCopy: Int,
+    uncertain: Int = 0,
+): Int = maxOf(queued - outside, (inCopy - uncertain).coerceAtLeast(minOf(inCopy, 1))) + outside
 
 /** The edits of [budgetId] that Actual has set aside for a decision: unknown, conflicting or rejected ones. */
 internal fun TandemMobileSession.reviewEditCount(budgetId: String): Int {
@@ -54,9 +54,6 @@ internal fun TandemMobileSession.reviewEditCount(budgetId: String): Int {
 
 /** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */
 internal fun TandemMobileSession.pendingEditCount(budgetId: String): Int = waitingEditCount(budgetId) + reviewEditCount(budgetId)
-
-internal suspend fun LocalBudgetRepository.sentWriteCount(budgetId: String): Int =
-    listOf(QUEUED_STATUS, SENDING_STATUS).sumOf { countWrites(budgetId, SENT_RECORDS.toList(), it) }
 
 internal val SENT_RECORDS = setOf(TRANSACTION_RECORD, SCHEDULE_ACTION_RECORD)
 

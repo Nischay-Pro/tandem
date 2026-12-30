@@ -49,3 +49,20 @@ class ActualBudgetEditLog(
             result
         }
 }
+
+/** Which of [operationIds] this copy has applied, as a transaction write or a budget edit. */
+fun ActualDatabase.appliedOperations(operationIds: Collection<String>): Set<String> {
+    val tables =
+        listOf("tandem_operations", "tandem_budget_edits")
+            .filter { first("SELECT 1 AS found FROM sqlite_master WHERE name = ?", it) != null }
+    val applied = mutableSetOf<String>()
+    operationIds.chunked(LOOKUP_BATCH).forEach { ids ->
+        tables.forEach { table ->
+            query("SELECT operation_id FROM $table WHERE operation_id IN (${ids.joinToString { "?" }})", *ids.toTypedArray())
+                .forEach { applied += it["operation_id"] as String }
+        }
+    }
+    return applied
+}
+
+private const val LOOKUP_BATCH = 500

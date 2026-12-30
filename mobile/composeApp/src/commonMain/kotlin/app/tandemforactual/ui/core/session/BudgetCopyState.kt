@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.api.client.DeviceCopyChanges
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.data.store.countWrites
@@ -57,7 +58,7 @@ internal fun TandemMobileSession.observeBudgetCopies(
             }
         }
     return flow {
-        var onlyInCopies: Map<String, Int>? = null
+        var onlyInCopies: Map<String, DeviceCopyChanges?>? = null
         changes.merge().onStart { emit(Unit) }.conflate().collect {
             val unlocked = vaultsWithUnsentEdits()
             val states = budgets.associate { it.budgetId to copyState(it, repositories, vault, unlocked) }
@@ -117,7 +118,13 @@ private suspend fun TandemMobileSession.copyState(
 }
 
 /** Changes the copy of [budgetId] applied that Actual may not have, though no edit waits for them any more. */
-private suspend fun TandemMobileSession.savedOnlyInCopy(budgetId: String): Int = copyOnlyChanges(budgetId, password = null)?.count ?: 0
+private suspend fun TandemMobileSession.savedOnlyInCopy(budgetId: String): DeviceCopyChanges? {
+    val queued = expectedResult { queuedOperations(budgetId) }.getOrNull() ?: return null
+    return copyOnlyChanges(budgetId, password = null, queued)
+}
 
-private fun Map<String, BudgetCopyState>.countingCopies(onlyInCopies: Map<String, Int>): Map<String, BudgetCopyState> =
-    mapValues { (id, state) -> state.copy(waiting = maxOf(state.waiting, onlyInCopies[id] ?: 0)) }
+private fun Map<String, BudgetCopyState>.countingCopies(onlyInCopies: Map<String, DeviceCopyChanges?>): Map<String, BudgetCopyState> =
+    mapValues { (id, state) ->
+        val copy = onlyInCopies[id] ?: return@mapValues state
+        state.copy(waiting = unsentTotal(state.waiting, copy.notApplied.size.coerceAtMost(state.waiting), copy.count))
+    }

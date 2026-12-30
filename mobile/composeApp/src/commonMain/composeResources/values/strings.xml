@@ -6924,6 +6924,10 @@
         <item quantity="one">One change is saved on this device. It syncs within a minute, or now.</item>
         <item quantity="other">%1$d changes are saved on this device. They sync within a minute, or now.</item>
     </plurals>
+    <plurals name="sync_pending_more_saved">
+        <item quantity="one">%1$d more change saved on this device</item>
+        <item quantity="other">%1$d more changes saved on this device</item>
+    </plurals>
     <string name="sync_pending_review_in_center">Review in Sync Center</string>
     <string name="sync_pending_title_caught_up">All caught up.</string>
     <string name="sync_pending_title_nothing_waiting">Nothing waiting to sync.</string>

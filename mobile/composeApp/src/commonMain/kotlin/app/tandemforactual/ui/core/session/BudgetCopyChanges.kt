@@ -9,20 +9,36 @@ import app.tandemforactual.api.client.deviceCopyChanges
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
+import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.unsentWrites
+import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
+import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 
 /** Changes saved in the device's copy of [budgetId] that haven't reached Actual, or null when it can't be read to tell. */
 internal suspend fun TandemMobileSession.copyOnlyChanges(
     budgetId: String,
     password: String?,
-): DeviceCopyChanges? = expectedResult { apiClient.deviceCopyChanges(budgetId, replayPassword(budgetId, password)) }.getOrNull()
+    queued: Set<String> = emptySet(),
+): DeviceCopyChanges? = expectedResult { apiClient.deviceCopyChanges(budgetId, replayPassword(budgetId, password), queued) }.getOrNull()
+
+/** The changes of [budgetId] still waiting to be sent, in whichever store holds them. */
+internal suspend fun TandemMobileSession.queuedOperations(budgetId: String): Set<String> {
+    val sendable = setOf(QUEUED_STATUS, SENDING_STATUS)
+    val stores = listOfNotNull(mainStorage, budgetStorage).map { it.repository }.distinct()
+    val writes = stores.flatMap { it.readPendingWrites(budgetId) }.filter { it.status in sendable }
+    val moves = budgetQueue.pendingBudgetMutationsFor(budgetId)
+    return writes.mapTo(mutableSetOf()) { it.operationId } + moves.map { it.operationId }
+}
 
 /** Reads again what only the copy of [budgetId] holds; an earlier count stays when the copy can't be read. */
 internal suspend fun TandemMobileSession.refreshUnsentInCopy(budgetId: String) {
-    val changes = copyOnlyChanges(budgetId, password = null) ?: return
+    val queued = expectedResult { queuedOperations(budgetId) }.getOrNull() ?: return
+    val changes = copyOnlyChanges(budgetId, password = null, queued) ?: return
     unsentInCopy = unsentInCopy + (budgetId to changes.count)
+    notInCopy = notInCopy + (budgetId to changes.notApplied)
 }
 
 /** What only the copy holds changes with a sync, or with an edit that reached it. */

@@ -88,6 +88,7 @@ import app.tandemforactual.ui.generated.resources.sync_pending_detail_all_in_act
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_replaced
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_review
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_saved
+import app.tandemforactual.ui.generated.resources.sync_pending_more_saved
 import app.tandemforactual.ui.generated.resources.sync_pending_review_in_center
 import app.tandemforactual.ui.generated.resources.sync_pending_title_caught_up
 import app.tandemforactual.ui.generated.resources.sync_pending_title_nothing_waiting
@@ -188,6 +189,12 @@ internal fun PendingChangesScreen(
         pendingBudgetItems(budgetMutations, liveBudgetMonth, state, mobileSession, navigation)
 
         pendingExtensionItems(work.extensionWaiting, navigation)
+        val unlisted = pendingCount - transactions.size - schedules.size - budgetMutations.size - work.extensionWaiting.size
+        if (unlisted > 0) {
+            item(key = "pending-unlisted") {
+                InlineMessage(pluralStringResource(Res.plurals.sync_pending_more_saved, unlisted, unlisted), InlineMessageKind.INFO)
+            }
+        }
         if (pendingCount > 0) {
             item(key = "pending-changes-footer") { PendingChangesFooter(pendingCount, mobileSession, offline, syncNow) }
         }

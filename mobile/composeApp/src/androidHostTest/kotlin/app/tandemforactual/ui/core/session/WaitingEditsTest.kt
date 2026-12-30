@@ -99,6 +99,22 @@ class WaitingEditsTest {
     }
 
     @Test
+    fun queuedEditsTheCopyDoesNotHoldAreAddedToItsOwn() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val queued = write(QUEUED_STATUS)
+        session.pendingWrites = listOf(queued)
+        session.budgetQueue.budgetReorderQueueState = BudgetReorderQueueState().enqueue(move("delete"))
+        session.unsentInCopy = mapOf("budget-1" to 2)
+        assertEquals(2, session.waitingEditCount("budget-1"))
+
+        session.notInCopy = mapOf("budget-1" to setOf(queued.operationId))
+        assertEquals(3, session.waitingEditCount("budget-1"))
+
+        session.notInCopy = mapOf("budget-1" to setOf(queued.operationId, "delete"))
+        assertEquals(4, session.waitingEditCount("budget-1"))
+    }
+
+    @Test
     fun anEditTheCopyAlreadyAppliedIsNotCountedTwice() {
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         val state = AppState().apply { selectedBudgetId = "budget-1" }

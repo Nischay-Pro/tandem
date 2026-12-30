@@ -80,6 +80,18 @@ class PendingChangesOfflineTest {
         composeTestRule.onNodeWithText("Every change on this device is in Actual.").assertDoesNotExist()
     }
 
+    @Test
+    fun changesOnlyTheCopyHoldsAreCountedInARowUnderTheListedOnes() {
+        val write = pendingTransactionWrite()
+        session.pendingWrites = listOf(write)
+        session.unsentInCopy = mapOf("budget-1" to 2)
+        session.notInCopy = mapOf("budget-1" to setOf(write.operationId))
+        show()
+
+        composeTestRule.onNodeWithText("3 WAITING TO SYNC").assertExists()
+        composeTestRule.onNodeWithText("2 more changes saved on this device").assertExists()
+    }
+
     private fun showCostco() {
         session.pendingWrites = listOf(pendingTransactionWrite())
         show(transactions = listOf(TransactionItem("Costco Gas", "Fuel", "Today", -4_000L, "", recordId = "transaction-1")))

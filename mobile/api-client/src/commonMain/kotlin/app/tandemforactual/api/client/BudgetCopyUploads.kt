@@ -2,6 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
+import app.tandemforactual.data.actual.appliedOperations
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.actual.savedNode
 import app.tandemforactual.data.database.ActualBudgetFiles
@@ -27,10 +28,14 @@ suspend fun TandemApiClient.budgetCopyReachedActual(
         writable && budget.isWritable() && budget.unsentChanges() == 0
     }
 
-/** [count] changes a device copy hasn't sent; unless [exact], Actual can already have some or all of them. */
+/**
+ * [count] changes a device copy hasn't sent; unless [exact], Actual can already have some or all of them. [notApplied] are
+ * the queued operations asked about that the copy doesn't hold, so they aren't among those changes.
+ */
 data class DeviceCopyChanges(
     val count: Int,
     val exact: Boolean,
+    val notApplied: Set<String> = emptySet(),
 )
 
 /**
@@ -41,14 +46,16 @@ data class DeviceCopyChanges(
 suspend fun TandemApiClient.deviceCopyChanges(
     budgetId: String,
     password: String?,
+    queued: Set<String> = emptySet(),
 ): DeviceCopyChanges =
     withContext(Dispatchers.IO) {
         withBudgetKey(budgetId, password) { unlock ->
             val open = openBudgets[budgetId]
-            if (open != null) return@withBudgetKey open.locked { open.db.ownChanges() }
-            val db = budgetFiles?.let { openClosedCopy(it, budgetId, unlock) } ?: return@withBudgetKey DeviceCopyChanges(0, exact = true)
+            if (open != null) return@withBudgetKey open.locked { open.db.ownChanges(queued) }
+            val db = budgetFiles?.let { openClosedCopy(it, budgetId, unlock) }
+            if (db == null) return@withBudgetKey DeviceCopyChanges(0, exact = true, notApplied = queued)
             try {
-                db.ownChanges()
+                db.ownChanges(queued)
             } finally {
                 db.close()
             }
@@ -91,12 +98,13 @@ private fun openClosedCopy(
 }
 
 /** A download that never finished has no sync table yet, so nothing was ever saved to it. */
-private fun ActualDatabase.ownChanges(): DeviceCopyChanges {
+private fun ActualDatabase.ownChanges(queued: Set<String> = emptySet()): DeviceCopyChanges {
     val downloaded = first("SELECT 1 AS found FROM sqlite_master WHERE name = 'tandem_direct_sync'") != null
-    if (!downloaded) return DeviceCopyChanges(0, exact = true)
+    if (!downloaded) return DeviceCopyChanges(0, exact = true, notApplied = queued)
     val confirmed = confirmedThrough()
     val node = savedNode() ?: throw TandemApiException("no_device_copy")
-    return DeviceCopyChanges(loggedAfter(confirmed ?: 0L, node), exact = confirmed != null)
+    val notApplied = queued - appliedOperations(queued)
+    return DeviceCopyChanges(loggedAfter(confirmed ?: 0L, node), exact = confirmed != null, notApplied = notApplied)
 }
 
 private suspend fun ActualDirectBudget.isWritable(): Boolean = writeLock.reasonFor(groupId) == null
