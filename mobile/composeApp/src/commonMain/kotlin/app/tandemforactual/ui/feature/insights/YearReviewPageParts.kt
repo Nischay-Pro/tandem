@@ -32,6 +32,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -220,10 +221,12 @@ internal fun YearReviewCaption(
     text: String,
     modifier: Modifier = Modifier,
     size: TextUnit = TandemTypography.cardTitle,
+    textAlign: TextAlign = TextAlign.Unspecified,
 ) {
     Text(
         text,
         modifier = modifier,
+        textAlign = textAlign,
         color = yearReviewScene.secondary,
         fontSize = size,
         lineHeight = TandemTypography.textLineHeight,

@@ -46,7 +46,8 @@ internal fun yearReviewClearlyGoodYear(report: YearReviewFigures): Boolean =
 /** The most worth saying of what is true; money is only claimed when every amount could be converted. */
 internal fun yearReviewEnding(report: YearReviewFigures): YearReviewEnding? {
     val complete = report.unconvertedTransactionCurrencies.isEmpty()
-    val kept = yearReviewKeptPercent(report)
+    // Money left over is no praise while the cards owe more.
+    val kept = yearReviewKeptPercent(report).takeIf { report.cardDebtGrew != true } ?: 0
     val before = report.previousYear?.spendingMinor ?: 0L
     val less = yearReviewPercent(before - report.spendingMinor, before).takeIf { complete } ?: 0
     return when {

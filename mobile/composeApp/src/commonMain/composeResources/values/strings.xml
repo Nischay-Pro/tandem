@@ -2685,6 +2685,7 @@
     <string name="insights_year_review_share_tiny">&lt;1%</string>
     <string name="insights_year_review_show_all_years">All %1$d years</string>
     <string name="insights_year_review_show_hidden">Show hidden purchases</string>
+    <string name="insights_year_review_show_hidden_short">Show hidden</string>
     <string name="insights_year_review_show_recent_years">Recent years</string>
     <string name="insights_year_review_spending_about_same">Spending was about the same as %1$d.</string>
     <string name="insights_year_review_spending_less">Spent %1$s less than %2$d.</string>

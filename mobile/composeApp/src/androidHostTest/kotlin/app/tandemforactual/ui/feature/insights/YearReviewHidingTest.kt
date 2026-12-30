@@ -110,7 +110,7 @@ class YearReviewHidingTest {
         composeTestRule
             .onNodeWithText("Hidden. Still counts in your totals.")
             .assert(SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite))
-        composeTestRule.onNodeWithText("Show hidden purchases").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show hidden").assertDoesNotExist()
 
         composeTestRule.onNodeWithText("Undo").performScrollTo().performClick()
 
@@ -125,11 +125,13 @@ class YearReviewHidingTest {
         showPage()
         composeTestRule.onNodeWithContentDescription(HIDE_REPAIR).performScrollTo().performClick()
         waitForStored(setOf("repair"))
+        composeTestRule.onNodeWithText("Show hidden").assertDoesNotExist()
 
         composeTestRule.mainClock.advanceTimeBy(UNDO_ACTION_NOTICE_MILLIS + 1_000)
 
         composeTestRule.onNodeWithText("Hidden. Still counts in your totals.").assertDoesNotExist()
         composeTestRule.onNodeWithText("Undo").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show hidden").assertExists()
         composeTestRule.onNodeWithContentDescription("Hide Electronics Store, \$949.00").assertExists()
     }
 
@@ -185,6 +187,65 @@ class YearReviewHidingTest {
     }
 
     @Test
+    @Config(qualifiers = "w360dp-h800dp-mdpi")
+    fun theMessageAndUndoShareALine() {
+        showPage()
+        composeTestRule.onNodeWithContentDescription(HIDE_REPAIR).performSemanticsAction(SemanticsActions.OnClick)
+        waitForStored(setOf("repair"))
+
+        val message = composeTestRule.onNodeWithText("Hidden. Still counts in your totals.").getUnclippedBoundsInRoot()
+        val undo = composeTestRule.onNodeWithText("Undo").getUnclippedBoundsInRoot()
+
+        assertTrue(message.right <= undo.left, "$message overlaps $undo")
+        assertTrue(message.top >= undo.top && message.bottom <= undo.bottom, "$message is not beside $undo")
+    }
+
+    @Test
+    fun hidingTheLastOneOffersOnlyUndoForAWhile() {
+        showPage(report(listOf(REPAIR)))
+        composeTestRule.onNodeWithContentDescription(HIDE_REPAIR).performScrollTo().performClick()
+        waitForStored(setOf("repair"))
+
+        composeTestRule.onNodeWithText("Undo").assertExists()
+        composeTestRule.onNodeWithText("Show hidden").assertDoesNotExist()
+
+        composeTestRule.mainClock.advanceTimeBy(UNDO_ACTION_NOTICE_MILLIS + 1_000)
+
+        composeTestRule.onNodeWithText("Show hidden").assertExists()
+    }
+
+    @Test
+    fun onceSomethingIsHiddenShowHiddenStandsBesideHide() {
+        hide("repair")
+        showPage()
+
+        val first = composeTestRule.onNodeWithText("Hide").getUnclippedBoundsInRoot()
+        val second = composeTestRule.onNodeWithText("Show hidden").getUnclippedBoundsInRoot()
+        assertTrue(first.right <= second.left && first.top == second.top, "$first $second")
+        composeTestRule
+            .onNodeWithContentDescription("Show hidden purchases")
+            .assertHeightIsAtLeast(48.dp)
+            .performScrollTo()
+            .performClick()
+
+        waitForStored(emptySet())
+        composeTestRule.onNodeWithText("Show hidden").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription(HIDE_REPAIR).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h568dp-mdpi")
+    fun withLargeTextShowHiddenStandsBelowHide() {
+        hide("repair")
+        showPage(fontScale = 2f)
+
+        val first = composeTestRule.onNodeWithText("Hide").assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+        val second = composeTestRule.onNodeWithText("Show hidden").assertHeightIsAtLeast(48.dp).getUnclippedBoundsInRoot()
+
+        assertTrue(first.bottom <= second.top, "$first $second")
+    }
+
+    @Test
     fun theCardStaysWhereItWas() {
         showPage(story = true)
         val card = { composeTestRule.onNodeWithText("Largest one-off purchase", substring = true).getUnclippedBoundsInRoot() }
@@ -204,7 +265,7 @@ class YearReviewHidingTest {
 
         composeTestRule.onNodeWithText("Purchases that stood out").assertExists()
         composeTestRule.onNodeWithText("Largest", substring = true).assertDoesNotExist()
-        composeTestRule.onNodeWithText("Show hidden purchases").assertExists()
+        composeTestRule.onNodeWithText("Show hidden").assertExists()
     }
 
     @Test
@@ -213,7 +274,7 @@ class YearReviewHidingTest {
         showPage(report(listOf(REPAIR)).copy(weekdayPurchaseCounts = List(7) { 0 }))
 
         composeTestRule.onNodeWithText("Purchases that stood out").assertExists()
-        composeTestRule.onNodeWithText("Show hidden purchases").assertExists()
+        composeTestRule.onNodeWithText("Show hidden").assertExists()
     }
 
     @Test

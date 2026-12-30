@@ -141,6 +141,8 @@ internal fun AppCounting.yearReviewFigures(
     cardIds: Set<String> = emptySet(),
     scheduledIds: Set<String> = emptySet(),
     budgetedByMonth: Map<Int, Long> = emptyMap(),
+    /** Purchases that name no place; every total still counts them. */
+    hidden: Set<String> = emptySet(),
 ): YearReviewFigures {
     val yearText = year.toString().padStart(4, '0')
     val end = yearWindow(year, today)
@@ -150,7 +152,7 @@ internal fun AppCounting.yearReviewFigures(
     val previousYear = previousYearData(year, today)
     val earlier = aggregateYearRows(previousYear?.rows.orEmpty(), names).paidPurchases()
     val bills = yearReviewRegularBills(totals.paidPurchases(), scheduledIds, earlier)
-    val places = yearReviewPlaces(totals.payees(names), totals.spentByPayee(bills), TOP_YEAR_REVIEW_ROWS)
+    val places = yearReviewPlaces(totals.payees(names, hidden), totals.spentByPayee(bills - hidden), TOP_YEAR_REVIEW_ROWS)
     val yearFlows = flows(window)
     val openingDate = previousIsoDate("$yearText-01-01") ?: "$yearText-01-01"
     val balances = addedBalancesAsOpening(openingDate, end)
@@ -206,7 +208,6 @@ private class YearReviewRowTotals(
     val monthSpending = LongArray(MONTHS_IN_YEAR)
     val monthIncome = LongArray(MONTHS_IN_YEAR)
     private val incomeEntriesByMonth = Array(MONTHS_IN_YEAR) { mutableMapOf<String, Long>() }
-    private val payeeSpending = mutableMapOf<String, Long>()
     private val spendingByDay = mutableMapOf<String, MutableMap<String, Long>>()
     val purchases = mutableMapOf<String, PurchaseTotals>()
     val purchaseOrder = compareByDescending<YearReviewPurchase> { it.amountMinor }.thenBy { it.date }
@@ -284,21 +285,32 @@ private class YearReviewRowTotals(
         if (row.kind != FlowKind.SPENDING) return
         monthSpending[month] -= row.amountMinor
         if (row.transaction.transferAccountId != null) return
-        row.transaction.payeeId?.let { id -> payeeSpending[id] = (payeeSpending[id] ?: 0L) - row.amountMinor }
         val day = row.transaction.date
         val key = row.transaction.parentId ?: row.transaction.id
         val dailyPurchases = spendingByDay.getOrPut(day) { mutableMapOf() }
         dailyPurchases[key] = (dailyPurchases[key] ?: 0L) - row.amountMinor
         val purchase = purchases.getOrPut(key) { PurchaseTotals(day) }
         purchase.amountMinor -= row.amountMinor
-        row.transaction.payeeId?.let(purchase.payeeIds::add)
+        row.transaction.payeeId?.let { id ->
+            purchase.payeeIds.add(id)
+            purchase.spentByPayee[id] = (purchase.spentByPayee[id] ?: 0L) - row.amountMinor
+        }
         row.transaction.categoryId?.let(purchase.categoryIds::add)
     }
 
-    fun payees(names: RecordNames): List<YearReviewPayee> {
+    fun payees(
+        names: RecordNames,
+        without: Set<String>,
+    ): List<YearReviewPayee> {
+        val counted = purchases.filterKeys { it !in without }.values
+        val payeeSpending =
+            counted
+                .flatMap { it.spentByPayee.entries }
+                .groupBy({ it.key }, { it.value })
+                .mapValues { (_, amounts) -> amounts.sum() }
         // Each payee's category with the most spent in it, from the purchases that have one of each.
         val categories =
-            purchases.values
+            counted
                 .filter { it.amountMinor > 0L && it.payeeIds.size == 1 && it.categoryIds.size == 1 }
                 .groupBy { it.payeeIds.single() }
                 .mapValues { (_, paid) ->
@@ -347,6 +359,7 @@ private class YearReviewRowTotals(
     ) {
         val payeeIds = mutableSetOf<String>()
         val categoryIds = mutableSetOf<String>()
+        val spentByPayee = mutableMapOf<String, Long>()
         var amountMinor = 0L
     }
 }

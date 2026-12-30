@@ -83,11 +83,11 @@ private fun MomentsHero(
         }
 
         moments.purchase != null -> {
-            PurchaseWithHide(state, moments.purchase, report, moments.undoable)
+            PurchaseWithHide(state, moments.purchase, report, moments)
         }
 
         else -> {
-            NothingLeft(state, moments)
+            YearReviewHideSlot(state, null, moments.undoable, moments.hidden)
         }
     }
 }
@@ -105,48 +105,36 @@ private fun momentsDetail(
             yearReviewWeekOrder(state.budgetDisplaySettings?.firstDayOfWeekIdx, weekdaysInLocaleOrder()),
         )
     val last =
-        moments.purchase?.let { purchaseAtom(state, it, report, moments.undoable) }
-            ?: YearReviewAtom { NothingLeft(state, moments) }
+        moments.purchase?.let { purchaseAtom(state, it, report, moments) }
+            ?: YearReviewAtom { YearReviewHideSlot(state, null, moments.undoable, moments.hidden) }
     return listOf(weekdays, last)
-}
-
-/** In the card's place once every purchase is hidden. */
-@Composable
-private fun NothingLeft(
-    state: AppState,
-    moments: Moments,
-) {
-    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        YearReviewHideSlot(state, null, moments.undoable)
-        YearReviewShowHidden(moments.hidden)
-    }
 }
 
 private fun purchaseAtom(
     state: AppState,
     purchase: YearReviewPurchase,
     report: YearReviewFigures,
-    undoable: String?,
+    moments: Moments,
 ): YearReviewAtom =
     YearReviewAtom(
         pieces =
             listOf(
                 YearReviewAtom { YearReviewTicketPiece { PurchaseTicketTop(state, purchase) } },
                 YearReviewAtom { YearReviewTicketPiece { PurchaseTicketStub(state, report, purchase) } },
-                YearReviewAtom { YearReviewHideSlot(state, purchase, undoable) },
+                YearReviewAtom { YearReviewHideSlot(state, purchase, moments.undoable, moments.hidden) },
             ),
-    ) { PurchaseWithHide(state, purchase, report, undoable) }
+    ) { PurchaseWithHide(state, purchase, report, moments) }
 
 @Composable
 private fun PurchaseWithHide(
     state: AppState,
     purchase: YearReviewPurchase,
     report: YearReviewFigures,
-    undoable: String?,
+    moments: Moments,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         PurchaseTicket(state, purchase, report)
-        YearReviewHideSlot(state, purchase, undoable)
+        YearReviewHideSlot(state, purchase, moments.undoable, moments.hidden)
     }
 }
 

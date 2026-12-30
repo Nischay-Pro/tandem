@@ -15,12 +15,17 @@ internal fun yearReviewTallestBeaten(heightCm: Long): YearReviewLandmark? = Year
 
 /** A fun fact, only offered when the year's figures make it worth saying. */
 internal sealed interface YearReviewFact {
+    /** Whether it makes a game of money spent, which is only for a clearly good year. */
+    val jokesAboutSpending: Boolean
+
     data class Coins(
         val coin: YearReviewCoin,
         val pile: YearReviewCoinPile,
         /** Against the local landmarks; without one the usual ones are named. */
         val comparison: YearReviewHeightComparison? = null,
     ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = true
+
         val tallerThan: YearReviewLandmark? get() = pile.heightCm?.let(::yearReviewTallestBeaten)
     }
 
@@ -30,6 +35,8 @@ internal sealed interface YearReviewFact {
         /** The local thing the stack beats; it is named instead of the usual ones. */
         val local: YearReviewLocalLandmark? = null,
     ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = true
+
         val heightCm: Long get() = count.toLong() * TAKEAWAY_CUP_HEIGHT_CM
 
         val tallerThan: YearReviewLandmark? get() = yearReviewTallestBeaten(heightCm)
@@ -37,33 +44,47 @@ internal sealed interface YearReviewFact {
 
     data class DebtReduced(
         val amountMinor: Long,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = false
+    }
 
     data class LocalTreats(
         val category: String,
         val local: YearReviewLocalTreat,
         val count: Long,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = true
+    }
 
     data class QuietStreak(
         val days: Int,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = false
+    }
 
     data class MostInADay(
         val purchases: Int,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = false
+    }
 
     data class Weekends(
         val percent: Int,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = false
+    }
 
     data class PurchaseDays(
         val days: Int,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = false
+    }
 
     data class Purchases(
         val count: Int,
-    ) : YearReviewFact
+    ) : YearReviewFact {
+        override val jokesAboutSpending: Boolean get() = false
+    }
 }
 
 /** What the person lets the facts reveal, and where they are. */
@@ -91,22 +112,31 @@ internal fun yearReviewFacts(
     privacy: YearReviewFactPrivacy,
     tables: YearReviewTables = YearReviewTables(),
 ): List<YearReviewFact> {
+    val facts = yearReviewFactCandidates(report, privacy, tables)
+    val varied = facts.distinctBy { it.kind() }
+    return (varied + (facts - varied.toSet())).take(MAX_FACTS)
+}
+
+/** Every fact the year may tell, before the few shown are picked. */
+internal fun yearReviewFactCandidates(
+    report: YearReviewFigures,
+    privacy: YearReviewFactPrivacy,
+    tables: YearReviewTables = YearReviewTables(),
+): List<YearReviewFact> {
     val locals = yearReviewLocals(privacy.regionCode, privacy.currencyCode, tables.regions)
-    // These two joke about money spent.
-    val joking = yearReviewClearlyGoodYear(report)
     val facts =
         listOfNotNull(
-            coinFact(report, privacy, locals, tables.coins).takeIf { joking },
+            coinFact(report, privacy, locals, tables.coins),
             cupStackFact(report, privacy, locals),
             report.debtBalanceReductionMinor?.takeIf { it >= MIN_DEBT_REDUCTION_MINOR }?.let(YearReviewFact::DebtReduced),
-            treatFact(report, privacy, locals.treat).takeIf { joking },
+            treatFact(report, privacy, locals.treat),
         ) + habitFacts(report) +
             listOfNotNull(
                 report.purchaseDayCount.takeIf { it >= MIN_PURCHASE_DAYS }?.let(YearReviewFact::PurchaseDays),
                 report.purchaseCount.takeIf { it >= MIN_PURCHASES }?.let(YearReviewFact::Purchases),
             )
-    val varied = facts.distinctBy { it.kind() }
-    return (varied + (facts - varied.toSet())).take(MAX_FACTS)
+    val joking = yearReviewClearlyGoodYear(report)
+    return facts.filter { joking || !it.jokesAboutSpending }
 }
 
 private enum class FactKind { COINS, CUPS, DEBT, TREAT, HABIT, COUNT }

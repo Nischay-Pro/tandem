@@ -44,9 +44,10 @@ private class YearReviewInputs(
     val names: RecordNames,
     val cardIds: Set<String>,
     val reads: YearReviewReads,
+    val hidden: Set<String>,
 ) {
     fun figures(year: Int): YearReviewFigures =
-        counting.yearReviewFigures(year, today, names, cardIds, reads.scheduledIds, reads.budgetedByMonth)
+        counting.yearReviewFigures(year, today, names, cardIds, reads.scheduledIds, reads.budgetedByMonth, hidden)
 }
 
 /** [year]'s figures. Only the reader's choices start over: newer data replaces the figures without dropping to the cover. */
@@ -63,9 +64,10 @@ internal fun rememberYearReviewLoad(
 ): YearReviewLoad {
     val (reads, retryReads) = rememberYearReviewReads(budgetId, mobileSession, counting, year, reader)
     val read = (reads.value as? LoadState.Ready)?.value
+    val hidden = mobileSession.planning.hiddenPurchases(budgetId)
     val inputs =
-        remember(counting, today, names, cardIds, read) {
-            if (counting == null || read == null) null else YearReviewInputs(counting, today, names, cardIds, read)
+        remember(counting, today, names, cardIds, read, hidden) {
+            if (counting == null || read == null) null else YearReviewInputs(counting, today, names, cardIds, read, hidden)
         }
     val (load, retry) = produceLoadState(inputs, budgetId, year) { it.figures(year) }
     val failed = reads.value as? LoadState.Error
