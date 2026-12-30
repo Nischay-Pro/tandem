@@ -49,7 +49,7 @@
   "overrides": {
     "css-what": "^8.1.0",
     "glob": "^14.0.6",
-    "minimatch": "^11.0.10",
+    "minimatch": "^11.0.31",
     "parse5": "^8.1.1",
     "serialize-javascript": "^7.1.4",
     "tinypool": "^2.2.0",
