@@ -90,6 +90,20 @@ class PlanningHandoverTest {
         }
 
     @Test
+    fun anExchangeOverAReplacedCopyStopsBeforeItAsksTheServer() =
+        withDatabases {
+            from.handOverPlanning("b", to, PREFIX) {}
+            val server = FakeServer()
+            val sync = PlanningSync(from.planningRecordDao(), "b", server.transport()) { 1_000L }
+
+            assertFailsWith<IOException> {
+                sync.agreeOnKey(PlanningCipher.newKey(), PlanningCipher.newKey(), PlanningKeyWrapping.RECOVERY_KEY)
+            }
+
+            assertNull(server.key)
+        }
+
+    @Test
     fun aFailedSwapLeavesTheCopyInUse() =
         withDatabases {
             val goals = store(from)
