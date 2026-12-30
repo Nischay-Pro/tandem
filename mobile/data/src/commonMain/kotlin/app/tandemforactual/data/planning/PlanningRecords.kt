@@ -9,6 +9,7 @@ import androidx.room3.PrimaryKey
 import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.sync.withLock
 
 /**
  * A Tandem-only planning record, such as a savings goal or a debt's terms, as rebuilt from its messages. Its contents
@@ -83,8 +84,18 @@ interface PlanningRecordRows {
     @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId")
     suspend fun all(budgetId: String): List<PlanningRecordEntity>
 
+    @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId ORDER BY recordId LIMIT :limit OFFSET :offset")
+    suspend fun recordsPage(
+        budgetId: String,
+        limit: Int,
+        offset: Int,
+    ): List<PlanningRecordEntity>
+
     @Upsert
     suspend fun upsert(record: PlanningRecordEntity)
+
+    @Upsert
+    suspend fun upsertAll(records: List<PlanningRecordEntity>)
 
     @Query("DELETE FROM planning_records WHERE budgetId = :budgetId AND recordId = :recordId")
     suspend fun forgetRecord(
@@ -119,6 +130,16 @@ interface PlanningMessageReads {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId ORDER BY timestamp")
     suspend fun allMessages(budgetId: String): List<PlanningMessageEntity>
 
+    @Query("SELECT 1 FROM planning_messages WHERE budgetId = :budgetId LIMIT 1")
+    suspend fun hasMessages(budgetId: String): Boolean
+
+    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId ORDER BY cell, shared LIMIT :limit OFFSET :offset")
+    suspend fun messagesPage(
+        budgetId: String,
+        limit: Int,
+        offset: Int,
+    ): List<PlanningMessageEntity>
+
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
     suspend fun pendingMessages(budgetId: String): List<PlanningMessageEntity>
 
@@ -139,6 +160,9 @@ interface PlanningMessageReads {
 interface PlanningMessageWrites {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertMessage(message: PlanningMessageEntity): Long
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertMessages(messages: List<PlanningMessageEntity>)
 
     @Query(
         "UPDATE planning_messages SET timestamp = :timestamp, recordType = :recordType, recordId = :recordId, field = :field, iv = :iv, " +
@@ -191,6 +215,9 @@ interface PlanningHistoryRows {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistory(entry: PlanningHistoryEntity)
 
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun insertHistoryPage(entries: List<PlanningHistoryEntity>)
+
     @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId ORDER BY timestamp DESC LIMIT :limit")
     suspend fun recentHistory(
         budgetId: String,
@@ -212,6 +239,13 @@ interface PlanningHistoryRows {
 
     @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId")
     suspend fun allHistory(budgetId: String): List<PlanningHistoryEntity>
+
+    @Query("SELECT * FROM planning_history WHERE budgetId = :budgetId ORDER BY rowid LIMIT :limit OFFSET :offset")
+    suspend fun historyPage(
+        budgetId: String,
+        limit: Int,
+        offset: Int,
+    ): List<PlanningHistoryEntity>
 
     @Query(
         "DELETE FROM planning_history WHERE budgetId = :budgetId AND timestamp <= " +
@@ -268,12 +302,13 @@ suspend fun PlanningRecordDao.storeIfNewer(message: PlanningMessageEntity): Bool
         ) > 0
 
 /** Forgets one budget's planning records, messages, clock and history. */
-suspend fun PlanningRecordDao.deleteBudget(budgetId: String) {
-    deleteRecords(budgetId)
-    deleteMessages(budgetId)
-    deleteClock(budgetId)
-    deleteHistory(budgetId)
-}
+suspend fun PlanningRecordDao.deleteBudget(budgetId: String): Unit =
+    planningLock.withLock {
+        deleteRecords(budgetId)
+        deleteMessages(budgetId)
+        deleteClock(budgetId)
+        deleteHistory(budgetId)
+    }
 
 /** Forgets every budget's planning data in this database. */
 suspend fun PlanningRecordDao.deleteAll() {

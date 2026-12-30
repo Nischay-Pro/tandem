@@ -26,6 +26,9 @@ internal suspend fun TandemMobileSession.encryptedCopiesOnDevice(): Set<String> 
     return withContext(Dispatchers.Default) { encrypted.filterTo(mutableSetOf()) { vault.hasStore(it) } }
 }
 
+/** Budgets whose last known name is kept once the server stops listing them; a locked vault may hold only plans. */
+internal suspend fun TandemMobileSession.budgetIdsKeepingNames(): Set<String> = localBudgetIdsOnDevice() + encryptedCopiesOnDevice()
+
 /** Ties every budget on this device that has no server yet to [owner], so another server never takes it over. */
 internal suspend fun TandemMobileSession.claimLocalBudgets(owner: String) {
     preferencesStore?.claimBudgets(owner, localBudgetIdsOnDevice() + encryptedCopiesOnDevice())

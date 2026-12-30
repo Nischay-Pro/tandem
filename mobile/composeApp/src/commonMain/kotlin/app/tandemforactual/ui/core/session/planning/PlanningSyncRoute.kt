@@ -187,6 +187,9 @@ private class PreferenceFolderMemory(
     override suspend fun save(state: String) = store.putValue(name, state)
 }
 
+/** What every folder's memory of [budgetId] is kept under. */
+internal fun folderMemoryPrefix(budgetId: String): String = "internal:planning-folder:$budgetId:"
+
 /** One budget in one folder, so choosing another folder starts reading it from the beginning. */
 private fun memoryKey(
     budgetId: String,
@@ -198,5 +201,5 @@ private fun memoryKey(
             val port = if (parsed.port == parsed.protocol.defaultPort) "" else ":${parsed.port}"
             "${parsed.protocol.name}://${parsed.host.lowercase()}$port${parsed.encodedPath.trimEnd('/')}"
         }.getOrElse { folder.trim().trimEnd('/') }
-    return "internal:planning-folder:$budgetId:${normalized.hashCode().toUInt().toString(HEX_RADIX)}"
+    return folderMemoryPrefix(budgetId) + normalized.hashCode().toUInt().toString(HEX_RADIX)
 }

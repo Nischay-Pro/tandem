@@ -21,8 +21,8 @@ import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetIdsKeepingNames
 import app.tandemforactual.ui.core.session.expectedResult
-import app.tandemforactual.ui.core.session.localBudgetIdsOnDevice
 import app.tandemforactual.ui.core.session.planning.LocalPlanningFolders
 import app.tandemforactual.ui.core.session.planning.planningSyncAccess
 import app.tandemforactual.ui.core.state.AppState
@@ -78,12 +78,14 @@ internal fun AppSettingsEffects(
     }
     PlanningSyncAccessEffect(state, mobileSession)
     LaunchedEffect(mobileSession.budgetCatalogVersion, state.settingsStorageReady) {
-        if (mobileSession.budgetCatalogVersion > 0 && state.settingsStorageReady) {
-            val saved = expectedResult { mobileSession.localBudgetIdsOnDevice() }.getOrDefault(emptySet())
-            state.dropInputsOfRemovedSamples(saved)
-            state.cachedBudgetCatalogJson = rememberBudgetNames(state.cachedBudgetCatalogJson, mobileSession.budgets, saved)
-        }
+        if (mobileSession.budgetCatalogVersion > 0 && state.settingsStorageReady) state.keepNamesOfSavedBudgets(mobileSession)
     }
+}
+
+internal suspend fun AppState.keepNamesOfSavedBudgets(mobileSession: TandemMobileSession) {
+    val saved = expectedResult { mobileSession.budgetIdsKeepingNames() }.getOrDefault(emptySet())
+    dropInputsOfRemovedSamples(saved)
+    cachedBudgetCatalogJson = rememberBudgetNames(cachedBudgetCatalogJson, mobileSession.budgets, saved)
 }
 
 private suspend fun CoroutineScope.persistAppSettings(

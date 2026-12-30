@@ -14,6 +14,7 @@ import app.tandemforactual.ui.generated.resources.session_redo
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
+import kotlinx.coroutines.withContext
 
 private const val HISTORY_LIMIT = 50
 
@@ -38,12 +39,13 @@ internal suspend fun TandemMobileSession.savePlanningWithUndo(
     budgetId: String,
     message: UiText,
     save: suspend () -> Boolean,
-): Boolean {
-    val mark = planning.writableStore(budgetId)?.changeMark() ?: return false
-    if (!save()) return false
-    offerPlanningUndo(budgetId, mark, message, redo = false)
-    return true
-}
+): Boolean =
+    withContext(planning.pinned(budgetId)) {
+        val mark = planning.writableStore(budgetId)?.changeMark()
+        val saved = mark != null && save()
+        if (saved) offerPlanningUndo(budgetId, checkNotNull(mark), message, redo = false)
+        saved
+    }
 
 /**
  * Runs a planning [delete] and offers [restore] as its undo, since deleting a private record leaves no history to
@@ -55,15 +57,17 @@ internal suspend fun TandemMobileSession.deletePlanningWithUndo(
     failure: UiText,
     delete: suspend () -> Boolean,
     restore: suspend () -> Unit,
-): Boolean {
-    planning.writableStore(budgetId) ?: return false
-    if (!delete()) {
-        transactions.showNotice(failure, budgetId, InlineMessageKind.ERROR)
-        return false
+): Boolean =
+    withContext(planning.pinned(budgetId)) {
+        val writable = planning.writableStore(budgetId) != null
+        val deleted = writable && delete()
+        if (deleted) {
+            offerRecordUndo(budgetId, message, RecordUndo(delete, restore), redo = false)
+        } else if (writable) {
+            transactions.showNotice(failure, budgetId, InlineMessageKind.ERROR)
+        }
+        deleted
     }
-    offerRecordUndo(budgetId, message, RecordUndo(delete, restore), redo = false)
-    return true
-}
 
 private class RecordUndo(
     val delete: suspend () -> Boolean,

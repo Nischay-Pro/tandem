@@ -8,6 +8,10 @@ import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.session.PlanningKeyring
+import kotlin.coroutines.AbstractCoroutineContextElement
+import kotlin.coroutines.CoroutineContext
+import kotlin.coroutines.EmptyCoroutineContext
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.serialization.json.JsonObject
 
 internal interface PlanningStoreAccess {
@@ -19,6 +23,9 @@ internal interface PlanningStoreAccess {
 
     /** The store for a change, or null after saying why when the budget is read-only. */
     suspend fun writableStore(budgetId: String): PlanningStore?
+
+    /** Keeps the database open for [budgetId] now as the one [writableStore] writes to, however long a save waits. */
+    fun pinned(budgetId: String): CoroutineContext
 
     fun planningSync(
         budgetId: String,
@@ -35,39 +42,60 @@ internal interface PlanningStoreAccess {
     ): Int
 }
 
+private class PinnedPlanningDatabase(
+    val budgetId: String,
+    val database: TandemDatabase,
+) : AbstractCoroutineContextElement(Key) {
+    companion object Key : CoroutineContext.Key<PinnedPlanningDatabase>
+}
+
 internal class PlanningStores(
     private val database: () -> TandemDatabase?,
     private val writeLock: WriteLock,
     private val nowEpochMillis: () -> Long,
     private val onReadOnly: (ReadOnlyReason) -> Unit,
+    private val vaultLocked: (budgetId: String) -> Boolean = { false },
 ) : PlanningStoreAccess {
     override var keyring = PlanningKeyring(null)
 
     override val hasDatabase: Boolean get() = database() != null
 
-    override fun planningStore(budgetId: String): PlanningStore? =
-        database()?.let {
-            PlanningStore(
-                it.planningRecordDao(),
-                budgetId,
-                { keyring.cipherFor(budgetId) },
-                writeLock = writeLock,
-                now = nowEpochMillis,
-            )
-        }
+    override fun planningStore(budgetId: String): PlanningStore? = databaseOf(budgetId)?.let { storeOn(it, budgetId) }
 
     override suspend fun writableStore(budgetId: String): PlanningStore? {
+        val pinned = currentCoroutineContext()[PinnedPlanningDatabase]?.takeIf { it.budgetId == budgetId }
+        val database = pinned?.database ?: databaseOf(budgetId)
         writeLock.reasonFor(budgetId)?.let {
             onReadOnly(it)
             return null
         }
-        return planningStore(budgetId)
+        return database?.let { storeOn(it, budgetId) }
     }
+
+    override fun pinned(budgetId: String): CoroutineContext =
+        databaseOf(budgetId)?.let { PinnedPlanningDatabase(budgetId, it) } ?: EmptyCoroutineContext
+
+    /** Null for an encrypted budget whose vault isn't open, so its planning never lands in the main database. */
+    private fun databaseOf(budgetId: String): TandemDatabase? = if (vaultLocked(budgetId)) null else database()
+
+    private fun storeOn(
+        database: TandemDatabase,
+        budgetId: String,
+    ) = PlanningStore(
+        database.planningRecordDao(),
+        budgetId,
+        { keyring.cipherFor(budgetId) },
+        writeLock = writeLock,
+        now = nowEpochMillis,
+    )
 
     override fun planningSync(
         budgetId: String,
         transport: PlanningTransport,
-    ) = PlanningSync(checkNotNull(database()).planningRecordDao(), budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+    ): PlanningSync {
+        val records = checkNotNull(databaseOf(budgetId)).planningRecordDao()
+        return PlanningSync(records, budgetId, transport, writeLock = writeLock, now = nowEpochMillis)
+    }
 
     override suspend fun backupRecords(budgetId: String): List<Triple<String, String, JsonObject>>? =
         planningStore(budgetId)?.backupRecords()

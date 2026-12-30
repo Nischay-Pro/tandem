@@ -79,7 +79,8 @@ internal suspend fun TandemMobileSession.downloadBudgetAgainOrKeepChanges(
     password: String?,
 ): Int? {
     val unsent = unsentChangeCount(budgetId)
-    if (unsent > 0 && confirmReplaced(budgetId)) return unsent
+    // A new copy of a replaced budget gets another id, so plans in this one's vault would be out of reach.
+    if ((unsent > 0 || hasVaultPlanning(budgetId)) && confirmReplaced(budgetId)) return unsent
     val replayed = downloadBudgetAgain(budgetId, vault, password)
     if (replayed == null) syncPresentation = syncPresentation.copy(budgetId = budgetId)
     return replayed
