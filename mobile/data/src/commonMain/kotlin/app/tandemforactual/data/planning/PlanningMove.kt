@@ -13,7 +13,11 @@ suspend fun movePlanning(
     from: PlanningPlace,
     to: PlanningPlace,
     knownTransactions: suspend (Set<String>) -> Set<String>,
-) = planningLock.withLock { PlanningMove(from, to).run(knownTransactions) }
+) = planningLock.withLock {
+    // Checked inside the lock, as the target can have been replaced since it was chosen.
+    to.database.planningRecordDao().requireNotReplaced()
+    PlanningMove(from, to).run(knownTransactions)
+}
 
 private class PlanningMove(
     private val from: PlanningPlace,

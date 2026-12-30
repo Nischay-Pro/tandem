@@ -8,6 +8,7 @@ import app.tandemforactual.api.client.retireBudget
 import app.tandemforactual.api.client.setAsideCopyMayHoldChanges
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningPlace
+import app.tandemforactual.data.planning.hasPlanning
 import app.tandemforactual.data.planning.movePlanning
 import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.data.store.SELECTED_BUDGET_PREFERENCE
@@ -68,7 +69,7 @@ private suspend fun TandemMobileSession.movePlans(
     if (dao.allMessages(from).isEmpty() && dao.allHistory(from).isEmpty()) return
     movePlanning(
         PlanningPlace(source, from, PlanningCipher(oldKey)),
-        PlanningPlace(target.database, to, planning.keyring.cipherFor(to)),
+        PlanningPlace(target.database, to) { planning.keyring.cipherFor(to) },
     ) { target.repository.knownTransactionKeys(to, it) }
 }
 
@@ -79,13 +80,7 @@ private suspend fun TandemMobileSession.settle(
     val id = copy.budgetId
     val need = needOf(id)
     val found = EarlierCopy(id, name, need)
-    val plansStay =
-        mainStorage
-            ?.database
-            ?.planningRecordDao()
-            ?.allMessages(id)
-            .orEmpty()
-            .isNotEmpty()
+    val plansStay = mainStorage?.database?.hasPlanning(id) == true
     when {
         copy.nowEncrypted -> {
             markEarlierCopy(found)

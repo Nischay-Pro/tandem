@@ -5,6 +5,7 @@ import androidx.room3.useWriterConnection
 import app.tandemforactual.data.database.DraftPhotoEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetNeed
@@ -25,6 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.io.IOException
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -151,6 +153,24 @@ class PlanningMoveTest {
         }
 
     @Test
+    fun aTargetReplacedSinceItWasChosenTakesNothing(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            val replacement = planningDatabase()
+            try {
+                vault.handOverPlanning(NEW, replacement, "internal:planning-folder:") {}
+
+                assertFailsWith<IOException> { move(target = vault) }
+
+                assertEquals(named("Holiday"), old.find("goal-1"))
+                assertNull(inVault.find("goal-1"))
+                assertFalse(replacement.hasPlanning(NEW))
+            } finally {
+                replacement.closeDatabase()
+            }
+        }
+
+    @Test
     fun aDeletedPrivateRecordKeepsItsHistory(): Unit =
         withBudgets {
             old.put("bill-1", SharedBill.TYPE, JsonObject(named("Dinner") + ("private" to JsonPrimitive(true))))
@@ -216,6 +236,24 @@ class PlanningMoveTest {
             createdAtEpochMs = 1L,
             updatedAtEpochMs = 1L,
         )
+
+    @Test
+    fun aKeySwitchedWhileTheMoveWaitsIsTheOneItSealsWith(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            var key = newCipher
+            val target = PlanningPlace(database, NEW) { key }
+            val switched = PlanningCipher(PlanningCipher.newKey())
+            coroutineScope {
+                planningLock.lock()
+                val move = async(Dispatchers.IO) { movePlanning(PlanningPlace(database, OLD, oldCipher), target) { it } }
+                delay(200)
+                key = switched
+                planningLock.unlock()
+                move.await()
+            }
+            assertEquals(named("Holiday")["name"], PlanningStore(dao, NEW, switched) { 3L }.find("goal-1")?.get("name"))
+        }
 
     @Test
     fun aMoveAndARemovalAtTheSameTimeBothFinish(): Unit =
