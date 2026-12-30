@@ -93,9 +93,10 @@ internal class ExtensionChangeDescriber(
     @Composable
     fun details(row: RowChange): List<Pair<String, String>> =
         visible(row).mapNotNull { field ->
-            val after = format(field.column, field.after)
-            val before = field.before?.takeUnless { it == CrdtValue.Null }?.let { format(field.column, it) }
-            (label(field.column) to (before?.let { "$it → $after" } ?: after)).takeUnless { field.before == field.after }
+            val after = format(row.dataset, field.column, field.after)
+            val before = field.before?.takeUnless { it == CrdtValue.Null }?.let { format(row.dataset, field.column, it) }
+            val empty = after.isBlank() && before.isNullOrBlank()
+            (label(field.column) to (before?.let { "$it → $after" } ?: after)).takeUnless { empty || field.before == field.after }
         }
 
     /** "Snoozed target for Groceries in December 2026"; null for other records or a category no longer known. */
@@ -127,8 +128,8 @@ internal class ExtensionChangeDescriber(
     ): String {
         val kind = noun(row.dataset).replaceFirstChar(Char::uppercaseChar)
         val label = label(field.column)
-        val before = format(field.column, field.before)
-        val after = format(field.column, field.after)
+        val before = format(row.dataset, field.column, field.before)
+        val after = format(row.dataset, field.column, field.after)
         return when {
             subject != null -> {
                 stringResource(Res.string.sync_history_extension_changed_from, kind, subject, label.lowercase(), before, after)
@@ -177,16 +178,18 @@ internal class ExtensionChangeDescriber(
 
     @Composable
     private fun format(
+        dataset: String,
         field: String,
         value: CrdtValue?,
     ): String {
         if (value == null || value == CrdtValue.Null) return stringResource(Res.string.sync_value_none)
         if (value is CrdtValue.Number) return yesNo(value.value == 1.0)
-        return formatJson(field, (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) }.getOrNull() })
+        return formatJson(dataset, field, (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) }.getOrNull() })
     }
 
     @Composable
     private fun formatJson(
+        dataset: String,
         field: String,
         json: JsonElement?,
     ): String {
@@ -208,7 +211,7 @@ internal class ExtensionChangeDescriber(
             }
 
             primitive != null && primitive.isString -> {
-                readable(primitive.content)
+                readable(dataset, field, primitive.content)
             }
 
             primitive != null -> {
@@ -218,7 +221,7 @@ internal class ExtensionChangeDescriber(
             json is JsonArray && json.all { it is JsonPrimitive } -> {
                 json.joinToString(", ") {
                     (it as JsonPrimitive).let { item ->
-                        if (item.isString) readable(item.content) else item.content
+                        if (item.isString) readable(dataset, field, item.content) else item.content
                     }
                 }
             }
@@ -230,7 +233,13 @@ internal class ExtensionChangeDescriber(
     }
 
     /** An id as the name it stands for, and a date as the app shows dates. */
-    private fun readable(content: String) = names[content] ?: content.takeUnless(ISO_DATE::matches) ?: formatLiveDate(content)
+    private fun readable(
+        dataset: String,
+        field: String,
+        content: String,
+    ) = names[content]
+        ?: content.takeUnless(ISO_DATE::matches)?.let { state.conflictPrivacy.value(dataset, field, it) }
+        ?: formatLiveDate(content)
 
     private companion object {
         val NAME_FIELDS = listOf(NAME_FIELD, PAYEE_NAME_FIELD, "label", "title", "retailer")
