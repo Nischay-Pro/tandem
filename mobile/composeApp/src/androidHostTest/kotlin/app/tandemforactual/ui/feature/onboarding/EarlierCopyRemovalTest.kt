@@ -150,6 +150,7 @@ class EarlierCopyRemovalTest {
 
         compose.onAllNodesWithText("Remove").onLast().performClick()
         onPage = false
+        compose.waitForIdle()
 
         awaitRemoved()
         onPage = true
@@ -175,6 +176,7 @@ class EarlierCopyRemovalTest {
 
         compose.onNodeWithText("Keep").performClick()
         onPage = false
+        compose.waitForIdle()
 
         awaitKept()
     }
@@ -247,6 +249,8 @@ class EarlierCopyRemovalTest {
         onPage = false
         compose.waitForIdle()
         onPage = true
+        // The page has to be composed again, which a wait that only reads the disk never does.
+        compose.waitForIdle()
 
         awaitRemoved()
     }
