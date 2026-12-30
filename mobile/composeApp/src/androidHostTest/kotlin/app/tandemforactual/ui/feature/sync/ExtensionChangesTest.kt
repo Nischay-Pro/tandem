@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -113,10 +114,13 @@ class ExtensionChangesTest {
         composeTestRule.onNodeWithText("Undo").performClick()
         composeTestRule.waitUntil(5_000) { target() == 1_000_000L }
         composeTestRule.waitUntil(5_000) { session.transactions.undoNotice?.message == uiText(Res.string.sync_history_undo_done) }
-        waitForText("Undone")
+        // An undone row is read as one sentence, so it is found by that rather than by its texts.
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasContentDescription(". Undone. ", substring = true)).fetchSemanticsNodes().size == 1
+        }
 
         composeTestRule.waitUntil(5_000) {
-            composeTestRule.onAllNodes(hasText("target changed from", substring = true)).fetchSemanticsNodes().size == 2
+            composeTestRule.onAllNodes(hasText("target changed from", substring = true)).fetchSemanticsNodes().size == 1
         }
         composeTestRule.onAllNodes(hasText("target changed from", substring = true))[0].performClick()
         composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
@@ -179,6 +183,7 @@ class ExtensionChangesTest {
 
         composeTestRule.waitUntil(5_000) { session.transactions.undoNotice?.message == uiText(Res.string.sync_history_undo_gone) }
         composeTestRule.onAllNodes(hasText("Undone", substring = true)).assertCountEquals(0)
+        composeTestRule.onAllNodes(hasContentDescription("Undone", substring = true)).assertCountEquals(0)
     }
 
     @Test

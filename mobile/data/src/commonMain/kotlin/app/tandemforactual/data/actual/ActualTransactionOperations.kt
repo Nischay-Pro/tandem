@@ -47,6 +47,7 @@ class ActualTransactionOperations(
                 "(operation_id TEXT PRIMARY KEY, transaction_id TEXT NOT NULL, status TEXT NOT NULL, " +
                 "error_code TEXT, conflict_type TEXT, conflicting_fields TEXT NOT NULL DEFAULT '[]')",
         )
+        db.createOperationWrites()
     }
 
     fun find(operationId: String): OperationOutcome? =
@@ -84,12 +85,14 @@ class ActualTransactionOperations(
             val patch = MovedCategories(db).resolve(sent)
             val result = OperationResult(operationId, transactionId)
             val before = if (learnCategories) learning.categoriesBefore(ids.rowId(transactionId)) else emptyMap()
+            val after = writer.clock.clock.timestamp
             val outcome =
                 when (action) {
                     "create" -> create(result, patch)
                     "update", "delete" -> change(result, action, patch, baseSnapshot ?: invalidRequest("baseSnapshot is required"))
                     else -> invalidRequest("Unsupported action $action")
                 }
+            if (action == "update") writer.recordOperationWrites(operationId, ids.rowId(transactionId), after)
             if (learnCategories && outcome.status == OperationStatus.COMMITTED) learnFrom(transactionId, sent, before)
             db.execute(
                 "INSERT INTO tandem_operations " +

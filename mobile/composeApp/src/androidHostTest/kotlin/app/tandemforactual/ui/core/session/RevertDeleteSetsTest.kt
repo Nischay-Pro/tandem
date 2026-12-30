@@ -16,6 +16,7 @@ import app.tandemforactual.ui.generated.resources.session_undo_open_history
 import app.tandemforactual.ui.generated.resources.session_undo_partial
 import app.tandemforactual.ui.generated.resources.session_undo_partial_history
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
+import app.tandemforactual.ui.generated.resources.sync_history_undo_kept
 import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,6 +60,15 @@ class RevertDeleteSetsTest {
         assertEquals(
             uiText(Res.string.sync_history_undo_nothing) to InlineMessageKind.WARNING,
             outcome(history, "t1") { UndoResult(0, 1) }.message,
+        )
+    }
+
+    @Test
+    fun anEntryKeptDeletedIsSaidSo() {
+        val history = BudgetChangeHistory("node", listOf(set("a", delete("t1"))))
+        assertEquals(
+            uiText(Res.string.sync_history_undo_kept) to InlineMessageKind.WARNING,
+            outcome(history, "t1") { UndoResult(0, 0, kept = 1) }.message,
         )
     }
 

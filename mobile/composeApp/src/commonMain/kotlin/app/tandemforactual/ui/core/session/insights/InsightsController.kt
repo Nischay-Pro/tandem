@@ -10,6 +10,7 @@ import app.tandemforactual.api.client.discoverBudgetSchedules
 import app.tandemforactual.api.client.exportBudgetTransactions
 import app.tandemforactual.api.client.undoBudgetChange
 import app.tandemforactual.data.actual.DiscoveredSchedule
+import app.tandemforactual.data.actual.OwnEdit
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.TaggedPayment
@@ -22,6 +23,11 @@ import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 /** Read-only views of the budget: checkup, change history with undo, rule preview, CSV export and account inflows. */
 internal class InsightsController(
     private val apiClient: TandemApiClient,
+    private val ownEdits: suspend (String, List<String>) -> List<OwnEdit>,
+    private val waitingTexts: suspend (String) -> Set<String>?,
+    private val undoCall: suspend (String, String, String?) -> UndoResult = { budgetId, changeId, password ->
+        apiClient.undoBudgetChange(budgetId, changeId, password, { waitingTexts(budgetId) }) { ids -> ownEdits(budgetId, ids) }
+    },
     private val performBudgetAction: suspend (String, String?, UiText, suspend () -> Unit) -> Boolean,
 ) : BudgetCheckup by ApiBudgetCheckup(apiClient) {
     suspend fun loadAccountMovements(
@@ -76,10 +82,10 @@ internal class InsightsController(
         encryptionPassword: String?,
     ): UndoResult? {
         var result: UndoResult? = null
-        val done =
-            performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_undo_change_failed)) {
-                result = apiClient.undoBudgetChange(budgetId, changeId, encryptionPassword)
-            }
-        return result.takeIf { done }
+        // A refresh that fails afterwards doesn't take back an undo that already happened.
+        performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_undo_change_failed)) {
+            result = undoCall(budgetId, changeId, encryptionPassword)
+        }
+        return result
     }
 }

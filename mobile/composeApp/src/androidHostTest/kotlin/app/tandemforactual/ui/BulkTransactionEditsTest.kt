@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.core.session.transactions.deleteSelectionWithUndo
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
+import app.tandemforactual.ui.core.session.transactions.undoSentDeletes
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
@@ -41,6 +43,7 @@ import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.transactionWithParent
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_applied
+import app.tandemforactual.ui.generated.resources.session_api_device_offline
 import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
 import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
 import app.tandemforactual.ui.generated.resources.session_bulk_message_left_out
@@ -334,6 +337,18 @@ class BulkTransactionEditsTest {
 
             assertTrue(session.transactions.deleteTransactionsWithUndo(BUDGET, setOf("c1")))
             assertEquals(listOf("c1"), queued().map { it.recordId })
+        }
+
+    @Test
+    fun undoingASentDeleteWithoutANetworkSaysSoAtOnce() =
+        withBudget {
+            DeviceConnectivity.report(false)
+            try {
+                assertEquals(setOf("c1"), session.transactions.undoSentDeletes(repository, BUDGET, setOf("c1")))
+                assertEquals(uiText(Res.string.session_api_device_offline), session.transactions.undoNotice?.message)
+            } finally {
+                DeviceConnectivity.report(null)
+            }
         }
 
     @Test

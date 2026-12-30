@@ -11,7 +11,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-private val YEAR_REVIEW_TYPES = setOf(YearReviewSetting.TYPE, HiddenPurchase.TYPE)
+private val UNLISTED_TYPES = setOf(YearReviewSetting.TYPE, HiddenPurchase.TYPE, UndoneChange.TYPE)
 
 /**
  * Reads and writes one budget's planning records. Writes become per-field messages sealed with the budget's planning
@@ -101,14 +101,15 @@ class PlanningStore(
     /** Undoes one change set from [history], the way undoing a budget change does. */
     suspend fun undo(changeId: String): UndoResult {
         writeLock.requireWritable(budgetId)
-        return undoLog.undo(cipher, changeId)
+        val before = changeMark()
+        return undoLog.undo(cipher, changeId).also { it.wrote = before to changeMark() }
     }
 
     /** Records with changes extension sync hasn't stored yet. */
     fun pendingChanges(): Flow<List<PendingPlanningChange>> =
         combine(dao.observePending(budgetId), dao.observeRecordIds(budgetId)) { rows, _ ->
-            // What was chosen about the Year in review shows there, so it isn't listed as waiting.
-            rows.filter { it.recordType !in YEAR_REVIEW_TYPES }.groupBy { it.recordId }.map { (recordId, cells) ->
+            // Year in review choices show there, and marks of what was undone follow from another change.
+            rows.filter { it.recordType !in UNLISTED_TYPES }.groupBy { it.recordId }.map { (recordId, cells) ->
                 PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
             }
         }

@@ -6,6 +6,8 @@ data class FieldChange(
     val before: CrdtValue?,
     val after: CrdtValue,
     val timestamp: String,
+    /** When the change first wrote this cell; differs from [timestamp] when it wrote it more than once. */
+    val first: String = timestamp,
 )
 
 data class RowChange(
@@ -52,7 +54,30 @@ data class UndoResult(
     val missing: Int = 0,
     /** Cells whose earlier value the log doesn't hold, which undo leaves as the edit wrote them. */
     val unknown: Int = 0,
-)
+    /** Cells and added rows left because taking them back would do harm. */
+    val kept: Int = 0,
+    /** Those of [kept] left because they would use something deleted since. */
+    val gone: Int = 0,
+) {
+    /** The log timestamps the undo's own writes lie between: after the first, up to the second. */
+    var wrote: Pair<String, String>? = null
+}
+
+private fun ActualDatabase.currentRow(
+    dataset: String,
+    row: String,
+): Map<String, String?> {
+    val table = dataset.filter { it.isLetterOrDigit() || it == '_' }
+    return runCatching { first("SELECT * FROM $table WHERE id = ?", row) }.getOrNull()?.mapValues { it.value?.toString() }.orEmpty()
+}
+
+private fun fieldChange(
+    writes: List<CrdtMessage>,
+    before: CrdtValue?,
+): FieldChange {
+    val last = writes.last()
+    return FieldChange(last.column, before, last.value, last.timestamp.toString(), writes.first().timestamp.toString())
+}
 
 /** Reads Actual's change log (`messages_crdt`) as a history of edits, and reverts an edit by writing the earlier values. */
 class ActualChangeHistory(
@@ -105,11 +130,8 @@ class ActualChangeHistory(
                             RowChange(
                                 key.first,
                                 key.second,
-                                cells.groupBy { it.column }.values.map { writes ->
-                                    val last = writes.last()
-                                    FieldChange(last.column, valueBefore(writes.first()), last.value, last.timestamp.toString())
-                                },
-                                currentRow(key.first, key.second),
+                                cells.groupBy { it.column }.values.map { fieldChange(it, valueBefore(it.first())) },
+                                db.currentRow(key.first, key.second),
                                 tablesByRow.getValue(key.second).toSet() - key.first,
                             )
                         },
@@ -118,59 +140,87 @@ class ActualChangeHistory(
     }
 
     /** Writes back each changed cell's earlier value; a created row is deleted instead. */
-    fun undo(set: ChangeSet): UndoResult {
+    fun undo(
+        set: ChangeSet,
+        own: List<OwnEdit> = emptyList(),
+        waiting: Set<String>? = emptySet(),
+    ): UndoResult {
+        val ownEdits = OwnEdits(own, db)
         val transactions = set.rows.filter { it.dataset == "transactions" }
-        if (transactions.any { losesValue(it, "transferred_id") }) {
+        if (transactions.any { losesValue(it, "transferred_id", ownEdits) }) {
             throw ActualEditException("This change linked or unlinked a transfer that undo can’t restore. Edit the transaction instead.")
         }
-        if (transactions.size > 1 && transactions.any { losesValue(it, "amount") }) {
+        if (transactions.size > 1 && transactions.any { losesValue(it, "amount", ownEdits) }) {
             throw ActualEditException("Undo can’t tell what some of these amounts were before this change. Edit the transaction instead.")
         }
         var result = UndoResult(0, 0)
+        val before = writer.clock.clock.timestamp
         writer.batch {
-            set.rows.filter { it.dataset !in MAPPING_TABLES }.forEach { row ->
-                val undone = if (row.created) undoCreated(row) else undoFields(row)
+            val rows = set.rows.filter { it.dataset !in MAPPING_TABLES }
+            val changed = rows.filter { !it.created && !deletedSince(it) }.associateWith { befores(it, ownEdits) }
+            val plan = db.withoutHarm(set, changed, waiting)
+            rows.forEach { row ->
+                val undone =
+                    if (row.created) {
+                        undoCreated(row, plan)
+                    } else {
+                        plan.befores[row]?.let { undoFields(row, it, plan) } ?: UndoResult(0, 0, 1)
+                    }
                 result =
                     UndoResult(
                         result.reverted + undone.reverted,
                         result.skipped + undone.skipped,
                         result.missing + undone.missing,
                         result.unknown + undone.unknown,
+                        result.kept + undone.kept,
+                        result.gone + undone.gone,
                     )
             }
-            val stopped = writer.stopEmptySplits(set.rows)
-            result = result.copy(reverted = result.reverted + stopped, skipped = result.skipped - stopped)
-            TandemFileImports(db).remove(transactions.map { it.row })
+            result = result.withStopped(writer.stopEmptySplits(set.rows), plan.befores)
+            TandemFileImports(db).remove(transactions.map { it.row } - plan.kept)
         }
+        result.wrote = before.toString() to
+            writer.clock.clock.timestamp
+                .toString()
         return result
     }
 
-    /** Deletes a row the edit created, unless something deleted it since. */
-    private fun undoCreated(row: RowChange): UndoResult {
+    /** Deletes a row the edit created, unless something deleted it since or deleting it would do harm. */
+    private fun undoCreated(
+        row: RowChange,
+        plan: UndoPlan,
+    ): UndoResult {
         if (latest(row.dataset, row.row, "tombstone")?.second == CrdtValue.Number(1.0)) return UndoResult(0, 1)
+        if (row.row in plan.kept) {
+            val kept = if (row.row in plan.reported) 1 else 0
+            val deleted = (plan.gone[row] ?: 0) > 0 || row.row in plan.deletedAccount
+            return UndoResult(0, 0, kept = kept, gone = if (deleted) kept else 0)
+        }
         writer.update(row.dataset, row.row, mapOf("tombstone" to 1L))
         return UndoResult(1, 0)
     }
 
-    /** Writes back each field's earlier value, skipping fields changed again since and rows deleted since. */
-    private fun undoFields(row: RowChange): UndoResult {
-        if (deletedSince(row)) return UndoResult(0, 0, 1)
-        val fields = LinkedHashMap<String, Any?>()
-        var reverted = 0
-        var unknown = 0
-        for (field in row.fields) {
-            val current = latest(row.dataset, row.row, field.column)
-            val before = earlierValue(row, field) ?: splitValueBefore(row, field)
-            if (current?.first != field.timestamp) continue
-            if (before == null) {
-                if (row.dataset == "transactions" && field.column in EMPTY_AT_START) unknown++
-            } else {
-                fields[field.column] = before.value
-                reverted++
-            }
-        }
+    /** What each field not changed again since goes back to, or null when that can't be told. */
+    private fun befores(
+        row: RowChange,
+        own: OwnEdits,
+    ): Befores =
+        row.fields
+            .filter { latest(row.dataset, row.row, it.column)?.first == it.timestamp }
+            .associate { it.column to (earlierValue(row, it) ?: splitValueBefore(row, it) ?: own.before(row, it)) }
+
+    /** Writes back each known earlier value; for a transaction, the others are reported as kept or not known. */
+    private fun undoFields(
+        row: RowChange,
+        befores: Befores,
+        plan: UndoPlan,
+    ): UndoResult {
+        val kept = plan.left[row] ?: 0
+        val fields = befores.mapNotNull { (column, before) -> before?.let { column to it.value } }.toMap()
+        val unknown = if (row.dataset == "transactions") befores.size - fields.size - kept else 0
         writer.update(row.dataset, row.row, fields)
-        return UndoResult(reverted, row.fields.size - reverted - unknown, unknown = unknown)
+        val skipped = row.fields.size - fields.size - unknown - kept
+        return UndoResult(fields.size, skipped, unknown = unknown, kept = kept, gone = plan.gone[row] ?: 0)
     }
 
     private fun deletedSince(row: RowChange): Boolean =
@@ -183,11 +233,13 @@ class ActualChangeHistory(
     private fun losesValue(
         row: RowChange,
         column: String,
+        own: OwnEdits,
     ): Boolean =
         !row.created &&
             row.fields.any {
                 it.column == column &&
                     earlierValue(row, it) == null &&
+                    own.before(row, it) == null &&
                     latest(row.dataset, row.row, it.column)?.first == it.timestamp
             }
 
@@ -231,14 +283,6 @@ class ActualChangeHistory(
                 row,
                 column,
             )?.let { it["timestamp"] as String to CrdtValue.deserialize(it["value"] as String) }
-
-    private fun currentRow(
-        dataset: String,
-        row: String,
-    ): Map<String, String?> {
-        val table = dataset.filter { it.isLetterOrDigit() || it == '_' }
-        return runCatching { db.first("SELECT * FROM $table WHERE id = ?", row) }.getOrNull()?.mapValues { it.value?.toString() }.orEmpty()
-    }
 
     private fun valueBefore(message: CrdtMessage): CrdtValue? =
         db
@@ -292,7 +336,7 @@ private val CREATION_COLUMNS = listOf("acct", "date", "amount", "cleared", "reco
 private val EMPTY_AT_START =
     setOf("category", "description", "notes", "imported_description", "transferred_id", "parent_id", "error", "schedule")
 
-private class Restore(
+internal class Restore(
     val value: Any?,
 )
 
@@ -314,16 +358,25 @@ private fun splitValueBefore(
  * Turns back into one transaction each split in [rows] the undo left without parts, or its amount would count nowhere.
  * The log can't tell a transaction that was split from a split whose lines were edited, so what is left decides.
  */
-private fun ActualWriter.stopEmptySplits(rows: List<RowChange>): Int {
+private fun ActualWriter.stopEmptySplits(rows: List<RowChange>): List<String> {
     val empty =
         rows
             .filter { row -> row.dataset == "transactions" && !row.created && row.fields.any(::mayHaveStartedSplit) }
             .mapNotNull { db.first(EMPTY_SPLIT, it.row)?.get("id") as String? }
     empty.forEach { update("transactions", it, mapOf("isParent" to 0L)) }
-    return empty.size
+    return empty
 }
 
-private fun mayHaveStartedSplit(field: FieldChange): Boolean =
+/** Counts each split in [stopped] as reverted, taking it from the unknown or skipped count it was in. */
+private fun UndoResult.withStopped(
+    stopped: List<String>,
+    befores: Map<RowChange, Befores>,
+): UndoResult {
+    val asked = befores.count { (row, columns) -> row.row in stopped && "isParent" in columns }
+    return copy(reverted = reverted + stopped.size, skipped = skipped - (stopped.size - asked), unknown = unknown - asked)
+}
+
+internal fun mayHaveStartedSplit(field: FieldChange): Boolean =
     field.column == "isParent" && field.before == null && field.after == CrdtValue.Number(1.0)
 
 private const val EMPTY_SPLIT =

@@ -72,6 +72,9 @@ class ActualChangeHistoryTest {
         assertEquals(UndoResult(0, 3), history.undo(edit))
 
         now += 1_000
+        assertEquals(UndoResult(0, 0, kept = 1), history.undo(recent[2]))
+        writer.batch { writer.delete("transactions", transaction) }
+        now += 1_000
         assertEquals(UndoResult(1, 0), history.undo(recent[2]))
         assertEquals(1L, writer.value("payees", payee, "tombstone"))
         assertTrue(
@@ -84,6 +87,30 @@ class ActualChangeHistoryTest {
         )
         assertEquals(UndoResult(0, 1), history.undo(recent[2]))
         assertEquals(1, history.recent(limit = 1).size)
+    }
+
+    /** Gives [first] and [second] the accounts, amounts and payees of one transfer between two accounts. */
+    private fun makeTransferSides(
+        writer: ActualWriter,
+        first: String,
+        second: String,
+    ) {
+        val (from, to) =
+            listOf("Current account", "Savings").map { name ->
+                val account = writer.insert("accounts", mapOf("name" to name, "offbudget" to 0L))
+                account to writer.insert("payees", mapOf("name" to "", "transfer_acct" to account))
+            }
+        val amount = (writer.value("transactions", first, "amount") as Number).toLong()
+        writer.update("transactions", first, mapOf("acct" to from.first, "description" to to.second))
+        val other =
+            mapOf(
+                "acct" to to.first,
+                "description" to from.second,
+                "amount" to -amount,
+                "transferred_id" to first,
+                "tombstone" to 0L,
+            )
+        writer.update("transactions", second, other)
     }
 
     private fun ActualWriter.uncategorizedTransaction(date: Long): String {
@@ -371,7 +398,7 @@ class ActualChangeHistoryTest {
         }
         val moved = history.recent().first()
         assertTrue(moved.rows.none { it.created })
-        assertEquals(UndoResult(0, 2), history.undo(moved))
+        assertEquals(UndoResult(0, 1, unknown = 1), history.undo(moved))
         assertEquals(0L, writer.value("payees", payee, "tombstone"))
         assertEquals(0L, writer.value("transactions", transaction["id"] as String, "tombstone"))
 
@@ -466,6 +493,7 @@ class ActualChangeHistoryTest {
 
         now += 1_000
         writer.update("transactions", first, mapOf("transferred_id" to second, "tombstone" to 0L))
+        makeTransferSides(writer, first, second)
         now += 1_000
         writer.update("transactions", first, mapOf("transferred_id" to null))
         assertEquals(UndoResult(1, 0), history.undo(history.recent().first()))

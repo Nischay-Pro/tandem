@@ -92,10 +92,10 @@ internal class ExtensionChangeDescriber(
 
     @Composable
     fun details(row: RowChange): List<Pair<String, String>> =
-        visible(row).map { field ->
+        visible(row).mapNotNull { field ->
             val after = format(field.column, field.after)
-            val before = field.before?.takeUnless { it == CrdtValue.Null }
-            label(field.column) to (before?.let { "${format(field.column, it)} → $after" } ?: after)
+            val before = field.before?.takeUnless { it == CrdtValue.Null }?.let { format(field.column, it) }
+            (label(field.column) to (before?.let { "$it → $after" } ?: after)).takeUnless { field.before == field.after }
         }
 
     /** "Snoozed target for Groceries in December 2026"; null for other records or a category no longer known. */

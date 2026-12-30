@@ -102,7 +102,8 @@ internal class ChangeDescriber(
     }
 
     /**
-     * Each field that means something to people, with its value before and after; internal ids and order stay hidden.
+     * Each field that means something to people, with its value before and after; internal ids and order stay hidden, as
+     * does a field written with the value it had.
      * Among [severalRows], as Copy last month changes, each budget is named by its category and month.
      */
     @Composable
@@ -114,9 +115,15 @@ internal class ChangeDescriber(
             val label = if (severalRows) sentence.labelInSet(field.column, row) else sentence.label(field.column, row.dataset)
             label?.let { name ->
                 val after = format(field.column, field.after)
-                name to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
+                val before = field.before?.let { format(field.column, it) }
+                (name to (before?.let { "$it → $after" } ?: after)).takeUnless { field.before == field.after }
             }
         }
+
+    /** Which entry a row's details belong to, among several. A budget amount's own labels already say. */
+    @Composable
+    fun rowName(row: RowChange): String? =
+        if (row.dataset in BUDGET_TABLES) null else listOfNotNull(noun(row.dataset), subject(row)).joinToString(" ")
 
     @Composable
     private fun verb(rows: List<RowChange>) =
@@ -209,6 +216,7 @@ internal class ChangeDescriber(
     private fun formatNumberText(value: Double) = if (value == kotlin.math.floor(value)) value.toLong().toString() else value.toString()
 
     private companion object {
+        val BUDGET_TABLES = setOf("zero_budgets", "reflect_budgets")
         val MONEY_COLUMNS = setOf(AMOUNT_FIELD, BUDGETED_FIELD, "goal", "long_goal")
         val DATE_COLUMNS = setOf(DATE_FIELD, LOCAL_NEXT_DATE_COLUMN, BASE_NEXT_DATE_COLUMN)
         val FLAG_COLUMNS =

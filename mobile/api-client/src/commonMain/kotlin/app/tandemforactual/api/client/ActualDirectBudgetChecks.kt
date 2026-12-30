@@ -9,9 +9,11 @@ import app.tandemforactual.data.actual.ActualSignCheck
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.GoalTemplateEngine
 import app.tandemforactual.data.actual.HealthIssue
+import app.tandemforactual.data.actual.OwnEdit
 import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.SignCheckFinding
 import app.tandemforactual.data.actual.UndoResult
+import app.tandemforactual.data.actual.ownOperationIds
 import app.tandemforactual.data.store.requireWritable
 
 suspend fun ActualDirectBudget.signCheck(
@@ -57,7 +59,11 @@ suspend fun ActualDirectBudget.changeHistory(limit: Int): List<ChangeSet> {
 }
 
 /** Reverts one edit from the change history against freshly synced state, then uploads the reversal. */
-suspend fun ActualDirectBudget.undoChange(id: String): UndoResult =
+suspend fun ActualDirectBudget.undoChange(
+    id: String,
+    waiting: suspend () -> Set<String>?,
+    own: suspend (List<String>) -> List<OwnEdit>,
+): UndoResult =
     locked {
         writeLock.requireWritable(groupId)
         synchronize()
@@ -65,7 +71,7 @@ suspend fun ActualDirectBudget.undoChange(id: String): UndoResult =
         val set =
             history.recent(UNDO_SEARCH_LIMIT).firstOrNull { it.id == id }
                 ?: throw ActualEditException("This change is too old to undo", "change_not_found")
-        history.undo(set).also { synchronize() }
+        history.undo(set, own(set.ownOperationIds(db)), waiting()).also { syncWhenPossible() }
     }
 
 private const val UNDO_SEARCH_LIMIT = 200

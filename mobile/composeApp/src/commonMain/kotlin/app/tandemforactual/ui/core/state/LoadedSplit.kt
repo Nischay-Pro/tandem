@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.isWaitingDelete
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.CATEGORY_FIELD
 import app.tandemforactual.ui.core.ID_FIELD
@@ -89,7 +90,7 @@ private suspend fun LocalBudgetRepository.withPartsLeft(
     val parts = (body[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty()
     val left =
         parts.filterNot { part ->
-            (part as? JsonObject)?.id()?.let { findRecord(budgetId, TRANSACTION_RECORD, it) }?.localDeleted == true
+            (part as? JsonObject)?.id()?.let { isWaitingDelete(budgetId, it) } == true
         }
     if (left.size == parts.size) return record
     return record.copy(remoteJson = JsonObject(body + (SUBTRANSACTIONS_FIELD to JsonArray(left))).toString())

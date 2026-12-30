@@ -42,7 +42,7 @@ class ReadOnlyBudgetTest {
                 val refused = assertFailsWith<TandemApiException> { phone.edit("group") { it.createPayee("Blocked") } }
                 assertEquals(READ_ONLY_ERROR, refused.errorCode)
                 assertEquals(403, refused.httpStatus)
-                assertFailsWith<BudgetReadOnlyException> { budget.undoChange("any") }
+                assertFailsWith<BudgetReadOnlyException> { budget.undoChange("any", { emptySet() }) { emptyList() } }
                 assertFailsWith<BudgetReadOnlyException> { budget.bankSync(TODAY) }
                 assertFailsWith<BudgetReadOnlyException> { budget.submit("op", "tandem:x", "create", JsonObject(emptyMap()), null) }
                 assertFalse(phone.claimDueBankSync("group", null, AppPreferencesStore(cache), System.currentTimeMillis()))

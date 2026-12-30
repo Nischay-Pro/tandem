@@ -34,13 +34,27 @@ The list shows the latest 60 changes. Only edits made after this device first op
 1. Tap a change to open it, then tap **Undo this change**.
 2. Confirm with **Undo**.
 
-The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices, and the history keeps both. A change to a private record is reverted on this device only, and the confirmation says so. Undo the undo to redo it. Tandem then says what happened in a notice, and a change that was undone shows **Undone** under its title:
+The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices, and the history keeps both. A change to a private record is reverted on this device only, and the confirmation says so. Undo the undo to redo it. A change you undid shows **Undone** or **Partly undone** with an undo icon, and the undo is listed as **Undid: …**. With [Extension Sync](../tandem-extension.md), your other devices show this too; a change undone in another Actual app isn't marked. Tandem says what happened in a notice:
 
 - **Change undone.**
 - **Undone, except fields that were changed again later.**
 - **Nothing to undo. These fields were changed again later.**
+- **Undone, except fields whose earlier value isn't known.**
+- **Couldn't undo. What these fields were before isn't known.**
+- **Kept what is in use, and what would leave amounts that don't match or change a reconciled transaction.**
+- **Kept what would use something deleted.**
 - **Can't undo this change because what it changed was deleted.** Undo the deletion first to bring it back.
 - **Couldn't undo this change.**, or why it failed.
+
+For a transaction that came with the download, the earlier value is only known for edits made on this device. It isn't known for one that already was a split, a transfer or reconciled when you edited it. This device also forgets it after 90 days, when you use **Download again**, sign out or remove the budget from it, and it isn't known for two edits shown as one change.
+
+Undo also keeps something as it is, and says so, when taking it back would do harm:
+
+- A split or transfer whose lines would stop adding up, or whose sides would stop matching. Removed lines then stay removed, and added ones stay.
+- A transaction reconciled after the change: its amount, date, account and cleared state stay, and it isn't deleted.
+- A category, payee, account or schedule deleted since isn't put back, and a transaction isn't restored into a deleted account. A merged category or payee is still put back. When this is all that was kept, the message says **Kept what would use something deleted.**
+
+An account, payee, category or category group you added stays while a transaction or rule uses it, including a change still waiting on this device. A category also stays while it has a budgeted amount or a goal, or while **Roll overspending into next month** (in a tracking budget, **Roll the balance into next month**) is on for it, and a group stays while a category is in it. A schedule you added stays while an action on it is waiting. What a kept transaction uses stays too. Other fields, such as notes, are still restored. A message about an earlier value that isn't known means this device doesn't have what a field held before.
 
 After saving a savings goal or debt details, removing a transaction template, deleting a saved search or marking a reimbursement received, the notice offers **Undo**. After undoing, it offers **Redo**.
 

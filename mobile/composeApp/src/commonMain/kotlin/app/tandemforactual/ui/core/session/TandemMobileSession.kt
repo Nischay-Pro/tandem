@@ -26,6 +26,8 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.data.store.ownTransactionEdits
+import app.tandemforactual.data.store.textsNamedByWaitingWrites
 import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -94,7 +96,11 @@ internal class TandemMobileSession(
 
     /** Budget checkup, change history, rule preview and export. */
     override val insights =
-        InsightsController(apiClient) { budgetId, password, message, action ->
+        InsightsController(
+            apiClient,
+            { budgetId, ids -> repository?.ownTransactionEdits(budgetId, ids).orEmpty() },
+            { budgetId -> repository.let { if (it == null) emptySet() else it.textsNamedByWaitingWrites(budgetId) } },
+        ) { budgetId, password, message, action ->
             feedback.performBudgetAction(budgetId, password, message, action = action)
         }
 

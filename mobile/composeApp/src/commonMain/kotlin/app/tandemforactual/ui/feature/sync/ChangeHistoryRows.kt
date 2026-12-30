@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.actual.ChangeSet
+import app.tandemforactual.data.planning.Undone
 import app.tandemforactual.ui.core.ACCOUNTS_SCOPE
 import app.tandemforactual.ui.core.CATEGORIES_FIELD
 import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
@@ -43,7 +44,6 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -57,7 +57,6 @@ import app.tandemforactual.ui.generated.resources.sync_history_error_title
 import app.tandemforactual.ui.generated.resources.sync_history_hide_details
 import app.tandemforactual.ui.generated.resources.sync_history_show_details
 import app.tandemforactual.ui.generated.resources.sync_history_undo_action
-import app.tandemforactual.ui.generated.resources.sync_history_undone_label
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.LayoutDashboard
@@ -146,9 +145,9 @@ private fun DayHeader(isoDay: String) {
 internal fun ChangeRow(
     set: ChangeSet,
     texts: ChangeTexts,
+    look: UndoLook,
     deviceLabel: String,
     expanded: Boolean,
-    undone: Boolean,
     canUndo: Boolean,
     undoing: Boolean,
     onToggle: () -> Unit,
@@ -166,11 +165,11 @@ internal fun ChangeRow(
                 onClick = onToggle,
             ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
     ) {
-        ChangeRowHeader(set, texts, if (undone) stringResource(Res.string.sync_history_undone_label, deviceLabel) else deviceLabel)
+        ChangeRowHeader(set, look, deviceLabel)
         AnimatedReveal(visible = expanded) {
             Column(Modifier.padding(top = TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 ChangeRowDetails(set, texts)
-                if (!undone) {
+                if (look.undone != Undone.WHOLE) {
                     TandemActionButton(
                         stringResource(Res.string.sync_history_undo_action),
                         TandemActionButtonTone.NEUTRAL,
@@ -189,28 +188,25 @@ internal fun ChangeRow(
 @Composable
 private fun ChangeRowHeader(
     set: ChangeSet,
-    texts: ChangeTexts,
+    look: UndoLook,
     deviceLabel: String,
 ) {
     val palette = tandemPalette
-    val primary = set.rows.first()
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(40.dp).clip(CircleShape).background(palette.surface), contentAlignment = Alignment.Center) {
-            Icon(datasetIcon(primary.dataset), null, Modifier.size(TandemIconSize.medium), tint = palette.text)
-        }
+    val meta = "${platformFormatTimeAtEpochMilliseconds(set.millis)} · $deviceLabel"
+    Row(rowSentence(set, look, meta), verticalAlignment = Alignment.CenterVertically) {
+        ChangeRowIcon(if (look.isUndo) Lucide.Undo2 else datasetIcon(set.rows.first().dataset), badged = look.undone != null)
         Column(Modifier.weight(1f).padding(start = TandemSpacing.medium)) {
             Text(
-                texts.title(set),
-                color = palette.text,
+                look.title,
+                color = if (look.undone == Undone.WHOLE) palette.muted else palette.text,
                 fontSize = TandemTypography.action,
                 fontWeight = FontWeight.Medium,
             )
-            Text(
-                "${platformFormatTimeAtEpochMilliseconds(set.millis)} · $deviceLabel",
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-            )
+            Text(meta, color = palette.muted, fontSize = TandemTypography.label)
             if (set.extension) ExtensionChangeLabel(Modifier.padding(top = TandemSpacing.xxSmall))
+            AnimatedReveal(visible = look.undone != null) {
+                UndoneLabel(look.undone ?: Undone.WHOLE, Modifier.padding(top = TandemSpacing.xxSmall))
+            }
         }
     }
 }
@@ -222,7 +218,11 @@ private fun ChangeRowDetails(
 ) {
     val palette = tandemPalette
     set.rows.take(MAX_DETAIL_ROWS).forEach { row ->
-        texts.details(set, row).forEach { (label, value) ->
+        val details = texts.details(set, row)
+        texts.rowName(set, row)?.takeIf { details.isNotEmpty() }?.let { name ->
+            Text(name, color = palette.text, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.Medium)
+        }
+        details.forEach { (label, value) ->
             Row(Modifier.fillMaxWidth().heightIn(min = 24.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(label, Modifier.weight(DETAIL_LABEL_WEIGHT), color = palette.muted, fontSize = TandemTypography.compactBody)
                 Text(
