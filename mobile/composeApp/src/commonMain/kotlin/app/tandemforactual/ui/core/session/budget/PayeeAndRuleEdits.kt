@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.createBudgetPayee
 import app.tandemforactual.api.client.createBudgetRule
 import app.tandemforactual.api.client.manageBudgetRule
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.latestCategoryForPayee
 import app.tandemforactual.ui.core.ACTION_FIELD
 import app.tandemforactual.ui.core.CATEGORY_ID_FIELD
@@ -225,9 +226,10 @@ internal suspend fun BudgetEdits.createQueuedBudgetPayee(request: QueuedBudgetRe
 internal suspend fun BudgetEdits.suggestedCategoryForPayee(
     budgetId: String,
     payeeId: String,
+    budgetRules: List<BudgetRecordEntity> = host.ruleRecords,
 ): String? {
     if (budgetId.isBlank() || payeeId.isBlank()) return null
-    defaultCategoryRulesByPayee(host.ruleRecords)[payeeId]?.singleOrNull()?.let { return it }
+    defaultCategoryRulesByPayee(budgetRules)[payeeId]?.singleOrNull()?.let { return it }
     return host.repository?.latestCategoryForPayee(budgetId, payeeId)
 }
 

@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.deleteBudgetRule
@@ -70,6 +71,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
 import app.tandemforactual.ui.generated.resources.checkup_hide
 import app.tandemforactual.ui.generated.resources.checkup_merge_failed
+import app.tandemforactual.ui.generated.resources.checkup_merge_notice
 import app.tandemforactual.ui.generated.resources.checkup_not_shown
 import app.tandemforactual.ui.generated.resources.checkup_show
 import app.tandemforactual.ui.generated.resources.checkup_show_more
@@ -252,10 +254,15 @@ private fun RuleFindingActions(
             onDone()
             scope.launch {
                 val edits = mobileSession.budgetEdits
-                val kept = shown.merged?.let { edits.editBudgetRule(budgetId, shown.ruleId, it, password) } ?: true
-                val merged = kept && shown.related.all { edits.deleteBudgetRule(budgetId, it, password) }
+                val merged =
+                    // Not finishingEdit: a rule changed whose sync failed still leaves the duplicates to delete.
+                    mobileSession.finishing(budgetId, notice = { uiText(Res.string.checkup_merge_notice) }) { budget ->
+                        val kept = shown.merged?.let { edits.editBudgetRule(budget, shown.ruleId, it, password) } ?: true
+                        val done = kept && shown.related.all { edits.deleteBudgetRule(budget, it, password) }
+                        if (done) mobileSession.insights.dropRuleFindings(setOf(shown.key))
+                        done
+                    }
                 if (merged) {
-                    mobileSession.insights.dropRuleFindings(setOf(shown.key))
                     onChanged()
                 } else {
                     onFailure(mobileSession.budgetActionMessage?.load(state.namesHidden) ?: mergeFailed)

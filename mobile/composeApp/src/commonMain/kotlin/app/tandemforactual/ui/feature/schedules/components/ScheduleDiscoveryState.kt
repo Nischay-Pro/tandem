@@ -27,7 +27,10 @@ internal class ScheduleDiscoveryState {
     /** Adds the chosen payments; each one added leaves the list, so trying again after a failure never adds it twice. */
     suspend fun addChosen(create: suspend (DiscoveredSchedule) -> Boolean) {
         val found = results ?: return
+        val search = attempt
         val created = selected.sorted().filter { index -> found.getOrNull(index)?.let { create(it) } == true }
+        // A search opened meanwhile has its own list, which these positions don't belong to.
+        if (attempt != search) return
         selected = selected - created.toSet()
         added = added + created
         if (selected.isEmpty()) visible = false

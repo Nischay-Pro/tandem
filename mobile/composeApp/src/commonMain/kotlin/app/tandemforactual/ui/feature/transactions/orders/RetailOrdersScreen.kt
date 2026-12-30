@@ -169,9 +169,11 @@ private fun OrderReviewSection(
         }
     }
     OrderReviewActions(current, current.finished(orders), editable, onConfirmAll = {
+        // The rules of the budget these orders are in, however long the writes before them take.
+        val rules = session.ruleRecords
         scope.launch {
             session.finishing(budgetId) { budget ->
-                val picks = current.ready.map { session.orderPick(budget, it, it.candidates.first(), learned) }
+                val picks = current.ready.map { session.orderPick(budget, it, it.candidates.first(), learned, rules) }
                 session.confirmOrderPicks(budget, picks, learn = false)
             }
         }

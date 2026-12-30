@@ -1,5 +1,9 @@
 package app.tandemforactual.ui
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -23,7 +27,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.rules.BudgetCategoryLearning
 import app.tandemforactual.ui.feature.sharedbills.TaggingRulesCard
+import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
@@ -73,8 +79,7 @@ class SaveStaysOnItsBudgetTest {
             startMonth = "2026-11",
         )
 
-    @Test
-    fun rulesAndTheirBillStayInTheBudgetTheyWereAskedFor() {
+    private fun signInWithTheBill() {
         runBlocking {
             val preferences = AppPreferencesStore(database)
             seedCachedBudget(LocalBudgetRepository(database) { 1_000L }, preferences, withPendingWrite = false, saveOwner = false)
@@ -83,6 +88,88 @@ class SaveStaysOnItsBudgetTest {
             session.loadBudgets()
             session.planning.saveSharedBill(FIRST, bill)
         }
+    }
+
+    @Test
+    fun aPaymentTextChangedWhileItsRuleIsMadeStillNeedsOne() {
+        signInWithTheBill()
+        var reports = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TaggingRulesCard(state, session, bill, { reports++ }, {})
+            }
+        }
+        val answer = CompletableDeferred<Unit>()
+        server.hold = answer
+
+        composeTestRule.onNodeWithText("Create tagging rules").performClick()
+        composeTestRule.waitUntil(30_000) { server.held.isCompleted }
+        val renamed = bill.members.map { if (it.tag == "rent-alex") it.copy(matchText = "Transfer from Alex") else it }
+        runBlocking { session.planning.saveSharedBill(FIRST, bill.copy(members = renamed)) }
+        answer.complete(Unit)
+
+        composeTestRule.waitUntil(30_000) { reports == 1 }
+        runBlocking {
+            val saved = checkNotNull(session.planning.planningStore(FIRST)).sharedBills().first().single()
+            assertEquals(listOf(false, true), saved.members.map { it.ruleCreated })
+        }
+    }
+
+    @Test
+    fun rulesAreNotAskedForAgainFromACardOpenedWhileTheyAreMade() {
+        signInWithTheBill()
+        var here by mutableStateOf(true)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                if (here) TaggingRulesCard(state, session, bill, {}, {})
+            }
+        }
+        val answer = CompletableDeferred<Unit>()
+        server.hold = answer
+        composeTestRule.onNodeWithText("Create tagging rules").performClick()
+        composeTestRule.waitUntil(30_000) { server.held.isCompleted }
+
+        composeTestRule.runOnIdle { here = false }
+        composeTestRule.waitForIdle()
+        composeTestRule.runOnIdle { here = true }
+
+        composeTestRule.onNodeWithText("Create tagging rules").assertIsNotEnabled()
+        answer.complete(Unit)
+
+        // The work runs on to its end here, as tearing the test down can't end it on the blocked main thread.
+        composeTestRule.waitUntil(30_000) {
+            runBlocking {
+                val saved = checkNotNull(session.planning.planningStore(FIRST)).sharedBills().first().single()
+                saved.members.all { it.ruleCreated }
+            }
+        }
+        composeTestRule.waitForIdle()
+    }
+
+    @Test
+    fun aSwitchSentAsItsPageIsLeftIsStillSaved() {
+        signInWithTheBill()
+        var here by mutableStateOf(true)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                if (here) BudgetCategoryLearning(true, state, session)
+            }
+        }
+        val answer = CompletableDeferred<Unit>()
+        server.hold = answer
+
+        composeTestRule.onNodeWithText("Learn categories", substring = true).performClick()
+        composeTestRule.waitUntil(30_000) { server.held.isCompleted }
+        composeTestRule.runOnIdle { here = false }
+        composeTestRule.waitForIdle()
+        answer.complete(Unit)
+
+        composeTestRule.waitUntil(30_000) { session.learning.enabledForBudget(FIRST) == false }
+    }
+
+    @Test
+    fun rulesAndTheirBillStayInTheBudgetTheyWereAskedFor() {
+        signInWithTheBill()
         var reports = 0
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {

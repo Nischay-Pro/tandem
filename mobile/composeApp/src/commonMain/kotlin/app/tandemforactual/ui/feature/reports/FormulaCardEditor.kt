@@ -79,6 +79,8 @@ import app.tandemforactual.ui.generated.resources.reports_formula_preview
 import app.tandemforactual.ui.generated.resources.reports_formula_save
 import app.tandemforactual.ui.generated.resources.reports_formula_saved
 import app.tandemforactual.ui.generated.resources.reports_formula_saving
+import app.tandemforactual.ui.generated.resources.session_formula_card_delete_failed
+import app.tandemforactual.ui.generated.resources.session_formula_card_save_failed
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
@@ -86,6 +88,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Where the formula card editor sends its changes; each returns whether Actual's copy on this device changed. */
@@ -101,6 +104,14 @@ internal interface FormulaCardWrites {
     suspend fun delete(cardId: String): Boolean
 
     suspend fun restore(cardId: String): Boolean
+
+    /** Runs a save or delete with what follows it, so closing the editor can't cancel it; [failure] says it didn't work. */
+    suspend fun finishing(
+        failure: StringResource,
+        write: suspend () -> Boolean,
+    ) {
+        write()
+    }
 }
 
 /** What the editor needs from the screen around it. */
@@ -210,10 +221,15 @@ private suspend fun save(
     editor: FormulaCardEditorState,
     context: FormulaEditorContext,
 ) {
-    val done = context.writes.save(editor.pageId, editor.cardId, editor.current) ?: return
-    editor.close()
-    context.showUndo(uiText(if (done.added) Res.string.reports_formula_added else Res.string.reports_formula_saved)) {
-        context.writes.undoSave(done)
+    context.writes.finishing(Res.string.session_formula_card_save_failed) {
+        val done = context.writes.save(editor.pageId, editor.cardId, editor.current)
+        if (done != null) {
+            editor.close()
+            context.showUndo(uiText(if (done.added) Res.string.reports_formula_added else Res.string.reports_formula_saved)) {
+                context.writes.undoSave(done)
+            }
+        }
+        done != null
     }
 }
 
@@ -222,9 +238,14 @@ private suspend fun delete(
     context: FormulaEditorContext,
 ) {
     val id = editor.cardId ?: return
-    if (!context.writes.delete(id)) return
-    editor.close()
-    context.showUndo(uiText(Res.string.reports_formula_deleted)) { context.writes.restore(id) }
+    context.writes.finishing(Res.string.session_formula_card_delete_failed) {
+        context.writes.delete(id).also { deleted ->
+            if (deleted) {
+                editor.close()
+                context.showUndo(uiText(Res.string.reports_formula_deleted)) { context.writes.restore(id) }
+            }
+        }
+    }
 }
 
 @Composable

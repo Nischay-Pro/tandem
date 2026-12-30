@@ -25,6 +25,7 @@ import app.tandemforactual.ui.feature.accounts.LoanPaymentAttempt
 import app.tandemforactual.ui.feature.accounts.LoanPaymentStep
 import app.tandemforactual.ui.feature.accounts.writeLoanPaymentStep
 import app.tandemforactual.ui.feature.sharedbills.recordPayment
+import app.tandemforactual.ui.feature.sharedbills.shareTarget
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
 import app.tandemforactual.ui.generated.resources.session_transaction_add_rejected
@@ -400,7 +401,9 @@ class NewTransactionOfflineTest {
             val bill = SharedBill("rent", "Rent", "rent", listOf(member), startMonth = "2026-11")
 
             val saved =
-                withTimeout(WAIT_MILLIS) { device.session.recordPayment(state, bill, member, account, 1000L, "2026-11-12", "") }
+                withTimeout(
+                    WAIT_MILLIS,
+                ) { device.session.recordPayment(state.shareTarget(), bill, member, account, 1000L, "2026-11-12", "") }
 
             assertFalse(saved)
             assertEquals(emptyList(), PendingBillTags.shown(BUDGET, bill.tag, emptyList()))

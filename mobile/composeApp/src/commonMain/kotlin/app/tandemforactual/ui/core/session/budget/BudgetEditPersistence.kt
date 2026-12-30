@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.save
+import app.tandemforactual.ui.core.session.storageSwappedSinceAsked
 import app.tandemforactual.ui.core.session.unlessSending
 import app.tandemforactual.ui.core.session.withCreatedIds
 import app.tandemforactual.ui.core.session.withoutChoice
@@ -171,6 +172,10 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         return false
     }
     return budgetQueuePersistenceMutex.withLock {
+        if (host.storageSwappedSinceAsked()) {
+            host.feedback.budgetActionMessage = uiText(Res.string.session_change_save_failed)
+            return@withLock false
+        }
         persistOutsideOpenStorage(transform)?.let { return@withLock it }
         val created = host.repository?.createdRecordIds().orEmpty()
         val transformed =

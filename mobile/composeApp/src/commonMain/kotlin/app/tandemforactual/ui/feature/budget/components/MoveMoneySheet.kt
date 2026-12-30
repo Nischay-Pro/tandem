@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -356,13 +357,19 @@ private fun submitMove(
         }
     val edit = EditIdentity()
     scope.launch {
-        val moved = state.submitting("move-money") { mobileSession.applyMoneyMove(target, move, edit) }
-        haptics.performResult(moved)
-        if (moved) {
-            sheets.showMoveMoneyDialog = false
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) {
-                mobileSession.undoMoneyMove(target, move, edit.operationId)
+        val moved =
+            state.submitting("move-money") {
+                mobileSession.finishing(target.budgetId) { budget ->
+                    mobileSession.applyMoneyMove(target, move, edit).also { moved ->
+                        if (moved) {
+                            mobileSession.transactions.showUndoNotice(message, budget) {
+                                mobileSession.undoMoneyMove(target, move, edit.operationId)
+                            }
+                        }
+                    }
+                }
             }
-        }
+        haptics.performResult(moved)
+        if (moved) sheets.showMoveMoneyDialog = false
     }
 }

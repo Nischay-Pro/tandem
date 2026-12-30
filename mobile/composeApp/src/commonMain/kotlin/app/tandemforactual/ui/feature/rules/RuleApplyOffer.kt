@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.stringValue
@@ -124,19 +125,39 @@ internal fun rememberApplyRuleOffer(
                     .map { it.id }
             }
         }
+    ApplyRuleOfferDialog(offer, state, mobileSession)
+    return offer
+}
+
+/** Asks whether to apply a saved rule to what it matches, once [offer] found something. */
+@Composable
+internal fun ApplyRuleOfferDialog(
+    offer: ApplyRuleOffer,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
     val scope = rememberCoroutineScope()
-    val request = offer.request ?: return offer
+    val request = offer.request ?: return
     val verb = uiText(Res.string.rules_applied)
     ApplyRuleDialog(request.ids.size, request.searchedAll, onDismiss = offer::finish) {
+        val budgetId = state.selectedBudgetId
         scope.launch {
-            val budgetId = state.selectedBudgetId
-            if (!mobileSession.transactions.applyBulkEdits(budgetId, request.ids, request.edits, verb)) {
-                mobileSession.transactionWriteMessage?.let { mobileSession.transactions.showNotice(it, budgetId, InlineMessageKind.ERROR) }
+            mobileSession.finishing(budgetId, failed = { false }) { budget ->
+                val applied = mobileSession.transactions.applyBulkEdits(budget, request.ids, request.edits, verb)
+                if (!applied) {
+                    mobileSession.transactionWriteMessage?.let {
+                        mobileSession.transactions.showNotice(
+                            it,
+                            budget,
+                            InlineMessageKind.ERROR,
+                        )
+                    }
+                }
+                applied
             }
             offer.finish()
         }
     }
-    return offer
 }
 
 private suspend fun transactionCount(

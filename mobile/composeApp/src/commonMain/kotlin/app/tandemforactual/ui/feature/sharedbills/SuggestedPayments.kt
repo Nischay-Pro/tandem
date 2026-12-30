@@ -71,8 +71,14 @@ internal fun SuggestedPayments(
             SuggestionRow(
                 state,
                 suggestion,
-                onDismiss = { save(payment.id) { mobileSession.dismissShare(state, bill, payment.id) } },
-                onTag = { member -> save(payment.id) { mobileSession.confirmShare(state, bill, member, payment) } },
+                onDismiss = {
+                    val budgetId = state.selectedBudgetId
+                    save(payment.id) { mobileSession.dismissShare(budgetId, bill, payment.id) }
+                },
+                onTag = { member ->
+                    val target = state.shareTarget()
+                    save(payment.id) { mobileSession.confirmShare(target, bill, member, payment) }
+                },
             )
         }
     }

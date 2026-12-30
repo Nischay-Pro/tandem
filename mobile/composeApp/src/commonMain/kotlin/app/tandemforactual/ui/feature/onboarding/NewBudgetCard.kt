@@ -12,7 +12,9 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.restoreBudgetAsNew
 import app.tandemforactual.ui.core.EMPTY_BUDGET
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -101,7 +103,12 @@ private fun NewBudgetSheet(
                         busy = true
                         error = null
                         scope.launch {
-                            val created = createEmptyBudget(mobileSession, name)
+                            val created =
+                                mobileSession.finishing(
+                                    "",
+                                    failed = { it == null },
+                                    notice = { uiText(Res.string.setup_new_budget_failed) },
+                                ) { createEmptyBudget(mobileSession, name) }
                             busy = false
                             if (created == null) error = getString(Res.string.setup_new_budget_failed) else onCreated(created)
                         }

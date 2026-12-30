@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.session.budget.editBudgetRule
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.session.showsBudget
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
@@ -63,6 +64,8 @@ import app.tandemforactual.ui.generated.resources.rules_editor_update_server
 import app.tandemforactual.ui.generated.resources.rules_new_rule
 import app.tandemforactual.ui.generated.resources.rules_problem_unreadable
 import app.tandemforactual.ui.generated.resources.rules_save_rule
+import app.tandemforactual.ui.generated.resources.session_rule_add_failed
+import app.tandemforactual.ui.generated.resources.session_rule_save_failed
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.stringResource
@@ -258,8 +261,9 @@ private fun RuleDraftEditor(
                 error = (it as? RuleDraftProblem)?.text ?: uiText(Res.string.rules_problem_unreadable)
                 return@SaveRuleButton
             }
+        val budgetId = state.selectedBudgetId
         scope.launch {
-            if (state.submitting(RULE_FORM) { saveRule(mobileSession, state.selectedBudgetId, ruleId, body, password) }) {
+            if (state.submitting(RULE_FORM) { saveRule(mobileSession, budgetId, ruleId, body, password) }) {
                 onSaved(saved)
                 apply.offer(body, onDone)
             }
@@ -317,9 +321,13 @@ private suspend fun saveRule(
     ruleId: String,
     body: JsonObject,
     password: String?,
-): Boolean =
-    if (ruleId.isBlank()) {
-        mobileSession.budgetEdits.createBudgetRule(budgetId, body, password)
-    } else {
-        mobileSession.budgetEdits.editBudgetRule(budgetId, ruleId, body, password)
+): Boolean {
+    val failure = if (ruleId.isBlank()) Res.string.session_rule_add_failed else Res.string.session_rule_save_failed
+    return mobileSession.finishingEdit(budgetId, failure) { budget ->
+        if (ruleId.isBlank()) {
+            mobileSession.budgetEdits.createBudgetRule(budget, body, password)
+        } else {
+            mobileSession.budgetEdits.editBudgetRule(budget, ruleId, body, password)
+        }
     }
+}

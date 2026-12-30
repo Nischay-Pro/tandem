@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.updateCustomHeaders
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.server_custom_headers_detail
 import app.tandemforactual.ui.generated.resources.server_headers_one_per_line
 import app.tandemforactual.ui.generated.resources.server_headers_saved
 import app.tandemforactual.ui.generated.resources.server_save_headers
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -77,7 +79,11 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
                 val headers = parsed.getOrNull() ?: return@TandemActionButton
                 saving = true
                 scope.launch {
-                    mobileSession.updateCustomHeaders(headers)
+                    val failure = { mobileSession.credentialStorageError ?: uiText(Res.string.session_change_save_failed) }
+                    mobileSession.finishing("", notice = failure) {
+                        mobileSession.updateCustomHeaders(headers)
+                        mobileSession.credentialStorageError == null
+                    }
                     outcome =
                         mobileSession.credentialStorageError?.let { it to InlineMessageKind.WARNING }
                             ?: (uiText(Res.string.server_headers_saved) to InlineMessageKind.SUCCESS)

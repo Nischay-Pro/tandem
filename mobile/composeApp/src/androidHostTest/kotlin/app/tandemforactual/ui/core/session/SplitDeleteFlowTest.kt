@@ -231,14 +231,16 @@ class SplitDeleteFlowTest {
         }
 
     /** An Actual server with one empty budget that downloads and syncs. */
-    class PlainActualServer {
+    class PlainActualServer(
+        database: ByteArray = File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes(),
+    ) {
         @Volatile var down = false
 
         /** While set, the next sync says it arrived on [held] and waits for this. */
         @Volatile var hold: CompletableDeferred<Unit>? = null
         val held = CompletableDeferred<Unit>()
 
-        private val archive = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
+        private val archive = ZipArchive.write(mapOf("db.sqlite" to database))
         private val messages = linkedMapOf<String, MessageEnvelope>()
         private var merkle = MerkleTrie.fromJson("{}")
 

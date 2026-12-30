@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetMonthBody
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
@@ -183,14 +184,20 @@ private fun saveAssignedAmount(
         }
     val edit = EditIdentity()
     scope.launch {
-        val saved = state.submitting("assign-amount") { mobileSession.applyMoneyMove(target, move, edit) }
-        haptics.performResult(saved)
-        if (saved) {
-            sheets.showAssignedAmountDialog = false
-            mobileSession.transactions.showUndoNotice(message, target.budgetId) {
-                mobileSession.undoMoneyMove(target, move, edit.operationId)
+        val saved =
+            state.submitting("assign-amount") {
+                mobileSession.finishing(target.budgetId) { budget ->
+                    mobileSession.applyMoneyMove(target, move, edit).also { saved ->
+                        if (saved) {
+                            mobileSession.transactions.showUndoNotice(message, budget) {
+                                mobileSession.undoMoneyMove(target, move, edit.operationId)
+                            }
+                        }
+                    }
+                }
             }
-        }
+        haptics.performResult(saved)
+        if (saved) sheets.showAssignedAmountDialog = false
     }
 }
 

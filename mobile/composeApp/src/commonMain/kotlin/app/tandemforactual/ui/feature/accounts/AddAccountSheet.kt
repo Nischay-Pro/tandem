@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -134,17 +135,21 @@ private fun AddAccountSheetActions(
         onClick = {
             if (!keypad.commit()) return@SheetActions
             val balanceMinor = startingBalanceMinor(sheet.balance) ?: return@SheetActions
+            val budgetId = state.selectedBudgetId
+            val password = state.encryptedPassword.takeIf { it.isNotBlank() }
             scope.launch {
                 val created =
-                    mobileSession.budgetEdits.createBudgetAccount(
-                        state.selectedBudgetId,
-                        sheet.name,
-                        sheet.offBudget,
-                        sheet.groupId.ifBlank { null },
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                        sheet.kind,
-                        balanceMinor,
-                    )
+                    mobileSession.finishing(budgetId) { budget ->
+                        mobileSession.budgetEdits.createBudgetAccount(
+                            budget,
+                            sheet.name,
+                            sheet.offBudget,
+                            sheet.groupId.ifBlank { null },
+                            password,
+                            sheet.kind,
+                            balanceMinor,
+                        )
+                    }
                 if (created) sheet.visible = false
             }
         },

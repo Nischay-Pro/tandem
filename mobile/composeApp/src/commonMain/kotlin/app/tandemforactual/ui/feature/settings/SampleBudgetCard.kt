@@ -8,7 +8,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -19,6 +22,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import app.tandemforactual.ui.generated.resources.settings_sample_data
 import app.tandemforactual.ui.generated.resources.settings_sample_data_detail
 import app.tandemforactual.ui.generated.resources.settings_sample_remove
@@ -51,10 +55,20 @@ internal fun SampleBudgetCard(
                     enabled = !removing,
                 ) {
                     removing = true
+                    val sample = state.selectedBudgetId
+                    val forget = {
+                        if (state.selectedBudgetId == sample) {
+                            state.selectedBudgetId = ""
+                            state.selectedBudget = ""
+                        }
+                    }
                     scope.launch {
-                        mobileSession.removeBudgetFromDevice(state.selectedBudgetId, vault = null)
-                        state.selectedBudgetId = ""
-                        state.selectedBudget = ""
+                        var error: UiText? = null
+                        mobileSession.finishing(sample, notice = { error ?: uiText(Res.string.session_change_save_failed) }) { budget ->
+                            error = mobileSession.removeBudgetFromDevice(budget, vault = null)
+                            forget()
+                            error == null
+                        }
                         navigation.reset(AppRoute.WELCOME)
                     }
                 }

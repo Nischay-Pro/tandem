@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions.orders
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.orders.OrderMatch
 import app.tandemforactual.data.orders.OrderMatchKind
 import app.tandemforactual.data.orders.OrderMatching
@@ -44,10 +45,12 @@ internal suspend fun TandemMobileSession.orderPick(
     match: OrderMatch,
     transaction: OrderTransaction,
     learned: Map<String, Map<String, String>>,
+    budgetRules: List<BudgetRecordEntity> = ruleRecords,
 ): OrderPick {
     val retailer = learned[retailerKey(match.retailer)].orEmpty()
-    val rules = ruleRecords.mapNotNull { it.recordBody() }
-    val fallback = transaction.payeeId?.let { budgetEdits.suggestedCategoryForPayee(budgetId, it) } ?: transaction.categoryId
+    val rules = budgetRules.mapNotNull { it.recordBody() }
+    val fallback =
+        transaction.payeeId?.let { budgetEdits.suggestedCategoryForPayee(budgetId, it, budgetRules) } ?: transaction.categoryId
     return OrderPick(match, transaction, match.items.map { suggestItemCategory(it.name, retailer, rules, fallback) })
 }
 

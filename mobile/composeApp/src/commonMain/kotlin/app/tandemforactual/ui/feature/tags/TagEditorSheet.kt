@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.session.budget.createBudgetTag
 import app.tandemforactual.ui.core.session.budget.deleteBudgetTag
 import app.tandemforactual.ui.core.session.budget.saveBudgetTag
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.tagColor
 import app.tandemforactual.ui.core.ui.ClosedWhenSubmitted
@@ -48,6 +49,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_tag_delete_failed
+import app.tandemforactual.ui.generated.resources.session_tag_save_failed
 import app.tandemforactual.ui.generated.resources.tags_cancel
 import app.tandemforactual.ui.generated.resources.tags_color
 import app.tandemforactual.ui.generated.resources.tags_color_default
@@ -108,7 +111,8 @@ internal fun TagEditorSheet(
             actions = {
                 TagEditorActions(editor, shownIsNew, canSave, busy, state.readOnlyMode, guardedClose) {
                     val tagId = target?.id ?: return@TagEditorActions
-                    scope.launch { saveTag(state, editor, mobileSession, state.selectedBudgetId, tagId, password) }
+                    val budgetId = state.selectedBudgetId
+                    scope.launch { saveTag(state, editor, mobileSession, budgetId, tagId, password) }
                 }
             },
         ) {
@@ -118,8 +122,13 @@ internal fun TagEditorSheet(
     }
     editor.deleting?.let { tag ->
         DeleteTagDialog(tag, busy, state.readOnlyMode, onDismiss = { editor.confirmingDelete = false }) {
+            val budgetId = state.selectedBudgetId
             scope.launch {
-                if (mobileSession.budgetEdits.deleteBudgetTag(state.selectedBudgetId, tag.id, password)) editor.close()
+                val deleted =
+                    mobileSession.finishingEdit(budgetId, Res.string.session_tag_delete_failed) { budget ->
+                        mobileSession.budgetEdits.deleteBudgetTag(budget, tag.id, password)
+                    }
+                if (deleted) editor.close()
             }
         }
     }
@@ -134,12 +143,15 @@ private suspend fun saveTag(
     password: String?,
 ) {
     val draft = editor.draft
+    val isNew = editor.isNew
     val saved =
         state.submitting("tag-editor") {
-            if (editor.isNew) {
-                mobileSession.budgetEdits.createBudgetTag(budgetId, draft, password)
-            } else {
-                mobileSession.budgetEdits.saveBudgetTag(budgetId, tagId, draft, password)
+            mobileSession.finishingEdit(budgetId, Res.string.session_tag_save_failed) { budget ->
+                if (isNew) {
+                    mobileSession.budgetEdits.createBudgetTag(budget, draft, password)
+                } else {
+                    mobileSession.budgetEdits.saveBudgetTag(budget, tagId, draft, password)
+                }
             }
         }
     if (saved) editor.close()

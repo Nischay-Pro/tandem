@@ -17,6 +17,7 @@ import app.tandemforactual.data.actual.HealthIssueKind
 import app.tandemforactual.data.actual.HealthRow
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
 import app.tandemforactual.ui.generated.resources.checkup_delete_copy
 import app.tandemforactual.ui.generated.resources.checkup_delete_failed
+import app.tandemforactual.ui.generated.resources.checkup_delete_notice
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_confirm
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_detail
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_dismiss
@@ -242,28 +244,20 @@ internal fun CheckupActions(
         onDelete = { group ->
             val (issue, row) = acting ?: return@CheckupActionDialog
             onDone()
+            val budgetId = state.selectedBudgetId
+            val dropped = if (group.size <= 2) group.map { it.id }.toSet() else setOf(row.id)
             scope.launch {
                 val deleted =
-                    if (issue.kind == HealthIssueKind.UNUSED_PAYEES) {
-                        mobileSession.budgetEdits.manageBudgetPayee(state.selectedBudgetId, row.id, DELETE_ACTION, null, null, password)
-                    } else {
-                        mobileSession.transactions.deleteTransactionsWithUndo(
-                            state.selectedBudgetId,
-                            setOf(transaction?.recordId ?: row.id),
-                        )
+                    mobileSession.finishing(budgetId, notice = { uiText(Res.string.checkup_delete_notice) }) { budget ->
+                        val done =
+                            if (issue.kind == HealthIssueKind.UNUSED_PAYEES) {
+                                mobileSession.budgetEdits.manageBudgetPayee(budget, row.id, DELETE_ACTION, null, null, password)
+                            } else {
+                                mobileSession.transactions.deleteTransactionsWithUndo(budget, setOf(transaction?.recordId ?: row.id))
+                            }
+                        if (done) mobileSession.insights.dropHealthRows(issue.kind, dropped)
+                        done
                     }
-                if (deleted) {
-                    mobileSession.insights.dropHealthRows(
-                        issue.kind,
-                        if (group.size <=
-                            2
-                        ) {
-                            group.map { it.id }.toSet()
-                        } else {
-                            setOf(row.id)
-                        },
-                    )
-                }
                 if (!deleted) {
                     onFailure(
                         (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load(state.namesHidden)

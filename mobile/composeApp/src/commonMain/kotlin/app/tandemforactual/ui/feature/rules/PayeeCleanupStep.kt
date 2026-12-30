@@ -4,10 +4,15 @@ import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.RENAME_ACTION
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_cleanup_stopped
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -64,9 +69,15 @@ internal fun runPayeeCleanupSteps(
     val budgetId = state.selectedBudgetId
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val edits = mobileSession.budgetEdits
+    var done = 0
+    val stopped = { pluralUiText(Res.plurals.rules_cleanup_stopped, steps.size, formatInteger(done), formatInteger(steps.size)) }
     scope.launch {
-        for (step in steps) {
-            if (!edits.apply(step, budgetId, password)) break
+        mobileSession.finishing(budgetId, notice = stopped) { budget ->
+            for (step in steps) {
+                if (!edits.apply(step, budget, password)) break
+                done++
+            }
+            done == steps.size
         }
     }
 }

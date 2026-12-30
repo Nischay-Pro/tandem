@@ -7,19 +7,19 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.sharedBills
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.taggingWork
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -42,6 +42,7 @@ import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.pluralStringResource
@@ -57,7 +58,8 @@ internal fun TaggingRulesCard(
     onEdit: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
-    var working by remember { mutableStateOf(false) }
+    val running by session.runningWork.keys.collectAsState()
+    val working = taggingWork(state.selectedBudgetId, bill.id) in running
     val pending = bill.members.filter { it.matchText.isNotBlank() && !it.ruleCreated }
     val noText = bill.members.filter { it.matchText.isBlank() }.map { it.name }
     SectionCard(
@@ -82,15 +84,25 @@ internal fun TaggingRulesCard(
                     enabled = !state.readOnlyMode && !working,
                     loading = working,
                 ) {
-                    working = true
+                    val budgetId = state.selectedBudgetId
+                    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                    var made = 0
+                    val failure = { pluralUiText(Res.plurals.shared_bills_tagging_partial, pending.size, made, pending.size) }
                     scope.launch {
-                        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
                         val done =
-                            session.finishing(state.selectedBudgetId, failed = { it.size < pending.size }) { budget ->
-                                createTaggingRules(session, budget, password, bill, pending)
+                            session.finishing(
+                                budgetId,
+                                failed = { marked: List<SharedBillMember>? -> marked != null && marked.size < pending.size },
+                                notice = failure,
+                            ) { budget ->
+                                val create: suspend (JsonObject) -> Boolean = { rule ->
+                                    session.budgetEdits.createBudgetRule(budget, rule, password).also { if (it) made++ }
+                                }
+                                session.runningWork.once(taggingWork(budget, bill.id)) {
+                                    createTaggingRules(session, budget, bill, pending, create)
+                                }
                             }
-                        working = false
-                        report(taggingOutcome(done.size, pending.size))
+                        if (done != null) report(taggingOutcome(done.size, pending.size))
                     }
                 }
             }
@@ -105,25 +117,36 @@ internal fun TaggingRulesCard(
     }
 }
 
-/** Creates the tagging rule of each of [pending] and marks the members whose rule was made; returns those members. */
+/**
+ * Creates the tagging rule of each of [pending], marking each member as soon as their rule is made, so another try makes
+ * no second one; returns the members who are marked.
+ */
 private suspend fun createTaggingRules(
     session: TandemMobileSession,
     budgetId: String,
-    password: String?,
     bill: SharedBill,
     pending: List<SharedBillMember>,
-): List<SharedBillMember> {
-    val done = pending.filter { session.budgetEdits.createBudgetRule(budgetId, SharedBills.rule(bill, it), password) }
-    val saved =
-        session.planning
-            .planningStore(budgetId)
-            ?.sharedBills()
-            ?.first()
-    val current = saved?.firstOrNull { it.id == bill.id } ?: return done
-    val tags = done.map { it.tag }.toSet()
-    val members = current.members.map { member -> if (member.tag in tags) member.copy(ruleCreated = true) else member }
-    session.planning.saveSharedBill(budgetId, current.copy(members = members))
-    return done
+    create: suspend (JsonObject) -> Boolean,
+): List<SharedBillMember> =
+    pending.filter { member ->
+        create(SharedBills.rule(bill, member)) &&
+            markRuleCreated(session, budgetId, bill.id, member)
+    }
+
+/** False when the bill couldn't be marked. A payment text changed meanwhile has no rule yet, so it stays unmarked. */
+private suspend fun markRuleCreated(
+    session: TandemMobileSession,
+    budgetId: String,
+    billId: String,
+    made: SharedBillMember,
+): Boolean {
+    val store = session.planning.writableStore(budgetId) ?: return false
+    val current = store.sharedBills().first().firstOrNull { it.id == billId } ?: return true
+    val members =
+        current.members.map { member ->
+            if (member.tag == made.tag && member.matchText == made.matchText) member.copy(ruleCreated = true) else member
+        }
+    return session.planning.saveSharedBill(budgetId, current.copy(members = members))
 }
 
 private suspend fun taggingOutcome(

@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.conflictMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.storageSwappedSinceAsked
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.session.transactions.currentBody
 import app.tandemforactual.ui.core.session.transactions.splitParentOf
@@ -51,7 +52,7 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     val ids = transactionIds.filter(String::isNotBlank).distinct()
-    val localRepository = host.repository
+    val localRepository = host.repository.takeUnless { host.storageSwappedSinceAsked() }
     val nothingToSave = ids.isEmpty() && adjustment == null
     val ready = !host.refuseWriteInReadOnlyMode() && canReconcile(localRepository, budgetId, nothingToSave) && !host.isSavingTransaction
     if (!ready || localRepository == null) return false

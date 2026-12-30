@@ -48,6 +48,7 @@ import app.tandemforactual.ui.core.session.budget.restoreDashboardCard
 import app.tandemforactual.ui.core.session.budget.saveFormulaCard
 import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.ReportKind
@@ -188,6 +189,13 @@ private class SessionFormulaCardWrites(
     override suspend fun delete(cardId: String): Boolean = mobileSession.budgetEdits.deleteDashboardCard(budgetId, cardId, password)
 
     override suspend fun restore(cardId: String): Boolean = mobileSession.budgetEdits.restoreDashboardCard(budgetId, cardId, password)
+
+    override suspend fun finishing(
+        failure: StringResource,
+        write: suspend () -> Boolean,
+    ) {
+        mobileSession.finishingEdit(budgetId, failure) { write() }
+    }
 }
 
 /** Every worked-out card on the dashboards by card id, and how to open a formula card's editor. */

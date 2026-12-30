@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.transactionSaveFailure
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -163,10 +164,11 @@ private fun PickPayment(
                         null
                     } else {
                         {
+                            val target = state.shareTarget()
                             submit.attempt {
                                 if (mobileSession.finishing(
-                                        state.selectedBudgetId,
-                                    ) { _ -> mobileSession.tagPayment(state, bill, member, payment) }
+                                        target.budgetId,
+                                    ) { _ -> mobileSession.tagPayment(target, bill, member, payment) }
                                 ) {
                                     navigation.back()
                                 }
@@ -273,10 +275,12 @@ private fun RecordPayment(
     ) {
         if (!keypad.commit()) return@TandemActionButton
         val paid = cashPaymentMinor(amount, settings) ?: return@TandemActionButton
+        val target = state.shareTarget()
         submit.attempt {
             if (mobileSession.finishing(
-                    state.selectedBudgetId,
-                ) { _ -> mobileSession.recordPayment(state, bill, member, accountId, paid, date, note) }
+                    target.budgetId,
+                    notice = { mobileSession.transactionSaveFailure() },
+                ) { _ -> mobileSession.recordPayment(target, bill, member, accountId, paid, date, note) }
             ) {
                 navigation.back()
             }

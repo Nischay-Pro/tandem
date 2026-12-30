@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -29,14 +30,17 @@ import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.BackupIntake
 import app.tandemforactual.data.planning.PickedBackup
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.CopyingBackup
 import app.tandemforactual.ui.core.platform.rememberBackupFilePicker
 import app.tandemforactual.ui.core.session.ApiFailureContext
 import app.tandemforactual.ui.core.session.HttpStatus
+import app.tandemforactual.ui.core.session.IMPORT_WORK
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.apiFailureMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -102,7 +106,7 @@ private fun rememberMigrationWizardState(
     val unlockErrorText = stringResource(Res.string.migration_error_password)
     val readErrorText = stringResource(Res.string.migration_error_generic)
     val wizard = remember(state.selectedBudgetId) { MigrationWizardState(scope, readOnlyText, unlockErrorText) }
-    DisposableEffect(wizard) { onDispose { wizard.cleanup() } }
+    DisposableEffect(wizard) { onDispose { wizard.close() } }
     val scratch = { mobileSession.apiClient.budgetFiles?.scratchDirectory ?: BackupIntake.temporaryDirectory }
     wizard.pickFile =
         rememberBackupFilePicker(scratch, onCopying = { wizard.copying = it }) { picked ->
@@ -130,6 +134,8 @@ private class MigrationWizardState(
     var copying by mutableStateOf<CopyingBackup?>(null)
     var createdBudget by mutableStateOf<BudgetCatalogItem?>(null)
     var busy by mutableStateOf(false)
+    var closed = false
+        private set
     var error by mutableStateOf<String?>(null)
     var progressCount by mutableStateOf(0)
     var resultSummary by mutableStateOf<String?>(null)
@@ -147,8 +153,13 @@ private class MigrationWizardState(
     fun cleanup() {
         copying?.cancelled = true
         copying = null
-        BackupArchive.discard(pickedPath)
+        if (!busy) BackupArchive.discard(pickedPath)
         pickedPath = null
+    }
+
+    fun close() {
+        closed = true
+        cleanup()
     }
 
     fun reset() {
@@ -176,12 +187,14 @@ private fun MigrationWizardSheetCard(
     val step = wizard.currentStep
     val source = wizard.currentSource
     val reduceMotion = tandemReduceMotion
+    val running by mobileSession.runningWork.keys.collectAsState()
+    val importing = IMPORT_WORK in running
     SheetCard(
         header = { TandemModalHeader(stringResource(Res.string.migration_title), enabled = !wizard.busy, onClose = finishWizard) },
         actions = {
             WizardActions(
                 step = step,
-                busy = wizard.busy || wizard.copying != null,
+                busy = wizard.busy || wizard.copying != null || (step == WizardStep.REVIEW && importing),
                 onBack = { if (!wizard.busy && wizard.copying == null) wizard.stepName = previousStep(step).name },
                 onNext = { advanceWizard(wizard, step, source, state, mobileSession, finishWizard) },
                 onDone = finishWizard,
@@ -249,13 +262,18 @@ private fun startWizardImport(
     mobileSession: TandemMobileSession,
 ) {
     val path = wizard.pickedPath ?: return
-    if (wizard.busy) return
+    // An import goes on after its wizard is left; a second one would write the file twice.
+    if (wizard.busy || IMPORT_WORK in mobileSession.runningWork.keys.value) return
     if (state.readOnlyMode) {
         wizard.error = wizard.readOnlyText
         return
     }
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    if (!wizard.intoNewBudget && state.selectedBudgetEncrypted && password == null) {
+    val budgetId = state.selectedBudgetId
+    val budgetName = state.selectedBudget
+    val intoNewBudget = wizard.intoNewBudget
+    val options = wizard.reviewOptions
+    if (!intoNewBudget && state.selectedBudgetEncrypted && password == null) {
         wizard.error = wizard.unlockErrorText
         return
     }
@@ -263,20 +281,29 @@ private fun startWizardImport(
     wizard.error = null
     wizard.progressCount = 0
     wizard.scope.launch {
+        val failure = { uiText(Res.string.migration_error_generic) }
         val outcome =
-            executeMigration(
-                mobileSession = mobileSession,
-                intoNewBudget = wizard.intoNewBudget,
-                budgetId = state.selectedBudgetId,
-                budgetName = state.selectedBudget,
-                password = password,
-                source = source,
-                filePath = path,
-                options = wizard.reviewOptions,
-                onProgress = { wizard.progressCount = it },
-            )
+            mobileSession.finishing(
+                budgetId,
+                failed = { result: Result<Pair<String, BudgetCatalogItem?>>? -> result?.isFailure == true },
+                notice = failure,
+            ) { budget ->
+                mobileSession.importOnce(path, wizardGone = { wizard.closed }) {
+                    executeMigration(
+                        mobileSession = mobileSession,
+                        intoNewBudget = intoNewBudget,
+                        budgetId = budget,
+                        budgetName = budgetName,
+                        password = password,
+                        source = source,
+                        filePath = path,
+                        options = options,
+                        onProgress = { wizard.progressCount = it },
+                    )
+                }
+            }
         wizard.busy = false
-        outcome.fold(
+        outcome?.fold(
             onSuccess = { (summary, created) ->
                 wizard.resultSummary = summary
                 wizard.createdBudget = created
@@ -286,6 +313,26 @@ private fun startWizardImport(
         )
     }
 }
+
+/**
+ * Runs [import] of the file at [path], or answers null when an import is already under way. One whose wizard is gone by
+ * the end says its summary in a notice.
+ */
+internal suspend fun TandemMobileSession.importOnce(
+    path: String,
+    wizardGone: () -> Boolean,
+    import: suspend () -> Result<Pair<String, BudgetCatalogItem?>>,
+): Result<Pair<String, BudgetCatalogItem?>>? =
+    runningWork.once(IMPORT_WORK) {
+        try {
+            import().onSuccess { (summary, _) ->
+                if (wizardGone()) transactions.showNotice(summary.asUiText(), "", InlineMessageKind.SUCCESS)
+            }
+        } finally {
+            // A wizard closed meanwhile left its file for the import that was still reading it.
+            if (wizardGone()) BackupArchive.discard(path)
+        }
+    }
 
 @Composable
 private fun WizardBodyContent(

@@ -22,11 +22,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryMoveToGroup
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryRename
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryVisibilityChange
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
@@ -66,6 +68,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_category_group
+import app.tandemforactual.ui.generated.resources.budget_category_moved_not_renamed
 import app.tandemforactual.ui.generated.resources.budget_category_name_taken
 import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_edit_category
@@ -74,6 +77,7 @@ import app.tandemforactual.ui.generated.resources.budget_icon
 import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
@@ -317,29 +321,29 @@ private suspend fun saveCategoryEdits(
     selectedGroup: LiveCategoryGroupSummary?,
     sheets: CategoryDetailSheetState,
 ) {
-    var saved = true
-    val currentGroupId = selectedGroup?.id ?: state.selectedCategoryGroupId
-    if (sheets.editCategoryGroupId != currentGroupId) {
-        saved =
-            mobileSession.budgetQueue.enqueueBudgetCategoryMoveToGroup(
-                state.selectedBudgetId,
-                category.id,
-                sheets.editCategoryGroupId,
-                state.encryptedPassword.takeIf { it.isNotBlank() },
-            )
-        if (saved) state.selectedCategoryGroupId = sheets.editCategoryGroupId
+    val budgetId = state.selectedBudgetId
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val groupId = sheets.editCategoryGroupId
+    val moves = groupId != (selectedGroup?.id ?: state.selectedCategoryGroupId)
+    val name = sheets.editName
+    val icon = sheets.selectedIconChoice
+    val keepIcon = { state.setCategoryIconChoice(category.id, icon, budgetId) }
+    var moved = false
+    val failure = {
+        uiText(if (moved) Res.string.budget_category_moved_not_renamed else Res.string.session_change_save_failed)
     }
-    if (saved && sheets.editName.trim() != category.name) {
-        saved =
-            mobileSession.budgetQueue.enqueueBudgetCategoryRename(
-                state.selectedBudgetId,
-                category.id,
-                sheets.editName,
-                state.encryptedPassword.takeIf { it.isNotBlank() },
-            )
-    }
-    if (saved) {
-        state.setCategoryIconChoice(category.id, sheets.selectedIconChoice)
-        sheets.showEditDialog = false
-    }
+    val saved =
+        mobileSession.finishing(budgetId, notice = failure) { budget ->
+            moved = moves && mobileSession.budgetQueue.enqueueBudgetCategoryMoveToGroup(budget, category.id, groupId, password)
+            val renamed =
+                (!moves || moved) &&
+                    (
+                        name.trim() == category.name ||
+                            mobileSession.budgetQueue.enqueueBudgetCategoryRename(budget, category.id, name, password)
+                    )
+            if (renamed) keepIcon()
+            renamed
+        }
+    if ((saved || moved) && state.selectedBudgetId == budgetId) state.selectedCategoryGroupId = groupId
+    if (saved) sheets.showEditDialog = false
 }

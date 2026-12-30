@@ -15,9 +15,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.configureLocalServer
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -46,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.server_local_http_unencrypted
 import app.tandemforactual.ui.generated.resources.server_remove_local_address
 import app.tandemforactual.ui.generated.resources.server_save_and_check
 import app.tandemforactual.ui.generated.resources.server_your_server_address
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -83,16 +86,23 @@ internal fun LocalServerAddressScreen(
     var checked by remember { mutableStateOf<Boolean?>(null) }
     var confirmingHttp by remember { mutableStateOf(false) }
 
+    val keep = { url: String -> state.localServerUrl = url }
+
     fun save() {
         val run = check.begin() ?: return
+        val saved = address.trim()
         scope.launch {
             try {
-                val saved = address.trim()
                 lanAccess?.request(saved)
-                val reachable = mobileSession.configureLocalServer(saved)
-                if (check.isCurrent(run)) {
-                    checked = reachable
-                    if (mobileSession.localServerError == null) state.localServerUrl = saved
+                mobileSession.finishing("", notice = { mobileSession.localRefusal() }) {
+                    val reachable = mobileSession.configureLocalServer(saved)
+                    val accepted = mobileSession.localServerError == null
+                    if (check.isCurrent(run)) {
+                        checked = reachable
+                        // The session's own: another page may have removed or replaced the address while this check ran.
+                        if (accepted) keep(mobileSession.localServerAddress)
+                    }
+                    accepted
                 }
             } finally {
                 check.finish()
@@ -133,7 +143,7 @@ internal fun LocalServerAddressScreen(
                 state.localServerUrl = ""
                 address = ""
                 checked = null
-                scope.launch { mobileSession.configureLocalServer(null) }
+                scope.launch { mobileSession.removeLocalAddress() }
             }
         }
     }
@@ -142,6 +152,15 @@ internal fun LocalServerAddressScreen(
             confirmingHttp = false
             save()
         }
+    }
+}
+
+private fun TandemMobileSession.localRefusal() = localServerError ?: uiText(Res.string.session_change_save_failed)
+
+private suspend fun TandemMobileSession.removeLocalAddress() {
+    finishing("", notice = { localRefusal() }) {
+        configureLocalServer(null)
+        localServerError == null
     }
 }
 

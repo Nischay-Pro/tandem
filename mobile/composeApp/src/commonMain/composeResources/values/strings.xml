@@ -1185,6 +1185,7 @@
     </plurals>
     <string name="budget_category_deleted_notice">Category %1$s deleted</string>
     <string name="budget_category_group">Category group</string>
+    <string name="budget_category_moved_not_renamed">Moved to the new group, but not renamed.</string>
     <string name="budget_category_name_taken">This group already has a category named “%1$s”. It may be hidden.</string>
     <string name="budget_category_not_in_plan">Not in this month’s plan</string>
     <string name="budget_category_not_in_plan_detail">This category isn’t in the saved plan for %1$s.</string>
@@ -1690,6 +1691,7 @@
     <string name="checkup_checking_short">Checking…</string>
     <string name="checkup_delete_copy">Delete this copy</string>
     <string name="checkup_delete_failed">Tandem couldn’t delete it. Pull to check again.</string>
+    <string name="checkup_delete_notice">Budget checkup couldn’t delete that. Check it again there.</string>
     <string name="checkup_delete_payee_confirm">Delete payee</string>
     <string name="checkup_delete_payee_detail">Removes it from your payee list</string>
     <string name="checkup_delete_payee_dismiss">Keep payee</string>
@@ -1744,6 +1746,7 @@
     <string name="checkup_keeps_other_copy">Keeps the other copy</string>
     <string name="checkup_keeps_other_count">Keeps the other %1$d</string>
     <string name="checkup_merge_failed">Tandem couldn’t merge these rules. Pull to check again.</string>
+    <string name="checkup_merge_notice">Budget checkup couldn’t finish merging rules. Check Rules.</string>
     <string name="checkup_not_duplicate">Not a duplicate</string>
     <string name="checkup_not_shown">%1$d not shown</string>
     <string name="checkup_open_transaction">Open transaction</string>
@@ -4653,6 +4656,10 @@
         <item quantity="one">Show %1$d hidden again</item>
         <item quantity="other">Show %1$d hidden again</item>
     </plurals>
+    <plurals name="rules_cleanup_stopped">
+        <item quantity="one">Cleanup stopped after %1$s of %2$s change.</item>
+        <item quantity="other">Cleanup stopped after %1$s of %2$s changes.</item>
+    </plurals>
     <plurals name="rules_cleanup_transaction_count">
         <item quantity="one">%1$d transaction</item>
         <item quantity="other">%1$d transactions</item>
@@ -4923,6 +4930,10 @@
     <string name="schedules_discovery_next">Next %1$s</string>
     <string name="schedules_discovery_none">No recurring payments found</string>
     <string name="schedules_discovery_none_detail">Payments to the same payee, for a similar amount, at a regular interval show here.</string>
+    <plurals name="schedules_discovery_partial">
+        <item quantity="one">Added %1$s of %2$s schedule.</item>
+        <item quantity="other">Added %1$s of %2$s schedules.</item>
+    </plurals>
     <string name="schedules_end_date">End date</string>
     <string name="schedules_ends">Ends</string>
     <string name="schedules_ends_after_repeats">After a number of repeats</string>
@@ -5375,6 +5386,7 @@
     <string name="session_category_restore_name_taken">Another category has this name. Rename it, then add this one.</string>
     <string name="session_category_restore_unavailable">Can’t undo after a restart. Add the category again.</string>
     <string name="session_category_update_failed">Couldn’t update this category. Try again.</string>
+    <string name="session_change_failed">Couldn’t save this change. Try again.</string>
     <string name="session_change_save_failed">Couldn’t save this change on this device.</string>
     <string name="session_change_storage_unavailable">Can’t save this change. Restart the app.</string>
     <string name="session_check_change_failed">Tandem couldn’t check this change. Try again.</string>
@@ -7375,6 +7387,7 @@
     <string name="transactions_open_budget_first">Open an Actual budget before adding or editing a transaction.</string>
     <string name="transactions_order_filled_in">Filled in from the order. Check the details before saving.</string>
     <string name="transactions_order_other_currency">This order was paid in another currency, total %1$s in the notes. Enter the amount in your budget’s currency.</string>
+    <string name="transactions_payee_added_not_set">Payee added, but not set on the transaction.</string>
     <string name="transactions_payee_came_in_as">Came in as “%1$s”</string>
     <string name="transactions_payee_text">Payee text</string>
     <string name="transactions_read_only_actual_detail">Tandem no longer supports your Actual server’s version. Update Actual to edit this transaction.</string>
