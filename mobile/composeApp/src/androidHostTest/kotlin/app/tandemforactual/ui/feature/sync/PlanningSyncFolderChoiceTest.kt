@@ -9,6 +9,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.WebDavClient
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.DeviceFolderFiles
 import app.tandemforactual.data.planning.DevicePlanningFolder
 import app.tandemforactual.data.planning.PlanningFolderProblem
@@ -20,6 +21,7 @@ import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.URL
 import app.tandemforactual.ui.app.shell.PlanningSyncAccessEffect
+import app.tandemforactual.ui.awaitBesideCompose
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
@@ -78,6 +80,10 @@ class PlanningSyncFolderChoiceTest {
         }
     }
 
+    private companion object {
+        const val SLOW_RECORD_MILLIS = 500L
+    }
+
     @get:Rule(order = 0)
     val databases = TestDatabases()
 
@@ -103,10 +109,10 @@ class PlanningSyncFolderChoiceTest {
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
     private val house = SavingsGoal("g", "House", 1_000_000, "EUR")
 
-    private fun device(access: PlanningSyncAccess = PlanningSyncAccess(PlanningSyncBackend.GATEWAY)): TandemMobileSession {
-        val database = databases.open()
-        return TandemMobileSession(TandemApiClient(), database, { 1_000L }).apply { planning.syncAccess = access }
-    }
+    private fun device(
+        access: PlanningSyncAccess = PlanningSyncAccess(PlanningSyncBackend.GATEWAY),
+        database: TandemDatabase = databases.open(),
+    ): TandemMobileSession = TandemMobileSession(TandemApiClient(), database, { 1_000L }).apply { planning.syncAccess = access }
 
     private fun folderAccess() = PlanningSyncAccess(PlanningSyncBackend.FOLDER, folder = LOCATION, openFolder = folders.open)
 
@@ -131,7 +137,13 @@ class PlanningSyncFolderChoiceTest {
 
     @Test
     fun choosingAFolderOnThisDevicePicksOneAndSyncsStraightAway() {
-        val phone = device()
+        lateinit var phone: TandemMobileSession
+        // Slow to record its sync, so the page's sync still holds the exchange lock when the tablet's starts.
+        val slowToRecord =
+            databases.open {
+                if (phone.planning.syncStatus == PlanningSyncStatus.SYNCED) Thread.sleep(SLOW_RECORD_MILLIS)
+            }
+        phone = device(database = slowToRecord)
         runBlocking { phone.planning.saveSavingsGoal(BUDGET, house) }
         showPreferences(phone)
 
@@ -146,7 +158,7 @@ class PlanningSyncFolderChoiceTest {
 
         val tablet = device(folderAccess())
         tablet.planning.keyring.setRecoveryKey(BUDGET, phone.planning.keyring.recoveryKey(BUDGET))
-        runBlocking { tablet.planning.sync(BUDGET) }
+        composeTestRule.awaitBesideCompose(databases.scope()) { tablet.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.SYNCED, tablet.planning.syncStatus)
         val goals =
             runBlocking {
@@ -220,7 +232,7 @@ class PlanningSyncFolderChoiceTest {
         phone.planning.route.connect = { url, user, password ->
             WebDavClient(HttpClient(MockEngine { throw IOException("offline") }), url, user, password)
         }
-        runBlocking { phone.planning.sync(BUDGET) }
+        composeTestRule.awaitBesideCompose(databases.scope()) { phone.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.WAITING, phone.planning.syncStatus)
     }
 
