@@ -27,7 +27,6 @@ import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.KeypadBesideWhenShort
 import app.tandemforactual.ui.design.templates.LocalKeypadBeside
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import kotlinx.coroutines.CoroutineScope
 
 /** The selected schedule's sheet: its actions, the edit form, or a pointer to the delete alert. */
 @Composable
@@ -37,7 +36,6 @@ internal fun ScheduleDetailSheet(
     selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary?,
-    scope: CoroutineScope,
     editChanged: Boolean,
     editForm: ScheduleFormSlots,
 ) {
@@ -69,7 +67,7 @@ internal fun ScheduleDetailSheet(
                     },
                     actions = if (dialog.dialogMode == EDIT_ACTION) ({ editForm.footer(cancelEdit) }) else null,
                 ) {
-                    ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                    ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, editForm)
                 }
             }
         }
@@ -84,7 +82,6 @@ internal fun ScheduleDetailPane(
     selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary,
-    scope: CoroutineScope,
     editChanged: Boolean,
     editForm: ScheduleFormSlots,
 ) {
@@ -110,7 +107,7 @@ internal fun ScheduleDetailPane(
                 ) {
                     ScheduleDetailHeader(mobileSession, dialog, selectedSchedule, close)
                     CompositionLocalProvider(*rowsAmongFields) {
-                        ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                        ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, editForm)
                     }
                 }
                 if (dialog.dialogMode == EDIT_ACTION && !LocalKeypadBeside.current) {
@@ -130,7 +127,6 @@ private fun ScheduleDetailBody(
     selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary,
-    scope: CoroutineScope,
     editForm: ScheduleFormSlots,
 ) {
     when (dialog.dialogMode) {
@@ -147,7 +143,6 @@ private fun ScheduleDetailBody(
                 state,
                 mobileSession,
                 selectedSchedule,
-                scope,
                 onPosted = { selection.showScheduleEditor = false },
                 onEdit = { selection.startEditing(dialog) },
                 onDelete = {

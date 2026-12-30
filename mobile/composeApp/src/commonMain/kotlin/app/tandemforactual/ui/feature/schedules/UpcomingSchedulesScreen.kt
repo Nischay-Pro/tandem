@@ -114,7 +114,7 @@ internal fun UpcomingSchedulesScreen(
         list = { detailInPane ->
             UpcomingScheduleList(state, mobileSession, schedules, settled, selection, dialog, detailInPane, discovery, dateLabels)
             if (!detailInPane) {
-                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editDraft.hasChanges, editForm)
+                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, editDraft.hasChanges, editForm)
                 ScheduleCreateSheet(mobileSession, selection, createDraft.values() != selection.createValues, createForm)
             }
         },
@@ -126,7 +126,6 @@ internal fun UpcomingSchedulesScreen(
                 dialog,
                 selectedSchedule,
                 createDraft.values() != selection.createValues,
-                scope,
                 editDraft.hasChanges,
                 editForm,
                 createForm,
@@ -190,7 +189,6 @@ private fun ScheduleDetailContent(
     dialog: ScheduleDialogState,
     selectedSchedule: LiveScheduleSummary?,
     createDirty: Boolean,
-    scope: CoroutineScope,
     editChanged: Boolean,
     editForm: ScheduleFormSlots,
     createForm: ScheduleFormSlots,
@@ -207,7 +205,6 @@ private fun ScheduleDetailContent(
                 selection,
                 dialog,
                 selectedSchedule,
-                scope,
                 editChanged,
                 editForm,
             )
@@ -257,7 +254,6 @@ private fun ScheduleDeleteDialog(
     selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
 ) {
-    val scope = rememberCoroutineScope()
     ScheduleDeleteConfirmationDialog(
         mobileSession,
         schedule,
@@ -267,7 +263,7 @@ private fun ScheduleDeleteDialog(
                 dialog.dialogMode = "menu"
             }
         },
-        onConfirm = { deleteSchedule(state, mobileSession, scope, schedule, selection, dialog) },
+        onConfirm = { deleteSchedule(state, mobileSession, schedule, selection, dialog) },
     )
 }
 

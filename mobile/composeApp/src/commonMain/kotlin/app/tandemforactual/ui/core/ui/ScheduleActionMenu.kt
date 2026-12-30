@@ -66,7 +66,6 @@ import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.SkipForward
 import com.composables.icons.lucide.Trash2
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -135,7 +134,6 @@ private fun SchedulePostButtons(
     state: AppState,
     mobileSession: TandemMobileSession,
     schedule: LiveScheduleSummary,
-    scope: CoroutineScope,
     enabled: Boolean,
     onPosted: () -> Unit,
 ) {
@@ -146,7 +144,7 @@ private fun SchedulePostButtons(
     val post: (String) -> Unit = { date ->
         confirming = null
         val alreadyPosted = schedule.paymentsIn(linked)
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
             if (mobileSession.postScheduleWithUndo(state.selectedBudgetId, schedule, alreadyPosted, password, date)) onPosted()
         }
@@ -240,7 +238,6 @@ private fun ScheduleSkipButton(
     state: AppState,
     mobileSession: TandemMobileSession,
     schedule: LiveScheduleSummary,
-    scope: CoroutineScope,
     enabled: Boolean,
     onSkipped: () -> Unit,
 ) {
@@ -252,7 +249,7 @@ private fun ScheduleSkipButton(
         enabled = enabled,
         loading = mobileSession.isPerformingBudgetAction,
     ) {
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
             if (mobileSession.skipScheduleWithUndo(state.selectedBudgetId, schedule, password)) onSkipped()
         }
@@ -265,7 +262,6 @@ private fun ScheduleCompletionButton(
     state: AppState,
     mobileSession: TandemMobileSession,
     schedule: LiveScheduleSummary,
-    scope: CoroutineScope,
     enabled: Boolean,
     onDone: () -> Unit,
 ) {
@@ -277,7 +273,7 @@ private fun ScheduleCompletionButton(
         enabled = enabled,
         loading = mobileSession.isPerformingBudgetAction,
     ) {
-        scope.launch {
+        mobileSession.sessionScope.launch {
             val password = state.encryptedPassword.takeIf { it.isNotBlank() }
             if (mobileSession.toggleScheduleCompletedWithUndo(state.selectedBudgetId, schedule, password)) onDone()
         }
@@ -290,7 +286,6 @@ internal fun ScheduleActionMenu(
     state: AppState,
     mobileSession: TandemMobileSession,
     shown: LiveScheduleSummary,
-    scope: CoroutineScope,
     onPosted: () -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
@@ -314,10 +309,10 @@ internal fun ScheduleActionMenu(
     val enabled = !busy && !blocked
     ScheduleActionsWaitNotice(blocked && !schedule.completed)
     if (!schedule.completed) {
-        SchedulePostButtons(state, mobileSession, schedule, scope, enabled, onPosted = onPosted)
-        if (schedule.canSkip) ScheduleSkipButton(state, mobileSession, schedule, scope, enabled, onSkipped = onPosted)
+        SchedulePostButtons(state, mobileSession, schedule, enabled, onPosted = onPosted)
+        if (schedule.canSkip) ScheduleSkipButton(state, mobileSession, schedule, enabled, onSkipped = onPosted)
     }
-    ScheduleCompletionButton(state, mobileSession, schedule, scope, enabled, onDone = onPosted)
+    ScheduleCompletionButton(state, mobileSession, schedule, enabled, onDone = onPosted)
     if (!schedule.completed) {
         TandemActionButton(
             stringResource(Res.string.schedule_menu_edit),

@@ -78,7 +78,7 @@ internal fun AccountsScreen(
     val orderedLiveAccounts = remember(liveAccounts, accountOrderIds) { orderAccountsForList(liveAccounts, accountOrderIds) }
     val savedOrder = remember(liveAccounts, accountOrderIds) { savedAccountOrder(liveAccounts, accountOrderIds) }
     AccountSortEffect(state, reorder, savedOrder)
-    val runBankSync = bankSyncAction(state, mobileSession, scope, isRefreshing)
+    val runBankSync = bankSyncAction(state, mobileSession, isRefreshing)
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val model = rememberAccountListModel(state, mobileSession, isLiveBudget, orderedLiveAccounts)
     val closedAccountCount = model.groups.filter { it.kind == null }.sumOf { it.accounts.size }

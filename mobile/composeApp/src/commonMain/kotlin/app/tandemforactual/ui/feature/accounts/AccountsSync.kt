@@ -22,13 +22,12 @@ internal fun syncBudget(
 internal fun bankSyncAction(
     state: AppState,
     mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
     isRefreshing: Boolean,
 ): () -> Unit =
     {
         val canSync = mobileSession.isAuthenticated && !state.readOnlyMode && state.selectedBudgetId.isNotBlank()
         if (!isRefreshing && canSync) {
-            scope.launch {
+            mobileSession.sessionScope.launch {
                 mobileSession.banking.runBankSync(
                     state.selectedBudgetId,
                     state.encryptedPassword.takeIf { it.isNotBlank() },

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -23,7 +22,6 @@ internal fun ScheduleActionsSheet(
     schedules: List<LiveScheduleSummary>,
     sheet: ScheduleActionsSheetState,
 ) {
-    val scope = rememberCoroutineScope()
     val schedule = schedules.firstOrNull { it.id == sheet.scheduleId }
     val busy = mobileSession.isPerformingBudgetAction
     LaunchedEffect(sheet.visible) {
@@ -46,7 +44,6 @@ internal fun ScheduleActionsSheet(
                         state,
                         mobileSession,
                         schedule,
-                        scope,
                         onPosted = sheet::close,
                         onEdit = {
                             sheet.close()
@@ -64,7 +61,7 @@ internal fun ScheduleActionsSheet(
             schedule,
             onDismissRequest = { if (!busy) sheet.confirmingDelete = false },
             onConfirm = {
-                scope.launch {
+                mobileSession.sessionScope.launch {
                     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
                     val deleted = mobileSession.deleteScheduleWithUndo(state.selectedBudgetId, schedule, password)
                     sheet.confirmingDelete = false

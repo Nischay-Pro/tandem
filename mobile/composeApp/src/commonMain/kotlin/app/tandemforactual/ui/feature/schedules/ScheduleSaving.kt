@@ -173,12 +173,11 @@ internal fun saveNewSchedule(
 internal fun deleteSchedule(
     state: AppState,
     mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
     selectedSchedule: LiveScheduleSummary,
     selection: ScheduleSelectionState,
     dialog: ScheduleDialogState,
 ) {
-    scope.launch {
+    mobileSession.sessionScope.launch {
         val password = state.encryptedPassword.takeIf { it.isNotBlank() }
         val deleted = mobileSession.deleteScheduleWithUndo(state.selectedBudgetId, selectedSchedule, password)
         dialog.showDeleteScheduleConfirmation = false

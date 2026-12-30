@@ -71,7 +71,9 @@ import app.tandemforactual.ui.generated.resources.sync_download_again_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
 import app.tandemforactual.ui.generated.resources.sync_download_again_unsynced_plans
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -141,7 +143,7 @@ internal fun SyncCenterScreen(
         }
         syncCenterDetailItems(budgetOverview, bankLinks, mobileSession, navigation, state) { confirmingDownload = true }
     }
-    if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, scope, onOpenBudget) { confirmingDownload = false }
+    if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, onOpenBudget) { confirmingDownload = false }
 }
 
 @Composable
@@ -161,7 +163,6 @@ private fun DownloadAgainConfirmation(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
-    scope: CoroutineScope,
     onOpenBudget: (BudgetCatalogItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -176,10 +177,13 @@ private fun DownloadAgainConfirmation(
     }
     DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = onDismiss) {
         onDismiss()
-        scope.launch {
-            val budget = BudgetCatalogItem(state.selectedBudgetId, state.selectedBudget, state.selectedBudgetEncrypted)
-            if (mobileSession.downloadBudgetAgainOrKeepChanges(budget.budgetId, vault, password) != null) {
-                if (budget.budgetId in mobileSession.replacedBudgets) navigation.open(AppRoute.SWITCH_BUDGET) else onOpenBudget(budget)
+        val budget = BudgetCatalogItem(state.selectedBudgetId, state.selectedBudget, state.selectedBudgetEncrypted)
+        mobileSession.sessionScope.launch {
+            val downloaded = mobileSession.downloadBudgetAgainOrKeepChanges(budget.budgetId, vault, password) != null
+            withContext(Dispatchers.Main) {
+                if (downloaded && state.selectedBudgetId == budget.budgetId) {
+                    if (budget.budgetId in mobileSession.replacedBudgets) navigation.open(AppRoute.SWITCH_BUDGET) else onOpenBudget(budget)
+                }
             }
         }
     }
