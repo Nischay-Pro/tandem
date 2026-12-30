@@ -46,7 +46,7 @@ internal suspend fun BudgetEditQueue.settleUnstartedHead(request: QueuedBudgetRe
         }
 
         stored?.status == SENDING_STATUS -> {
-            repository.recoverInterruptedBudgetMutations { appliedOnDevice(it) }
+            repository.recoverInterruptedBudgetMutations { editSavedOnDevice(it) }
         }
 
         else -> {
@@ -57,11 +57,11 @@ internal suspend fun BudgetEditQueue.settleUnstartedHead(request: QueuedBudgetRe
 
 /**
  * A request left `sending` by a sender that was cancelled is nobody's now, and the queue would wait on it for ever. Holding
- * the send lock means no other sender owns one, so those go back to the queue when the device's copy applied them, and
- * to review otherwise.
+ * the send lock means no other sender owns one, so those go back to the queue when the device's copy can say what it
+ * saved, and to review otherwise.
  */
 internal suspend fun BudgetEditQueue.recoverUnownedSends() {
-    sendMutex.withLock { host.repository?.recoverInterruptedBudgetMutations { appliedOnDevice(it) } }
+    sendMutex.withLock { host.repository?.recoverInterruptedBudgetMutations { editSavedOnDevice(it) } }
 }
 
 internal const val BEGIN_MUTATION_RETRY_MILLIS = 100L

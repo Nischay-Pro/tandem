@@ -176,8 +176,21 @@ class ActualDirectBudget private constructor(
             result
         }
 
-    /** Whether this copy applied the budget edit sent as [operationId]. */
-    internal suspend fun editApplied(operationId: String): Boolean = locked { editLog.find(operationId) != null }
+    /**
+     * Whether this copy applied the budget edit sent as [operationId] at [sentAt]. Null when it doesn't have it but was
+     * downloaded since, as the copy that sent it may have.
+     */
+    internal suspend fun editApplied(
+        operationId: String,
+        sentAt: Long,
+    ): Boolean? =
+        locked {
+            when {
+                editLog.find(operationId) != null -> true
+                db.downloadedAt() >= sentAt -> null
+                else -> false
+            }
+        }
 
     /**
      * Changes this device saved to its copy that haven't reached Actual: its own messages logged after the last one a
@@ -240,6 +253,7 @@ class ActualDirectBudget private constructor(
                 unpackDatabase(archive, database)
                 val db = storage { install(database, if (key != null && sealedCopy != null) sealedCopy(key, keyInfo) else null) }
                 if (keyInfo != null) saveKeyInfo(db, keyInfo)
+                db.saveDownloadedAt(now())
                 return open(db, server, fileId, groupId, now, newId, downloaded = true, key)
             } finally {
                 deleteAll(archive, database)
@@ -408,3 +422,11 @@ private fun addConfirmedColumn(db: ActualDatabase) {
 }
 
 private fun ActualDatabase.hasConfirmedColumn() = query("PRAGMA table_info(tandem_direct_sync)").any { it["name"] == "confirmed" }
+
+private fun ActualDatabase.saveDownloadedAt(at: Long) {
+    execute("CREATE TABLE IF NOT EXISTS tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
+    execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES ('downloadedAt', ?)", at.toString())
+}
+
+private fun ActualDatabase.downloadedAt(): Long =
+    (first("SELECT value FROM tandem_prefs WHERE id = 'downloadedAt'")?.get("value") as String?)?.toLong() ?: 0L

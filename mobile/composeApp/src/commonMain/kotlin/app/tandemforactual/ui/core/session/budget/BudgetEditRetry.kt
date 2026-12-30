@@ -110,7 +110,7 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     // Sending it again only returns the outcome this device saved, unless the copy is replaced in between.
     val settles =
         sendMutex.withLock {
-            appliedOnDevice(operation) && requeue(localRepository, request.copy(operationId = operation.operationId))
+            editSavedOnDevice(operation) == true && requeue(localRepository, request.copy(operationId = operation.operationId))
         }
     if (settles) {
         host.refreshPendingWrites(localRepository, operation.budgetId)

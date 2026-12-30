@@ -460,7 +460,7 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 assertEquals("sending", database.outboxDao().find(scheduleAction.operationId)?.status)
                 // The schedule queue recovers only its own rows after a restart.
                 assertEquals(1, repository.recoverInterruptedScheduleActions())
-                assertEquals("uncertain", database.outboxDao().find(scheduleAction.operationId)?.status)
+                assertEquals("queued", database.outboxDao().find(scheduleAction.operationId)?.status)
                 assertEquals("sending", database.outboxDao().find(mutation.operationId)?.status)
                 assertEquals("uncertain", repository.readPendingWrites(BUDGET).single { it.recordType == "transaction" }.status)
 
@@ -483,7 +483,12 @@ class LocalOperationQueuesTest : LocalBudgetRepositoryFixtures() {
                 assertEquals(0, repository.recoverInterruptedBudgetMutations { it.operationId == applied.operationId })
                 val requeued = assertNotNull(database.outboxDao().find(applied.operationId))
                 assertEquals("queued", requeued.status)
-                assertEquals("applied-before-restart", requeued.lastErrorCode)
+                assertEquals("process-restarted-during-send", requeued.lastErrorCode)
+
+                // So does one the copy says it never saved.
+                assertTrue(repository.beginBudgetMutation(applied.operationId))
+                assertEquals(0, repository.recoverInterruptedBudgetMutations { false })
+                assertEquals("queued", database.outboxDao().find(applied.operationId)?.status)
             } finally {
                 database.close()
             }
