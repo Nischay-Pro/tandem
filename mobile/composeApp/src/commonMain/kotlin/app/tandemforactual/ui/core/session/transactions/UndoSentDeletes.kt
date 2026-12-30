@@ -15,8 +15,11 @@ import app.tandemforactual.ui.core.UNDO_SEND_POLL_MILLIS
 import app.tandemforactual.ui.core.UNDO_SEND_WAIT_MILLIS
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
+import app.tandemforactual.ui.core.session.planning.noteUndone
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_api_device_offline
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import app.tandemforactual.ui.generated.resources.session_undo_open_history
 import app.tandemforactual.ui.generated.resources.session_undo_partial
@@ -40,12 +43,23 @@ internal suspend fun TransactionController.undoSentDeletes(
         showNotice(uiText(Res.string.session_undo_still_sending), budgetId, InlineMessageKind.WARNING)
         return transactionIds
     }
+    if (refusedOffline(budgetId)) return transactionIds
     val password = host.scheduleActionEncryptionPasswords[budgetId]
     val history = host.insights.loadChangeHistory(budgetId, password)
     val known = undoNotices.mapTo(mutableSetOf()) { it.id }
-    val outcome = revertDeleteSets(history, transactionIds) { host.insights.undoChange(budgetId, it, password) }
+    val outcome =
+        revertDeleteSets(history, transactionIds) { id ->
+            host.insights.undoChange(budgetId, id, password)?.also { host.planning.noteUndone(budgetId, id, extension = false, it) }
+        }
     outcome.messageToShow(undoNotices.any { it.id !in known })?.let { (text, kind) -> showNotice(text, budgetId, kind) }
     return outcome.unresolved
+}
+
+/** Says at once that there is no network, instead of letting an undo that needs Actual time out. */
+internal fun TransactionController.refusedOffline(budgetId: String): Boolean {
+    if (!DeviceConnectivity.isOffline) return false
+    showNotice(uiText(Res.string.session_api_device_offline), budgetId, InlineMessageKind.ERROR)
+    return true
 }
 
 /** The outcome's message, or the failure when a failed undo showed nothing of its own, so a tap never ends without a word. */

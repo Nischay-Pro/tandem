@@ -106,6 +106,52 @@ class ChangeSentencesTest {
     }
 
     @Test
+    fun aFieldWrittenWithTheValueItHadIsNotListed() {
+        val row =
+            RowChange(
+                "transactions",
+                "t",
+                listOf(field("amount", number(-2_500), number(-2_500)), field("notes", CrdtValue.Text("Milk"), CrdtValue.Text("Bread"))),
+            )
+
+        assertEquals(1, describe(row).second.size)
+    }
+
+    @Test
+    fun hiddenAmountsAndNamesDoNotHideThatTheyChanged() {
+        state.privacyModeEnabled = true
+        state.privacyMaskNames = true
+        val row =
+            RowChange(
+                "transactions",
+                "t",
+                listOf(
+                    field("amount", number(-3_000), number(-2_500)),
+                    field("category", CrdtValue.Text("cat-1"), CrdtValue.Text("cat-2")),
+                    field("notes", CrdtValue.Text("Milk"), CrdtValue.Text("Milk")),
+                ),
+            )
+        var hidden = emptyList<Pair<String, String>>()
+        show { hidden = ChangeDescriber(names.mapValues { "•••" } + ("cat-2" to "•••"), state).details(row) }
+
+        assertEquals(2, hidden.size)
+    }
+
+    @Test
+    fun anExtensionValueThatReadsTheSameAsBeforeIsStillListedWhenItChanged() {
+        val row =
+            RowChange(
+                "planning.savings_goal",
+                "g",
+                listOf(field("accounts", CrdtValue.Text("""[{"a":1},{"a":2}]"""), CrdtValue.Text("""[{"a":1},{"a":3}]"""))),
+            )
+        var listed = emptyList<Pair<String, String>>()
+        show { listed = ExtensionChangeDescriber(names, state).details(row) }
+
+        assertEquals(1, listed.size)
+    }
+
+    @Test
     fun aRuleEditUsesWordsInsteadOfColumnNames() {
         val row =
             RowChange(

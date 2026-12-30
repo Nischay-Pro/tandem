@@ -51,6 +51,21 @@ class RestoredEntriesSyncTest {
         }
 
     @Test
+    fun aLineRestoredByAnotherDeviceShowsAtTheNextSync() =
+        withApp {
+            val id = createSplit()
+            val lines = shownLines(id)
+            val whole = shownCount()
+            update(id, "subtransactions" to JsonArray(listOf(lines[0].line(), lines[1].line(-2_800))))
+
+            restoreElsewhere()
+            coordinator.synchronize(GROUP)
+
+            assertEquals(3, shownLines(id).size)
+            assertEquals(whole, shownCount())
+        }
+
+    @Test
     fun aDeletedSplitShowsWithItsLinesAgainAfterTheDeleteIsUndone() =
         withApp {
             val id = createSplit()
@@ -165,7 +180,7 @@ class RestoredEntriesSyncTest {
             val cache = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
                 client.signInWithPassword("https://budget.example", "test", "Phone")
-                val app = App(client, cache)
+                val app = App(server, client, cache)
                 app.coordinator.synchronize(GROUP)
                 app.accounts()
                 app.block()
@@ -176,6 +191,7 @@ class RestoredEntriesSyncTest {
         }
 
     private class App(
+        private val server: FakeActualServer,
         val client: TandemApiClient,
         val cache: TandemDatabase,
     ) {
@@ -279,6 +295,16 @@ class RestoredEntriesSyncTest {
                         ).takeUnless { action == LocalWriteAction.DELETE },
                 ),
             )
+        }
+
+        /** Another install of the app, signed in to the same server, undoes the latest change. Closing it would close the server. */
+        suspend fun restoreElsewhere() {
+            val other = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles(), today = { TODAY })
+            other.signInWithPassword("https://budget.example", "test", "Tablet")
+            other.budget(GROUP).sync()
+            val latest = other.budgetChangeHistory(GROUP, null).changes.first()
+            other.undoBudgetChange(GROUP, latest.id, null)
+            other.budget(GROUP).sync()
         }
 
         suspend fun undoLatest() {

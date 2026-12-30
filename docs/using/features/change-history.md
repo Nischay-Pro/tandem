@@ -34,7 +34,7 @@ The list shows the latest 60 changes. Only edits made after this device first op
 1. Tap a change to open it, then tap **Undo this change**.
 2. Confirm with **Undo**.
 
-The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices, and the history keeps both. A change to a private record is reverted on this device only, and the confirmation says so. Undo the undo to redo it. Tandem then says what happened in a notice, and a change that was undone shows **Undone** under its title:
+The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undoing a planning change saves the earlier values as a new change that syncs to your other devices, and the history keeps both. A change to a private record is reverted on this device only, and the confirmation says so. Undo the undo to redo it. A change you undid shows **Undone** or **Partly undone** with an undo icon, and the undo is listed as **Undid: …**. With [Extension Sync](../tandem-extension.md), your other devices show this too; a change undone in another Actual app isn't marked. Tandem says what happened in a notice:
 
 - **Change undone.**
 - **Undone, except fields that were changed again later.**

@@ -9,6 +9,7 @@ import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.BudgetActionFeedbackState
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.expectedResult
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_action_refresh
+import app.tandemforactual.ui.generated.resources.session_api_server_unavailable
 import app.tandemforactual.ui.generated.resources.session_budget_action_busy
 import app.tandemforactual.ui.generated.resources.session_budget_action_refresh_failed
 import app.tandemforactual.ui.generated.resources.session_budget_action_sign_in_first
@@ -320,7 +322,9 @@ internal class BudgetActionRunner(
             // A change held back because someone else is signed in never reached the server, so it says nothing about it.
             if (error.errorCode != IDENTITY_MISMATCH_ERROR_CODE) host.markServerReachable(error.httpStatus != null && !shouldRetry)
             val unreachable = error.errorCode == ADDRESS_UNREACHABLE_ERROR_CODE || error.errorCode == NETWORK_ERROR_CODE
-            val message = offlineMessage.takeIf { unreachable } ?: error.userFacingMessage(failureMessage)
+            // Only a signed-in device gets this far, so the address has worked and isn't what to check.
+            val notAnswering = uiText(Res.string.session_api_server_unavailable).takeIf { unreachable && !DeviceConnectivity.isOffline }
+            val message = offlineMessage.takeIf { unreachable } ?: notAnswering ?: error.userFacingMessage(failureMessage)
             reportFailure(Failure(message, shouldRetry, showRejection = error.httpStatus != null))
             return false
         }

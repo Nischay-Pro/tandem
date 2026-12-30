@@ -43,6 +43,7 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 | Multi-currency account settings and exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
 | Foreign transaction fees and recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
 | Custom payment message formats                           | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |
+| Which changes were undone                                | No                          | **Yes**                     | Marks in Change history. Holds identifiers only.                         |
 | Household / planning settings and ignored checkups       | No                          | **Yes**                     | Checkup dismissals, preferences, device names and who owns accounts.     |
 
 ---

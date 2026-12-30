@@ -56,7 +56,10 @@ data class UndoResult(
     val unknown: Int = 0,
     /** Cells and added rows left because taking them back would do harm. */
     val kept: Int = 0,
-)
+) {
+    /** The log timestamps the undo's own writes lie between: after the first, up to the second. */
+    var wrote: Pair<String, String>? = null
+}
 
 private fun ActualDatabase.currentRow(
     dataset: String,
@@ -148,6 +151,7 @@ class ActualChangeHistory(
             throw ActualEditException("Undo can’t tell what some of these amounts were before this change. Edit the transaction instead.")
         }
         var result = UndoResult(0, 0)
+        val before = writer.clock.clock.timestamp
         writer.batch {
             val rows = set.rows.filter { it.dataset !in MAPPING_TABLES }
             val plan = db.withoutHarm(set, rows.filter { !it.created && !deletedSince(it) }.associateWith { befores(it, ownEdits) })
@@ -170,6 +174,9 @@ class ActualChangeHistory(
             result = result.withStopped(writer.stopEmptySplits(set.rows), plan.befores)
             TandemFileImports(db).remove(transactions.map { it.row } - plan.kept)
         }
+        result.wrote = before.toString() to
+            writer.clock.clock.timestamp
+                .toString()
         return result
     }
 

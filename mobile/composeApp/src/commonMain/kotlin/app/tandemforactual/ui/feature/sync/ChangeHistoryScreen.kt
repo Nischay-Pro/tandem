@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -16,6 +17,7 @@ import app.tandemforactual.data.actual.RowChange
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.database.WaitingBulkGroup
 import app.tandemforactual.data.planning.PlanningHistory
+import app.tandemforactual.data.planning.UndoneChange
 import app.tandemforactual.ui.core.SCHEDULES_NEXT_DATE_TABLE
 import app.tandemforactual.ui.core.TRANSACTIONS_FIELD
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
@@ -23,7 +25,10 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.changeHistory
+import app.tandemforactual.ui.core.session.planning.noteUndone
 import app.tandemforactual.ui.core.session.planning.undoChange
+import app.tandemforactual.ui.core.session.planning.undoneChanges
+import app.tandemforactual.ui.core.session.transactions.refusedOffline
 import app.tandemforactual.ui.core.session.transactions.waitingBulkGroups
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
@@ -101,13 +106,16 @@ private fun ChangeHistoryContent(
     val (history, extension, waiting, sources, loading) = loaded
     var filter by rememberSaveable { mutableStateOf(ChangeFilter.ALL) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
-    var undone by rememberSaveable(state.selectedBudgetId) { mutableStateOf(emptyList<String>()) }
+    val marks by remember(state.selectedBudgetId) { mobileSession.planning.undoneChanges(state.selectedBudgetId) }
+        .collectAsState(emptyList())
     var confirmingUndo by remember { mutableStateOf<ChangeSet?>(null) }
     var confirmingGroup by remember { mutableStateOf<WaitingBulkGroup?>(null) }
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val names = rememberRecordNames(mobileSession, state.conflictPrivacy)
     val texts = ChangeTexts(ChangeDescriber(names, state), ExtensionChangeDescriber(names, state))
     val visible = (visibleChangeSets(history, filter) + visibleExtensionSets(extension, filter)).sortedByDescending { it.millis }
+    // An undo is named after the change it took back, which the filter may be leaving out.
+    val all = visibleChangeSets(history, ChangeFilter.ALL) + extension?.changes.orEmpty()
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
         isRefreshing = loading && history != null,
@@ -123,9 +131,9 @@ private fun ChangeHistoryContent(
             ChangeRow(
                 set = set,
                 texts = texts,
+                look = UndoLook(changeTitle(set, marks, all, texts), marks.any { it.wrote(set) }, UndoneChange.stateOf(marks, set)),
                 deviceLabel = changeLabel(set, thisDevice, mobileSession.planning.deviceNames, sources),
                 expanded = expanded == set.id,
-                undone = set.key in undone,
                 canUndo = !state.readOnlyMode,
                 undoing = mobileSession.isPerformingBudgetAction,
                 onToggle = { expanded = if (expanded == set.id) null else set.id },
@@ -137,10 +145,10 @@ private fun ChangeHistoryContent(
         WaitingUndoDialog(state.selectedBudgetId, group, mobileSession, onDismiss = { confirmingGroup = null }, onDone = onReload)
     }
     confirmingUndo?.let { set ->
-        UndoChangeDialog(texts.title(set), set, onDismiss = { confirmingUndo = null }) {
+        UndoChangeDialog(changeTitle(set, marks, all, texts), set, onDismiss = { confirmingUndo = null }) {
             confirmingUndo = null
             scope.launch {
-                if (mobileSession.undoFromHistory(state.selectedBudgetId, set, password)) undone = undone + set.key
+                mobileSession.undoFromHistory(state.selectedBudgetId, set, password)
                 expanded = null
                 onReload()
             }
@@ -179,18 +187,25 @@ internal class ChangeTexts(
         set: ChangeSet,
         row: RowChange,
     ) = if (set.extension) extension.details(row) else budget.details(row, severalRows = set.rows.size > 1)
+
+    @Composable
+    fun rowName(
+        set: ChangeSet,
+        row: RowChange,
+    ) = if (set.extension || set.rows.size == 1) null else budget.rowName(row)
 }
 
-/** Undoes [set] and says how it went in the notice; true when the change was undone, so the row can show it. */
+/** Undoes [set], marks it undone and says how it went in the notice. */
 private suspend fun TandemMobileSession.undoFromHistory(
     budgetId: String,
     set: ChangeSet,
     password: String?,
-): Boolean {
+) {
+    if (!set.extension && transactions.refusedOffline(budgetId)) return
     val result = if (set.extension) planning.undoChange(budgetId, set.id) else insights.undoChange(budgetId, set.id, password)
     val (message, kind) = undoNotice(result, budgetActionMessage.takeUnless { set.extension })
+    result?.let { planning.noteUndone(budgetId, set.id, set.extension, it) }
     transactions.showNotice(message, budgetId, kind)
-    return kind == InlineMessageKind.SUCCESS
 }
 
 /** Budget and extension change sets can share a timestamp, so each kind keeps its own key. */

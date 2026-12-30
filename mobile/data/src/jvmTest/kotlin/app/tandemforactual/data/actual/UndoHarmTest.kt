@@ -1,6 +1,7 @@
 package app.tandemforactual.data.actual
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.tandemforactual.data.planning.UndoneChange
 import java.io.File
 import java.util.UUID
 import kotlin.test.Test
@@ -747,5 +748,18 @@ class UndoHarmTest {
             undo(unlinking)
 
             assertNull(value(id, "transferred_id"))
+        }
+
+    @Test
+    fun anUndoSaysWhatItWroteAndWhatItTookBack() =
+        withBudget {
+            val set = edit(entry(), "notes" to "Birthday cake")
+
+            val (after, upTo) = undo(set).wrote!!
+
+            val mark = UndoneChange(set.id, after, upTo, partly = false, extension = false)
+            assertTrue(mark.took(set))
+            assertTrue(mark.wrote(history.recent().first()))
+            assertTrue(!mark.wrote(set))
         }
 }
