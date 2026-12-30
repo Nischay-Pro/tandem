@@ -19,6 +19,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import org.junit.runner.RunWith
@@ -72,6 +74,8 @@ class BudgetCopyReplacementTest {
 
                 assertTrue(database.planningRecordDao().all("budget-1").isEmpty())
                 assertNull(keyring.existingKey("budget-1"))
+                session.sessionScope.coroutineContext.job
+                    .cancelAndJoin()
             } finally {
                 database.close()
             }

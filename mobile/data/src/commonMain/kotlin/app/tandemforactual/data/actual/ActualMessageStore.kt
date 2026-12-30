@@ -221,19 +221,32 @@ fun ActualDatabase.savedNode(): String? {
     return saved?.content?.let(ActualTimestamp::parse)?.node
 }
 
-/** How many edits the device [node] saved here after row [logged]; the messages written in one millisecond are one edit. */
+/**
+ * How many changes the device [node] saved here after row [logged], as a person counts them: the messages written in one
+ * millisecond are one, unless they add transactions, which count singly, a split with its lines and a transfer's pair as one.
+ */
 fun ActualDatabase.loggedAfter(
     logged: Long,
     node: String,
-): Int =
-    query(
-        "SELECT count(DISTINCT substr(timestamp, 1, $ISO_LENGTH)) AS n FROM messages_crdt " +
-            "WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2",
-        logged,
-        node,
-    ).single()
-        .getValue("n")
-        .let { (it as Long).toInt() }
+): Int {
+    val own =
+        "SELECT substr(timestamp, 1, $ISO_LENGTH) AS moment, dataset, row, column FROM messages_crdt " +
+            "WHERE id > ?1 AND substr(timestamp, -length(?2)) = ?2"
+
+    fun number(sql: String) = (query(sql, logged, node).single().getValue("n") as Long).toInt()
+
+    val moments = number("SELECT count(DISTINCT moment) AS n FROM ($own)")
+    if (first("SELECT 1 AS found FROM sqlite_master WHERE name = 'transactions'") == null) return moments
+    return moments +
+        number(
+            "SELECT coalesce(sum(added - 1), 0) AS n FROM (SELECT " +
+                "count(DISTINCT CASE WHEN whole.transferred_id < whole.id THEN whole.transferred_id ELSE whole.id END) AS added " +
+                "FROM (SELECT moment, row FROM ($own) WHERE dataset = 'transactions' AND column IN ('acct', 'amount') " +
+                "GROUP BY moment, row HAVING count(DISTINCT column) = 2) created " +
+                "JOIN transactions line ON line.id = created.row " +
+                "JOIN transactions whole ON whole.id = coalesce(line.parent_id, line.id) GROUP BY created.moment)",
+        )
+}
 
 private const val ISO_LENGTH = 24
 

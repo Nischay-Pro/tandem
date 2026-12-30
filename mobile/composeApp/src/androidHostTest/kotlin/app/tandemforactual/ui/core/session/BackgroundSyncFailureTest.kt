@@ -25,6 +25,7 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
@@ -158,6 +159,9 @@ class BackgroundSyncFailureTest {
                 assertTrue(session.isAuthenticated)
                 block(session)
                 session.stopWork()
+                // Nothing of the session may still be reading when its database closes.
+                session.sessionScope.coroutineContext.job
+                    .cancelAndJoin()
             } finally {
                 database.close()
             }

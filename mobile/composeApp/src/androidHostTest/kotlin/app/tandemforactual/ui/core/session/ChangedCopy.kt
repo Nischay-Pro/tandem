@@ -16,6 +16,8 @@ internal class ChangedCopy(
     private val setAside: Boolean = false,
     /** Whether the changes were saved at separate moments, so each counts; those of one moment are one. */
     private val apart: Boolean = false,
+    /** Queued edits the copy has already applied. */
+    private val applied: Set<String> = emptySet(),
 ) : ActualBudgetFiles {
     val removed = mutableListOf<String>()
     val retired = mutableListOf<String>()
@@ -38,6 +40,8 @@ internal class ChangedCopy(
         changes: Int = this.changes,
     ) = ActualDatabase(AndroidSQLiteDriver().open(":memory:")).also { db ->
         db.execute("CREATE TABLE messages_clock (id INTEGER PRIMARY KEY, clock TEXT)")
+        db.execute("CREATE TABLE tandem_budget_edits (operation_id TEXT PRIMARY KEY, outcome TEXT NOT NULL)")
+        applied.forEach { db.execute("INSERT INTO tandem_budget_edits (operation_id, outcome) VALUES (?, '')", it) }
         db.execute("INSERT INTO messages_clock (id, clock) VALUES (1, ?)", """{"timestamp":"${stamp(0)}","merkle":{}}""")
         db.execute(
             "CREATE TABLE messages_crdt (id INTEGER PRIMARY KEY, timestamp TEXT NOT NULL UNIQUE, " +

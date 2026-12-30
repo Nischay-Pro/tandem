@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
 import app.tandemforactual.ui.core.session.budget.saveFileImportFlip
@@ -109,14 +110,37 @@ class BudgetCopyStateTest {
         }
 
     @Test
-    fun theListCountsTheCopysChangesBesideAWaitingEditWithoutAddingThem() =
+    fun theListCountsAnEditTheCopyAppliedOnceWithTheCopysChanges() =
         runBlocking {
-            val session = session(withPendingWrite = true, files = ChangedCopy(apart = true))
+            val session = session(withPendingWrite = true, files = ChangedCopy(apart = true, applied = setOf("edit-1")))
 
             val states = states(session) { it["budget-1"]?.waiting == 2 }
 
             assertEquals(2, states["budget-1"]?.waiting)
         }
+
+    @Test
+    fun queuedEditsAreAddedToWhatOnlyTheCopyHoldsOnEveryScreen() = assertCountedEverywhere(applied = emptySet(), expected = 5)
+
+    @Test
+    fun aQueuedEditTheCopyAlreadyHoldsIsCountedOnceOnEveryScreen() = assertCountedEverywhere(applied = setOf("edit-1"), expected = 4)
+
+    /** Two queued edits beside three changes in the copy, in the chooser, the Sync Center and the opened budget. */
+    private fun assertCountedEverywhere(
+        applied: Set<String>,
+        expected: Int,
+    ) = runBlocking {
+        val session = session(withPendingWrite = true, files = ChangedCopy(changes = 3, apart = true, applied = applied))
+        database.outboxDao().put(pendingTransactionWrite())
+        session.budgets = shown
+
+        assertEquals(expected, states(session) { it["budget-1"]?.waiting == expected }["budget-1"]?.waiting)
+        assertEquals(expected, session.budgetSyncOverview("budget-2").first().waiting)
+
+        session.pendingWrites = LocalBudgetRepository(database) { 1_000L }.budgetWrites("budget-1")
+        session.refreshUnsentInCopy("budget-1")
+        assertEquals(expected, session.waitingEditCount("budget-1"))
+    }
 
     @Test
     fun aCopyThatNeverConfirmedASyncCountsItsOwnChanges() =

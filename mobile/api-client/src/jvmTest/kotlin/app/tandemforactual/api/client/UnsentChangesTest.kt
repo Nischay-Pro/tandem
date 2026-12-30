@@ -124,6 +124,27 @@ class UnsentChangesTest {
         }
 
     @Test
+    fun queuedEditsTheCopyNeverAppliedAreNamed(): Unit =
+        runBlocking {
+            val queued = setOf("applied", "waiting")
+            assertEquals(queued, signedOut().deviceCopyChanges("group", null, queued).notApplied)
+            files.install("group", ByteArray(0)).close()
+            assertEquals(queued, signedOut().deviceCopyChanges("group", null, queued).notApplied)
+            files.directory.resolve("group.sqlite").delete()
+
+            val phone = signedIn()
+            server.failUploads = true
+            phone.edit("group", once = createdId("applied")) { it.createPayee("Bakery") }
+            assertEquals(DeviceCopyChanges(1, true, setOf("waiting")), phone.deviceCopyChanges("group", null, queued))
+            phone.budget("group").closeNow()
+            val restarted = signedIn()
+            assertEquals(DeviceCopyChanges(1, true, setOf("waiting")), restarted.deviceCopyChanges("group", null, queued))
+
+            server.failUploads = false
+            assertEquals(0, restarted.unsentBudgetChanges("group", null, sendFirst = true))
+        }
+
+    @Test
     fun noCopyAndAnUnfinishedDownloadHoldNothing(): Unit =
         runBlocking {
             val nothing = DeviceCopyChanges(0, exact = true)

@@ -373,6 +373,10 @@ internal class TandemMobileSession(
     var unsentInCopy by mutableStateOf<Map<String, Int>>(emptyMap())
         internal set
 
+    /** Per budget, the queued operations its copy didn't hold when it was last read. */
+    var notInCopy by mutableStateOf<Map<String, Set<String>>>(emptyMap())
+        internal set
+
     /** What ends the wait for a budget that is still opening. */
     internal val storageChanges = MutableStateFlow(StorageChanges())
 
