@@ -331,7 +331,7 @@ export default function Roadmap(): ReactNode {
         </section>
 
         <p className={styles.footerNote}>
-          Have a feature idea or priority? Share it on{" "}
+          Have a feature proposal? File it on{" "}
           <a href="https://github.com/Nischay-Pro/tandem/issues">
             GitHub Issues
           </a>

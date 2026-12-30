@@ -3,3 +3,6 @@ contact_links:
   - name: Report a security vulnerability privately
     url: https://github.com/Nischay-Pro/tandem/security/advisories/new
     about: Use GitHub's private vulnerability reporting. Do not post security issues publicly.
+  - name: Ask the Tandem community on Discord
+    url: https://discord.gg/cFBCySFqvn
+    about: Ask questions, get help using Tandem, or discuss ideas.

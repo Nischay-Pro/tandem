@@ -9,6 +9,14 @@ Answers to common questions about Tandem, Actual Budget compatibility, sync, pri
 
 ## General and licensing
 
+### Where can I get help?
+
+Join [Tandem on Discord](https://discord.gg/cFBCySFqvn) to ask questions, get help, or discuss
+ideas. Use [GitHub Issues](https://github.com/Nischay-Pro/tandem/issues/new/choose)
+for confirmed bugs and formal feature proposals. Report security
+vulnerabilities only through
+[GitHub's private reporting form](https://github.com/Nischay-Pro/tandem/security/advisories/new).
+
 ### What is Tandem, and is it affiliated with Actual Budget?
 
 Tandem is an independent, open-source mobile app for your self-hosted Actual Budget server. It covers Android, iOS, iPad, foldables, Wear OS, and Apple Watch. It is not officially affiliated with the core Actual Budget project, but it speaks Actual's native sync protocol directly so Actual remains the source of truth.
