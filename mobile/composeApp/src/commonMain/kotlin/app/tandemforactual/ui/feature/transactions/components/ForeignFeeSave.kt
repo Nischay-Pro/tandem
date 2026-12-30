@@ -10,6 +10,7 @@ import app.tandemforactual.data.planning.ForeignFeeSplit
 import app.tandemforactual.data.planning.ForeignTransactionFee
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.saveForeignTransactionFee
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -150,6 +151,8 @@ internal fun rememberForeignFeeSave(
     val choice = remember(state.transactionsAddedInARow) { ForeignFeeChoice() }
     val scope = rememberCoroutineScope()
     return ForeignFeeSave(choice, state, form, categories, offBudget) { card ->
-        scope.launch { mobileSession.planning.saveForeignTransactionFee(state.selectedBudgetId, card) }
+        scope.launch {
+            mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.saveForeignTransactionFee(budget, card) }
+        }
     }
 }

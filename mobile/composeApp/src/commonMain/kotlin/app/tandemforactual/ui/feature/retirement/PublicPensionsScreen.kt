@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
@@ -125,8 +126,12 @@ internal fun PublicPensionsScreen(
                         .filter { (id, estimate) -> estimate != saved[id] }
                 submit.attempt {
                     val budgetId = state.selectedBudgetId
-                    val pensionsSaved = mobileSession.planning.savePensionEstimates(budgetId, changed)
-                    if (pensionsSaved && (!spousal || mobileSession.planning.saveSpouseBenefit(budgetId, spouseBenefit))) navigation.back()
+                    val saved =
+                        mobileSession.finishing(budgetId) { budget ->
+                            mobileSession.planning.savePensionEstimates(budget, changed) &&
+                                (!spousal || mobileSession.planning.saveSpouseBenefit(budget, spouseBenefit))
+                        }
+                    if (saved) navigation.back()
                 }
             }
         }

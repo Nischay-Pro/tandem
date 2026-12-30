@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -193,7 +194,10 @@ internal fun MatchEditorScreen(
                                 plan.salary.toHundredths(),
                                 plan.percent,
                             )
-                        if (mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, saved)) {
+                        if (mobileSession.finishing(
+                                state.selectedBudgetId,
+                            ) { budget -> mobileSession.planning.saveRetirementProfile(budget, saved) }
+                        ) {
                             state.unsavedChangesRoute = null
                             navigation.back()
                         }

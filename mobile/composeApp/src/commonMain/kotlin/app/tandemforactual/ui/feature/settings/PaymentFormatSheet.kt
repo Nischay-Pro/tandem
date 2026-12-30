@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.suggestedParts
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -124,16 +125,17 @@ internal fun PaymentFormatSheet(
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
     val close = rememberFormDiscardGuard(initial.id, listOf(name, sample, pattern), onDiscard = onClose)
+    val done = { changed: Boolean -> if (changed) onClose() else failed = true }
     TandemTaskSheet(visible = true, onDismissRequest = close, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,
             header = { TandemModalHeader(title = stringResource(Res.string.payment_format_title), onClose = close) },
             actions = {
                 FormatActions(existing, problem == null, editable = !state.readOnlyMode, onDelete = {
-                    scope.launch { if (mobileSession.planning.deletePaymentFormat(budgetId, initial.id)) onClose() else failed = true }
+                    scope.launch { done(mobileSession.finishing(budgetId) { mobileSession.planning.deletePaymentFormat(it, initial.id) }) }
                 }) {
                     val saved = CustomPaymentFormat(initial.id, name.trim(), pattern, sample)
-                    scope.launch { if (mobileSession.planning.savePaymentFormat(budgetId, saved)) onClose() else failed = true }
+                    scope.launch { done(mobileSession.finishing(budgetId) { mobileSession.planning.savePaymentFormat(it, saved) }) }
                 }
             },
         ) {

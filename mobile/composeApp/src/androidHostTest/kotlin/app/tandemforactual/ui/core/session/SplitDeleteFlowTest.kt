@@ -42,6 +42,7 @@ import java.time.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.delay
@@ -233,6 +234,10 @@ class SplitDeleteFlowTest {
     class PlainActualServer {
         @Volatile var down = false
 
+        /** While set, the next sync says it arrived on [held] and waits for this. */
+        @Volatile var hold: CompletableDeferred<Unit>? = null
+        val held = CompletableDeferred<Unit>()
+
         private val archive = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
         private val messages = linkedMapOf<String, MessageEnvelope>()
         private var merkle = MerkleTrie.fromJson("{}")
@@ -246,6 +251,10 @@ class SplitDeleteFlowTest {
                     val data =
                         when {
                             path.endsWith("/sync/sync") -> {
+                                hold?.let {
+                                    held.complete(Unit)
+                                    it.await()
+                                }
                                 return@MockEngine respond(sync((request.body as OutgoingContent.ByteArrayContent).bytes()))
                             }
 
@@ -292,7 +301,7 @@ class SplitDeleteFlowTest {
         }
     }
 
-    private class FilesOnDisk : ActualBudgetFiles {
+    internal class FilesOnDisk : ActualBudgetFiles {
         private var file: File? = null
 
         override fun open(budgetId: String): ActualDatabase? = file?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }

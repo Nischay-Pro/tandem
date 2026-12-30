@@ -5,6 +5,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.exchangeRate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.useRecentCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.amountFractionDigits
@@ -117,7 +118,14 @@ internal fun rememberForeignAmountForm(
             account,
             amountEntry,
             mobileSession.planning.recentCurrencies,
-            onCurrencyUsed = { code -> scope.launch { mobileSession.planning.useRecentCurrency(state.selectedBudgetId, code) } },
+            onCurrencyUsed = { code ->
+                scope.launch {
+                    mobileSession.finishing(
+                        state.selectedBudgetId,
+                        failed = { false },
+                    ) { budget -> mobileSession.planning.useRecentCurrency(budget, code) }
+                }
+            },
             splitsFee = splitsFee,
         )
     val haptics = rememberTandemHaptics()

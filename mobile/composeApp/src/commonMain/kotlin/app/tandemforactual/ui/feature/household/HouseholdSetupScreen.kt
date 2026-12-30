@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.MAX_PEOPLE
 import app.tandemforactual.ui.core.MAX_PERSON_NAME_LENGTH
 import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -98,7 +99,7 @@ internal fun HouseholdSetupScreen(
         saving = true
         scope.launch {
             try {
-                if (mobileSession.planning.saveHousehold(state.selectedBudgetId, household)) {
+                if (mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.saveHousehold(budget, household) }) {
                     state.unsavedChangesRoute = null
                     navigation.back()
                 }

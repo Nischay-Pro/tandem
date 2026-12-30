@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -93,9 +94,21 @@ internal fun PaycheckPlannerScreen(
         readOnly = state.readOnlyMode,
         saving = submit.running,
         onSave = { saved ->
-            submit.attempt { if (mobileSession.planning.savePaySchedule(state.selectedBudgetId, saved)) editing = false }
+            submit.attempt {
+                if (mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.savePaySchedule(budget, saved) }) {
+                    editing =
+                        false
+                }
+            }
         },
-        onDelete = { submit.attempt { if (mobileSession.planning.deletePaySchedule(state.selectedBudgetId)) editing = false } },
+        onDelete = {
+            submit.attempt {
+                if (mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.deletePaySchedule(budget) }) {
+                    editing =
+                        false
+                }
+            }
+        },
         onDismiss = { editing = false },
     )
 }

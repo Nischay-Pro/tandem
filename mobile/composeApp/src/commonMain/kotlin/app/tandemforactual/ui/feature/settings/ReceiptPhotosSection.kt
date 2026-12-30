@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.deleteAllReceiptPhotos
 import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
 import app.tandemforactual.ui.core.session.planning.receiptPhotoTargetBytes
@@ -177,7 +178,9 @@ private fun ReceiptPhotosSection(
         mobileSession.receiptPhotoUsage(budgetId)
     }.collectAsState(ReceiptPhotoUsage(0, 0))
     val scope = rememberCoroutineScope()
-    val save = { next: ReceiptPhotoSettings -> scope.launch { mobileSession.saveReceiptPhotoSettings(budgetId, next) } }
+    val save = { next: ReceiptPhotoSettings ->
+        scope.launch { mobileSession.finishing(budgetId) { budget -> mobileSession.saveReceiptPhotoSettings(budget, next) } }
+    }
     var confirmingDelete by remember { mutableStateOf(false) }
     SectionCard(
         stringResource(Res.string.settings_receipts_keeping),
@@ -221,7 +224,7 @@ private fun ReceiptPhotosSection(
             onDismissRequest = { confirmingDelete = false },
         ) {
             confirmingDelete = false
-            scope.launch { mobileSession.deleteAllReceiptPhotos(budgetId) }
+            scope.launch { mobileSession.deletePhotos(budgetId) }
         }
     }
 }
@@ -320,3 +323,7 @@ private const val SEALED_SIZE_NUMERATOR = 16
 private const val SEALED_SIZE_DENOMINATOR = 9
 
 private const val ESTIMATED_PHOTO_COUNT = 100
+
+private suspend fun TandemMobileSession.deletePhotos(budgetId: String) {
+    finishing(budgetId, failed = { removed: Int? -> removed == null }) { budget -> deleteAllReceiptPhotos(budget) }
+}

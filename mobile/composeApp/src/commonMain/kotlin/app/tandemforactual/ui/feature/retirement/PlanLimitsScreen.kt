@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
@@ -97,9 +98,14 @@ internal fun PlanLimitsScreen(
             ) {
                 if (!keypad.commit()) return@TandemActionButton
                 val changed = profiles.map { allowances.applyTo(withLimitDraft(it, drafts, step, today)) }.filter { it !in profiles }
+                val reliefSettings = relief.settings()
                 submit.attempt {
-                    val saved = planning.saveRetirementProfiles(state.selectedBudgetId, changed)
-                    if (saved && planning.saveUkPensionRelief(state.selectedBudgetId, relief.settings())) navigation.back()
+                    val saved =
+                        mobileSession.finishing(state.selectedBudgetId) { budget ->
+                            planning.saveRetirementProfiles(budget, changed) &&
+                                planning.saveUkPensionRelief(budget, reliefSettings)
+                        }
+                    if (saved) navigation.back()
                 }
             }
         }

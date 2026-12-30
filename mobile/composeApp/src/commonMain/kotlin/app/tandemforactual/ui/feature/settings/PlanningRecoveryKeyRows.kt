@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.formatRecoveryKey
 import app.tandemforactual.ui.core.session.planning.PlanningKeyReplacement
 import app.tandemforactual.ui.core.session.planning.PlanningStartOverState
@@ -92,7 +93,8 @@ internal fun PlanningRecoveryKeyRows(
     val useKey: (ByteArray) -> Unit = { key ->
         sheet = null
         scope.launch {
-            outcome.entry = planning.useRecoveryKey(budgetId, key)
+            outcome.entry =
+                mobileSession.finishing(budgetId, failed = { it != RecoveryKeyEntry.USED }) { planning.useRecoveryKey(it, key) }
             outcome.unfinished = false
             outcome.replacement = null
             keyVersion++
@@ -114,7 +116,7 @@ internal fun PlanningRecoveryKeyRows(
         onReplaceKey = {
             sheet = null
             scope.launch {
-                val replaced = planning.replacePlanningKey(budgetId)
+                val replaced = mobileSession.replaceKey(budgetId)
                 if (replaced == PlanningKeyReplacement.REPLACED) keyVersion++
                 outcome.entry = null
                 outcome.replacement = replaced
@@ -312,3 +314,6 @@ private fun SaveKeySheet(
         },
     )
 }
+
+private suspend fun TandemMobileSession.replaceKey(budgetId: String): PlanningKeyReplacement =
+    finishing(budgetId, failed = { it != PlanningKeyReplacement.REPLACED }) { budget -> planning.replacePlanningKey(budget) }

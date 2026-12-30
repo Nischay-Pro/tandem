@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.importRetailOrders
 import app.tandemforactual.ui.core.session.planning.removeRetailOrders
 import app.tandemforactual.ui.core.session.planning.retailItemCategories
@@ -103,10 +104,10 @@ internal fun RetailOrdersScreen(
         val transactions = session.retailOrderTransactions(budgetId, orders)
         review = withContext(Dispatchers.Default) { OrderReview(matchOrders(orders, transactions)) }
     }
-    val onImported: suspend (List<RetailOrder>) -> Unit = { incoming ->
-        message = session.importRetailOrders(budgetId, incoming, platformTodayIsoDate())?.let { importMessage(it) }
-            ?: getString(Res.string.retail_orders_import_failed)
+    val report: suspend (OrderImportResult?) -> Unit = { result ->
+        message = result?.let { importMessage(it) } ?: getString(Res.string.retail_orders_import_failed)
     }
+    val onImported: suspend (List<RetailOrder>) -> Unit = { report(session.keepOrders(budgetId, it)) }
     val pickFile =
         rememberOrderFilePicker(mappings) { read, error ->
             when (read) {
@@ -135,10 +136,7 @@ internal fun RetailOrdersScreen(
     }
     OrderMappingSheet(mapping, onDismiss = { mapping = null }) { saved, incoming ->
         mapping = null
-        scope.launch {
-            session.saveRetailOrderMapping(budgetId, saved)
-            onImported(incoming)
-        }
+        scope.launch { report(session.keepMapping(budgetId, saved, incoming)) }
     }
     OrderCandidatesSheet(state, choosing, onDismiss = { choosing = null }) { match, index ->
         choosing = null
@@ -146,7 +144,7 @@ internal fun RetailOrdersScreen(
     }
     OrderItemsSheet(state, reviewing, categoryNames, categories, onDismiss = { reviewing = null }) { confirmed ->
         reviewing = null
-        scope.launch { session.confirmOrderPicks(budgetId, listOf(confirmed), learn = true) }
+        scope.launch { session.finishing(budgetId) { budget -> session.confirmOrderPicks(budget, listOf(confirmed), learn = true) } }
     }
 }
 
@@ -164,14 +162,20 @@ private fun OrderReviewSection(
     val editable = !state.readOnlyMode
     OrderSections(state, current, editable, onOpen = onOpen) { match, key ->
         val order = match.charges.first { it.charge.key == key }.order
-        scope.launch { session.setRetailChargeDismissed(budgetId, order, key, key !in order.dismissed) }
+        scope.launch {
+            session.finishing(
+                budgetId,
+            ) { budget -> session.setRetailChargeDismissed(budget, order, key, key !in order.dismissed) }
+        }
     }
     OrderReviewActions(current, current.finished(orders), editable, onConfirmAll = {
         scope.launch {
-            val picks = current.ready.map { session.orderPick(budgetId, it, it.candidates.first(), learned) }
-            session.confirmOrderPicks(budgetId, picks, learn = false)
+            session.finishing(budgetId) { budget ->
+                val picks = current.ready.map { session.orderPick(budget, it, it.candidates.first(), learned) }
+                session.confirmOrderPicks(budget, picks, learn = false)
+            }
         }
-    }) { finished -> scope.launch { session.removeRetailOrders(budgetId, finished) } }
+    }) { finished -> scope.launch { session.finishing(budgetId) { budget -> session.removeRetailOrders(budget, finished) } } }
 }
 
 /** Picks a file and reads it as an order history; null when it couldn't be opened, with the reason when known. */
@@ -290,3 +294,22 @@ private suspend fun importMessage(result: OrderImportResult): String {
     if (result.tooOld == 0) return counts
     return counts + " " + getPluralString(Res.plurals.retail_orders_import_too_old, result.tooOld, formatInteger(result.tooOld))
 }
+
+private suspend fun TandemMobileSession.keepOrders(
+    budgetId: String,
+    orders: List<RetailOrder>,
+): OrderImportResult? =
+    finishing(budgetId, failed = {
+        it == null
+    }) { budget -> importRetailOrders(budget, orders, platformTodayIsoDate()) }
+
+/** Saves how to read the file and imports what it held, as one job. */
+private suspend fun TandemMobileSession.keepMapping(
+    budgetId: String,
+    mapping: OrderColumnMapping,
+    orders: List<RetailOrder>,
+): OrderImportResult? =
+    finishing(budgetId, failed = { it == null }) { budget ->
+        saveRetailOrderMapping(budget, mapping)
+        importRetailOrders(budget, orders, platformTodayIsoDate())
+    }

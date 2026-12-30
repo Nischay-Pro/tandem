@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -129,8 +130,20 @@ private fun AccountOptionsSettings(
         liveAccount.balanceMinor?.let { state.maskedAccountMoney(it, currency) }
             ?: stringResource(Res.string.sync_value_unavailable),
         currency ?: state.budgetCurrencyCode,
-        onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
-        onNetworkChange = { scope.launch { mobileSession.planning.saveCardNetwork(state.selectedBudgetId, liveAccount.id, it) } },
+        onKindChange = {
+            scope.launch {
+                mobileSession.finishing(state.selectedBudgetId, failed = {
+                    false
+                }) { budget -> mobileSession.planning.saveAccountKind(budget, liveAccount.id, it) }
+            }
+        },
+        onNetworkChange = {
+            scope.launch {
+                mobileSession.finishing(state.selectedBudgetId, failed = {
+                    false
+                }) { budget -> mobileSession.planning.saveCardNetwork(budget, liveAccount.id, it) }
+            }
+        },
         editable = !state.readOnlyMode,
     ) { navigation.open(AppRoute.EXCHANGE_RATES) }
     if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession, month)

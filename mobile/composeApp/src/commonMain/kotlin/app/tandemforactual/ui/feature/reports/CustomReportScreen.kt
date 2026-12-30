@@ -29,6 +29,7 @@ import app.tandemforactual.data.planning.withGrouping
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -91,6 +92,7 @@ internal fun CustomReportScreen(
     navigation: AppNavigation,
 ) {
     val submit = rememberSubmitOnce()
+    val budgetId = state.selectedBudgetId
     val saved = mobileSession.planning.customReports.firstOrNull { it.id == state.selectedCustomReportId }
     var justSaved by remember { mutableStateOf<CustomReport?>(null) }
     val read = mobileSession.planning.planningRead
@@ -115,7 +117,7 @@ internal fun CustomReportScreen(
             if (saved == null) {
                 naming = true
             } else {
-                submit.attempt { mobileSession.planning.saveCustomReport(state.selectedBudgetId, draft) }
+                submit.attempt { mobileSession.keepReport(state.selectedBudgetId, draft) }
             }
         }
     }
@@ -124,9 +126,7 @@ internal fun CustomReportScreen(
     ReportNameSheet(naming, suggestedName, { naming = false }) { name ->
         val report = draft.copy(id = draft.id.ifBlank { Uuid.random().toString() }, name = name)
         submit.attempt {
-            if (!state.submitting(NEW_REPORT_FORM) { mobileSession.planning.saveCustomReport(state.selectedBudgetId, report) }) {
-                return@attempt
-            }
+            if (!state.submitting(NEW_REPORT_FORM) { mobileSession.keepReport(state.selectedBudgetId, report) }) return@attempt
             justSaved = report
             draft = report
             state.selectedCustomReportId = report.id
@@ -141,7 +141,7 @@ internal fun CustomReportScreen(
         DeleteReportDialog(saved, onDismiss = { confirmDelete = false }) {
             confirmDelete = false
             submit.attempt {
-                if (mobileSession.planning.deleteCustomReport(state.selectedBudgetId, saved.id)) {
+                if (mobileSession.finishing(budgetId) { mobileSession.planning.deleteCustomReport(it, saved.id) }) {
                     state.unsavedChangesRoute = null
                     navigation.back()
                 }
@@ -383,3 +383,8 @@ private fun ReportResult(
 }
 
 private const val NEW_REPORT_FORM = "custom-report-new"
+
+private suspend fun TandemMobileSession.keepReport(
+    budgetId: String,
+    report: CustomReport,
+): Boolean = finishing(budgetId) { budget -> planning.saveCustomReport(budget, report) }

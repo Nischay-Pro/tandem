@@ -104,9 +104,10 @@ internal fun AccountForeignFeeSection(
         categories,
         onSave = { saved ->
             editing = false
+            val budgetId = state.selectedBudgetId
             scope.launch {
-                mobileSession.savePlanningWithUndo(state.selectedBudgetId, uiText(Res.string.foreign_fee_saved)) {
-                    mobileSession.planning.saveForeignTransactionFee(state.selectedBudgetId, saved)
+                mobileSession.savePlanningWithUndo(budgetId, uiText(Res.string.foreign_fee_saved)) {
+                    mobileSession.planning.saveForeignTransactionFee(budgetId, saved)
                 }
             }
         },

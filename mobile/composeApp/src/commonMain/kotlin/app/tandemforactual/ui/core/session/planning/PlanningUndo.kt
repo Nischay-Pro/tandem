@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.expectedResult
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.planning_change_redone
@@ -40,7 +41,7 @@ internal suspend fun TandemMobileSession.savePlanningWithUndo(
     message: UiText,
     save: suspend () -> Boolean,
 ): Boolean =
-    withContext(planning.pinned(budgetId)) {
+    finishing(budgetId) { _ ->
         val mark = planning.writableStore(budgetId)?.changeMark()
         val saved = mark != null && save()
         if (saved) offerPlanningUndo(budgetId, checkNotNull(mark), message, redo = false)
@@ -58,7 +59,8 @@ internal suspend fun TandemMobileSession.deletePlanningWithUndo(
     delete: suspend () -> Boolean,
     restore: suspend () -> Unit,
 ): Boolean =
-    withContext(planning.pinned(budgetId)) {
+    // A refused delete already says [failure].
+    finishing(budgetId, failed = { false }) { _ ->
         val writable = planning.writableStore(budgetId) != null
         val deleted = writable && delete()
         if (deleted) {

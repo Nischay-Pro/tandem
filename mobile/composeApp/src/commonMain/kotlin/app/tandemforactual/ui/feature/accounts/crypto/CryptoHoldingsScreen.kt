@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformFormatTimeAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.CryptoMarket
 import app.tandemforactual.ui.core.session.planning.CryptoPriceProblem
 import app.tandemforactual.ui.core.session.planning.CryptoPriceResult
@@ -150,7 +151,9 @@ private fun rememberCryptoEditor(
     CryptoHoldingSheet(visible, selected, state, market, linkable, control.restore, onDismiss = opening::close) { saved ->
         val done =
             state.submitting("crypto-holding") {
-                saveCryptoChange(mobileSession, budgetId, saved, selected.takeIf { saved == null }, holdings)
+                mobileSession.finishing(
+                    budgetId,
+                ) { budget -> saveCryptoChange(mobileSession, budget, saved, selected.takeIf { saved == null }, holdings) }
             }
         if (done) opening.close()
         done

@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.booleanValue
@@ -177,7 +178,11 @@ internal fun SaveTemplateButton(
         current?.let { template ->
             val saved = template.copy(id = Uuid.random().toString())
             val budgetId = state.selectedBudgetId
-            scope.launch { onResult(mobileSession.planning.saveTransactionTemplate(budgetId, saved)) }
+            scope.launch {
+                onResult(
+                    mobileSession.finishing(budgetId) { budget -> mobileSession.planning.saveTransactionTemplate(budget, saved) },
+                )
+            }
         }
     }
 }

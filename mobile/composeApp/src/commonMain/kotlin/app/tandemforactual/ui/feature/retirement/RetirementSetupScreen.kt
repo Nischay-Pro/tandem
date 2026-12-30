@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -129,12 +130,14 @@ internal fun RetirementSetupScreen(
                     val profiles = setupProfiles(chosen, regions, existing, about)
                     submit.attempt {
                         val saved =
-                            mobileSession.planning.saveRetirementSetup(
-                                state.selectedBudgetId,
-                                regions.map { it.name },
-                                profiles,
-                                about.status,
-                            )
+                            mobileSession.finishing(state.selectedBudgetId) { budget ->
+                                mobileSession.planning.saveRetirementSetup(
+                                    budget,
+                                    regions.map { it.name },
+                                    profiles,
+                                    about.status,
+                                )
+                            }
                         if (saved) navigation.back()
                     }
                 }
