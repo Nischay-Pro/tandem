@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.cancelQueuedScheduleAction
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readScheduleActionQueue
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.unlessSending
 import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -65,7 +67,8 @@ internal class ScheduleActionController(
     /** Held while an action is sent, and to keep any from being sent. */
     internal val sendMutex = Mutex()
 
-    private var scheduleActionQueueLoaded = false
+    /** The storage whose interrupted sends are recovered; a vault unlocked later holds its own. */
+    private var recovered: LocalBudgetRepository? = null
 
     var pendingScheduleActions by mutableStateOf<List<OutboxOperationEntity>>(emptyList())
         private set
@@ -143,23 +146,18 @@ internal class ScheduleActionController(
         return queued
     }
 
-    internal suspend fun restoreScheduleActionQueue(): Boolean =
-        scheduleActionQueueMutex.withLock {
-            if (scheduleActionQueueLoaded) return@withLock true
-            val localRepository = host.repository
-            if (localRepository == null) {
-                scheduleActionQueueLoaded = true
-                return@withLock true
+    internal suspend fun restoreScheduleActionQueue(): Boolean {
+        val localRepository = host.repository
+        if (localRepository == null || localRepository === recovered) return true
+        return recoverExpected({
+            sendMutex.unlessSending {
+                localRepository.recoverInterruptedScheduleActions()
+                refreshScheduleActionQueue()
+                recovered = localRepository
             }
-            recoverExpected(
-                {
-                    localRepository.recoverInterruptedScheduleActions()
-                    pendingScheduleActions = localRepository.readScheduleActionQueue()
-                    scheduleActionQueueLoaded = true
-                    true
-                },
-            ) { false }
-        }
+            true
+        }) { false }
+    }
 
     internal suspend fun refreshScheduleActionQueue(budgetId: String? = null) {
         val localRepository = host.repository ?: return
@@ -171,7 +169,6 @@ internal class ScheduleActionController(
             scheduleActionQueueMutex.withLock {
                 val before = posts(pendingScheduleActions)
                 pendingScheduleActions = localRepository.readScheduleActionQueue()
-                scheduleActionQueueLoaded = true
                 if (!budgetId.isNullOrBlank()) host.refreshPendingWrites(localRepository, budgetId)
                 val after = posts(pendingScheduleActions)
                 ((before - after.keys).values + (after - before.keys).values).map { it.budgetId }.toSet()

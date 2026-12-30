@@ -47,7 +47,7 @@ suspend fun LocalBudgetRepository.unsentWrites(
 private fun OutboxOperationEntity.isTriedEdit(): Boolean = status == "queued" && attemptCount > 0 && recordType != TRANSACTION_RECORD_TYPE
 
 private val INTERRUPTED_STATUSES = setOf("sending", "uncertain")
-private const val SEND_INTERRUPTED = "process-restarted-during-send"
+internal const val SEND_INTERRUPTED = "process-restarted-during-send"
 private const val OPERATION_UNCERTAIN = "operation_uncertain"
 
 /** Removes everything cached for [budgetId], then queues [keeping] again in the same transaction so they're never lost. */

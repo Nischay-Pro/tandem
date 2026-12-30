@@ -195,10 +195,12 @@ device must receive confirmation from Actual before a conflict is resolved. Wait
 for the change to leave **Pending changes** before relying on it being saved in
 Actual.
 
-If Tandem closes while it's sending a budget change, the change keeps its place.
-This device records each budget change it applies, so sending it again never
-applies it twice. When Tandem opens again and finds the change already applied,
-it finishes it without asking. Otherwise **Try again** sends it.
+If Tandem closes while it's sending a change, the change keeps its place and is
+sent by itself, once an encrypted budget is unlocked. This device records each
+change it applies, so a change it already applied isn't applied again. If the
+device's copy of the budget can't tell whether a budget change was applied, for
+example after the budget was downloaded again, the change waits for you: tap
+**Check Actual**.
 
 If the budget was reset, replaced or deleted on the server before the change got
 there, it stays in **Pending changes** in this device's saved copy, unsent. See

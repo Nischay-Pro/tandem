@@ -80,13 +80,15 @@ internal class ScheduleActionSender(
         while (true) {
             if (pauseUntilRetrySignal) {
                 observedRetrySignal =
-                    withTimeoutOrNull(SCHEDULE_ACTION_RETRY_INTERVAL_MILLIS) { awaitRetrySignal(observedRetrySignal) }
+                    withTimeoutOrNull(SCHEDULE_ACTION_RETRY_INTERVAL_MILLIS) { awaitRetrySignal(observedRetrySignal, host.repository) }
                         ?: controller.scheduleActionRetrySignal
                 pauseUntilRetrySignal = false
             }
+            val storage = host.repository
+            controller.restoreScheduleActionQueue()
             val request = nextQueuedAction()
             if (request == null) {
-                observedRetrySignal = awaitRetrySignal(observedRetrySignal)
+                observedRetrySignal = awaitRetrySignal(observedRetrySignal, storage)
                 controller.refreshScheduleActionQueue()
                 continue
             }
@@ -106,7 +108,7 @@ internal class ScheduleActionSender(
                     }
                 }
             }
-            if (mustWait) observedRetrySignal = awaitRetrySignal(observedRetrySignal)
+            if (mustWait) observedRetrySignal = awaitRetrySignal(observedRetrySignal, storage)
         }
     }
 
@@ -120,8 +122,14 @@ internal class ScheduleActionSender(
         }.first { it }
     }
 
-    private suspend fun awaitRetrySignal(observed: Int): Int =
-        snapshotFlow { controller.scheduleActionRetrySignal }.first { it != observed }
+    /** Waits for a retry, or for other storage than [storage] to be bound. */
+    private suspend fun awaitRetrySignal(
+        observed: Int,
+        storage: LocalBudgetRepository?,
+    ): Int =
+        snapshotFlow { controller.scheduleActionRetrySignal to host.repository }
+            .first { (signal, bound) -> signal != observed || bound !== storage }
+            .first
 
     private suspend fun nextQueuedAction(): OutboxOperationEntity? {
         val cacheOwner = host.activeBudgetCacheOwner()

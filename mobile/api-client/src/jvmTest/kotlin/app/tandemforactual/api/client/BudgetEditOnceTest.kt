@@ -73,6 +73,18 @@ class BudgetEditOnceTest {
         }
 
     @Test
+    fun aCopyDownloadedSinceAnEditWasSentCanNotSayItWasNotMade(): Unit =
+        runBlocking {
+            val client = signedIn(FakeActualServer(), TempBudgetFiles())
+            val groceries = client.id("category", "Groceries")
+
+            assertNull(client.budgetEditSaved("group", "op-lost", null, 0L))
+            assertEquals(false, client.budgetEditSaved("group", "op-lost", null, Long.MAX_VALUE))
+            client.setBudgetCategoryAmount("group", groceries, "2026-11", 100_000, null, "op-amount")
+            assertEquals(true, client.budgetEditSaved("group", "op-amount", null, 0L))
+        }
+
+    @Test
     fun aMoveSentAgainAfterTandemClosedMidSendIsAppliedOnce(): Unit =
         runBlocking {
             val server = FakeActualServer()

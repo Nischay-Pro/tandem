@@ -22,23 +22,30 @@ suspend fun LocalBudgetRepository.recoverInterruptedSyncWrites(): Int =
     }
 
 /**
- * Marks interrupted budget mutations uncertain, except those the device's copy [applied]: they go back to the queue,
- * where sending them again only returns their saved outcome and completes them.
+ * Puts interrupted budget mutations back in the queue when the device's copy can say whether it [saved] them, as sending
+ * one again never applies it twice. One the copy can't be read for is marked uncertain.
  */
-suspend fun LocalBudgetRepository.recoverInterruptedBudgetMutations(applied: suspend (OutboxOperationEntity) -> Boolean = { false }): Int {
+suspend fun LocalBudgetRepository.recoverInterruptedBudgetMutations(saved: suspend (OutboxOperationEntity) -> Boolean? = { null }): Int {
     database
         .outboxDao()
         .findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
-        .filter { it.status == "sending" && applied(it) }
-        .forEach { returnBudgetMutationToQueue(it.operationId, APPLIED_BEFORE_RESTART) }
+        .filter { it.status == "sending" && saved(it) != null }
+        .forEach { returnBudgetMutationToQueue(it.operationId, SEND_INTERRUPTED) }
     return database.withWriteTransaction {
         database.outboxDao().markInterruptedSendsUncertainForRecordTypes(listOf(BUDGET_MUTATION_RECORD_TYPE), now())
     }
 }
 
-private const val APPLIED_BEFORE_RESTART = "applied-before-restart"
-
+/**
+ * Puts interrupted schedule actions back in the queue. Sending one again is safe: the device's copy knows the ones it
+ * saved, a post finds its own transaction, and a date that has moved on is refused as changed.
+ */
 suspend fun LocalBudgetRepository.recoverInterruptedScheduleActions(): Int =
     database.withWriteTransaction {
-        database.outboxDao().markInterruptedSendsUncertainForRecordTypes(listOf(SCHEDULE_ACTION_RECORD_TYPE), now())
+        database
+            .outboxDao()
+            .findByRecordType(SCHEDULE_ACTION_RECORD_TYPE)
+            .filter { it.status == "sending" }
+            .onEach { returnScheduleActionToQueue(it.operationId, SEND_INTERRUPTED) }
+            .size
     }
