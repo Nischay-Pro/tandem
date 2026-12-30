@@ -354,7 +354,7 @@ private fun SyncRow(
     val palette = tandemPalette
     val icon =
         when (status) {
-            MainCloudStatus.OFF, MainCloudStatus.OFFLINE -> Lucide.CloudOff
+            MainCloudStatus.OFF, MainCloudStatus.SAVED_HERE, MainCloudStatus.OFFLINE -> Lucide.CloudOff
             MainCloudStatus.ERROR -> Lucide.CloudAlert
             MainCloudStatus.SYNCING -> Lucide.CloudSync
             MainCloudStatus.WAITING -> Lucide.CloudUpload
@@ -364,7 +364,7 @@ private fun SyncRow(
     val fallbackCaption =
         stringResource(
             when (status) {
-                MainCloudStatus.OFF -> Res.string.sync_saved_on_this_device
+                MainCloudStatus.OFF, MainCloudStatus.SAVED_HERE -> Res.string.sync_saved_on_this_device
                 MainCloudStatus.OFFLINE -> Res.string.sync_status_offline_title
                 else -> Res.string.menu_synced
             },

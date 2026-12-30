@@ -78,6 +78,7 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
     forgetSealedInboxKeys(budgetId)
     planning.keyring.forget(budgetId)
     preferencesStore?.forgetBudgetServers(listOf(budgetId))
+    forgetEarlierCopy(budgetId)
     forgetCachedBudget(budgetId)
     loadLocalRecords(budgetId)
 }
@@ -273,6 +274,6 @@ private suspend fun TandemMobileSession.storeInNewVault(
     return failure
 }
 
-private fun TandemMobileSession.forgetCachedBudget(budgetId: String) {
+internal fun TandemMobileSession.forgetCachedBudget(budgetId: String) {
     cachedBudgetsState.update { budgets -> budgets.filterNot { it.budgetId == budgetId } }
 }

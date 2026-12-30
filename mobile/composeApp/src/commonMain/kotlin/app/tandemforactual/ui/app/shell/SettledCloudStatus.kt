@@ -19,6 +19,8 @@ private class TroubleStart {
     var mark: TimeMark? = null
 }
 
+private val SETTLED = setOf(MainCloudStatus.SYNCED, MainCloudStatus.OFF, MainCloudStatus.SAVED_HERE)
+
 /**
  * The status to show for the cloud icon: trouble appears only once it has lasted [settleMillis], counted from the first
  * trouble since the last success, so a sync that keeps failing shows even when it passes through syncing between
@@ -40,7 +42,7 @@ internal fun rememberSettledCloudStatus(
             val left = settleMillis.toDuration(DurationUnit.MILLISECONDS) - since.elapsedNow()
             if (shown != MainCloudStatus.ERROR && left.isPositive()) delay(left)
         }
-        if (status == MainCloudStatus.SYNCED || status == MainCloudStatus.OFF) trouble.mark = null
+        if (status in SETTLED) trouble.mark = null
         shown = status
     }
     return shown

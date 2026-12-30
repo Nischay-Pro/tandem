@@ -127,8 +127,11 @@ internal fun TandemMobileSession.failSync(
  * Ends the wait for a budget that is still opening, its first download included, as that holds the budget lock. Its sync
  * goes on by itself when leaving the server [mayBeRefused] and is.
  */
-internal fun TandemMobileSession.stopOpening(mayBeRefused: Boolean) =
+internal fun TandemMobileSession.stopOpening(mayBeRefused: Boolean) {
+    // Signing out or switching server leaves the budget the question is about.
+    earlierCopies.question = null
     storageChanges.update { if (mayBeRefused) it.copy(leaving = it.leaving + 1) else it.copy(storage = it.storage + 1) }
+}
 
 private suspend fun TandemMobileSession.untilStorageChanges(
     start: StorageChanges,

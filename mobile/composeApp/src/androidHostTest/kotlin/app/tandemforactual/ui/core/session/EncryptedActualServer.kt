@@ -15,17 +15,26 @@ import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import java.io.File
 import java.util.Base64
 
-/** An Actual server with one empty budget, encrypted with [SEALED_COPY_PASSWORD], that downloads and syncs. */
-internal class EncryptedActualServer {
+/** An Actual server with one empty budget, [encrypted] with [SEALED_COPY_PASSWORD] unless told not to, that downloads and syncs. */
+internal class EncryptedActualServer(
+    private val encrypted: Boolean = true,
+) {
+    var syncFails = false
+
+    /** The sync groups the budget list names. */
+    var listed = listOf("budget-1")
+
     private val key =
         ActualBudgetKey.derive("key-1", SEALED_COPY_PASSWORD, "c2FsdC1mb3ItdGFuZGVt", ActualKeyCheck.LEGACY_ITERATIONS)
-    private val budget =
-        key.encrypt(ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes())))
+    private val zip = ZipArchive.write(mapOf("db.sqlite" to File("src/commonMain/composeResources/$EMPTY_BUDGET").readBytes()))
+    private val budget = key.encrypt(zip)
     private val messages = linkedMapOf<String, MessageEnvelope>()
     private var merkle = MerkleTrie.fromJson("{}")
 
@@ -34,16 +43,25 @@ internal class EncryptedActualServer {
             MockEngine { request ->
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
                 val file = """"fileId":"file-1","groupId":"budget-1","name":"Home""""
+                val entries =
+                    listed.joinToString {
+                        val entry = """"fileId":"file-1","groupId":"$it","name":"Home""""
+                        if (encrypted) """{$entry,"encryptKeyId":"key-1"}""" else "{$entry}"
+                    }
+                val info = if (encrypted) """$file,"encryptMeta":$meta""" else file
                 when (request.url.encodedPath) {
-                    "/sync/sync" -> respond(sync((request.body as OutgoingContent.ByteArrayContent).bytes()))
-                    "/sync/download-user-file" -> respond(budget.data)
-                    "/sync/list-user-files" -> respond(ok("""[{$file,"encryptKeyId":"key-1"}]"""))
-                    "/sync/get-user-file-info" -> respond(ok("""{$file,"encryptMeta":$meta}"""))
+                    "/sync/sync" -> synced((request.body as OutgoingContent.ByteArrayContent).bytes())
+                    "/sync/download-user-file" -> respond(if (encrypted) budget.data else zip)
+                    "/sync/list-user-files" -> respond(ok("[$entries]"))
+                    "/sync/get-user-file-info" -> respond(ok("{$info}"))
                     "/sync/user-get-key" -> respond(ok(SealedCopy.sealedKeyInfo("budget-1")))
                     else -> respond(ok("{}"))
                 }
             },
         )
+
+    private fun MockRequestHandleScope.synced(body: ByteArray) =
+        if (syncFails) respond("", HttpStatusCode.InternalServerError) else respond(sync(body))
 
     private fun ok(data: String) = """{"status":"ok","methods":[{"method":"password"}],"data":$data}"""
 

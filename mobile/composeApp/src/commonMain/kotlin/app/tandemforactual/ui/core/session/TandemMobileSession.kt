@@ -247,6 +247,8 @@ internal class TandemMobileSession(
 
     internal var observedBudgetId = ""
 
+    internal val earlierCopies = EarlierCopyState()
+
     internal var connectedServerHeaders: Map<String, String> = emptyMap()
 
     var isSigningIn by mutableStateOf(false)

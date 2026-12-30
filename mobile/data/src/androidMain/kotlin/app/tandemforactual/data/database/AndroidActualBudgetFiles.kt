@@ -114,6 +114,8 @@ class AndroidActualBudgetFiles(
             }
         }
 
+    override val budgetIds: Set<String> get() = synchronized(lock) { paths.budgetIds() }
+
     override fun remove(budgetId: String) =
         synchronized(lock) {
             paths.removeCopies(budgetId)
@@ -135,9 +137,9 @@ class AndroidActualBudgetFiles(
 }
 
 private class AndroidBudgetPaths(
-    private val root: File,
+    val root: File,
 ) {
-    private val backups = root.resolve("backups")
+    val backups = root.resolve("backups")
 
     fun file(budgetId: String): File = root.resolve(budgetFileName(budgetId))
 
@@ -202,6 +204,8 @@ private class AndroidBudgetPaths(
         root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
     }
 }
+
+private fun AndroidBudgetPaths.budgetIds(): Set<String> = budgetIdsOf(root.list().orEmpty().toList(), backups.list().orEmpty().toList())
 
 private fun AndroidBudgetPaths.removeNewCopies(budgetId: String) {
     deleteWithSidecars(file(budgetId))

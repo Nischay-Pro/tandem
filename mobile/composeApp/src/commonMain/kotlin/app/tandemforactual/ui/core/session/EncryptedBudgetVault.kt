@@ -215,13 +215,19 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
             }
         }
         bindEncryptedBudgetDatabase(budgetId, pending.database)
-        if (synchronize(budgetId = budgetId, encryptionPassword = password) != null) {
-            withContext(NonCancellable) { saved = expectedResult { pending.commitSettingAside() }.isSuccess }
+        earlierCopies.uncommittedVault = budgetId
+        try {
+            if (synchronize(budgetId = budgetId, encryptionPassword = password) != null) {
+                withContext(NonCancellable) { saved = expectedResult { pending.commitSettingAside() }.isSuccess }
+            }
+        } finally {
+            earlierCopies.uncommittedVault = null
         }
         if (saved) {
             removeBudgetFromMainStorage(budgetId)
             watchVaultUnsentEdits(budgetId)
             sealedInboxSource = budgetId to vault
+            withSynchronizationLock { settleEarlierCopies(budgetId) }
             if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)
             EncryptedBudgetUnlockResult.UNLOCKED
         } else {

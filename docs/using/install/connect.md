@@ -175,6 +175,14 @@ Under its name, each budget says the most useful thing about its copy on this de
 
 A lock marks an encrypted budget. Budgets are grouped by server. Copies of yours that no server lists any more are under **Only on this device**, whichever server you're using. An encrypted one is there once Tandem knows its name, and a copy that belongs to someone else never shows. One from another server you're signed in to opens after switching to it. **Sign out** under your server's budgets, also when it lists none, opens **Server and device**.
 
+A sync reset in Actual, such as turning on encryption, gives a budget a fresh history. When the new budget syncs in Tandem, what Tandem keeps for it that Actual can’t hold moves from the old unencrypted copy on this device: goals and target snoozes; loan, debt and deposit terms; retirement plans and the household details they use; the pay schedule; investment and crypto holdings; account types, icons and currencies; exchange rates, foreign transaction fees and payment formats; shared bills and reimbursements; transaction templates, saved searches and custom reports; and planning settings such as counting options and dismissed checks. A receipt photo moves if its transaction is in the new budget. A plan this device already has differently for the new budget stays in the old copy.
+
+If the new budget is encrypted, Tandem asks, when the old copy can be removed, whether to remove it or keep it. **Switch budget** shows the copy until it's removed. If you close the question without choosing, Tandem asks again after a restart.
+
+Tandem doesn't remove an old copy that holds unsent changes, a plan that didn't move or a receipt photo, or that is your open budget. **Switch budget** says why. If the new budget isn't encrypted and nothing keeps the old copy, Tandem sets it aside without asking. An old copy that was already encrypted stays as it is, with its plans.
+
+If Tandem is closed before the new encrypted budget has downloaded, the next start asks for its password again rather than opening the old copy.
+
 When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows above the budgets with **Try again**.
 
 To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**. Your budget in Actual isn't changed.

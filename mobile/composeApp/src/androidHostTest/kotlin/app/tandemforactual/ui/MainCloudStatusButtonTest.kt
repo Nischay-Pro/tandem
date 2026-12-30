@@ -24,6 +24,7 @@ import app.tandemforactual.ui.generated.resources.sync_cloud_review
 import app.tandemforactual.ui.generated.resources.sync_cloud_syncing
 import app.tandemforactual.ui.generated.resources.sync_cloud_unknown_edits
 import app.tandemforactual.ui.generated.resources.sync_cloud_waiting
+import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -87,6 +88,10 @@ class MainCloudStatusButtonTest {
             mainCloudStatusAccessibilityDescription(MainCloudStatus.WAITING, listOf("queued")),
         )
         assertEquals(uiText(Res.string.sync_cloud_off), mainCloudStatusAccessibilityDescription(MainCloudStatus.OFF, emptyList()))
+        assertEquals(
+            uiText(Res.string.sync_saved_on_this_device),
+            mainCloudStatusAccessibilityDescription(MainCloudStatus.SAVED_HERE, emptyList()),
+        )
     }
 
     @Test

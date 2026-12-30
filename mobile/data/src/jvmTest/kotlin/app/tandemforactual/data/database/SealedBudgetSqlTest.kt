@@ -68,6 +68,7 @@ class SealedBudgetSqlTest {
         assertFalse(files.canSeal)
         assertNull(files.sealedKeyInfo("b"))
         assertTrue(files.setAsideCopies("b").isEmpty())
+        assertTrue(files.budgetIds.isEmpty())
         assertNull(files.openSealed("b", ByteArray(0)))
         assertFailsWith<UnsupportedOperationException> { files.installSealed("b", ByteArray(0), ByteArray(0), "") }
         val db = ActualDatabase(BundledSQLiteDriver().open(directory.resolve("live.sqlite").path))

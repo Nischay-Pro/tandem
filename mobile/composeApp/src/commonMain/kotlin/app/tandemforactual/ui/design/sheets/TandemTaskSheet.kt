@@ -79,6 +79,7 @@ internal fun TandemTaskSheet(
     val floats = fullScreen && currentWindowSizeInfo().floatsEditors
     val drawsInWindow = inWindow && !secure && taskSheetsDrawInWindow
     if (!visibleState.currentState && !visibleState.targetState) return
+    CountOpenLayer()
     LaunchedEffect(visible) { if (visible) drag.reset() }
     val scrim = rememberSheetScrim(visibleState.targetState, if (floats) TandemMotion.REVEAL_MILLIS else TandemMotion.SHEET_MILLIS)
     val scrimAlpha = { sheetScrimAlpha(scrim.value, drag.fraction) }

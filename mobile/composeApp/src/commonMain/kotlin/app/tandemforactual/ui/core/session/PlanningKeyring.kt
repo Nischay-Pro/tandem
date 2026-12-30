@@ -33,6 +33,17 @@ internal class PlanningKeyring private constructor(
         key: ByteArray,
     ) = entries.set(budgetId, Base64.encode(key))
 
+    /** Gives [to] the keys of [from], the same Actual file before a sync reset, where it has none of its own. */
+    fun carry(
+        from: String,
+        to: String,
+    ) {
+        for (name in listOf({ id: String -> id }, recovery::entryName)) {
+            entries.value(name(from))?.let { old -> entries.valueOrPut(name(to)) { old } }
+        }
+        recovery.writes.written(to)
+    }
+
     fun forget(budgetId: String) {
         entries.remove(setOf(budgetId) + recovery.entryNames(budgetId) + startOver.entryNames(budgetId))
         startOver.writes.written(budgetId)

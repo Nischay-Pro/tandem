@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.unitsToPlainNumber
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.sheets.CountOpenLayer
 import app.tandemforactual.ui.design.theme.LocalKeypadFold
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -236,6 +237,7 @@ private fun PasteCopyMenu(
     onCopy: (String) -> Unit,
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
+        CountOpenLayer()
         DropdownMenuItem(onClick = {
             onDismiss()
             onPaste()

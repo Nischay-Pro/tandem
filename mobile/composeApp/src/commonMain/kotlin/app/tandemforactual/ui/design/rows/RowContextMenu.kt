@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.onSecondaryClick
+import app.tandemforactual.ui.design.sheets.CountOpenLayer
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -74,6 +75,7 @@ private fun RowMenu(
     val shapes = MaterialTheme.shapes.copy(small = RoundedCornerShape(TandemShapes.large))
     MaterialTheme(colors = colors, shapes = shapes) {
         DropdownMenu(expanded = true, onDismissRequest = onDismiss, modifier = Modifier.widthIn(min = 200.dp, max = 280.dp)) {
+            CountOpenLayer()
             Column(Modifier.padding(vertical = TandemSpacing.extraSmall)) {
                 actions.forEach { action ->
                     RowMenuItem(action) {

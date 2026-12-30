@@ -41,6 +41,9 @@ interface ActualBudgetFiles {
             installSealed(budgetId, takeWhole(path), sealed.key, sealed.keyInfo)
         }
 
+    /** Every budget with a copy here, set aside ones included. */
+    val budgetIds: Set<String> get() = emptySet()
+
     /** Deletes the budget's copy, its encrypted form and every retired copy of it. */
     fun remove(budgetId: String)
 
@@ -108,6 +111,14 @@ class SetAsideCopy(
     val keyInfo: String?,
     val open: (key: ByteArray?) -> ActualDatabase,
 )
+
+/** The budgets that have a file among [copies] in the budget folder or among [retired] in its backup folder. */
+internal fun budgetIdsOf(
+    copies: List<String>,
+    retired: List<String>,
+): Set<String> =
+    copies.filter { it.endsWith(".sqlite") || it.endsWith(".sqlite.sealed") }.mapTo(mutableSetOf()) { it.substringBefore(".sqlite") } +
+        retired.filter { it.endsWith(".sqlite") }.map { it.substringBefore("-reset-") }
 
 /** Budget ids become file names, so only Actual's id characters are accepted. */
 internal fun budgetFileName(budgetId: String): String {

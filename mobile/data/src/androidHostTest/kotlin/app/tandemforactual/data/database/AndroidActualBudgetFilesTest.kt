@@ -25,6 +25,20 @@ class AndroidActualBudgetFilesTest {
     }
 
     @Test
+    fun listsEveryBudgetWithACopyHereSetAsideOnesIncluded() {
+        val files = AndroidActualBudgetFiles(RuntimeEnvironment.getApplication(), AndroidSQLiteDriver())
+        files.install("household", sqlite(1)).close()
+        files.install("holiday-fund", sqlite(2)).close()
+        files.retire("holiday-fund", "reset-1000")
+
+        assertEquals(setOf("household", "holiday-fund"), files.budgetIds)
+
+        files.remove("holiday-fund")
+
+        assertEquals(setOf("household"), files.budgetIds)
+    }
+
+    @Test
     fun movesAStagedFileIntoPlaceAsTheBudgetsCopy() {
         val context = RuntimeEnvironment.getApplication()
         val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())

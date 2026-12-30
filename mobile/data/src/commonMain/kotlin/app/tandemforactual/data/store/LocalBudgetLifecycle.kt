@@ -5,7 +5,11 @@ import androidx.room3.withWriteTransaction
 import app.tandemforactual.data.database.AppPreferenceEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.PHOTO_TYPES
 import app.tandemforactual.data.planning.deleteAll
+import app.tandemforactual.data.planning.deleteBudgetHoldingLock
+import app.tandemforactual.data.planning.planningLock
+import kotlinx.coroutines.sync.withLock
 
 suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperationEntity>) {
     database.withWriteTransaction {
@@ -63,6 +67,41 @@ suspend fun LocalBudgetRepository.removeBudget(
     }
 }
 
+/** Why this database still needs a budget: it is the chosen one, or holds something found nowhere else. */
+enum class BudgetNeed {
+    OPEN,
+    UNSENT,
+    MAY_BE_UNSENT,
+    PHOTO,
+    PLAN,
+}
+
+suspend fun LocalBudgetRepository.budgetNeed(budgetId: String): BudgetNeed? =
+    database.withWriteTransaction {
+        val planning = database.planningRecordDao().allMessages(budgetId)
+        when {
+            AppPreferencesStore(database).read()[SELECTED_BUDGET_PREFERENCE] == budgetId -> BudgetNeed.OPEN
+            budgetId in budgetsWithUnresolvedWrites() -> BudgetNeed.UNSENT
+            database.draftPhotoDao().count(budgetId) > 0 -> BudgetNeed.PHOTO
+            planning.isEmpty() -> null
+            planning.all { it.recordType in PHOTO_TYPES } -> BudgetNeed.PHOTO
+            else -> BudgetNeed.PLAN
+        }
+    }
+
+/** [removeBudget] unless there's a [budgetNeed], checked in the same transaction, so nothing written meanwhile is lost. */
+suspend fun LocalBudgetRepository.removeUnneededBudget(budgetId: String): Boolean =
+    planningLock.withLock {
+        database.withWriteTransaction {
+            val unneeded = budgetNeed(budgetId) == null
+            if (unneeded) {
+                removeBudget(budgetId)
+                database.planningRecordDao().deleteBudgetHoldingLock(budgetId)
+            }
+            unneeded
+        }
+    }
+
 suspend fun LocalBudgetRepository.clearAllLocalData() {
     database.withWriteTransaction {
         database.budgetRecordDao().deleteAll()
@@ -96,8 +135,14 @@ suspend fun TandemDatabase.eraseEverything(settings: Map<String, String>) {
     emptyLog()
 }
 
-/** Empties the database's log, which can hold rows from before they were deleted. */
-suspend fun TandemDatabase.emptyLog() = execute("PRAGMA wal_checkpoint(TRUNCATE)")
+/**
+ * Empties the database's log, which can hold rows from before they were deleted. False when a reader kept it from
+ * being emptied.
+ */
+suspend fun TandemDatabase.emptyLog(): Boolean =
+    useWriterConnection { connection ->
+        connection.usePrepared("PRAGMA wal_checkpoint(TRUNCATE)") { it.step() && it.getLong(0) == 0L }
+    }
 
 private suspend fun TandemDatabase.execute(statement: String) =
     useWriterConnection { connection ->

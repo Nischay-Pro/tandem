@@ -91,6 +91,7 @@ internal fun BudgetChooserScreen(
             SetupStepHeader(step = 3, navigation = navigation)
             BudgetChooserHeadline(showSavedOnly, usingCachedCatalog, hasCachedOnlyBudgets)
             KeptChangesNotice(rememberBudgetsKeepingChanges(mobileSession))
+            KeptCopyNotices(mobileSession)
             LabelText(stringResource(Res.string.setup_available_budgets))
             BudgetChoices(
                 mobileSession,

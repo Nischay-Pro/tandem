@@ -35,7 +35,7 @@ internal suspend fun TandemMobileSession.earlierCopiesWithChanges(budgetIds: Set
     budgetIds.filterTo(mutableSetOf()) { id -> recoverExpected({ apiClient.setAsideCopyMayHoldChanges(id) }) { true } }
 
 /** The signed-in server says nothing about budgets from other servers or sign-ins. */
-private suspend fun TandemMobileSession.goneFromServer(budgetIds: Set<String>): Set<String> {
+internal suspend fun TandemMobileSession.goneFromServer(budgetIds: Set<String>): Set<String> {
     val replaced = budgetIds.filterTo(mutableSetOf()) { it in replacedBudgets }
     return if (replaced.isEmpty()) replaced else replaced - budgetsFromOtherServers()
 }

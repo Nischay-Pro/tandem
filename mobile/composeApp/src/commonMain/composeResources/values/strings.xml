@@ -1424,6 +1424,7 @@
         <item quantity="other">%1$d changes waiting</item>
     </plurals>
     <string name="budget_row_not_downloaded">Not downloaded</string>
+    <string name="budget_row_only_here">Only on this device · %1$s</string>
     <string name="budget_row_received">Received %1$s</string>
     <string name="budget_row_received_of_expected">Received %1$s of %2$s expected</string>
     <string name="budget_row_spent_available">Spent %1$s · %2$s available</string>
@@ -1975,6 +1976,16 @@
     <string name="discard_changes_dismiss">Keep editing</string>
     <string name="discard_changes_message">The changes you made here haven’t been saved and will be lost.</string>
     <string name="discard_changes_title">Discard changes?</string>
+    <string name="earlier_copy_keep">Keep</string>
+    <string name="earlier_copy_kept">An unencrypted old copy of %1$s is on this device.</string>
+    <string name="earlier_copy_maybe_unsent">An unencrypted old copy of %1$s is on this device. It may have unsent changes.</string>
+    <string name="earlier_copy_message">The old copy of %1$s on this device isn’t encrypted. It may hold changes the new budget doesn’t have.</string>
+    <string name="earlier_copy_open">An unencrypted old copy of %1$s is on this device and open. Switch budgets to remove it.</string>
+    <string name="earlier_copy_photo">An unencrypted old copy of %1$s is on this device. It has a receipt photo.</string>
+    <string name="earlier_copy_plan">An unencrypted old copy of %1$s is on this device. It has a plan that didn’t move.</string>
+    <string name="earlier_copy_remove_failed">Couldn’t remove the old copy of %1$s. Try again.</string>
+    <string name="earlier_copy_title">Remove old copy?</string>
+    <string name="earlier_copy_unsent">An unencrypted old copy of %1$s is on this device. It has unsent changes.</string>
     <string name="emphasis_detail">Your other goals stay available.</string>
     <string name="emphasis_recommended">Recommended</string>
     <string name="emphasis_title">What should Tandem focus on first?</string>

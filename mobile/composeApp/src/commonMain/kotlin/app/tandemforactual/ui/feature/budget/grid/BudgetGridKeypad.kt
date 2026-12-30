@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.sheets.CountOpenLayer
 import app.tandemforactual.ui.design.templates.AmountKeypad
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
 import app.tandemforactual.ui.design.templates.keypadMargin
@@ -137,6 +138,7 @@ internal fun GridKeypadHost(
     val context = grid.editorContext
     val shown = grid.editing && context != null && !fold.folded
     val size = tandemMotionSpec<IntSize>(reduceMotion, TandemMotion.REVEAL_MILLIS)
+    if (grid.editing) CountOpenLayer()
     BoxWithConstraints(modifier.fillMaxSize()) {
         val tableMin = GRID_TABLE_MIN_WIDTH * maxOf(1f, LocalDensity.current.fontScale)
         val fullWidth = maxWidth

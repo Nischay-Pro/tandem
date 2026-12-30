@@ -53,10 +53,11 @@ internal class ReplacedBudgets(
     }
 }
 
-/** Saved budgets the server no longer has that still hold edits Actual never got. */
+/** Saved budgets the server no longer has that still hold edits Actual never got, queued or only in their copy. */
 internal suspend fun TandemMobileSession.budgetsKeepingChanges(): Set<String> {
     val unsent = unsentBudgetIds()
-    return cachedBudgets.map { it.budgetId }.filterTo(mutableSetOf()) { it in replacedBudgets && it in unsent }
+    val gone = cachedBudgets.map { it.budgetId }.filterTo(mutableSetOf()) { it in replacedBudgets }
+    return gone.intersect(unsent) + changedCopies(gone).stranded
 }
 
 private suspend fun TandemMobileSession.unsentBudgetIds(): Set<String> =

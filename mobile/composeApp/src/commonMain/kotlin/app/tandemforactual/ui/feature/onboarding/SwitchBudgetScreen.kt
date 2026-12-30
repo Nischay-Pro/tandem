@@ -260,6 +260,7 @@ private fun SwitchBudgetNotices(
     serverBudgets: ServerBudgetOpener,
 ) {
     HeldBudgetNotices(mobileSession)
+    KeptCopyNotices(mobileSession)
     mobileSession.switchQuestion?.let { question ->
         PlansAtRiskDialog(state, question.atRisk, onCancel = mobileSession::clearServerSwitchError) { serverBudgets.goOn(question) }
     }

@@ -302,13 +302,15 @@ suspend fun PlanningRecordDao.storeIfNewer(message: PlanningMessageEntity): Bool
         ) > 0
 
 /** Forgets one budget's planning records, messages, clock and history. */
-suspend fun PlanningRecordDao.deleteBudget(budgetId: String): Unit =
-    planningLock.withLock {
-        deleteRecords(budgetId)
-        deleteMessages(budgetId)
-        deleteClock(budgetId)
-        deleteHistory(budgetId)
-    }
+suspend fun PlanningRecordDao.deleteBudget(budgetId: String): Unit = planningLock.withLock { deleteBudgetHoldingLock(budgetId) }
+
+/** [deleteBudget] for a caller that already holds [planningLock], which is taken before any transaction, never inside one. */
+internal suspend fun PlanningRecordDao.deleteBudgetHoldingLock(budgetId: String) {
+    deleteRecords(budgetId)
+    deleteMessages(budgetId)
+    deleteClock(budgetId)
+    deleteHistory(budgetId)
+}
 
 /** Forgets every budget's planning data in this database. */
 suspend fun PlanningRecordDao.deleteAll() {

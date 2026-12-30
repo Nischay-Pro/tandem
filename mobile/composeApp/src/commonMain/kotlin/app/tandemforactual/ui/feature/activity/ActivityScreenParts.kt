@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.selected
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.buttons.HeaderTextButton
+import app.tandemforactual.ui.design.sheets.CountOpenLayer
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -48,6 +49,7 @@ internal fun ActivitySortControl(
             trailingIcon = Lucide.ChevronDown,
         ) { expanded = true }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            CountOpenLayer()
             ActivitySortOrder.entries.forEach { option ->
                 DropdownMenuItem(
                     onClick = {

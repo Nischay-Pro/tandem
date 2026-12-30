@@ -22,8 +22,10 @@ import app.tandemforactual.ui.core.state.syncedCaption
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_row_changes_waiting
 import app.tandemforactual.ui.generated.resources.budget_row_not_downloaded
+import app.tandemforactual.ui.generated.resources.budget_row_only_here
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked
 import app.tandemforactual.ui.generated.resources.shell_sample_caption
+import app.tandemforactual.ui.generated.resources.switch_budget_only_here
 import app.tandemforactual.ui.generated.resources.sync_changes_waiting
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import org.jetbrains.compose.resources.pluralStringResource
@@ -34,8 +36,12 @@ internal class BudgetRowStates(
     private val copies: Map<String, BudgetCopyState>,
     private val offline: Boolean,
     private val nowEpochMs: Long,
+    private val headedOnlyHere: Boolean = false,
 ) {
     fun of(budget: BudgetCatalogItem): BudgetCopyState? = copies[budget.budgetId]
+
+    /** For rows under a heading that already says their copies are only on this device. */
+    fun underOnlyHereHeading(): BudgetRowStates = BudgetRowStates(copies, offline, nowEpochMs, headedOnlyHere = true)
 
     /** Whether [budget] has to be downloaded first and there's no connection to do it with. */
     fun cannotOpen(budget: BudgetCatalogItem): Boolean = offline && of(budget)?.downloaded == false
@@ -51,8 +57,16 @@ internal class BudgetRowStates(
             copy.waitingUncounted -> stringResource(Res.string.sync_changes_waiting)
             !copy.downloaded -> stringResource(Res.string.budget_row_not_downloaded)
             copy.locked -> stringResource(Res.string.security_encrypted_budget_locked)
+            copy.onlyHere && !headedOnlyHere -> onlyHereDetail(copy)
             else -> copy.lastSyncedAtEpochMs?.let { syncedLabel(it) }
         }
+    }
+
+    @Composable
+    private fun onlyHereDetail(copy: BudgetCopyState): String {
+        val synced = copy.lastSyncedAtEpochMs?.let { syncedLabel(it) }
+        return synced?.let { stringResource(Res.string.budget_row_only_here, it) }
+            ?: stringResource(Res.string.switch_budget_only_here)
     }
 
     @Composable
