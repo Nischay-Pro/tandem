@@ -8,7 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetChangeHistory
@@ -103,7 +102,6 @@ private fun ChangeHistoryContent(
     loaded: LoadedHistory,
     onReload: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     val (history, extension, waiting, sources, loading) = loaded
     var filter by rememberSaveable { mutableStateOf(ChangeFilter.ALL) }
     var expanded by rememberSaveable { mutableStateOf<String?>(null) }
@@ -148,7 +146,7 @@ private fun ChangeHistoryContent(
     confirmingUndo?.let { set ->
         UndoChangeDialog(changeTitle(set, marks, all, texts), set, onDismiss = { confirmingUndo = null }) {
             confirmingUndo = null
-            scope.launch {
+            mobileSession.sessionScope.launch {
                 mobileSession.undoFromHistory(state.selectedBudgetId, set, password)
                 expanded = null
                 onReload()

@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.WaitingBulkGroup
 import app.tandemforactual.ui.core.WAITING_BULK_GROUPS_SHOWN
@@ -88,7 +87,6 @@ internal fun WaitingUndoDialog(
     onDismiss: () -> Unit,
     onDone: () -> Unit,
 ) {
-    val scope = rememberCoroutineScope()
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_history_undo_title),
         message = stringResource(Res.string.sync_history_waiting_undo_message),
@@ -97,7 +95,8 @@ internal fun WaitingUndoDialog(
         onDismissRequest = onDismiss,
         onConfirm = {
             onDismiss()
-            scope.launch {
+            // The dialog is gone by now, so the work runs in the session's scope.
+            mobileSession.sessionScope.launch {
                 mobileSession.transactions.undoWaitingBulkGroup(budgetId, group.groupId)
                 onDone()
             }
