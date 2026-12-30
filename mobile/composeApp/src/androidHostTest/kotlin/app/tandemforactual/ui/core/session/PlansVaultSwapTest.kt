@@ -9,6 +9,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.planning.PlanningMessagePage
+import app.tandemforactual.data.planning.PlanningRecordDao
 import app.tandemforactual.data.planning.PlanningStartOverRefused
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningTransport
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.planning.planningExchangeLock
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_download_again_keep_failed
+import app.tandemforactual.ui.generated.resources.session_download_again_sync_running
 import app.tandemforactual.ui.generated.resources.session_download_again_unlock_first
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -36,6 +38,8 @@ import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Test
@@ -152,6 +156,48 @@ class PlansVaultSwapTest {
         }
     }
 
+    /** Every column of the three tables, byte arrays as lists, which the entities' own equality doesn't all compare. */
+    private suspend fun rows(dao: PlanningRecordDao): List<Set<List<Any>>> =
+        listOf(
+            dao.all(BUDGET_ID).mapTo(mutableSetOf()) {
+                listOf(
+                    it.budgetId,
+                    it.recordId,
+                    it.recordType,
+                    it.updatedAtEpochMs,
+                    it.deleted,
+                    it.iv.toList(),
+                    it.ciphertext.toList(),
+                )
+            },
+            dao.allMessages(BUDGET_ID).mapTo(mutableSetOf()) {
+                listOf(
+                    it.budgetId,
+                    it.cell,
+                    it.shared,
+                    it.timestamp,
+                    it.recordType,
+                    it.recordId,
+                    it.field,
+                    it.iv.toList(),
+                    it.ciphertext.toList(),
+                    it.pending,
+                )
+            },
+            dao.allHistory(BUDGET_ID).mapTo(mutableSetOf()) {
+                listOf(
+                    it.budgetId,
+                    it.timestamp,
+                    it.shared,
+                    it.recordType,
+                    it.recordId,
+                    it.field,
+                    it.iv.toList(),
+                    it.ciphertext.toList(),
+                )
+            },
+        )
+
     private fun once(
         matching: (String) -> Boolean,
         action: () -> Unit,
@@ -226,18 +272,26 @@ class PlansVaultSwapTest {
     fun hundredsOfPlansMoveIntoTheNewVaultWhileExtensionSyncIsHeldOff() =
         swap {
             repeat(MANY) { plans.put("goal-$it", SavingsGoal.TYPE, JsonObject(mapOf("target" to JsonPrimitive(it)))) }
-            val from = old.planningRecordDao()
-            val records = from.all(BUDGET_ID).size
-            val messages = from.allMessages(BUDGET_ID).size
-            val history = from.allHistory(BUDGET_ID).size
+            val before = rows(old.planningRecordDao())
             commitHook = { assertTrue(planningExchangeLock.isLocked) }
 
             assertEquals(0, downloadAgain())
 
-            assertTrue(records >= MANY && messages >= MANY && history >= MANY)
-            assertEquals(records, newPlans().all(BUDGET_ID).size)
-            assertEquals(messages, newPlans().allMessages(BUDGET_ID).size)
-            assertEquals(history, newPlans().allHistory(BUDGET_ID).size)
+            assertTrue(before.all { it.size >= MANY })
+            assertEquals(before, rows(newPlans()))
+        }
+
+    @Test(timeout = LIMIT)
+    fun aSyncThatDoesNotStopLeavesTheVaultAsItWasAndSaysSo() =
+        swap {
+            var left: Int? = 0
+
+            // Virtual time: the wait for the sync ends at once.
+            runTest { planningExchangeLock.withLock { left = downloadAgain() } }
+
+            assertNull(left)
+            assertEquals(uiText(Res.string.session_download_again_sync_running), session.syncPresentation.error)
+            assertNothingChanged()
         }
 
     @Test(timeout = LIMIT)

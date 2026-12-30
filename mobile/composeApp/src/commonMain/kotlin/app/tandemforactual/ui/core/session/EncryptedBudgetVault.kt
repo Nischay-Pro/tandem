@@ -76,6 +76,11 @@ interface PendingEncryptedBudget {
     suspend fun discard()
 }
 
+private val VAULT_FILE_NAME = Regex("""budget-[0-9A-Fa-f-]{36}\.db(-wal|-shm|-journal)?""")
+
+/** Whether [name] is a file of a vault, which erasing everything deletes even when no saved entry names it. */
+fun isVaultFile(name: String): Boolean = VAULT_FILE_NAME.matches(name)
+
 internal enum class EncryptedBudgetUnlockResult {
     UNLOCKED,
     WRONG_PASSWORD,

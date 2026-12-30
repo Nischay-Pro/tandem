@@ -97,6 +97,8 @@ class PlanningSync(
         secret: ByteArray,
         wrapping: PlanningKeyWrapping,
     ): ByteArray {
+        // Every exchange starts here; one that waited through a replacement must not run over the old copy.
+        planningLock.withLock { dao.requireNotReplaced() }
         val shared = transport.key()
         return when {
             shared != null -> PlanningKeys.unwrap(shared.also { agreed = it }, secret, budgetId)
