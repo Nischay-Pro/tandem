@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.feature.insights
 
 import app.tandemforactual.data.counting.AccountClass
+import app.tandemforactual.data.counting.CountedAccount
 import app.tandemforactual.data.counting.CountedBalances
+import app.tandemforactual.data.counting.CountedNetWorth
 import app.tandemforactual.data.counting.Counting
 import app.tandemforactual.ui.core.state.AppCounting
 
@@ -19,6 +21,11 @@ internal data class YearReviewCardChange(
     val balanceChangeMinor: Long,
     val owedChangeMinor: Long,
 )
+
+/** The change between the first and last point, or null when a rate is missing. */
+internal fun List<CountedNetWorth>.yearChange(): Long? =
+    takeIf { it.size >= 2 && it.all { point -> point.missingRates.isEmpty() } }
+        ?.let { it.last().netMinor - it.first().netMinor }
 
 /** What an account already held when it was added isn't a change during the year, so it counts from the opening day. */
 internal fun AppCounting.addedBalancesAsOpening(
@@ -94,15 +101,34 @@ internal fun AppCounting.debtBalanceReductionMinor(
 ): Long? {
     val debtAccounts = book.accounts.values.filter { it.accountClass == AccountClass.DEBT }
     if (debtAccounts.isEmpty()) return null
-    val openingIds = debtAccounts.filter { openingDate < today || !it.closed }.map { it.id }.toSet()
-    val closingIds = debtAccounts.filter { endDate < today || !it.closed }.map { it.id }.toSet()
-    val openingBalances = Counting.balancesThrough(book, openingDate, today, currency, options)
-    val closingBalances = Counting.balancesThrough(book, endDate, today, currency, options)
-
-    val openingDebt = debtTotal(openingIds, openingBalances, openingDate)
-    val closingDebt = debtTotal(closingIds, closingBalances, endDate)
+    val openingDebt = owedOn(debtAccounts, openingDate, today)
+    val closingDebt = owedOn(debtAccounts, endDate, today)
     if (openingDebt == null || closingDebt == null) return null
     return (openingDebt - closingDebt).takeIf { it > 0L }
+}
+
+/** Whether more was owed on [cardIds] at the end of the year than at its start, however each card is classed. */
+internal fun AppCounting.cardDebtGrew(
+    cardIds: Set<String>,
+    openingDate: String,
+    endDate: String,
+    today: String,
+): Boolean? {
+    val cards = book.accounts.values.filter { it.id in cardIds }
+    val opening = owedOn(cards, openingDate, today)
+    val closing = owedOn(cards, endDate, today)
+    if (opening == null || closing == null) return null
+    return closing > opening
+}
+
+/** What was owed across [accounts] on [date], or null when a balance can't be converted exactly. */
+private fun AppCounting.owedOn(
+    accounts: List<CountedAccount>,
+    date: String,
+    today: String,
+): Long? {
+    val ids = accounts.filter { date < today || !it.closed }.map { it.id }.toSet()
+    return debtTotal(ids, Counting.balancesThrough(book, date, today, currency, options), date)
 }
 
 /** What is owed across [accountIds] on [date], or null when a balance can't be converted exactly. */

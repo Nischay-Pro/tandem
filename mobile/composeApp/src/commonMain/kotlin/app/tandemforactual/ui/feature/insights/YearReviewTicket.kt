@@ -4,10 +4,8 @@ package app.tandemforactual.ui.feature.insights
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -23,11 +21,13 @@ import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppState
@@ -111,15 +111,35 @@ internal fun YearReviewTicketStub(
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 6.dp.toPx())),
             )
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium.yearReviewDrawnIn()),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(Modifier.weight(1f)) { stub() }
-            // Large text in a low window needs the mark's width for the names.
-            val crowded = LocalYearReviewPage.current?.compact == true && LocalDensity.current.fontScale >= YEAR_REVIEW_LARGE_TEXT_SCALE
-            if (!crowded) mark(TICKET_ART_SIZE)
+        // Large text in a low window needs the mark's width for the names.
+        val crowded = LocalYearReviewPage.current?.compact == true && LocalDensity.current.fontScale >= YEAR_REVIEW_LARGE_TEXT_SCALE
+        BesideWhereWordsFit(
+            words = { Column { stub() } },
+            mark = { if (!crowded) mark(TICKET_ART_SIZE) },
+            modifier =
+                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium.yearReviewDrawnIn()),
+        )
+    }
+}
+
+/** [mark] at the end of [words], left out where it would leave the longest word too little room to stay whole. */
+@Composable
+private fun BesideWhereWordsFit(
+    words: @Composable () -> Unit,
+    mark: @Composable () -> Unit,
+    modifier: Modifier,
+) {
+    Layout(listOf(words, mark), modifier) { (wordParts, marks), constraints ->
+        val gap = TandemSpacing.medium.roundToPx()
+        val longest = wordParts.first().minIntrinsicWidth(Constraints.Infinity)
+        val beside =
+            marks.firstOrNull()?.measure(Constraints())?.takeIf { longest + gap + it.width <= constraints.maxWidth }
+        val room = constraints.maxWidth - (beside?.let { it.width + gap } ?: 0)
+        val text = wordParts.first().measure(Constraints(maxWidth = room))
+        val height = maxOf(text.height, beside?.height ?: 0)
+        layout(constraints.maxWidth, height) {
+            text.placeRelative(0, (height - text.height) / 2)
+            beside?.placeRelative(constraints.maxWidth - beside.width, (height - beside.height) / 2)
         }
     }
 }

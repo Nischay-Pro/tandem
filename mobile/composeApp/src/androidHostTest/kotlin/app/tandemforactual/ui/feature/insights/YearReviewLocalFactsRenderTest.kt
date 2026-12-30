@@ -64,6 +64,8 @@ class YearReviewLocalFactsRenderTest(
         val amountsHidden: Boolean = false,
         val format: String = "comma-dot",
         val digits: Int = 2,
+        val incomeMinor: Long = spendingMinor * 2,
+        val coffees: Int = 0,
     ) {
         override fun toString() = name
     }
@@ -158,10 +160,12 @@ class YearReviewLocalFactsRenderTest(
                 YearReviewCategory("dining", "Dining out", DINING_MINOR),
             )
         return yearReviewLayoutReport().copy(
+            incomeMinor = case.incomeMinor,
             spendingMinor = case.spendingMinor,
             categories = categories,
             allCategorySpending = categories,
-            categoryPurchaseCounts = emptyList(),
+            categoryPurchaseCounts =
+                listOf(YearReviewCategoryPurchaseCount("coffee", "Coffee", case.coffees)).filter { it.purchaseCount > 0 },
             debtBalanceReductionMinor = DEBT_MINOR.takeIf { case.amountsHidden },
         )
     }
@@ -245,9 +249,23 @@ class YearReviewLocalFactsRenderTest(
                     ),
             )
 
+        private val HARD_YEAR =
+            Case(
+                "us-hard-year",
+                "US",
+                "USD",
+                "$",
+                3_841_260,
+                expected = listOf("Fun facts"),
+                absent = listOf("coins", "hot dog"),
+                incomeMinor = 3_602_500,
+                coffees = 70,
+            )
+
         private val CASES =
             listOf(
                 US,
+                HARD_YEAR,
                 Case(
                     "ca-cad",
                     "CA",
@@ -318,6 +336,6 @@ class YearReviewLocalFactsRenderTest(
         @ParameterizedRobolectricTestRunner.Parameters(name = "{0} at {1} dark {2}")
         fun cases(): List<Array<Any>> =
             CASES.flatMap { case -> listOf(1f, 2f).map { arrayOf<Any>(case, it, false) } } +
-                listOf(arrayOf<Any>(US, 1f, true))
+                listOf(arrayOf<Any>(US, 1f, true), arrayOf<Any>(HARD_YEAR, 1f, true))
     }
 }

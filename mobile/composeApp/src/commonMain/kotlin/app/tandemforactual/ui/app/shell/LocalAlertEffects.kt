@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.planning.isYearReviewOff
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
@@ -42,6 +43,7 @@ internal fun LocalAlertEffects(
     store: AppPreferencesStore?,
     appResumeEvents: Flow<Unit> = emptyFlow(),
     notificationPermissionEnabled: Boolean? = null,
+    today: () -> String = ::platformTodayIsoDate,
 ) {
     val post by rememberUpdatedState(postLocalAlert)
     val turn = remember { Mutex() }
@@ -67,7 +69,7 @@ internal fun LocalAlertEffects(
         if (!synced || store == null) return@LaunchedEffect
         turn.ifShown(mobileSession, budgetId) { announceBills(post, state, mobileSession, store) }
     }
-    YearReviewReminderEffect(post, state, mobileSession, store, turn, appResumeEvents, notificationPermissionEnabled)
+    YearReviewReminderEffect(post, state, mobileSession, store, turn, appResumeEvents, notificationPermissionEnabled, today)
 }
 
 @Composable
@@ -79,21 +81,23 @@ private fun YearReviewReminderEffect(
     turn: Mutex,
     appResumeEvents: Flow<Unit>,
     notificationPermissionEnabled: Boolean?,
+    currentDate: () -> String,
 ) {
     val budgetId = state.selectedBudgetId
     val policy = state.notificationPolicy
     val settingsReady = state.settingsStorageReady
     val encrypted = state.selectedBudgetEncrypted
-    LaunchedEffect(budgetId, policy, store, appResumeEvents, settingsReady, notificationPermissionEnabled) {
+    val syncs = mobileSession.planning.syncsRecorded
+    LaunchedEffect(budgetId, policy, store, appResumeEvents, settingsReady, notificationPermissionEnabled, syncs) {
         suspend fun checkAnnualReview() {
-            val today = platformTodayIsoDate()
+            val today = currentDate()
             if (!settingsReady) return
             if (!today.isDecemberDate()) return
             if (store == null) return
             if (notificationPermissionEnabled == false) return
             if (!policy.allows(AlertKind.YEAR_REVIEW, platformMinuteOfDay())) return
             turn.ifShown(mobileSession, budgetId) {
-                announce(post, policy, encrypted) { yearReviewReminderAlert(store, budgetId, today) }
+                announce(post, policy, encrypted) { mobileSession.yearReviewReminder(store, budgetId, today) }
             }
         }
         checkAnnualReview()
@@ -101,6 +105,19 @@ private fun YearReviewReminderEffect(
             checkAnnualReview()
         }
     }
+}
+
+/**
+ * The December reminder, unless this budget's Year in review is turned off. It waits for the first planning sync, which
+ * can bring that choice from another device.
+ */
+internal suspend fun TandemMobileSession.yearReviewReminder(
+    store: AppPreferencesStore,
+    budgetId: String,
+    today: String,
+): LocalAlert? {
+    if (!planning.firstSyncDone(budgetId) || planning.planningStore(budgetId)?.isYearReviewOff() == true) return null
+    return yearReviewReminderAlert(store, budgetId, today)
 }
 
 private fun String.isDecemberDate(): Boolean = substringAfter('-', "").startsWith("12-")

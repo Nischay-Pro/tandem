@@ -153,20 +153,22 @@ internal fun YearReviewStory(
             yearReviewPageKinds(yearReviewContent(state, ready, plans))
         }
     val pages = yearReviewStagePages(kinds, year, ready != null && ready.netAfterSpendingMinor < 0L)
-    key(ready != null) {
-        YearReviewStage(
-            state = state,
-            pages = pages,
-            hills = yearReviewHills(ready?.months?.map { it.spendingMinor } ?: List(MONTHS_PER_YEAR) { 0L }),
-            yearLabel = year.toString(),
-            initialPage = if (ready == null) 0 else actions.initialPage,
-            onPage = { if (ready != null) actions.onPage(it) },
-            onClose = actions.onClose,
-        ) { kind ->
-            if (ready == null) {
-                YearReviewCoverPage(year, null, actions.archive)
-            } else {
-                YearReviewStoryPage(kind, state, ready, YearReviewStoryParts(snapshot, performance, navigation, actions))
+    YearReviewOfferHidden(ready) {
+        key(ready != null) {
+            YearReviewStage(
+                state = state,
+                pages = pages,
+                hills = yearReviewHills(ready?.months?.map { it.spendingMinor } ?: List(MONTHS_PER_YEAR) { 0L }),
+                yearLabel = year.toString(),
+                initialPage = if (ready == null) 0 else actions.initialPage,
+                onPage = { if (ready != null) actions.onPage(it) },
+                onClose = actions.onClose,
+            ) { kind ->
+                if (ready == null) {
+                    YearReviewCoverPage(year, null, actions.archive)
+                } else {
+                    YearReviewStoryPage(kind, state, ready, YearReviewStoryParts(snapshot, performance, navigation, actions))
+                }
             }
         }
     }

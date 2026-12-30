@@ -47,6 +47,14 @@ class YearReviewEndingAndPosterTest {
         )
     }
 
+    @Test
+    fun aYearJustUnderFivePercentLeftOverIsNotAClearlyGoodOne() {
+        val kept = { spending: Long -> report(income = 1_000, spending = spending).copy(cardDebtGrew = false) }
+
+        assertTrue(yearReviewClearlyGoodYear(kept(950)))
+        assertFalse(yearReviewClearlyGoodYear(kept(956)))
+    }
+
     private fun report(
         income: Long = 0,
         spending: Long = 0,
@@ -66,7 +74,7 @@ class YearReviewEndingAndPosterTest {
         categoryPurchaseCounts = emptyList(),
         debtBalanceReductionMinor = debt,
         payees = emptyList(),
-        biggestPurchase = null,
+        largestPurchases = emptyList(),
         smallestPurchase = null,
         mostExpensiveDay = null,
         leastExpensiveDay = null,

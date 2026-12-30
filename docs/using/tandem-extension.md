@@ -38,6 +38,8 @@ The **Tandem Extension Sync Service** is an **optional** self-hosted service you
 | Shared bills and reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
 | Transaction templates, custom reports and saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
 | Snoozed budget targets                                   | No                          | **Yes**                     | Targets set aside for this month. Actual's notes are left unchanged.     |
+| Year in review turned off                                | No                          | **Yes**                     | Chosen per budget.                                                       |
+| Purchases hidden from Year in review                     | No                          | **Yes**                     | Only each transaction's id is kept.                                      |
 | Multi-currency account settings and exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
 | Foreign transaction fees and recent currencies           | No                          | **Yes**                     | Each account's fee settings and the currencies used recently.            |
 | Custom payment message formats                           | No                          | **Yes**                     | Formats you taught Tandem in **Settings → Automation**.                  |

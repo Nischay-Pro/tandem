@@ -82,6 +82,7 @@ internal fun YearReviewProgressHeader(
             Box(Modifier.weight(1f).padding(horizontal = TandemSpacing.small)) {
                 if (titles.size > 1 && low) YearReviewSegments(pager, titles, move)
             }
+            YearReviewOptionsMenu()
             TandemIconButton(
                 Lucide.X,
                 stringResource(Res.string.common_close),

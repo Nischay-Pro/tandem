@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.insights
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemScenery
@@ -52,7 +53,12 @@ class YearReviewSceneContrastTest {
             scenery.textBackgrounds(palette).flatMap { ground ->
                 listOf(colors.content, colors.secondary, colors.highlight).map { it to ground }
             }
-        (onScene + listOf(paper.ink to paper.paper, paper.faded to paper.paper)).forEach { (text, ground) ->
+        // A pill's label with a press or focus layer behind it; at rest it sits on the scene itself.
+        val onPills =
+            scenery.textBackgrounds(palette).map { ground ->
+                colors.content to colors.content.copy(alpha = STATE_LAYER).compositeOver(ground)
+            }
+        (onScene + onPills + listOf(paper.ink to paper.paper, paper.faded to paper.paper)).forEach { (text, ground) ->
             assertTrue(wcagContrastRatio(text, ground) >= TEXT, "$where: $text on $ground")
         }
     }
@@ -71,5 +77,6 @@ class YearReviewSceneContrastTest {
 
     private companion object {
         const val TEXT = 4.5f
+        const val STATE_LAYER = 0.12f
     }
 }

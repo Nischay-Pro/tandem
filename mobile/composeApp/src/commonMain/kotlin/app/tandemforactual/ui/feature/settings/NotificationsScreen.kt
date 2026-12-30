@@ -102,6 +102,7 @@ internal fun NotificationsScreen(
     notificationPermissionEnabled: Boolean?,
     onToggleNotificationPermission: ((Boolean) -> Unit)?,
     backgroundSyncSupported: Boolean,
+    yearReviewOff: Boolean = false,
 ) {
     PageColumn {
         NotificationPermissionCard(
@@ -119,7 +120,7 @@ internal fun NotificationsScreen(
         val switches = AlertSwitches(alertsEnabled, alertsEnabled && backgroundSyncSupported && state.backgroundSyncEnabled, askOnEnable)
         SyncAndSafetySection(state, switches)
         MoneyAlertsSection(state, switches)
-        AnnualReviewAlertsSection(state, switches)
+        if (!yearReviewOff) AnnualReviewAlertsSection(state, switches)
         QuietHoursSection(state)
         if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
     }

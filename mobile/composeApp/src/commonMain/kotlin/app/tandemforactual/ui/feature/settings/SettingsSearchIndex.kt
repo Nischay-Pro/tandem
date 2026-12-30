@@ -6,10 +6,12 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.fresh_start_title
 import app.tandemforactual.ui.generated.resources.home_customize
+import app.tandemforactual.ui.generated.resources.menu_year_review_hint
 import app.tandemforactual.ui.generated.resources.migration_title
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
 import app.tandemforactual.ui.generated.resources.recovery_key_title
+import app.tandemforactual.ui.generated.resources.route_year_review
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_about_detail
 import app.tandemforactual.ui.generated.resources.settings_appearance
@@ -84,6 +86,7 @@ import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Database
 import com.composables.icons.lucide.FileDown
+import com.composables.icons.lucide.Gift
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.House
@@ -139,6 +142,7 @@ private fun generalEntries(includeReset: Boolean): List<SettingsEntry> {
         ),
         SettingsEntry(Res.string.home_customize, general, Lucide.Sparkles, AppRoute.HOME_LAYOUT, Res.string.settings_personalize_detail),
         SettingsEntry(Res.string.mode_advanced, general, Lucide.SlidersHorizontal, null, Res.string.mode_advanced_short),
+        SettingsEntry(Res.string.route_year_review, general, Lucide.Gift, null, Res.string.menu_year_review_hint),
         SettingsEntry(
             Res.string.settings_balance_after_save,
             general,

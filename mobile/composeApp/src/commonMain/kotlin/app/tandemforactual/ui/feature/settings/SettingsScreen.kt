@@ -179,7 +179,7 @@ private fun settingsCards(
     listOfNotNull(
         DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }
             .takeIf { sample },
-        DashboardCard("settings-general") { GeneralSection(state, navigation) },
+        DashboardCard("settings-general") { GeneralSection(state, navigation, mobileSession) },
         DashboardCard("settings-start") { StartPreferencesSection(state, mobileSession) },
         DashboardCard("settings-month-start") { MonthStartSection(state) },
         DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
@@ -220,6 +220,7 @@ private fun SettingsPageRow(
 private fun GeneralSection(
     state: AppState,
     navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
 ) {
     SectionCard(stringResource(Res.string.settings_section_general)) {
         SettingsPageRow(
@@ -262,6 +263,7 @@ private fun GeneralSection(
             leadingIcon = Lucide.SlidersHorizontal,
         ) { state.switchInterfaceMode(if (it) InterfaceMode.ADVANCED else InterfaceMode.MINIMAL) }
         EntryToggles(state)
+        YearReviewToggle(state, mobileSession)
         if (state.experience != null) {
             DividerLine()
             ResetPersonalizationRow(state)
@@ -427,6 +429,7 @@ private fun SettingsSearchResultsPanel(
             receipts = receiptPhotosAvailable(state.selectedBudgetId),
             resetPersonalization = state.experience != null,
             encrypted = state.selectedBudgetEncrypted,
+            yearReview = !mobileSession.planning.yearReviewOff(state.selectedBudgetId),
             platform =
                 SettingsSearchPlatform(
                     automationApps = LocalAutomationApps.current != null,
