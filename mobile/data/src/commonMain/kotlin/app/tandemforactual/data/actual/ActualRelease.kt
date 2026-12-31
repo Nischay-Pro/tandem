@@ -25,6 +25,9 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.tooEarlyPaymentsIgnored]. */
     val tooEarlyPaymentsIgnored get() = legacy?.tooEarlyPaymentsIgnored != false
 
+    /** See [ActualLegacyRules.checksAutomations]. */
+    val checksAutomations get() = legacy?.checksAutomations != false
+
     /** See [ActualLegacyRules.advancesEarlyPosts]. */
     val advancesEarlyPosts get() = legacy?.advancesEarlyPosts != false
 

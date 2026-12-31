@@ -81,6 +81,9 @@ internal interface ActualLegacyRules {
     /** How a Sankey card groups small nodes, orders them, works out percentages and reads income: by a share of the column from 27.1. */
     val sankeyGroupsByShare: Boolean
 
+    /** Checking templates also reports problems in Actual's automations, and note lines they make it ignore. */
+    val checksAutomations: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

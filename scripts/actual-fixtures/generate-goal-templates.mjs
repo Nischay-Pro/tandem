@@ -935,6 +935,7 @@ async function build(scenario) {
         }),
       ),
       source: "ui",
+      settings: { source: "ui" },
     });
   }
   for (const [name, note] of Object.entries(scenario.notes)) {
