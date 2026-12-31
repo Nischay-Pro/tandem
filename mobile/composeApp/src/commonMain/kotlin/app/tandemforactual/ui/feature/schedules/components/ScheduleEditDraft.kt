@@ -6,7 +6,9 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
+import app.tandemforactual.ui.core.LOCAL_PAYEE_ID_PREFIX
 import app.tandemforactual.ui.core.state.SavedReader
+import app.tandemforactual.ui.core.state.listedPayeeId
 import app.tandemforactual.ui.core.state.readSaved
 
 /** One "on specific days" entry of a monthly schedule: a day of the month, or the nth weekday ([value] -1 is the last). */
@@ -31,6 +33,9 @@ internal class ScheduleEditDraft(
     var accountIdDraft by mutableStateOf(values.accountId)
     var payeeIdDraft by mutableStateOf(values.payeeId)
     var categoryIdDraft by mutableStateOf(values.categoryId)
+
+    /** The name of the payee chosen on this form; its row is found by it once Actual has given it another id. */
+    var pickedPayeeName by mutableStateOf("")
     var dateDraft by mutableStateOf(values.date)
     var frequencyDraft by mutableStateOf(values.frequency)
     var intervalDraft by mutableStateOf(values.interval)
@@ -77,6 +82,13 @@ internal class ScheduleEditDraft(
             postsTransactionDraft,
         )
 
+    /** Saves what the payee row shows: a temporary id that's no longer listed, as a refused payee's isn't, is cleared. */
+    fun keepListedPayee(listed: List<Pair<String, String?>>) {
+        if (!payeeIdDraft.startsWith(LOCAL_PAYEE_ID_PREFIX)) return
+        val id = listed.listedPayeeId(payeeIdDraft, pickedPayeeName)
+        payeeIdDraft = id.takeIf { listed.any { it.first == id } }.orEmpty()
+    }
+
     /** True while a form the system restored hasn't yet been compared with its schedule as it is now. */
     var restoredUnchecked = false
 
@@ -85,7 +97,16 @@ internal class ScheduleEditDraft(
     companion object {
         val Saver: Saver<ScheduleEditDraft, Any> =
             listSaver(
-                save = { listOf(it.values().encode(), it.datePickerTarget, it.editError?.name, it.editErrorField, it.initial.encode()) },
+                save = {
+                    listOf(
+                        it.values().encode(),
+                        it.datePickerTarget,
+                        it.editError?.name,
+                        it.editErrorField,
+                        it.initial.encode(),
+                        it.pickedPayeeName,
+                    )
+                },
                 restore = { saved ->
                     val values = ScheduleDraftValues.decode(saved.getOrNull(0))
                     val initial = ScheduleDraftValues.decode(saved.getOrNull(4))
@@ -96,12 +117,13 @@ internal class ScheduleEditDraft(
                     } else {
                         ScheduleEditDraft(values, saved[1] as? String, problem, saved[3] as? String, initial).also {
                             it.restoredUnchecked = true
+                            it.pickedPayeeName = saved[5] as? String ?: ""
                         }
                     }
                 },
             )
 
-        private const val SAVED_FIELDS = 5
+        private const val SAVED_FIELDS = 6
     }
 }
 

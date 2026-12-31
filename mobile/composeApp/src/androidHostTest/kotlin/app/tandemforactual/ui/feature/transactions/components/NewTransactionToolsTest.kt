@@ -13,6 +13,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -22,6 +24,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.math.abs
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -33,7 +36,10 @@ import org.robolectric.annotation.GraphicsMode
 @Config(qualifiers = "w320dp-h800dp")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class NewTransactionToolsTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val composeTestRule = createComposeRule()
 
     private val failedMessage = "Tandem couldn’t update your templates on this device. Try again."
@@ -83,6 +89,31 @@ class NewTransactionToolsTest {
         }
         composeTestRule.onNodeWithText("Save as template").assertDoesNotExist()
         composeTestRule.onNodeWithText("Scan receipt").assertDoesNotExist()
+    }
+
+    @Test
+    fun aTransferOffersNoSavedEntry() {
+        val saved = databases.track(TandemMobileSession(TandemApiClient(), databases.open(), { 1_000L }))
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        val template = TransactionTemplate("t", null, "Tesco", 2_480, false, null, null, null)
+        runBlocking { saved.planning.saveTransactionTemplate("budget-1", template) }
+        with(saved.planning) { databases.scope().observe("budget-1") }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column { NewTransactionTools(state, saved, false, TransactionReceiptScanState()) {} }
+            }
+        }
+        composeTestRule.waitUntil(WAIT_MILLIS) {
+            composeTestRule.onAllNodesWithText("Tesco", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+
+        state.transactionType = TRANSFER
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Tesco", substring = true).assertDoesNotExist()
+
+        state.transactionType = INCOME
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Tesco", substring = true).assertExists()
     }
 
     @Test

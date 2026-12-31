@@ -131,6 +131,26 @@ class RuleTextTest {
             assertEquals("Set category to •••••", text.actions.load(maskNames = false))
         }
 
+    private val tagging =
+        """{"actions":[{"op":"append-notes","value":" #family-phone-plan #sam"}]}"""
+
+    @Test
+    fun hiddenNamesHideTheTagsARuleAddsToNotes(): Unit =
+        runBlocking {
+            val hidden = ruleText(rule(tagging), emptyMap(), usd, RulePrivacy(maskNames = true))
+            assertEquals("Add “ #••••• #•••••” to end of notes", hidden.actions.load(maskNames = false))
+            val shown = ruleText(rule(tagging), emptyMap(), usd)
+            assertEquals("Add “ #family-phone-plan #sam” to end of notes", shown.actions.load(maskNames = false))
+        }
+
+    @Test
+    fun aSharedBillMembersTagStaysReadable(): Unit =
+        runBlocking {
+            val privacy = RulePrivacy(maskNames = true, shownTags = setOf("sam"))
+            val text = ruleText(rule(tagging), emptyMap(), usd, privacy)
+            assertEquals("Add “ #••••• #sam” to end of notes", text.actions.load(maskNames = false))
+        }
+
     @Test
     fun anyMatchRulesReadWithOrAndScheduleRulesNameTheirSchedule(): Unit =
         runBlocking {

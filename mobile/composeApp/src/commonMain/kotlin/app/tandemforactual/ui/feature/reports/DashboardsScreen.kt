@@ -56,8 +56,8 @@ import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.core.state.waitingEditsFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.CardErrorState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.WrappingFilterPills
@@ -243,7 +243,7 @@ private fun DashboardCardFailed(
     title: String,
     onRetry: () -> Unit,
 ) {
-    SectionCard(title, null) { ErrorState(stringResource(Res.string.report_load_failed), onRetry) }
+    SectionCard(title, null) { CardErrorState(stringResource(Res.string.report_load_failed), onRetry) }
 }
 
 @Composable

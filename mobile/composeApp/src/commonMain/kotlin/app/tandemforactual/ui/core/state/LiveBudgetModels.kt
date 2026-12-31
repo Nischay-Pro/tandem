@@ -52,6 +52,20 @@ internal fun BudgetRecordEntity.recordBody(): JsonObject? {
 
 internal fun BudgetRecordEntity.recordName(): String? = displayName?.takeIf { it.isNotBlank() }
 
+/**
+ * The id a form's payee is listed under. One added from the form has a device id until Actual creates it, and the
+ * budget's records then replace it, so a payee that's no longer listed is found again by its name.
+ */
+internal fun List<Pair<String, String?>>.listedPayeeId(
+    id: String,
+    name: String,
+): String =
+    if (any { it.first == id }) {
+        id
+    } else {
+        firstOrNull { it.second.equals(name.trim(), ignoreCase = true) }?.first ?: id
+    }
+
 internal fun JsonObject.stringValue(name: String): String? = (this[name] as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
 
 internal fun JsonObject.doubleValue(name: String): Double? =

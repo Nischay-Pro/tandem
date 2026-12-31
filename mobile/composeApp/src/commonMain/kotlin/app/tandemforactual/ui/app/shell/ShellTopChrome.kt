@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,11 +17,13 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.app.LocalListPaneFraction
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.routeContentStateKey
@@ -51,7 +54,7 @@ internal fun ShellTopChrome(
         Modifier
             .fillMaxWidth()
             .scrolledHeaderSurface(headerEntry != null && chrome.isScrolled(headerEntry), hairline = showsHeader)
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top)),
+            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
     ) {
         if (showsHeader) {
             AnimatedContent(
@@ -110,3 +113,18 @@ internal fun Modifier.scrolledHeaderSurface(
 }
 
 private val HeaderHairline = 1.dp
+
+/** Everything under the header, clear of the side system bars and cutout that the header's own surface runs under. */
+@Composable
+internal fun ColumnScope.ShellBelowTopChrome(
+    chrome: ShellChromeState,
+    layout: ShellLayout,
+) {
+    Column(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {
+        ShellTopNotice(chrome, layout)
+        StayingNotices(chrome.ctx)
+        CompositionLocalProvider(LocalListPaneFraction provides chrome.ctx.state.listPaneFractionState) {
+            ShellRouteArea(chrome, layout)
+        }
+    }
+}

@@ -83,6 +83,15 @@ internal fun EmptyStateCard(
     }
 }
 
+/** An [ErrorState] that is a card's content, inset as the card's rows are. */
+@Composable
+internal fun CardErrorState(
+    message: String,
+    onRetry: (() -> Unit)?,
+) {
+    ErrorState(message, onRetry, Modifier.padding(TandemSpacing.large))
+}
+
 /** Something failed to load: says what went wrong and, with [onRetry], offers to try again. */
 @Composable
 internal fun ErrorState(

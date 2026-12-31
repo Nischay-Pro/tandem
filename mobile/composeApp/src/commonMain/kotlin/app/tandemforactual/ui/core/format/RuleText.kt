@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.data.actual.noteTagMatches
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -222,6 +223,8 @@ private val ruleNameFields = setOf(PAYEE_FIELD, IMPORTED_PAYEE_COLUMN, ACCOUNT_F
 internal data class RulePrivacy(
     val hideAmounts: Boolean = false,
     val maskNames: Boolean = false,
+    /** Tags that stay readable while names are hidden: shared bill members'. */
+    val shownTags: Set<String> = emptySet(),
 )
 
 /** A rule's conditions, actions and stage in words, as the rules list shows it. */
@@ -268,6 +271,18 @@ internal class RuleValueText(
             raw is JsonObject -> range(wireField, raw)
             else -> null
         }
+
+    /** Text a rule adds to notes: while names are hidden, so is every tag but a shared bill member's. */
+    fun noteText(raw: JsonElement?): UiText {
+        val text = (raw as? JsonPrimitive)?.contentOrNull.orEmpty()
+        if (!privacy.maskNames) return text.asUiText()
+        return noteTagMatches(text)
+            .toList()
+            .asReversed()
+            .fold(text) { note, tag ->
+                if (tag.groupValues[1] in privacy.shownTags) note else note.replaceRange(tag.range, "#$MASKED_NAME")
+            }.asUiText()
+    }
 
     private fun primitive(
         wireField: String?,
@@ -366,8 +381,8 @@ internal fun ruleActionSummary(
             val wireField = action.stringValue(RULE_FIELD_KEY)
             val value = values.text(wireField, action[VALUE_FIELD] as? JsonPrimitive) ?: "".asUiText()
             when (action.stringValue(OP_FIELD)) {
-                APPEND_NOTES_ACTION -> uiText(Res.string.rules_action_append_notes_value, value)
-                PREPEND_NOTES_ACTION -> uiText(Res.string.rules_action_prepend_notes_value, value)
+                APPEND_NOTES_ACTION -> uiText(Res.string.rules_action_append_notes_value, values.noteText(action[VALUE_FIELD]))
+                PREPEND_NOTES_ACTION -> uiText(Res.string.rules_action_prepend_notes_value, values.noteText(action[VALUE_FIELD]))
                 "delete-transaction" -> uiText(Res.string.templates_delete_transaction)
                 LINK_SCHEDULE_ACTION -> linkSchedule(values.text(SCHEDULE_FIELD, action[VALUE_FIELD] as? JsonPrimitive))
                 "set-split-amount" -> uiText(Res.string.transactions_split_transaction)

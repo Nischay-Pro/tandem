@@ -1,10 +1,17 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.unit.Density
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.createBudgetCategory
 import app.tandemforactual.api.client.createBudgetCategoryGroup
@@ -35,6 +42,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Rule
@@ -73,11 +81,15 @@ class ChangeHistoryOfflineTest {
         maskNames: Boolean = false,
         transactions: List<TransactionItem> = emptyList(),
         schedules: List<LiveScheduleSummary> = emptyList(),
+        fontScale: Float = 1f,
     ) {
         val sources = WaitingRowSources(navigation, transactions, null, schedules)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                CompositionLocalProvider(LocalMaskNames provides maskNames) { ChangeHistoryScreen(state, session, sources) }
+                CompositionLocalProvider(
+                    LocalMaskNames provides maskNames,
+                    LocalDensity provides Density(LocalDensity.current.density, fontScale),
+                ) { ChangeHistoryScreen(state, session, sources) }
             }
         }
     }
@@ -250,6 +262,28 @@ class ChangeHistoryOfflineTest {
             assertEquals(AppRoute.UNCERTAIN_WRITE, opened)
             assertEquals("operation-1", state.selectedConflictOperationId)
         }
+    }
+
+    @Test
+    fun theBulkUndoButtonKeepsToTheCardsInsetAtLargeText() {
+        val (session, _) = devices()
+        val write = pendingTransactionWrite().copy(idempotencyKey = "bulk:group-1:operation-1")
+        runBlocking { database.outboxDao().put(write) }
+        session.pendingWrites = listOf(write)
+        show(session, fontScale = 2f)
+        waitFor("Undo this change")
+
+        val title = composeTestRule.onNodeWithText("Waiting to send").getUnclippedBoundsInRoot()
+        val page = composeTestRule.onRoot().getUnclippedBoundsInRoot()
+        val button = composeTestRule.onNodeWithText("Undo this change").getUnclippedBoundsInRoot()
+        assertEquals(title.left.value, button.left.value, 1f)
+        assertEquals(button.left.value, (page.right - button.right).value, 1f)
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeTestRule
+            .onNodeWithText("Undo this change", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val label = layouts.single()
+        assertFalse(label.didOverflowHeight || label.isLineEllipsized(label.lineCount - 1))
     }
 
     @Test

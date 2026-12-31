@@ -27,6 +27,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.DISABLED_ACTION_ALPHA
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -236,5 +237,3 @@ private fun AccountQuickAction(
         )
     }
 }
-
-private const val DISABLED_ACTION_ALPHA = 0.45f

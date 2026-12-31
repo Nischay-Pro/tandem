@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Surface
@@ -31,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.DISABLED_ACTION_ALPHA
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
@@ -38,6 +40,7 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.selection_cancel
@@ -72,6 +75,9 @@ internal fun TransactionSelectionFloatingBar(
     onEdit: (() -> Unit)? = null,
 ) {
     val palette = tandemPalette
+    val window = currentWindowSizeInfo()
+    // A short, wide window keeps everything on one line, with icons for the actions, so the list still shows above.
+    val oneLine = window.compactHeight && window.widthDp > window.heightDp
     val shape = RoundedCornerShape(topStart = TandemShapes.capsule, topEnd = TandemShapes.capsule)
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -84,11 +90,13 @@ internal fun TransactionSelectionFloatingBar(
                 Modifier
                     .fillMaxWidth()
                     .navigationBarsPadding()
-                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+                    .padding(horizontal = TandemSpacing.large, vertical = if (oneLine) TandemSpacing.small else TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            SelectionHeaderRow(selectedCount, allSelected, isWorking, onToggleAll, onClose)
-            SelectionActionsRow(canDelete, isWorking, onEdit, onDelete)
+            SelectionHeaderRow(selectedCount, allSelected, isWorking, onToggleAll, onClose) {
+                if (oneLine) SelectionActionsRow(canDelete, isWorking, onEdit, onDelete, labelled = false)
+            }
+            if (!oneLine) SelectionActionsRow(canDelete, isWorking, onEdit, onDelete, labelled = true)
         }
     }
 }
@@ -100,6 +108,7 @@ private fun SelectionHeaderRow(
     isWorking: Boolean,
     onToggleAll: () -> Unit,
     onClose: () -> Unit,
+    actions: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
     // At large text sizes the toggle takes a line of its own, so the count is never cut.
@@ -128,6 +137,7 @@ private fun SelectionHeaderRow(
             )
         }
         SelectAllToggle(allSelected, isWorking, onToggleAll)
+        actions()
     }
 }
 
@@ -137,10 +147,11 @@ private fun SelectionActionsRow(
     isWorking: Boolean,
     onEdit: (() -> Unit)?,
     onDelete: () -> Unit,
+    labelled: Boolean,
 ) {
     val palette = tandemPalette
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = if (labelled) Modifier.fillMaxWidth() else Modifier,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         if (onEdit != null) {
@@ -153,7 +164,8 @@ private fun SelectionActionsRow(
                 containerColor = palette.accentSurface,
                 borderColor = palette.accent.copy(alpha = 0.25f),
                 onClick = onEdit,
-                modifier = Modifier.weight(1f),
+                labelled = labelled,
+                modifier = if (labelled) Modifier.weight(1f) else Modifier,
             )
         }
         SelectionActionButton(
@@ -165,7 +177,8 @@ private fun SelectionActionsRow(
             containerColor = palette.negative.copy(alpha = 0.14f),
             borderColor = palette.negative.copy(alpha = 0.28f),
             onClick = onDelete,
-            modifier = Modifier.weight(1f),
+            labelled = labelled,
+            modifier = if (labelled) Modifier.weight(1f) else Modifier,
         )
     }
 }
@@ -215,16 +228,18 @@ private fun SelectionActionButton(
     containerColor: Color,
     borderColor: Color,
     onClick: () -> Unit,
+    labelled: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(TandemShapes.medium)
-    val effectiveTint = if (enabled) tint else tint.copy(alpha = 0.45f)
-    val effectiveContainer = if (enabled) containerColor else containerColor.copy(alpha = 0.45f)
-    val effectiveBorder = if (enabled) borderColor else borderColor.copy(alpha = 0.45f)
+    val effectiveTint = if (enabled) tint else tint.dimmed()
+    val effectiveContainer = if (enabled) containerColor else containerColor.dimmed()
+    val effectiveBorder = if (enabled) borderColor else borderColor.dimmed()
     Surface(
         modifier =
             modifier
                 .heightIn(min = 48.dp)
+                .widthIn(min = 48.dp)
                 .clip(shape)
                 .semantics { contentDescription = actionDescription }
                 .clickable(enabled = enabled, role = Role.Button, onClickLabel = actionDescription, onClick = onClick),
@@ -233,7 +248,9 @@ private fun SelectionActionButton(
         border = BorderStroke(1.dp, effectiveBorder),
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
+            modifier =
+                (if (labelled) Modifier.fillMaxWidth() else Modifier)
+                    .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.CenterHorizontally),
         ) {
@@ -243,12 +260,17 @@ private fun SelectionActionButton(
                 modifier = Modifier.size(TandemIconSize.small),
                 tint = effectiveTint,
             )
-            Text(
-                label,
-                color = effectiveTint,
-                fontSize = TandemTypography.label,
-                fontWeight = FontWeight.SemiBold,
-            )
+            if (labelled) {
+                Text(
+                    label,
+                    color = effectiveTint,
+                    fontSize = TandemTypography.label,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
+
+/** Fainter than it was, whatever its own transparency. */
+private fun Color.dimmed(): Color = copy(alpha = alpha * DISABLED_ACTION_ALPHA)

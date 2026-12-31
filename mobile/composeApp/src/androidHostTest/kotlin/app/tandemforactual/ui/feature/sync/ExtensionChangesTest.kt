@@ -88,6 +88,9 @@ class ExtensionChangesTest {
             composeTestRule.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
         }
 
+    /** Loading ends by putting this card above the rows, which moves them from under a tap aimed before it. */
+    private fun awaitLoaded() = waitForText("Couldn’t read the change history")
+
     @Test
     fun changeHistoryListsPlanningChangesWithTheExtensionLabel() {
         save(house)
@@ -108,6 +111,7 @@ class ExtensionChangesTest {
         show { ChangeHistoryScreen(state, session) }
 
         waitForText("Savings goal ‘House’ target changed from")
+        awaitLoaded()
         composeTestRule.onNode(hasText("Savings goal ‘House’ target changed from", substring = true)).performClick()
         composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
         now = 120_000
@@ -122,6 +126,7 @@ class ExtensionChangesTest {
         composeTestRule.waitUntil(5_000) {
             composeTestRule.onAllNodes(hasText("target changed from", substring = true)).fetchSemanticsNodes().size == 1
         }
+        awaitLoaded()
         composeTestRule.onAllNodes(hasText("target changed from", substring = true))[0].performClick()
         composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
         now = 180_000
@@ -176,6 +181,7 @@ class ExtensionChangesTest {
         show { ChangeHistoryScreen(state, session) }
 
         waitForText("Deleted savings goal House")
+        awaitLoaded()
         composeTestRule.onNode(hasText("Savings goal target changed from", substring = true)).performClick()
         composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
         composeTestRule.onNode(hasText("on this device only", substring = true)).assertExists()

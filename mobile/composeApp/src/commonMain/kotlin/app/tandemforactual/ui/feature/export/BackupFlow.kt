@@ -130,7 +130,14 @@ internal class BackupFlow(
         private set
     var pendingRestore by mutableStateOf<OpenedBackup.Contents?>(null)
         private set
-    var restoreTarget by mutableStateOf(RestoreTarget.NEW_BUDGET)
+    var restoreTarget: RestoreTarget
+        get() = chosenTarget
+        set(value) {
+            // What failed was the other choice's restore.
+            if (value != chosenTarget) restoreError = null
+            chosenTarget = value
+        }
+    private var chosenTarget by mutableStateOf(RestoreTarget.NEW_BUDGET)
 
     /** The name typed for a budget restored as new; null keeps the name made from the backup's own. */
     var restoreName by mutableStateOf<String?>(null)

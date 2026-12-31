@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.session.recentPayeeIds
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.listedPayeeId
 import app.tandemforactual.ui.core.ui.DAY_STEPPERS_INLINE_WIDTH
 import app.tandemforactual.ui.core.ui.DayStepButtons
 import app.tandemforactual.ui.core.ui.accountPickerContent
@@ -158,7 +159,7 @@ internal fun SchedulePartyFields(
     SectionCard(title = "") {
         TransactionPickerRow(
             options.payees
-                .firstOrNull { it.first == draft.payeeIdDraft }
+                .firstOrNull { it.first == draft.listedPayee(options) }
                 ?.second
                 .orEmpty(),
             stringResource(Res.string.route_choose_payee),
@@ -270,9 +271,10 @@ private fun SchedulePayeePicker(
             payeeItems,
             recentPayeeGroup(payeeItems, recentIds, recentTitle, payeesTitle),
         ),
-        draft.payeeIdDraft,
+        draft.listedPayee(options),
         {
             draft.payeeIdDraft = it.id
+            draft.pickedPayeeName = it.label
             draft.clearEditError(PAYEE_FIELD)
             onClose()
         },
@@ -291,6 +293,7 @@ private fun SchedulePayeePicker(
                         )
                     if (id != null) {
                         draft.payeeIdDraft = id
+                        draft.pickedPayeeName = name
                         draft.clearEditError(PAYEE_FIELD)
                         onClose()
                     } else {
@@ -300,3 +303,5 @@ private fun SchedulePayeePicker(
             },
     )
 }
+
+private fun ScheduleEditDraft.listedPayee(options: ScheduleFormOptions) = options.payees.listedPayeeId(payeeIdDraft, pickedPayeeName)

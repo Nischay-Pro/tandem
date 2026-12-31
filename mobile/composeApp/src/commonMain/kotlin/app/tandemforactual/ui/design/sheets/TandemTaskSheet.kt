@@ -60,8 +60,9 @@ import kotlinx.coroutines.flow.first
 
 /**
  * A bottom-anchored task sheet with shared enter, dismiss, and reduce-motion behavior. A [fullScreen] sheet fills a
- * phone, and floats as a centred dialog where the window has room around it. An [inWindow] sheet draws over the app
- * instead of opening a dialog window, so the page under it should use [coveredBySheet].
+ * phone, and floats as a centred dialog where the window has room around it, unless [floatsWithRoom] is off. An
+ * [inWindow] sheet draws over the app instead of opening a dialog window, so the page under it should use
+ * [coveredBySheet].
  */
 @Composable
 internal fun TandemTaskSheet(
@@ -69,6 +70,7 @@ internal fun TandemTaskSheet(
     onDismissRequest: () -> Unit,
     onDismissed: () -> Unit,
     fullScreen: Boolean = false,
+    floatsWithRoom: Boolean = true,
     dismissOnBackPress: Boolean = true,
     secure: Boolean = false,
     inWindow: Boolean = false,
@@ -76,7 +78,7 @@ internal fun TandemTaskSheet(
     content: @Composable () -> Unit,
 ) {
     val visibleState = rememberSheetVisibility(visible, onDismissed)
-    val floats = fullScreen && currentWindowSizeInfo().floatsEditors
+    val floats = fullScreen && floatsWithRoom && currentWindowSizeInfo().floatsEditors
     val drawsInWindow = inWindow && !secure && taskSheetsDrawInWindow
     if (!visibleState.currentState && !visibleState.targetState) return
     CountOpenLayer()

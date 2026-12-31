@@ -169,7 +169,7 @@ internal fun NewTransactionTools(
     var templateFailed by remember { mutableStateOf(false) }
     val onTemplateResult = { succeeded: Boolean -> templateFailed = !succeeded }
     val templates = mobileSession.planning.transactionTemplates
-    AnimatedReveal(visible = templates.isNotEmpty()) {
+    AnimatedReveal(visible = templates.isNotEmpty() && state.transactionType != TRANSFER) {
         TransactionTemplatesRow(state, mobileSession, templates, onTemplateResult)
     }
     if (state.transactionType != TRANSFER) {

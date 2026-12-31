@@ -101,3 +101,6 @@ internal fun rememberSharedBillPayments(
     val loaded = stored ?: return null
     return PendingBillTags.shown(state.selectedBudgetId, bill.tag, loaded)
 }
+
+/** The bills' members' tags, which stay readable while names are hidden. */
+internal fun List<SharedBill>.memberTags(): Set<String> = flatMapTo(mutableSetOf()) { bill -> bill.members.map { it.tag } }

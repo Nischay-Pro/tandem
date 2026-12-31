@@ -6,6 +6,8 @@ import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -30,40 +32,82 @@ import app.tandemforactual.ui.core.session.reportUnfinishedRestore
 import app.tandemforactual.ui.core.session.transactions.turnedDownNotice
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
 import app.tandemforactual.ui.design.feedback.FeedbackMessageView
 import app.tandemforactual.ui.design.feedback.FeedbackPresentation
 import app.tandemforactual.ui.design.feedback.NoticeCountdownBar
 import app.tandemforactual.ui.design.feedback.NoticeDeck
+import app.tandemforactual.ui.design.feedback.NoticeEdge
 import app.tandemforactual.ui.design.feedback.NoticeHost
 import app.tandemforactual.ui.design.feedback.rememberNoticeCountdown
+import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.feedback.swipeToDismissNotice
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.keyboardCrampsPage
 import kotlinx.coroutines.launch
 
 /**
- * The live undo notices as a deck; a notice times out on its own unless it stays until closed, and all of them wait while
- * the deck is hovered or focused. A notice for a change still being applied waits until it lands.
+ * The timed notices, floating as a deck: each times out on its own, and all of them wait while the deck is hovered or
+ * focused. A notice for a change still being applied waits until it lands.
  */
 @Composable
 internal fun UndoNotices(ctx: ShellContext) {
+    val notices = shellNotices(ctx).filter { it.onClose == null || ctx.pageCovered }
+    LaunchedEffect(ctx.mobileSession) { ctx.mobileSession.reportUnfinishedRestore() }
+    NoticeHost(visible = notices.isNotEmpty()) { ShellNoticeDeck(ctx, notices) }
+}
+
+/** The editor or a full-screen page is over the page, so a notice that stays floats over that instead. */
+private val ShellContext.pageCovered get() = !contentLocked && (transactionSheetActive || fullScreenEntry != null)
+
+/**
+ * The notices that stay until closed. The page under them makes room, so they cover nothing; while the keyboard leaves
+ * a short window no room for both, they wait.
+ */
+@Composable
+internal fun StayingNotices(ctx: ShellContext) {
+    val staying = shellNotices(ctx).filter { it.onClose != null && !ctx.pageCovered }
+    val last = remember { LastNotices() }
+    if (staying.isNotEmpty()) last.notices = staying
+    val peek = TandemSpacing.small * (last.notices.size - 1).coerceAtLeast(0)
+    Box(Modifier.fillMaxWidth().reservesNoticeSpace(NoticeEdge.TOP), contentAlignment = Alignment.TopCenter) {
+        AnimatedReveal(visible = staying.isNotEmpty() && !keyboardCrampsPage()) {
+            Box(Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small).padding(top = peek)) {
+                ShellNoticeDeck(ctx, last.notices)
+            }
+        }
+    }
+}
+
+private class LastNotices {
+    var notices = emptyList<UndoNotice>()
+}
+
+@Composable
+private fun shellNotices(ctx: ShellContext): List<UndoNotice> {
     val transactions = ctx.mobileSession.transactions
     val live by transactions.undoNoticeFlow.collectAsState()
-    val notices = listOfNotNull(transactions.turnedDownNotice(ctx.state.selectedBudgetId, ctx.mobileSession.pendingWrites)) + live
-    LaunchedEffect(ctx.mobileSession) { ctx.mobileSession.reportUnfinishedRestore() }
+    return listOfNotNull(transactions.turnedDownNotice(ctx.state.selectedBudgetId, ctx.mobileSession.pendingWrites)) + live
+}
+
+@Composable
+private fun ShellNoticeDeck(
+    ctx: ShellContext,
+    notices: List<UndoNotice>,
+) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
-    NoticeHost(visible = notices.isNotEmpty()) {
-        NoticeDeck(
-            notices,
-            keyOf = { it.id },
-            modifier =
-                Modifier
-                    .widthIn(max = 560.dp)
-                    .onFocusChanged { focused = it.hasFocus }
-                    .hoverable(interactions),
-        ) { notice, front -> UndoNoticeCard(ctx, notice, front, paused = hovered || focused) }
-    }
+    NoticeDeck(
+        notices,
+        keyOf = { it.id },
+        modifier =
+            Modifier
+                .widthIn(max = 560.dp)
+                .onFocusChanged { focused = it.hasFocus }
+                .hoverable(interactions),
+    ) { notice, front -> UndoNoticeCard(ctx, notice, front, paused = hovered || focused) }
 }
 
 @Composable
