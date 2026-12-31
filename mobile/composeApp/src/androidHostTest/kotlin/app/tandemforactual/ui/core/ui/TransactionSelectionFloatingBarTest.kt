@@ -1,19 +1,34 @@
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.hasProgressBarRangeInfo
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import app.tandemforactual.ui.app.windowFitProblems
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TransactionSelectionFloatingBarTest {
     @get:Rule
     val composeTestRule = createComposeRule()
@@ -65,5 +80,59 @@ class TransactionSelectionFloatingBarTest {
 
         assertTrue(edited)
         assertTrue(deleted)
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h640dp")
+    fun atTheLargestTextSizeNothingInTheBarIsCutOrBrokenInAWord() {
+        composeTestRule.setContent {
+            val density = LocalDensity.current.density
+            CompositionLocalProvider(LocalDensity provides Density(density, fontScale = 2f)) {
+                TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                    TransactionSelectionFloatingBar(
+                        selectedCount = 24,
+                        allSelected = false,
+                        canDelete = true,
+                        onToggleAll = {},
+                        onEdit = {},
+                        onDelete = {},
+                        onClose = {},
+                    )
+                }
+            }
+        }
+
+        composeTestRule.onNodeWithText("24 selected").assertExists()
+        assertEquals(emptyList(), composeTestRule.windowFitProblems("selection bar", strictText = true))
+    }
+
+    @Test
+    fun selectAllKeepsItsWidthWhileItWorks() {
+        var working by mutableStateOf(false)
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                TransactionSelectionFloatingBar(
+                    selectedCount = 24,
+                    allSelected = false,
+                    canDelete = true,
+                    isWorking = working,
+                    onToggleAll = {},
+                    onDelete = {},
+                    onClose = {},
+                )
+            }
+        }
+        val atRest = composeTestRule.onNodeWithText("Select all").getUnclippedBoundsInRoot()
+
+        composeTestRule.mainClock.autoAdvance = false
+        composeTestRule.runOnUiThread {
+            working = true
+            Snapshot.sendApplyNotifications()
+        }
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNode(hasProgressBarRangeInfo(ProgressBarRangeInfo.Indeterminate), useUnmergedTree = true).assertExists()
+
+        assertEquals(atRest, composeTestRule.onNodeWithText("Select all").getUnclippedBoundsInRoot())
     }
 }
