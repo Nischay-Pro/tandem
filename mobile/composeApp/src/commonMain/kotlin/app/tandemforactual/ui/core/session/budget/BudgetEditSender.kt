@@ -34,20 +34,18 @@ import kotlinx.coroutines.sync.withLock
 
 /** Runs outside editor screens so leaving a route cannot cancel unsent reorder operations. */
 internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
-    if (host.isSigningOut) return
-    while (!host.isSigningOut && !restoreBudgetReorderQueue()) delay(QUEUE_RESTORE_RETRY_MILLIS)
-    if (host.isSigningOut) return
+    // Never ends on a sign-out: it may be refused, and nothing starts this again.
+    while (host.isSigningOut || !restoreBudgetReorderQueue()) delay(QUEUE_RESTORE_RETRY_MILLIS)
     recoverUnownedSends()
     var observedRetrySignal = budgetReorderRetrySignal
-    var running = true
-    while (running) {
+    while (true) {
         val request = snapshotFlow { budgetReorderQueue.moves.firstOrNull() }.first { it != null }
         snapshotFlow { isCorrectingBudgetMutation }.first { !it }
         when {
             request == null || budgetReorderQueue.moves.firstOrNull() != request -> {}
 
             request.isOrderDraft() -> {
-                running = foldOrderDraftsWhenReady()
+                foldOrderDraftsWhenReady()
             }
 
             request in budgetReorderQueue.heldMoves() -> {
@@ -166,10 +164,11 @@ internal suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedB
     }
 }
 
-private suspend fun BudgetEditQueue.foldOrderDraftsWhenReady(): Boolean {
+private suspend fun BudgetEditQueue.foldOrderDraftsWhenReady() {
     awaitBudgetOrderFlush()
-    val signingOut = host.isSigningOut
-    if (!signingOut && budgetReorderQueue.hasOrderDraftsAtHead()) {
+    if (host.isSigningOut) {
+        snapshotFlow { host.isSigningOut }.first { !it }
+    } else if (budgetReorderQueue.hasOrderDraftsAtHead()) {
         snapshotFlow { isPersistingBudgetMutation }.first { !it }
         recoverExpected({
             budgetQueuePersistenceMutex.withLock {
@@ -178,7 +177,6 @@ private suspend fun BudgetEditQueue.foldOrderDraftsWhenReady(): Boolean {
             orderDraftsHeldSinceEpochMs = null
         }) { delay(ORDER_FOLD_RETRY_MILLIS) }
     }
-    return !signingOut
 }
 
 private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetReorder): QueuedBudgetReorder? {

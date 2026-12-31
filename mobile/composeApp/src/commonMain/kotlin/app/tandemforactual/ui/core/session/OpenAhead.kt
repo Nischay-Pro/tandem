@@ -51,6 +51,8 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
     // Whoever holds the lock already can't wait: the sign-out may need it to finish.
     val holdsLock = currentCoroutineContext()[SynchronizationLockHeld]?.lock === synchronizationMutex
     var leaving = storageChanges.value.leaving
+    // Null when a sign-out is already under way.
+    val leftBefore = leaving.takeUnless { isSigningOut }
     var failure = openAhead(budgetId, password)
     var ran = false
     var summary: BudgetSyncSummary? = null
@@ -68,9 +70,9 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
             // A sign-out that began while this waited for the lock is waited out too, without holding it.
             ran = holdsLock || !isSigningOut
             if (!ran) return@withSynchronizationLock
-            stopIfErasedSince(erasuresBefore)
-            // Signed out or on another server by now, which an opening budget doesn't hold up.
-            if (stillOn(serverBefore)) summary = synchronizeOpened(budgetId, password, background, failed, erasuresBefore, sync)
+            if (maySync(serverBefore, leftBefore, erasuresBefore)) {
+                summary = synchronizeOpened(budgetId, password, background, failed, erasuresBefore, sync)
+            }
         }
     }
     return summary
@@ -92,7 +94,17 @@ private suspend fun TandemMobileSession.synchronizeOpened(
         sync()
     }
 
-private fun TandemMobileSession.stillOn(serverBefore: String?): Boolean = serverBefore == null || serverBefore == signedInServer()
+private fun TandemMobileSession.maySync(
+    serverBefore: String?,
+    leftBefore: Int?,
+    erasuresBefore: Int,
+): Boolean {
+    // A sign-out erased everything meanwhile. Failing would end the sender that asked, which nothing starts again.
+    if (storageChanges.value.leaving != leftBefore && budgetErasures.value != erasuresBefore) return false
+    stopIfErasedSince(erasuresBefore)
+    // Signed out or on another server by now, which an opening budget doesn't hold up.
+    return serverBefore == null || serverBefore == signedInServer()
+}
 
 private fun TandemMobileSession.signedInServer(): String? = apiClient.currentServerUrl.takeIf { isAuthenticated }
 

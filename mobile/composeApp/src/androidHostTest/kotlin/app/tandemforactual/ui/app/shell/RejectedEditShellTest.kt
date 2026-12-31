@@ -155,6 +155,10 @@ class RejectedEditShellTest {
 
         assertLandedOn(AppRoute.SYNC_CENTER)
         awaitUntil { checkNotNull(device).session.pendingWrites.count { it.status == "rejected" } == 1 }
+        composeTestRule.runOnIdle {
+            val left = checkNotNull(device).session.pendingWrites.single { it.status == "rejected" }
+            assertTrue("Fuel" in left.patchJson)
+        }
     }
 
     @Test
