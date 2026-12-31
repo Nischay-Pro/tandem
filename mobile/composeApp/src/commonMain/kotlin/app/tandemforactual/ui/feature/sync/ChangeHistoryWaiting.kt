@@ -31,6 +31,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
@@ -156,7 +157,10 @@ private fun WaitingBulkRows(
         TandemActionButton(
             stringResource(Res.string.sync_history_undo_action),
             TandemActionButtonTone.NEUTRAL,
-            Modifier.fillMaxWidth().padding(bottom = TandemSpacing.small),
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = TandemLayout.listRowHorizontalInset)
+                .padding(bottom = TandemSpacing.small),
             icon = Lucide.Undo2,
             enabled = canUndo,
             onClick = { onUndo(group) },

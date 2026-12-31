@@ -16,7 +16,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.produceLoadState
 import app.tandemforactual.ui.core.state.rememberAppCounting
 import app.tandemforactual.ui.core.ui.CountingNotes
-import app.tandemforactual.ui.design.feedback.ErrorState
+import app.tandemforactual.ui.design.feedback.CardErrorState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -97,7 +97,7 @@ internal fun HouseholdSpendingSection(
         LoadingContent(
             month.value,
             loading = { SkeletonRows(count = (household.people.size + 2).coerceIn(2, MAX_SKELETON_ROWS)) },
-            error = { ErrorState(stringResource(Res.string.loading_content_failed), retry) },
+            error = { CardErrorState(stringResource(Res.string.loading_content_failed), retry) },
         ) { loaded ->
             Column {
                 HouseholdMonthRows(state, household, loaded)
