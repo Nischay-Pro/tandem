@@ -29,3 +29,31 @@ internal class LocalBudgetRepositoryMutationQueuePersistence(
         supersededOperationIds: Set<String>,
     ) = repository.replaceBudgetMutationQueue(items, metadataJson, supersededOperationIds)
 }
+
+/** The open vault for its own budget, and main storage for every budget that isn't a locked encrypted one. */
+internal fun TandemMobileSession.queueStorageOf(budgetId: String): BudgetMutationQueuePersistence? =
+    when {
+        boundEncryptedBudgetId == budgetId -> budgetMutationQueuePersistence
+        vaultLocked(budgetId) -> null
+        else -> queuePersistenceOverride ?: mainStorage?.queuePersistence
+    }
+
+/** Replaces the stored queue with [state], saved at [savedAtEpochMs]. */
+internal suspend fun BudgetMutationQueuePersistence.save(
+    state: BudgetReorderQueueState,
+    savedAtEpochMs: Long,
+    supersededOperationIds: Set<String> = emptySet(),
+) {
+    val items =
+        state.moves.mapIndexed { index, move ->
+            LocalBudgetMutationOutboxItem(
+                operationId = move.operationId,
+                budgetId = move.budgetId,
+                action = move.kind.name,
+                recordId = move.itemId,
+                patchJson = encodeBudgetReorderQueue(BudgetReorderQueueState().enqueue(move)),
+                createdAtEpochMs = savedAtEpochMs + index,
+            )
+        }
+    replace(items, encodeBudgetReorderQueueMetadata(state), supersededOperationIds)
+}

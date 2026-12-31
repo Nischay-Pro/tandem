@@ -3,7 +3,6 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
 import app.tandemforactual.data.store.createdRecordIds
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
@@ -11,16 +10,14 @@ import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
-import app.tandemforactual.ui.core.session.BudgetMutationQueuePersistence
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.answeredBy
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
-import app.tandemforactual.ui.core.session.encodeBudgetReorderQueue
-import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.save
 import app.tandemforactual.ui.core.session.unlessSending
 import app.tandemforactual.ui.core.session.withCreatedIds
 import app.tandemforactual.ui.core.session.withoutChoice
@@ -34,22 +31,29 @@ import kotlinx.coroutines.sync.withLock
 
 internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
     budgetQueueRestoreMutex.withLock {
-        if (budgetQueueLoaded) return@withLock true
-        val persistence = host.budgetMutationQueuePersistence
-        if (persistence == null) {
-            budgetQueueLoaded = true
-            return@withLock true
+        // Again when other storage is opened meanwhile: the queue it holds is another one.
+        while (!budgetQueueLoaded) {
+            if (host.budgetMutationQueuePersistence == null) {
+                budgetQueueLoaded = true
+                break
+            }
+            val repository = host.repository
+            val read =
+                recoverExpected({
+                    // Runs for each storage bound, so a `sending` row no send holds was left behind.
+                    sendMutex.unlessSending { repository?.recoverInterruptedBudgetMutations { editSavedOnDevice(it) } }
+                    // Storage opened meanwhile is recovered before it's read.
+                    budgetQueuePersistenceMutex.withLock { if (host.repository === repository) loadStoredQueue() }
+                    if (host.budgetActionMessage == BUDGET_QUEUE_RESTORE_ERROR) host.feedback.clearBudgetActionMessage()
+                    true
+                }) { offerRestoreRetry() }
+            if (!read) return@withLock false
         }
-        recoverExpected({
-            // Runs for each storage bound, so a `sending` row no send holds was left behind.
-            sendMutex.unlessSending { host.repository?.recoverInterruptedBudgetMutations { editSavedOnDevice(it) } }
-            budgetQueuePersistenceMutex.withLock { loadStoredQueue(persistence) }
-            if (host.budgetActionMessage == BUDGET_QUEUE_RESTORE_ERROR) host.feedback.clearBudgetActionMessage()
-            true
-        }) { offerRestoreRetry() }
+        true
     }
 
-private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQueuePersistence) {
+private suspend fun BudgetEditQueue.loadStoredQueue() {
+    val persistence = host.budgetMutationQueuePersistence ?: return
     val pendingBeforeRestore = budgetReorderQueueState.moves
     val restoredFromRoom = persistence.read()
     val hasStoredRoomQueue = restoredFromRoom.items.isNotEmpty() || restoredFromRoom.metadataJson != null
@@ -68,14 +72,17 @@ private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQ
             restoredFromRoom.items.none { it.operationId == move.operationId }
         }
     if (hasUnpersistedMoves || (!hasStoredRoomQueue && restoredState.moves.isNotEmpty())) {
-        persistBudgetReorderQueueNow(restoredState)
+        persistence.save(restoredState, host.nowEpochMillis())
         host.preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
     }
-    budgetReorderQueueState = restoredState.copy(awaitingChoice = storedChoices())
+    val choices = storedChoices()
+    // What was read belongs to [persistence] alone, so it isn't shown as the queue of storage opened meanwhile.
+    if (host.budgetMutationQueuePersistence !== persistence) return
+    budgetReorderQueueState = restoredState.copy(awaitingChoice = choices)
     budgetQueueLoaded = true
 }
 
-private fun LocalBudgetMutationQueueSnapshot.toQueueState(): BudgetReorderQueueState {
+internal fun LocalBudgetMutationQueueSnapshot.toQueueState(): BudgetReorderQueueState {
     val metadata = decodeBudgetReorderQueue(metadataJson)
     val moves = queuedMoves().map { it ?: error("A saved budget change could not be read.") }
     return moves.fold(BudgetReorderQueueState()) { current, move -> current.enqueue(move) }.copy(
@@ -121,25 +128,25 @@ internal suspend fun BudgetEditQueue.persistCurrentBudgetReorderQueue(superseded
     }
 }
 
+/**
+ * Saves [state] in the storage whose queue is loaded and shows it. False when other storage was opened first: its queue
+ * isn't read yet and stays as it is. Callers hold [BudgetEditQueue.budgetQueuePersistenceMutex].
+ */
 internal suspend fun BudgetEditQueue.persistBudgetReorderQueueNow(
     state: BudgetReorderQueueState,
     supersededOperationIds: Set<String> = emptySet(),
-) {
-    val persistence = host.budgetMutationQueuePersistence ?: return
-    val persistedAt = host.nowEpochMillis()
-    val items =
-        state.moves.mapIndexed { index, move ->
-            LocalBudgetMutationOutboxItem(
-                operationId = move.operationId,
-                budgetId = move.budgetId,
-                action = move.kind.name,
-                recordId = move.itemId,
-                patchJson = encodeBudgetReorderQueue(BudgetReorderQueueState().enqueue(move)),
-                createdAtEpochMs = persistedAt + index,
-            )
+): Boolean {
+    val persistence = host.budgetMutationQueuePersistence
+    val loaded = persistence == null || budgetQueueLoaded
+    if (loaded) {
+        persistence?.let {
+            it.save(state, host.nowEpochMillis(), supersededOperationIds)
+            runCatching { host.preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "") }
         }
-    persistence.replace(items, encodeBudgetReorderQueueMetadata(state), supersededOperationIds)
-    runCatching { host.preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "") }
+        // Storage opened during the write has its own queue, which this one must not be shown as.
+        if (persistence == null || budgetQueueLoaded) budgetReorderQueueState = state
+    }
+    return loaded
 }
 
 internal suspend fun BudgetEditQueue.persistBudgetReorderQueueMutation(
@@ -164,6 +171,7 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         return false
     }
     return budgetQueuePersistenceMutex.withLock {
+        persistOutsideOpenStorage(transform)?.let { return@withLock it }
         val created = host.repository?.createdRecordIds().orEmpty()
         val transformed =
             transform(budgetReorderQueueState)
@@ -173,10 +181,7 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
         val answered = edited.answeredBy(transformed.moves - budgetReorderQueueState.moves.toSet()).map { it.operationId }
         val next = answered.fold(edited) { queue, operationId -> queue.withoutChoice(operationId) }
         val saved =
-            recoverExpected({
-                persistBudgetReorderQueueNow(next, answered.toSet())
-                true
-            }) { error ->
+            recoverExpected({ persistBudgetReorderQueueNow(next, answered.toSet()) }) { error ->
                 host.feedback.setBudgetActionMessage(
                     text = localStorageFailureMessage(error, uiText(Res.string.session_change_save_failed)),
                     actionLabel = uiText(Res.string.sync_try_again),
@@ -184,10 +189,8 @@ private suspend fun BudgetEditQueue.persistMutationOnceRestored(transform: (Budg
                 )
                 false
             }
-        if (saved) {
-            budgetReorderQueueState = next
-            host.feedback.budgetActionMessage = null
-        }
-        saved
-    }
+        if (saved) host.feedback.budgetActionMessage = null
+        saved.takeIf { it || budgetQueueLoaded }
+        // Null when other storage was opened first: the edit joins its queue once that is read.
+    } ?: persistMutationOnceRestored(transform)
 }

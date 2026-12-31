@@ -160,6 +160,7 @@ internal class TandemMobileSession(
     override val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
         get() = queuePersistenceOverride ?: storage?.queuePersistence
     internal val queuePersistenceOverride = budgetMutationQueuePersistenceOverride
+    override val queueStorageFor = ::queueStorageOf
     override val preferencesStore: AppPreferencesStore? = database?.let(::AppPreferencesStore)
     override val sessionScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override val syncCoordinator: BudgetSyncCoordinator? get() = storage?.coordinator

@@ -173,9 +173,7 @@ private suspend fun BudgetEditQueue.foldOrderDraftsWhenReady(): Boolean {
         snapshotFlow { isPersistingBudgetMutation }.first { !it }
         recoverExpected({
             budgetQueuePersistenceMutex.withLock {
-                val folded = budgetReorderQueueState.foldOrderDrafts()
-                persistBudgetReorderQueueNow(folded)
-                budgetReorderQueueState = folded
+                persistBudgetReorderQueueNow(budgetReorderQueueState.foldOrderDrafts())
             }
             orderDraftsHeldSinceEpochMs = null
         }) { delay(ORDER_FOLD_RETRY_MILLIS) }
@@ -212,9 +210,7 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
                             },
                     )
                 persistBudgetReorderQueueNow(next)
-                budgetReorderQueueState = next
             }
-            true
         }) { false }
     if (!saved) {
         updateBudgetReorderQueue {

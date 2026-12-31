@@ -60,7 +60,7 @@ private suspend fun BudgetEditQueue.requeueAndRetry(
 ) {
     val requeued =
         if (budgetMutationRetryNeedsNewKey(operation.lastErrorCode)) {
-            requeueWithNewKey(operation, request)
+            requeueWithNewKey(localRepository, operation, request)
         } else {
             resumeAfterReview(localRepository, operation, request, operationId)
         }
@@ -96,7 +96,8 @@ private suspend fun BudgetEditQueue.completeAfterRefresh(
     if (refreshed == null) return
     runCatching { localRepository.completeBudgetMutationAfterConfirmation(operation.operationId) }
         .getOrNull() ?: return
-    completeAppliedMutationInQueue(request.copy(operationId = operation.operationId))
+    // The queue of storage opened meanwhile isn't the one this edit was confirmed in.
+    if (host.repository === localRepository) completeAppliedMutationInQueue(request.copy(operationId = operation.operationId))
     persistCurrentBudgetReorderQueue()
     host.refreshPendingWrites(localRepository, operation.budgetId)
     retryQueuedBudgetReorders()
@@ -135,6 +136,7 @@ private suspend fun BudgetEditQueue.confirmWithActual(
  * connection too: when it's sent, it's compared again.
  */
 private suspend fun BudgetEditQueue.requeueWithNewKey(
+    localRepository: LocalBudgetRepository,
     operation: OutboxOperationEntity,
     request: QueuedBudgetReorder,
 ): Boolean {
@@ -150,7 +152,7 @@ private suspend fun BudgetEditQueue.requeueWithNewKey(
             operation.lastErrorCode,
             replacementOperationId,
         )?.copy(editedAtEpochMs = host.nowEpochMillis()) ?: return false
-    budgetQueuePersistenceMutex.withLock {
+    return budgetQueuePersistenceMutex.withLock {
         val current = budgetReorderQueueState
         val nextQueue =
             if (current.moves.any { it.operationId == operation.operationId }) {
@@ -158,10 +160,9 @@ private suspend fun BudgetEditQueue.requeueWithNewKey(
             } else {
                 current.enqueueChosen(operation.operationId, replacement)
             }
-        persistBudgetReorderQueueNow(nextQueue, setOf(operation.operationId))
-        budgetReorderQueueState = nextQueue
+        // Storage opened since [operation] was read has its own queue, which the replacement doesn't belong in.
+        host.repository === localRepository && persistBudgetReorderQueueNow(nextQueue, setOf(operation.operationId))
     }
-    return true
 }
 
 private suspend fun BudgetEditQueue.resumeAfterReview(
@@ -186,10 +187,13 @@ internal suspend fun BudgetEditQueue.requeue(
 ): Boolean {
     if (runCatching { localRepository.retryBudgetMutationAfterReview(request.operationId) }.isFailure) return false
     updateBudgetReorderQueue { queue ->
-        if (queue.moves.none { it.operationId == request.operationId }) {
-            queue.enqueue(request)
-        } else {
-            queue.resumeAfterConnection()
+        when {
+            // The queue of storage opened meanwhile; [request] stays queued where it was read from.
+            host.repository !== localRepository -> queue
+
+            queue.moves.none { it.operationId == request.operationId } -> queue.enqueue(request)
+
+            else -> queue.resumeAfterConnection()
         }
     }
     persistCurrentBudgetReorderQueue()

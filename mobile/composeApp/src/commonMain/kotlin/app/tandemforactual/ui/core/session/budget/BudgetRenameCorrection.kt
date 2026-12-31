@@ -148,14 +148,18 @@ private suspend fun BudgetEditQueue.saveCorrectedRename(
     isPersistingBudgetMutation = true
     return try {
         recoverExpected({
-            budgetQueuePersistenceMutex.withLock {
-                val next = budgetReorderQueueState.replaceRejectedOperation(operationId, replacement, sendingBudgetMutationOperationId)
-                persistBudgetReorderQueueNow(next, setOf(operationId))
-                budgetReorderQueueState = next
+            val saved =
+                budgetQueuePersistenceMutex.withLock {
+                    val next = budgetReorderQueueState.replaceRejectedOperation(operationId, replacement, sendingBudgetMutationOperationId)
+                    host.repository === localRepository && persistBudgetReorderQueueNow(next, setOf(operationId))
+                }
+            if (saved) {
+                runCatching { host.refreshPendingWrites(localRepository, budgetId) }
+                retryQueuedBudgetReorders()
+            } else {
+                budgetMutationCorrectionMessage = uiText(Res.string.session_correction_save_failed)
             }
-            runCatching { host.refreshPendingWrites(localRepository, budgetId) }
-            retryQueuedBudgetReorders()
-            true
+            saved
         }) { error ->
             budgetMutationCorrectionMessage =
                 localStorageFailureMessage(
