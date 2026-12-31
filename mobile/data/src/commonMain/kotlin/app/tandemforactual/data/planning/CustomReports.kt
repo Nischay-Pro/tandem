@@ -99,11 +99,12 @@ data class CustomReport(
         firstDay: String? = null,
         lastDay: String? = null,
         weekStart: Int = SUNDAY,
+        release: ActualRelease = ActualRelease.newest,
     ): Pair<String, String> =
         if (range == ReportRange.CUSTOM) {
             customDates(today, weekStart)
         } else {
-            liveDates(range, ReportCalendar(today, firstDay, lastDay, weekStart), options.includeCurrentInterval)
+            liveDates(range, ReportCalendar(today, firstDay, lastDay, weekStart), options.includeCurrentInterval, release)
         }
 
     /**
@@ -320,7 +321,7 @@ object CustomReports {
         extras: ReportExtras = ReportExtras(),
     ): CustomReportResult {
         val days = transactions.mapNotNull { tx -> tx.recordDate?.takeIf { it.length >= IsoText.DATE_LENGTH }?.let(IsoText::date) }
-        val (from, to) = report.dates(today, days.minOrNull(), days.maxOrNull(), extras.weekStart)
+        val (from, to) = report.dates(today, days.minOrNull(), days.maxOrNull(), extras.weekStart, release)
         val counted = report.countedDates(from to to)
         val candidates = HashMap<String, ReportCandidate>()
         transactions.forEach { tx ->

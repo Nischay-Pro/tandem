@@ -37,4 +37,9 @@ class Legacy2612Test {
     fun noteFiltersReadTheSplitsNoteFrom27_1() {
         assertEquals(listOf(false, false, true), each { splitNoteFilters })
     }
+
+    @Test
+    fun lastMonthEndsLastMonthFrom27_1() {
+        assertEquals(listOf(false, false, true), each { lastMonthEndsLastMonth })
+    }
 }

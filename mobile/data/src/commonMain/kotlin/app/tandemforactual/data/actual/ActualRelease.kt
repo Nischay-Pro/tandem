@@ -61,6 +61,9 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.splitNoteFilters]. */
     val splitNoteFilters get() = legacy?.splitNoteFilters != false
 
+    /** See [ActualLegacyRules.lastMonthEndsLastMonth]. */
+    val lastMonthEndsLastMonth get() = legacy?.lastMonthEndsLastMonth != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

@@ -11,9 +11,11 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.ReportMode
 import app.tandemforactual.data.planning.ReportOptions
+import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.labelsOffered
 import app.tandemforactual.data.planning.legendOffered
 import app.tandemforactual.data.planning.trendLinesOffered
@@ -130,13 +132,16 @@ internal fun CustomRangeFields(
 @Composable
 internal fun IncludeCurrentMonthToggle(
     draft: CustomReport,
+    release: ActualRelease,
     onChange: (CustomReport) -> Unit,
 ) {
+    // Actual switches it off for "Last month", which from 27.1 it no longer changes.
+    val off = draft.range == ReportRange.LAST_MONTH && release.lastMonthEndsLastMonth
     ToggleRow(
         stringResource(
             if (draft.range.shortPeriod) Res.string.reports_include_current_period else Res.string.reports_include_current_month,
         ),
-        checked = draft.options.includeCurrentInterval,
+        checked = draft.options.includeCurrentInterval && !off,
         enabled = draft.includeCurrentEditable,
     ) {
         onChange(draft.copy(options = draft.options.copy(includeCurrentInterval = it)))

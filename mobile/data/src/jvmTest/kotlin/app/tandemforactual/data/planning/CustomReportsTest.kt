@@ -26,6 +26,19 @@ class CustomReportsTest {
     private fun CustomReportResult.figures() = rows.map { (it.special?.name ?: it.key) to it.totalMinor }
 
     @Test
+    fun lastMonthEndsWithLastMonthFrom271() {
+        val report = CustomReport("r", "R", ReportRange.LAST_MONTH, options = ReportOptions(includeCurrentInterval = true))
+        val previous = "2016-12-01" to "2016-12-31"
+        for (release in listOf(ActualRelease.ACTUAL_26_11, ActualRelease.ACTUAL_26_12)) {
+            assertEquals("2016-12-01" to "2017-01-31", report.dates("2017-01-15", release = release))
+            assertEquals("2017-01-01" to "2017-01-31", report.dates("2017-01-15", "2017-01-01", release = release))
+        }
+        assertEquals(previous, report.dates("2017-01-15", release = ActualRelease.ACTUAL_27_1))
+        assertEquals(previous, report.dates("2017-01-15", "2017-01-01", release = ActualRelease.ACTUAL_27_1))
+        assertEquals("2016-12-10" to "2016-12-31", report.dates("2017-01-15", "2016-12-10", release = ActualRelease.ACTUAL_27_1))
+    }
+
+    @Test
     fun resolvesEachRangeAsActualDoes() {
         fun dates(
             range: ReportRange,

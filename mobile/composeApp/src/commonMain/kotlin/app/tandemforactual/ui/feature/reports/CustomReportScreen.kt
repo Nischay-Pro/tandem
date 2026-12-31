@@ -309,7 +309,7 @@ private fun ReportControls(
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             if (draft.range == ReportRange.CUSTOM) CustomRangeFields(draft, onChange)
-            IncludeCurrentMonthToggle(draft, onChange)
+            IncludeCurrentMonthToggle(draft, release, onChange)
             ControlLabel(stringResource(Res.string.reports_interval))
             WrappingFilterPills(
                 ReportInterval.entries

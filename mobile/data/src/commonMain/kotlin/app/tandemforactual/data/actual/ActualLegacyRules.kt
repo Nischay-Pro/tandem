@@ -66,6 +66,9 @@ internal interface ActualLegacyRules {
     /** A note or tag filter also reads the note of the split a part belongs to. */
     val splitNoteFilters: Boolean
 
+    /** The custom report period "Last month" ends with last month whether or not the current one is included. */
+    val lastMonthEndsLastMonth: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,
