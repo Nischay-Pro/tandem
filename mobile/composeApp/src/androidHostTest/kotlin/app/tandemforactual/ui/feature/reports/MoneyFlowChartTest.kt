@@ -247,6 +247,7 @@ class MoneyFlowChartTest {
             SankeyCardMeta(
                 SankeyMode.SPENT,
                 15,
+                groupBelow = 1.0,
                 FlowSort.PER_GROUP,
                 showPercentages = true,
                 groupAccounts = true,
@@ -258,7 +259,7 @@ class MoneyFlowChartTest {
                 conditionsOp = null,
             )
         val card = BudgetDashboardCard("card", "sankey-card", "Where it went", null, 4, null, meta, null, null, null, null, null)
-        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31")
+        val drawn = SankeyCard(meta, flow, "2026-01", "2026-03", "2026-01-01", "2026-03-31", groupedByShare = false)
         val shown = mutableStateOf(drawn)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
@@ -280,5 +281,27 @@ class MoneyFlowChartTest {
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(flow = null) }
         composeTestRule.onNodeWithText("This card uses a filter Tandem can’t apply yet. See it in Actual.").assertExists()
+
+        val small =
+            MoneyFlow(
+                listOf(
+                    node("income", FlowNodeKind.INCOME, FlowLayer.BUDGET),
+                    node("group:bills", FlowNodeKind.CATEGORY_GROUP, FlowLayer.CATEGORY_GROUP, "Bills", "bills"),
+                    node("category:rent", FlowNodeKind.CATEGORY, FlowLayer.CATEGORY, "Rent", "rent"),
+                    node("category:parking", FlowNodeKind.CATEGORY, FlowLayer.CATEGORY, "Parking", "parking"),
+                    node("category:stamps", FlowNodeKind.CATEGORY, FlowLayer.CATEGORY, "Stamps", "stamps"),
+                ),
+                listOf(
+                    FlowLink("income", "group:bills", 100_000L),
+                    FlowLink("group:bills", "category:rent", 98_000L),
+                    FlowLink("group:bills", "category:parking", 1_500L),
+                    FlowLink("group:bills", "category:stamps", 500L),
+                ),
+            )
+        composeTestRule.runOnIdle { shown.value = drawn.copy(flow = small) }
+        composeTestRule.onNode(describedAs("Stamps:")).assertDoesNotExist()
+
+        composeTestRule.runOnIdle { shown.value = drawn.copy(flow = small, groupedByShare = true) }
+        composeTestRule.onNode(describedAs("Stamps:")).assertExists()
     }
 }

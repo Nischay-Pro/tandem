@@ -11,6 +11,8 @@ import kotlinx.serialization.json.doubleOrNull
 data class SankeyCardMeta(
     val mode: SankeyMode,
     val topN: Int,
+    /** From Actual 27.1, the share of its column, in percent, below which a node can be grouped into Other. */
+    val groupBelow: Double,
     val sort: FlowSort,
     val showPercentages: Boolean,
     val groupAccounts: Boolean,
@@ -32,10 +34,11 @@ internal fun sankeyCardMeta(meta: JsonObject?): SankeyCardMeta {
     val layers =
         chosen?.takeIf { (first, last) -> first in available && last in available && first < last }
             ?: (available.first() to FlowLayer.CATEGORY)
-    val topN = (saved["topNcategories"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull?.takeIf { it >= 1.0 }
+    val topN = saved.number("topNcategories")?.takeIf { it >= 1.0 }
     return SankeyCardMeta(
         mode = mode,
         topN = topN?.coerceAtMost(MAX_TOP_N.toDouble())?.toInt() ?: DEFAULT_TOP_N,
+        groupBelow = groupBelow(saved),
         sort =
             when (saved.field("categorySort")) {
                 "global" -> FlowSort.GLOBAL
@@ -56,6 +59,11 @@ internal fun sankeyCardMeta(meta: JsonObject?): SankeyCardMeta {
     )
 }
 
+/** Actual 27.1 reads the old "Show up to: All" as no grouping, and any other limit as its own default. */
+private fun groupBelow(saved: JsonObject): Double =
+    saved.number("categoryPercentage")
+        ?: if (saved.number("topNcategories") == ALL_SHOWN) NO_GROUPING else DEFAULT_GROUP_BELOW
+
 /** The saved time frame with any start or end that isn't a month or day left out, so a bad value falls back to the default. */
 internal fun reportTimeFrame(saved: JsonObject?): JsonObject =
     JsonObject(
@@ -69,9 +77,16 @@ internal fun reportTimeFrame(saved: JsonObject?): JsonObject =
         },
     )
 
+private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
+
 private fun JsonObject.bool(key: String): Boolean = (this[key] as? JsonPrimitive)?.booleanOrNull == true
 
 private val MONTH = Regex("""\d{4}-\d{2}""")
 private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 private const val DEFAULT_TOP_N = 15
 private const val MAX_TOP_N = 1_000
+private const val ALL_SHOWN = 100_000.0
+private const val DEFAULT_GROUP_BELOW = 1.0
+
+/** A share nothing is below, as Actual saves "No percentage grouping". */
+internal const val NO_GROUPING = 100.0

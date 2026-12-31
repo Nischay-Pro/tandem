@@ -1,0 +1,1781 @@
+{
+  "today": "2026-03-20",
+  "budgets": {
+    "household": {
+      "accounts": [
+        { "id": "a1", "name": "Checking", "offbudget": false },
+        { "id": "a2", "name": "Savings", "offbudget": false },
+        { "id": "a3", "name": "Credit card", "offbudget": false },
+        { "id": "a4", "name": "Brokerage", "offbudget": true }
+      ],
+      "groups": [
+        { "id": "g_home", "name": "Home", "is_income": false, "hidden": false },
+        {
+          "id": "g_every",
+          "name": "Everyday",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "g_rare",
+          "name": "Now and then",
+          "is_income": false,
+          "hidden": false
+        },
+        { "id": "g_inc", "name": "Income", "is_income": true, "hidden": false }
+      ],
+      "categories": [
+        {
+          "id": "c_rent",
+          "name": "Rent",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_power",
+          "name": "Utilities",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_food",
+          "name": "Groceries",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_dining",
+          "name": "Dining out",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_coffee",
+          "name": "Coffee",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_snacks",
+          "name": "Snacks",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_stamps",
+          "name": "Stamps",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_parking",
+          "name": "Parking",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_salary",
+          "name": "Salary",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_interest",
+          "name": "Interest",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_gifts",
+          "name": "Gifts",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        }
+      ],
+      "payees": [
+        { "id": "p_work", "name": "Northwind Payroll" },
+        { "id": "p_bank", "name": "City Bank" },
+        { "id": "p_gran", "name": "Grandma" },
+        { "id": "p_land", "name": "Landlord" },
+        { "id": "p_power", "name": "City Power" },
+        { "id": "p_water", "name": "Water Works" },
+        { "id": "p_market", "name": "Corner Market" },
+        { "id": "p_noodle", "name": "Noodle House" },
+        { "id": "p_bean", "name": "Bean Bar" },
+        { "id": "p_kiosk", "name": "Station Kiosk" },
+        { "id": "p_post", "name": "Post Office" },
+        { "id": "p_park", "name": "City Parking" },
+        { "id": "p_hard", "name": "Hardware Store" }
+      ],
+      "transactions": [
+        {
+          "id": "t000",
+          "sortOrder": 27,
+          "account": "a1",
+          "amount": 500000,
+          "category": "c_salary",
+          "payee": "p_work",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t001",
+          "sortOrder": 26,
+          "account": "a2",
+          "amount": 1200,
+          "category": "c_interest",
+          "payee": "p_bank",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t002",
+          "sortOrder": 25,
+          "account": "a2",
+          "amount": 300,
+          "category": "c_interest",
+          "payee": null,
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t003",
+          "sortOrder": 24,
+          "account": "a1",
+          "amount": 2000,
+          "category": "c_gifts",
+          "payee": "p_gran",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t004",
+          "sortOrder": 23,
+          "account": "a1",
+          "amount": 900,
+          "category": "c_gifts",
+          "payee": null,
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t005",
+          "sortOrder": 22,
+          "account": "a1",
+          "amount": -1000,
+          "category": "c_salary",
+          "payee": "p_bank",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t006",
+          "sortOrder": 21,
+          "account": "a3",
+          "amount": -500,
+          "category": "c_salary",
+          "payee": "p_gran",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t007",
+          "sortOrder": 20,
+          "account": "a1",
+          "amount": -200000,
+          "category": "c_rent",
+          "payee": "p_land",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t008",
+          "sortOrder": 19,
+          "account": "a1",
+          "amount": -12000,
+          "category": "c_power",
+          "payee": "p_power",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t009",
+          "sortOrder": 18,
+          "account": "a1",
+          "amount": -4000,
+          "category": "c_power",
+          "payee": "p_water",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t010",
+          "sortOrder": 17,
+          "account": "a3",
+          "amount": -60000,
+          "category": "c_food",
+          "payee": "p_market",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t011",
+          "sortOrder": 16,
+          "account": "a1",
+          "amount": -8000,
+          "category": "c_food",
+          "payee": "p_market",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t012",
+          "sortOrder": 15,
+          "account": "a3",
+          "amount": -15000,
+          "category": "c_dining",
+          "payee": "p_noodle",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t013",
+          "sortOrder": 14,
+          "account": "a3",
+          "amount": -2500,
+          "category": "c_coffee",
+          "payee": "p_bean",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t014",
+          "sortOrder": 13,
+          "account": "a3",
+          "amount": -900,
+          "category": "c_snacks",
+          "payee": "p_kiosk",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t015",
+          "sortOrder": 12,
+          "account": "a1",
+          "amount": -400,
+          "category": "c_stamps",
+          "payee": "p_post",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t016",
+          "sortOrder": 11,
+          "account": "a1",
+          "amount": -700,
+          "category": "c_parking",
+          "payee": "p_park",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t017",
+          "sortOrder": 10,
+          "account": "a3",
+          "amount": 1500,
+          "category": "c_food",
+          "payee": "p_market",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t018",
+          "sortOrder": 9,
+          "account": "a1",
+          "amount": 600,
+          "category": "c_power",
+          "payee": "p_hard",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t019",
+          "sortOrder": 8,
+          "account": "a3",
+          "amount": 200,
+          "category": "c_coffee",
+          "payee": null,
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t020",
+          "sortOrder": 7,
+          "account": "a4",
+          "amount": -99999,
+          "category": "c_food",
+          "payee": "p_market",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "o0",
+          "sortOrder": 6,
+          "account": "a1",
+          "amount": -90000,
+          "category": null,
+          "date": "2026-03-05",
+          "transferId": "i0"
+        },
+        {
+          "id": "i0",
+          "sortOrder": 5,
+          "account": "a3",
+          "amount": 90000,
+          "date": "2026-03-05",
+          "transferId": "o0"
+        },
+        {
+          "id": "o1",
+          "sortOrder": 4,
+          "account": "a1",
+          "amount": -50000,
+          "category": null,
+          "date": "2026-03-05",
+          "transferId": "i1"
+        },
+        {
+          "id": "i1",
+          "sortOrder": 3,
+          "account": "a2",
+          "amount": 50000,
+          "date": "2026-03-05",
+          "transferId": "o1"
+        },
+        {
+          "id": "o2",
+          "sortOrder": 2,
+          "account": "a2",
+          "amount": -300,
+          "category": null,
+          "date": "2026-03-05",
+          "transferId": "i2"
+        },
+        {
+          "id": "i2",
+          "sortOrder": 1,
+          "account": "a3",
+          "amount": 300,
+          "date": "2026-03-05",
+          "transferId": "o2"
+        }
+      ],
+      "months": [
+        {
+          "month": "2026-03",
+          "toBudget": 5000,
+          "fromLastMonth": 800,
+          "lastMonthOverspent": -100,
+          "categoryGroups": [
+            {
+              "id": "g_home",
+              "name": "Home",
+              "is_income": false,
+              "categories": [
+                { "id": "c_rent", "name": "Rent", "budgeted": 200000 },
+                { "id": "c_power", "name": "Utilities", "budgeted": 16000 }
+              ]
+            },
+            {
+              "id": "g_every",
+              "name": "Everyday",
+              "is_income": false,
+              "categories": [
+                { "id": "c_food", "name": "Groceries", "budgeted": 60000 },
+                { "id": "c_dining", "name": "Dining out", "budgeted": 15000 },
+                { "id": "c_coffee", "name": "Coffee", "budgeted": -2500 },
+                { "id": "c_snacks", "name": "Snacks", "budgeted": 900 }
+              ]
+            },
+            {
+              "id": "g_rare",
+              "name": "Now and then",
+              "is_income": false,
+              "categories": [
+                { "id": "c_stamps", "name": "Stamps", "budgeted": 400 },
+                { "id": "c_parking", "name": "Parking", "budgeted": 700 }
+              ]
+            },
+            {
+              "id": "g_inc",
+              "name": "Income",
+              "is_income": true,
+              "categories": [
+                { "id": "c_salary", "name": "Salary", "received": 500000 },
+                { "id": "c_interest", "name": "Interest", "received": 1500 },
+                { "id": "c_gifts", "name": "Gifts", "received": 2900 }
+              ]
+            }
+          ]
+        },
+        {
+          "month": "2026-04",
+          "fromLastMonth": 9000,
+          "toBudget": 0,
+          "lastMonthOverspent": 0,
+          "categoryGroups": []
+        }
+      ]
+    },
+    "crowded": {
+      "accounts": [
+        { "id": "a1", "name": "Checking", "offbudget": false },
+        { "id": "a2", "name": "Savings", "offbudget": false },
+        { "id": "a3", "name": "Credit card", "offbudget": false },
+        { "id": "a4", "name": "Travel card", "offbudget": false },
+        { "id": "a5", "name": "Cash", "offbudget": false }
+      ],
+      "groups": [
+        { "id": "g_home", "name": "Home", "is_income": false, "hidden": false },
+        {
+          "id": "g_every",
+          "name": "Everyday",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "g_rare",
+          "name": "Now and then",
+          "is_income": false,
+          "hidden": false
+        },
+        { "id": "g_inc", "name": "Income", "is_income": true, "hidden": false }
+      ],
+      "categories": [
+        {
+          "id": "c_rent",
+          "name": "Rent",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_power",
+          "name": "Utilities",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_food",
+          "name": "Groceries",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_dining",
+          "name": "Dining out",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_coffee",
+          "name": "Coffee",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_snacks",
+          "name": "Snacks",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_stamps",
+          "name": "Stamps",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_parking",
+          "name": "Parking",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_salary",
+          "name": "Salary",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_interest",
+          "name": "Interest",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_gifts",
+          "name": "Gifts",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        }
+      ],
+      "payees": [
+        { "id": "p_work", "name": "Northwind Payroll" },
+        { "id": "p_bank", "name": "City Bank" },
+        { "id": "p_gran", "name": "Grandma" },
+        { "id": "p_land", "name": "Landlord" },
+        { "id": "p_power", "name": "City Power" },
+        { "id": "p_water", "name": "Water Works" },
+        { "id": "p_market", "name": "Corner Market" },
+        { "id": "p_noodle", "name": "Noodle House" },
+        { "id": "p_bean", "name": "Bean Bar" },
+        { "id": "p_kiosk", "name": "Station Kiosk" },
+        { "id": "p_post", "name": "Post Office" },
+        { "id": "p_park", "name": "City Parking" },
+        { "id": "p_hard", "name": "Hardware Store" }
+      ],
+      "transactions": [
+        {
+          "id": "t000",
+          "sortOrder": 7,
+          "account": "a3",
+          "amount": -60000,
+          "category": "c_food",
+          "payee": "p_market",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t001",
+          "sortOrder": 6,
+          "account": "a4",
+          "amount": -900,
+          "category": "c_snacks",
+          "payee": "p_kiosk",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t002",
+          "sortOrder": 5,
+          "account": "a5",
+          "amount": -700,
+          "category": "c_parking",
+          "payee": "p_park",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t003",
+          "sortOrder": 4,
+          "account": "a1",
+          "amount": 500000,
+          "category": "c_salary",
+          "payee": "p_work",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t004",
+          "sortOrder": 3,
+          "account": "a2",
+          "amount": 1500,
+          "category": "c_interest",
+          "payee": "p_bank",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t005",
+          "sortOrder": 2,
+          "account": "a1",
+          "amount": 2900,
+          "category": "c_gifts",
+          "payee": "p_gran",
+          "date": "2026-03-05"
+        },
+        {
+          "id": "t006",
+          "sortOrder": 1,
+          "account": "a1",
+          "amount": -200000,
+          "category": "c_rent",
+          "payee": "p_land",
+          "date": "2026-03-05"
+        }
+      ],
+      "months": []
+    },
+    "overdrawn": {
+      "accounts": [{ "id": "a1", "name": "Checking", "offbudget": false }],
+      "groups": [
+        { "id": "g_home", "name": "Home", "is_income": false, "hidden": false },
+        {
+          "id": "g_every",
+          "name": "Everyday",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "g_rare",
+          "name": "Now and then",
+          "is_income": false,
+          "hidden": false
+        },
+        { "id": "g_inc", "name": "Income", "is_income": true, "hidden": false }
+      ],
+      "categories": [
+        {
+          "id": "c_rent",
+          "name": "Rent",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_power",
+          "name": "Utilities",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_food",
+          "name": "Groceries",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_dining",
+          "name": "Dining out",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_coffee",
+          "name": "Coffee",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_snacks",
+          "name": "Snacks",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_stamps",
+          "name": "Stamps",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_parking",
+          "name": "Parking",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_salary",
+          "name": "Salary",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_interest",
+          "name": "Interest",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_gifts",
+          "name": "Gifts",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        }
+      ],
+      "payees": [
+        { "id": "p_work", "name": "Northwind Payroll" },
+        { "id": "p_bank", "name": "City Bank" },
+        { "id": "p_gran", "name": "Grandma" },
+        { "id": "p_land", "name": "Landlord" },
+        { "id": "p_power", "name": "City Power" },
+        { "id": "p_water", "name": "Water Works" },
+        { "id": "p_market", "name": "Corner Market" },
+        { "id": "p_noodle", "name": "Noodle House" },
+        { "id": "p_bean", "name": "Bean Bar" },
+        { "id": "p_kiosk", "name": "Station Kiosk" },
+        { "id": "p_post", "name": "Post Office" },
+        { "id": "p_park", "name": "City Parking" },
+        { "id": "p_hard", "name": "Hardware Store" }
+      ],
+      "transactions": [],
+      "months": [
+        {
+          "month": "2026-03",
+          "toBudget": 137000,
+          "fromLastMonth": 0,
+          "lastMonthOverspent": 0,
+          "categoryGroups": [
+            {
+              "id": "g_home",
+              "name": "Home",
+              "is_income": false,
+              "categories": [
+                { "id": "c_rent", "name": "Rent", "budgeted": 0 },
+                { "id": "c_power", "name": "Utilities", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_every",
+              "name": "Everyday",
+              "is_income": false,
+              "categories": [
+                { "id": "c_food", "name": "Groceries", "budgeted": 3000 },
+                { "id": "c_dining", "name": "Dining out", "budgeted": 0 },
+                { "id": "c_coffee", "name": "Coffee", "budgeted": -40000 },
+                { "id": "c_snacks", "name": "Snacks", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_rare",
+              "name": "Now and then",
+              "is_income": false,
+              "categories": [
+                { "id": "c_stamps", "name": "Stamps", "budgeted": 0 },
+                { "id": "c_parking", "name": "Parking", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_inc",
+              "name": "Income",
+              "is_income": true,
+              "categories": [
+                { "id": "c_salary", "name": "Salary", "received": 100000 },
+                { "id": "c_interest", "name": "Interest", "received": 0 },
+                { "id": "c_gifts", "name": "Gifts", "received": 0 }
+              ]
+            }
+          ]
+        },
+        {
+          "month": "2026-04",
+          "fromLastMonth": 137000,
+          "toBudget": 0,
+          "lastMonthOverspent": 0,
+          "categoryGroups": []
+        }
+      ]
+    },
+    "reversed": {
+      "accounts": [{ "id": "a1", "name": "Checking", "offbudget": false }],
+      "groups": [
+        { "id": "g_home", "name": "Home", "is_income": false, "hidden": false },
+        {
+          "id": "g_every",
+          "name": "Everyday",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "g_rare",
+          "name": "Now and then",
+          "is_income": false,
+          "hidden": false
+        },
+        { "id": "g_inc", "name": "Income", "is_income": true, "hidden": false }
+      ],
+      "categories": [
+        {
+          "id": "c_rent",
+          "name": "Rent",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_power",
+          "name": "Utilities",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_food",
+          "name": "Groceries",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_dining",
+          "name": "Dining out",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_coffee",
+          "name": "Coffee",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_snacks",
+          "name": "Snacks",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_stamps",
+          "name": "Stamps",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_parking",
+          "name": "Parking",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_salary",
+          "name": "Salary",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_interest",
+          "name": "Interest",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_gifts",
+          "name": "Gifts",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        }
+      ],
+      "payees": [
+        { "id": "p_work", "name": "Northwind Payroll" },
+        { "id": "p_bank", "name": "City Bank" },
+        { "id": "p_gran", "name": "Grandma" },
+        { "id": "p_land", "name": "Landlord" },
+        { "id": "p_power", "name": "City Power" },
+        { "id": "p_water", "name": "Water Works" },
+        { "id": "p_market", "name": "Corner Market" },
+        { "id": "p_noodle", "name": "Noodle House" },
+        { "id": "p_bean", "name": "Bean Bar" },
+        { "id": "p_kiosk", "name": "Station Kiosk" },
+        { "id": "p_post", "name": "Post Office" },
+        { "id": "p_park", "name": "City Parking" },
+        { "id": "p_hard", "name": "Hardware Store" }
+      ],
+      "transactions": [],
+      "months": [
+        {
+          "month": "2026-03",
+          "toBudget": -500,
+          "fromLastMonth": 0,
+          "lastMonthOverspent": 0,
+          "categoryGroups": [
+            {
+              "id": "g_home",
+              "name": "Home",
+              "is_income": false,
+              "categories": [
+                { "id": "c_rent", "name": "Rent", "budgeted": 100 },
+                { "id": "c_power", "name": "Utilities", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_every",
+              "name": "Everyday",
+              "is_income": false,
+              "categories": [
+                { "id": "c_food", "name": "Groceries", "budgeted": 3000 },
+                { "id": "c_dining", "name": "Dining out", "budgeted": -700 },
+                { "id": "c_coffee", "name": "Coffee", "budgeted": -2000 },
+                { "id": "c_snacks", "name": "Snacks", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_rare",
+              "name": "Now and then",
+              "is_income": false,
+              "categories": [
+                { "id": "c_stamps", "name": "Stamps", "budgeted": 0 },
+                { "id": "c_parking", "name": "Parking", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_inc",
+              "name": "Income",
+              "is_income": true,
+              "categories": [
+                { "id": "c_salary", "name": "Salary", "received": -90000 },
+                { "id": "c_interest", "name": "Interest", "received": 0 },
+                { "id": "c_gifts", "name": "Gifts", "received": 0 }
+              ]
+            }
+          ]
+        },
+        {
+          "month": "2026-04",
+          "fromLastMonth": -50000,
+          "toBudget": 0,
+          "lastMonthOverspent": 0,
+          "categoryGroups": []
+        }
+      ]
+    },
+    "takenBack": {
+      "accounts": [{ "id": "a1", "name": "Checking", "offbudget": false }],
+      "groups": [
+        { "id": "g_home", "name": "Home", "is_income": false, "hidden": false },
+        {
+          "id": "g_every",
+          "name": "Everyday",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "g_rare",
+          "name": "Now and then",
+          "is_income": false,
+          "hidden": true
+        },
+        {
+          "id": "g_empty",
+          "name": "Empty",
+          "is_income": false,
+          "hidden": false
+        },
+        { "id": "g_inc", "name": "Income", "is_income": true, "hidden": false }
+      ],
+      "categories": [
+        {
+          "id": "c_rent",
+          "name": "Rent",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_power",
+          "name": "Utilities",
+          "group_id": "g_home",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_food",
+          "name": "Groceries",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_dining",
+          "name": "Dining out",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_coffee",
+          "name": "Coffee",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_snacks",
+          "name": "Snacks",
+          "group_id": "g_every",
+          "is_income": false,
+          "hidden": false
+        },
+        {
+          "id": "c_stamps",
+          "name": "Stamps",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": true
+        },
+        {
+          "id": "c_parking",
+          "name": "Parking",
+          "group_id": "g_rare",
+          "is_income": false,
+          "hidden": true
+        },
+        {
+          "id": "c_salary",
+          "name": "Salary",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_interest",
+          "name": "Interest",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": true
+        },
+        {
+          "id": "c_gifts",
+          "name": "Gifts",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_bonus",
+          "name": "Bonus",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        },
+        {
+          "id": "c_rebate",
+          "name": "Rebates",
+          "group_id": "g_inc",
+          "is_income": true,
+          "hidden": false
+        }
+      ],
+      "payees": [
+        { "id": "p_work", "name": "Northwind Payroll" },
+        { "id": "p_bank", "name": "City Bank" },
+        { "id": "p_gran", "name": "Grandma" },
+        { "id": "p_land", "name": "Landlord" },
+        { "id": "p_power", "name": "City Power" },
+        { "id": "p_water", "name": "Water Works" },
+        { "id": "p_market", "name": "Corner Market" },
+        { "id": "p_noodle", "name": "Noodle House" },
+        { "id": "p_bean", "name": "Bean Bar" },
+        { "id": "p_kiosk", "name": "Station Kiosk" },
+        { "id": "p_post", "name": "Post Office" },
+        { "id": "p_park", "name": "City Parking" },
+        { "id": "p_hard", "name": "Hardware Store" }
+      ],
+      "transactions": [
+        {
+          "id": "t000",
+          "sortOrder": 2,
+          "account": "a1",
+          "amount": 100,
+          "category": "c_salary",
+          "payee": "p_work",
+          "date": "2026-02-05"
+        },
+        {
+          "id": "t001",
+          "sortOrder": 1,
+          "account": "a1",
+          "amount": 100,
+          "category": "c_salary",
+          "payee": "p_work",
+          "date": "2026-03-05"
+        }
+      ],
+      "months": [
+        {
+          "month": "2026-02",
+          "toBudget": 100,
+          "fromLastMonth": -700,
+          "lastMonthOverspent": -50,
+          "categoryGroups": [
+            {
+              "id": "g_home",
+              "name": "Home",
+              "is_income": false,
+              "categories": [
+                { "id": "c_rent", "name": "Rent", "budgeted": 50000 },
+                { "id": "c_power", "name": "Utilities", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_every",
+              "name": "Everyday",
+              "is_income": false,
+              "categories": [
+                { "id": "c_food", "name": "Groceries", "budgeted": 20000 },
+                { "id": "c_dining", "name": "Dining out", "budgeted": 500 },
+                { "id": "c_coffee", "name": "Coffee", "budgeted": 0 },
+                { "id": "c_snacks", "name": "Snacks", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_rare",
+              "name": "Now and then",
+              "is_income": false,
+              "categories": [
+                { "id": "c_stamps", "name": "Stamps", "budgeted": 300 },
+                { "id": "c_parking", "name": "Parking", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_empty",
+              "name": "Empty",
+              "is_income": false,
+              "categories": []
+            },
+            {
+              "id": "g_inc",
+              "name": "Income",
+              "is_income": true,
+              "categories": [
+                { "id": "c_salary", "name": "Salary", "received": 90000 },
+                { "id": "c_interest", "name": "Interest", "received": -400 },
+                { "id": "c_gifts", "name": "Gifts", "received": 600 },
+                { "id": "c_bonus", "name": "Bonus", "received": 900 },
+                { "id": "c_rebate", "name": "Rebates", "received": 0 }
+              ]
+            }
+          ]
+        },
+        {
+          "month": "2026-03",
+          "toBudget": -2000,
+          "fromLastMonth": 100,
+          "lastMonthOverspent": 0,
+          "categoryGroups": [
+            {
+              "id": "g_home",
+              "name": "Home",
+              "is_income": false,
+              "categories": [
+                { "id": "c_rent", "name": "Rent", "budgeted": 50000 },
+                { "id": "c_power", "name": "Utilities", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_every",
+              "name": "Everyday",
+              "is_income": false,
+              "categories": [
+                { "id": "c_food", "name": "Groceries", "budgeted": 20000 },
+                { "id": "c_dining", "name": "Dining out", "budgeted": 0 },
+                { "id": "c_coffee", "name": "Coffee", "budgeted": 0 },
+                { "id": "c_snacks", "name": "Snacks", "budgeted": 0 }
+              ]
+            },
+            {
+              "id": "g_rare",
+              "name": "Now and then",
+              "is_income": false,
+              "categories": [
+                { "id": "c_stamps", "name": "Stamps", "budgeted": 0 },
+                { "id": "c_parking", "name": "Parking", "budgeted": 200 }
+              ]
+            },
+            {
+              "id": "g_empty",
+              "name": "Empty",
+              "is_income": false,
+              "categories": []
+            },
+            {
+              "id": "g_inc",
+              "name": "Income",
+              "is_income": true,
+              "categories": [
+                { "id": "c_salary", "name": "Salary", "received": 80000 },
+                { "id": "c_interest", "name": "Interest", "received": -600 },
+                { "id": "c_gifts", "name": "Gifts", "received": -900 },
+                { "id": "c_bonus", "name": "Bonus", "received": 0 },
+                { "id": "c_rebate", "name": "Rebates", "received": 700 }
+              ]
+            }
+          ]
+        },
+        {
+          "month": "2026-04",
+          "fromLastMonth": -5000,
+          "toBudget": 0,
+          "lastMonthOverspent": 0,
+          "categoryGroups": []
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "name": "defaults",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" }
+      },
+      "maxNodes": 100,
+      "links": [
+        "account:a1>c_salary__negative=1000",
+        "account:a1>group:g_every=8000",
+        "account:a1>group:g_home=216000",
+        "account:a1>group:g_rare=1100",
+        "account:a3>c_salary__negative=500",
+        "account:a3>group:g_every=76900",
+        "category:c_salary>account:a1=500000",
+        "group:g_every>category:c_dining=15000",
+        "group:g_every>category:c_food=66500",
+        "group:g_every>category__other=3400",
+        "group:g_home>category:c_power=16000",
+        "group:g_home>category:c_rent=200000",
+        "group:g_rare>category__other=1100",
+        "income_category__other>account:a1=3500",
+        "income_category__other>account:a2=1500",
+        "income_category__other>account:a3=200",
+        "payee:p_work>category:c_salary=500000",
+        "payee__other>income_category__other=5200"
+      ],
+      "shares": [
+        "account:a1 86.5%",
+        "account:a2 0.3%",
+        "account:a3 13.3%",
+        "c_salary__negative 0.5%",
+        "category:c_dining 5.0%",
+        "category:c_food 22.0%",
+        "category:c_power 5.3%",
+        "category:c_rent 66.2%",
+        "category:c_salary 99.0%",
+        "category__other 1.5%",
+        "group:g_every 28.0%",
+        "group:g_home 71.2%",
+        "group:g_rare 0.4%",
+        "income_category__other 1.0%",
+        "payee:p_work 99.0%",
+        "payee__other 1.0%"
+      ]
+    },
+    {
+      "name": "fivePercent",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "categoryPercentage": 5,
+        "categorySort": "global"
+      },
+      "maxNodes": 100,
+      "links": [
+        "account:a1>c_salary__negative=1000",
+        "account:a1>group:g_every=8000",
+        "account:a1>group:g_home=216000",
+        "account:a1>group:g_rare=1100",
+        "account:a3>c_salary__negative=500",
+        "account:a3>group:g_every=76900",
+        "category:c_salary>account:a1=500000",
+        "group:g_every>category:c_food=66500",
+        "group:g_every>category__other=18400",
+        "group:g_home>category:c_power=16000",
+        "group:g_home>category:c_rent=200000",
+        "group:g_rare>category__other=1100",
+        "income_category__other>account:a1=3500",
+        "income_category__other>account:a2=1500",
+        "income_category__other>account:a3=200",
+        "payee:p_work>category:c_salary=500000",
+        "payee__other>income_category__other=5200"
+      ],
+      "shares": [
+        "account:a1 86.5%",
+        "account:a2 0.3%",
+        "account:a3 13.3%",
+        "c_salary__negative 0.5%",
+        "category:c_food 22.0%",
+        "category:c_power 5.3%",
+        "category:c_rent 66.2%",
+        "category:c_salary 99.0%",
+        "category__other 6.5%",
+        "group:g_every 28.0%",
+        "group:g_home 71.2%",
+        "group:g_rare 0.4%",
+        "income_category__other 1.0%",
+        "payee:p_work 99.0%",
+        "payee__other 1.0%"
+      ]
+    },
+    {
+      "name": "height",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "categoryPercentage": 100
+      },
+      "maxNodes": 6,
+      "links": [
+        "account:a1>c_salary__negative=1000",
+        "account:a1>group:g_every=8000",
+        "account:a1>group:g_home=216000",
+        "account:a1>group:g_rare=1100",
+        "account:a3>c_salary__negative=500",
+        "account:a3>group:g_every=76900",
+        "c_coffee__negative>account:a3=200",
+        "c_gifts__no_payee>category:c_gifts=900",
+        "c_power__negative>account:a1=600",
+        "category:c_gifts>account:a1=2900",
+        "category:c_interest>account:a2=1500",
+        "category:c_salary>account:a1=500000",
+        "group:g_every>category:c_food=66500",
+        "group:g_every>category__other=18400",
+        "group:g_home>category:c_power=16000",
+        "group:g_home>category:c_rent=200000",
+        "group:g_rare>category__other=1100",
+        "payee:p_bank>category:c_interest=1200",
+        "payee:p_gran>category:c_gifts=2000",
+        "payee:p_hard>c_power__negative=600",
+        "payee:p_work>category:c_salary=500000",
+        "payee__other>c_coffee__negative=200",
+        "payee__other>category:c_interest=300"
+      ],
+      "shares": [
+        "account:a1 86.5%",
+        "account:a2 0.3%",
+        "account:a3 13.3%",
+        "c_coffee__negative 0.0%",
+        "c_gifts__no_payee 0.2%",
+        "c_power__negative 0.1%",
+        "c_salary__negative 0.5%",
+        "category:c_food 22.0%",
+        "category:c_gifts 0.6%",
+        "category:c_interest 0.3%",
+        "category:c_power 5.3%",
+        "category:c_rent 66.2%",
+        "category:c_salary 99.0%",
+        "category__other 6.5%",
+        "group:g_every 28.0%",
+        "group:g_home 71.2%",
+        "group:g_rare 0.4%",
+        "payee:p_bank 0.2%",
+        "payee:p_gran 0.4%",
+        "payee:p_hard 0.1%",
+        "payee:p_work 99.0%",
+        "payee__other 0.1%"
+      ]
+    },
+    {
+      "name": "grouped",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "groupAccounts": true,
+        "categoryPercentage": 2.5
+      },
+      "maxNodes": 100,
+      "links": [
+        "all_accounts>c_salary__negative=1500",
+        "all_accounts>group:g_every=84900",
+        "all_accounts>group:g_home=216000",
+        "all_accounts>group:g_rare=1100",
+        "category:c_salary>all_accounts=500000",
+        "group:g_every>category:c_dining=15000",
+        "group:g_every>category:c_food=66500",
+        "group:g_every>category__other=3400",
+        "group:g_home>category:c_power=16000",
+        "group:g_home>category:c_rent=200000",
+        "group:g_rare>category__other=1100",
+        "income_category__other>all_accounts=5200",
+        "payee:p_work>category:c_salary=500000",
+        "payee__other>income_category__other=5200"
+      ],
+      "shares": [
+        "all_accounts 100.0%",
+        "c_salary__negative 0.5%",
+        "category:c_dining 5.0%",
+        "category:c_food 22.0%",
+        "category:c_power 5.3%",
+        "category:c_rent 66.2%",
+        "category:c_salary 99.0%",
+        "category__other 1.5%",
+        "group:g_every 28.0%",
+        "group:g_home 71.2%",
+        "group:g_rare 0.4%",
+        "income_category__other 1.0%",
+        "payee:p_work 99.0%",
+        "payee__other 1.0%"
+      ]
+    },
+    {
+      "name": "transfers",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "showTransfers": true,
+        "categoryPercentage": 100,
+        "categorySort": "budget-order"
+      },
+      "maxNodes": 2,
+      "links": [
+        "account:a1>account:a2=50000",
+        "account:a1>account:a3=90000",
+        "account:a1>c_salary__negative=1000",
+        "account:a1>category_group__other=225100",
+        "account:a2>account:a3=300",
+        "account:a3>c_salary__negative=500",
+        "account:a3>category_group__other=76900",
+        "category:c_salary>account:a1=500000",
+        "category_group__other>category__other=302000",
+        "income_category__other>account:a1=3500",
+        "income_category__other>account:a2=1500",
+        "income_category__other>account:a3=200",
+        "payee:p_work>category:c_salary=500000",
+        "payee__other>income_category__other=5200"
+      ],
+      "shares": [
+        "account:a1 78.0%",
+        "account:a2 8.0%",
+        "account:a3 14.0%",
+        "c_salary__negative 0.5%",
+        "category:c_salary 99.0%",
+        "category__other 100.0%",
+        "category_group__other 99.5%",
+        "income_category__other 1.0%",
+        "payee:p_work 99.0%",
+        "payee__other 1.0%"
+      ]
+    },
+    {
+      "name": "accountsOnly",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "showTransfers": true,
+        "layerFrom": "account",
+        "layerTo": "category_group"
+      },
+      "maxNodes": 3,
+      "links": [
+        "account:a1>account:a2=50000",
+        "account:a1>account:a3=90000",
+        "account:a1>c_salary__negative=1000",
+        "account:a1>category_group__other=9100",
+        "account:a1>group:g_home=216000",
+        "account:a2>account:a3=300",
+        "account:a3>c_salary__negative=500",
+        "account:a3>category_group__other=76900"
+      ],
+      "shares": [
+        "account:a1 78.0%",
+        "account:a2 8.0%",
+        "account:a3 14.0%",
+        "c_salary__negative 0.5%",
+        "category_group__other 28.3%",
+        "group:g_home 71.2%"
+      ]
+    },
+    {
+      "name": "budgeted",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted"
+      },
+      "maxNodes": 100,
+      "links": [
+        "available>budgeted=290500",
+        "available>for_next_month=4000",
+        "available>last_month_overspent=100",
+        "available>to_budget=5000",
+        "budgeted>group:g_every=75900",
+        "budgeted>group:g_home=216000",
+        "budgeted>group:g_rare=1100",
+        "category:c_salary>available=500000",
+        "from:c_coffee>budgeted=2500",
+        "from_previous_month>available=800",
+        "group:g_every>category:c_dining=15000",
+        "group:g_every>category:c_food=60000",
+        "group:g_every>category__other=900",
+        "group:g_home>category:c_power=16000",
+        "group:g_home>category:c_rent=200000",
+        "group:g_rare>category__other=1100",
+        "income_category__other>available=4400"
+      ],
+      "shares": [
+        "available 99.5%",
+        "budgeted 97.0%",
+        "category:c_dining 5.1%",
+        "category:c_food 20.5%",
+        "category:c_power 5.5%",
+        "category:c_rent 68.3%",
+        "category:c_salary 99.0%",
+        "category__other 0.7%",
+        "for_next_month 1.3%",
+        "from:c_coffee 0.5%",
+        "from_previous_month 0.2%",
+        "group:g_every 25.9%",
+        "group:g_home 73.7%",
+        "group:g_rare 0.4%",
+        "income_category__other 0.9%",
+        "last_month_overspent 0.0%",
+        "to_budget 1.7%"
+      ]
+    },
+    {
+      "name": "budgetedHeight",
+      "budget": "household",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted",
+        "categoryPercentage": 100
+      },
+      "maxNodes": 5,
+      "links": [
+        "available>budgeted=290500",
+        "available>for_next_month=4000",
+        "available>last_month_overspent=100",
+        "available>to_budget=5000",
+        "budgeted>category_group__other=77000",
+        "budgeted>group:g_home=216000",
+        "category:c_gifts>available=2900",
+        "category:c_interest>available=1500",
+        "category:c_salary>available=500000",
+        "category_group__other>category:c_food=60000",
+        "category_group__other>category__other=17000",
+        "from:c_coffee>budgeted=2500",
+        "from_previous_month>available=800",
+        "group:g_home>category:c_rent=200000",
+        "group:g_home>category__other=16000"
+      ],
+      "shares": [
+        "available 99.5%",
+        "budgeted 97.0%",
+        "category:c_food 20.5%",
+        "category:c_gifts 0.6%",
+        "category:c_interest 0.3%",
+        "category:c_rent 68.3%",
+        "category:c_salary 99.0%",
+        "category__other 11.3%",
+        "category_group__other 26.3%",
+        "for_next_month 1.3%",
+        "from:c_coffee 0.5%",
+        "from_previous_month 0.2%",
+        "group:g_home 73.7%",
+        "last_month_overspent 0.0%",
+        "to_budget 1.7%"
+      ]
+    },
+    {
+      "name": "twoTallColumns",
+      "budget": "crowded",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" }
+      },
+      "maxNodes": 4,
+      "links": [
+        "account-2__other>group:g_every=900",
+        "account-2__other>group:g_rare=700",
+        "account:a1>group:g_home=200000",
+        "account:a3>group:g_every=60000",
+        "category:c_salary>account:a1=500000",
+        "group:g_every>category:c_food=60000",
+        "group:g_every>category__other=900",
+        "group:g_home>category:c_rent=200000",
+        "group:g_rare>category__other=700",
+        "income_category__other>account:a1=2900",
+        "income_category__other>account:a2=1500",
+        "payee:p_work>category:c_salary=500000",
+        "payee__other>income_category__other=4400"
+      ],
+      "shares": [
+        "account-2__other 0.3%",
+        "account:a1 88.9%",
+        "account:a2 0.3%",
+        "account:a3 10.6%",
+        "category:c_food 22.9%",
+        "category:c_rent 76.5%",
+        "category:c_salary 99.1%",
+        "category__other 0.6%",
+        "group:g_every 23.3%",
+        "group:g_home 76.5%",
+        "group:g_rare 0.3%",
+        "income_category__other 0.9%",
+        "payee:p_work 99.1%",
+        "payee__other 0.9%"
+      ]
+    },
+    {
+      "name": "overdrawn",
+      "budget": "overdrawn",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted"
+      },
+      "maxNodes": 100,
+      "links": [
+        "available>to_budget=137000",
+        "budgeted>group:g_every=3000",
+        "category:c_salary>available=100000",
+        "from:c_coffee>budgeted=40000",
+        "group:g_every>category:c_food=3000"
+      ],
+      "shares": [
+        "available 71.4%",
+        "budgeted 2.1%",
+        "category:c_food 100.0%",
+        "category:c_salary 100.0%",
+        "from:c_coffee 28.6%",
+        "group:g_every 100.0%",
+        "to_budget 97.9%"
+      ]
+    },
+    {
+      "name": "takenBackMore",
+      "budget": "reversed",
+      "meta": {
+        "timeFrame": { "start": "2026-03", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted",
+        "categoryPercentage": 5
+      },
+      "maxNodes": 100,
+      "links": [
+        "budgeted>group:g_every=3000",
+        "budgeted>group:g_home=100",
+        "from:c_coffee>budgeted=2000",
+        "from:c_dining>budgeted=700",
+        "group:g_every>category:c_food=3000",
+        "group:g_home>category:c_rent=100",
+        "to_budget>budgeted=500"
+      ],
+      "shares": [
+        "budgeted 100.0%",
+        "category:c_food 96.8%",
+        "category:c_rent 3.2%",
+        "from:c_coffee -4.3%",
+        "from:c_dining -1.5%",
+        "group:g_every 96.8%",
+        "group:g_home 3.2%",
+        "to_budget -1.1%"
+      ]
+    },
+    {
+      "name": "takenBack",
+      "budget": "takenBack",
+      "meta": {
+        "timeFrame": { "start": "2026-02", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted",
+        "categoryPercentage": 1
+      },
+      "maxNodes": 100,
+      "links": [
+        "available>budgeted=139000",
+        "available>last_month_overspent=50",
+        "budgeted>group:g_every=40500",
+        "budgeted>group:g_home=100000",
+        "budgeted>group:g_rare=500",
+        "category:c_salary>available=170000",
+        "group:g_every>category:c_food=40000",
+        "group:g_every>category__other=500",
+        "group:g_home>category:c_rent=100000",
+        "group:g_rare>category__other=500",
+        "income_category__other>available=1600",
+        "to_budget>budgeted=2000"
+      ],
+      "shares": [
+        "available 98.8%",
+        "budgeted 100.0%",
+        "category:c_food 28.4%",
+        "category:c_rent 70.9%",
+        "category:c_salary 99.1%",
+        "category__other 0.7%",
+        "group:g_every 28.7%",
+        "group:g_home 70.9%",
+        "group:g_rare 0.4%",
+        "income_category__other 0.9%",
+        "last_month_overspent 0.0%",
+        "to_budget 1.2%"
+      ]
+    },
+    {
+      "name": "takenBackHeight",
+      "budget": "takenBack",
+      "meta": {
+        "timeFrame": { "start": "2026-02", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted",
+        "categoryPercentage": 1
+      },
+      "maxNodes": 3,
+      "links": [
+        "available>budgeted=139000",
+        "available>last_month_overspent=50",
+        "budgeted>category_group__other=141000",
+        "category_group__other>category__other=141000",
+        "income_category__other>available=171600",
+        "to_budget>budgeted=2000"
+      ],
+      "shares": [
+        "available 98.8%",
+        "budgeted 100.0%",
+        "category__other 100.0%",
+        "category_group__other 100.0%",
+        "income_category__other 100.0%",
+        "last_month_overspent 0.0%",
+        "to_budget 1.2%"
+      ]
+    },
+    {
+      "name": "takenBackShare",
+      "budget": "takenBack",
+      "meta": {
+        "timeFrame": { "start": "2026-02", "end": "2026-03", "mode": "static" },
+        "layerFrom": "income_category",
+        "layerTo": "category",
+        "mode": "budgeted",
+        "categoryPercentage": 20
+      },
+      "maxNodes": 100,
+      "links": [
+        "available>budgeted=139000",
+        "available>last_month_overspent=50",
+        "budgeted>group:g_every=40500",
+        "budgeted>group:g_home=100000",
+        "budgeted>group:g_rare=500",
+        "category:c_salary>available=170000",
+        "group:g_every>category:c_food=40000",
+        "group:g_every>category__other=500",
+        "group:g_home>category:c_rent=100000",
+        "group:g_rare>category__other=500",
+        "income_category__other>available=1600",
+        "to_budget>budgeted=2000"
+      ],
+      "shares": [
+        "available 98.8%",
+        "budgeted 100.0%",
+        "category:c_food 28.4%",
+        "category:c_rent 70.9%",
+        "category:c_salary 99.1%",
+        "category__other 0.7%",
+        "group:g_every 28.7%",
+        "group:g_home 70.9%",
+        "group:g_rare 0.4%",
+        "income_category__other 0.9%",
+        "last_month_overspent 0.0%",
+        "to_budget 1.2%"
+      ]
+    }
+  ]
+}

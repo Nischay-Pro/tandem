@@ -78,6 +78,9 @@ internal interface ActualLegacyRules {
     /** A Monte Carlo card takes floating-point rounding noise as no money at all. */
     val roundingNoiseIgnored: Boolean
 
+    /** How a Sankey card groups small nodes, orders them, works out percentages and reads income: by a share of the column from 27.1. */
+    val sankeyGroupsByShare: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

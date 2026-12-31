@@ -73,6 +73,9 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.roundingNoiseIgnored]. */
     val roundingNoiseIgnored get() = legacy?.roundingNoiseIgnored != false
 
+    /** See [ActualLegacyRules.sankeyGroupsByShare]. */
+    val sankeyGroupsByShare get() = legacy?.sankeyGroupsByShare != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

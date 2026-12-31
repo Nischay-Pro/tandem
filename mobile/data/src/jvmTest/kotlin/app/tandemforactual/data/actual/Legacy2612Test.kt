@@ -57,4 +57,9 @@ class Legacy2612Test {
     fun roundingNoiseIsNothingFrom27_1() {
         assertEquals(listOf(false, false, true), each { roundingNoiseIgnored })
     }
+
+    @Test
+    fun sankeyCardsGroupByShareFrom271() {
+        assertEquals(listOf(false, false, true), each { sankeyGroupsByShare })
+    }
 }

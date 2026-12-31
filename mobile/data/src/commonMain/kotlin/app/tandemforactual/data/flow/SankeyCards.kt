@@ -31,6 +31,8 @@ data class SankeyCard(
     val fromDate: String,
     val throughDate: String,
     val transfersLeftOut: Boolean = false,
+    /** Whether the small nodes are already grouped as Actual groups them, so the chart must show every node it has. */
+    val groupedByShare: Boolean,
 )
 
 /** A Sankey card over this budget, at most [maxNodes] nodes to a column, as the [release] of Actual the server runs draws it. */
@@ -47,16 +49,23 @@ fun sankeyCard(
         } catch (_: UnsupportedFilterException) {
             null
         }
+    val byShare = release.sankeyGroupsByShare
     val flow =
         built?.first?.run {
-            clean()
-            groupOther(minOf(meta.topN, maxNodes), perGroup = meta.sort != FlowSort.GLOBAL)
-            sort(meta.sort, budgetOrder(budget))
+            clean(keepDeficits = byShare)
+            if (byShare) {
+                groupByShare(meta, maxNodes)
+            } else {
+                groupOther(minOf(meta.topN, maxNodes), perGroup = meta.sort != FlowSort.GLOBAL)
+            }
+            sort(meta.sort, budgetOrder(budget), othersLast = byShare)
             shares.putAll(sankeyShares(toFlow(), release))
             keepLayers(meta.layerFrom, meta.layerTo)
             toFlow()
         }
-    return SankeyCard(meta, flow, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true)
+    // Like Actual 27.1, "(No payee)" has nothing to filter by, so an Other holding it opens the rest.
+    val opening = if (byShare) flow?.let { MoneyFlow(it.nodes, it.links, it.shares, filtersSkipNoPayee = true) } else flow
+    return SankeyCard(meta, opening, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true, byShare)
 }
 
 /** Groups and categories in the order the budget shows them, from the latest month that lists them. */

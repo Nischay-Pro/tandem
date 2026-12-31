@@ -73,7 +73,11 @@ internal fun SankeyCardView(
                 else -> {
                     val format = MoneyFlowFormat(displaySettings, hideAmounts, result.meta.showPercentages)
                     val perGroup = result.meta.sort != FlowSort.GLOBAL
-                    val shown = remember(flow, perGroup) { foldThinNodes(flow, THIN_NODE_SHARE, perGroup) }
+                    // A card Actual 27.1 grouped keeps every node its settings leave.
+                    val shown =
+                        remember(flow, perGroup, result.groupedByShare) {
+                            if (result.groupedByShare) flow else foldThinNodes(flow, THIN_NODE_SHARE, perGroup)
+                        }
                     val words = moneyFlowWords(shown, format)
                     var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
                     val window = sankeyCardWindow(result)
