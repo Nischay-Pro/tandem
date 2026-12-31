@@ -42,7 +42,7 @@ class SplitNoteFiltersTest {
         val budget =
             FormulaBudget(rows, emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "2026-03-20", release = release)
         val json = conditions.joinToString(",", "[", "]") { (op, value) -> """{"field":"notes","op":"$op","value":"$value"}""" }
-        val match = ReportConditions.matcher(Json.parseToJsonElement(json) as JsonArray, null)
+        val match = ReportConditions.matcher(Json.parseToJsonElement(json) as JsonArray, null, budget.release)
         return budget.transactions.filter(match).sumOf { it.amount }
     }
 

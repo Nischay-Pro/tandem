@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.ReportConditions
 import app.tandemforactual.data.formula.ReportTransaction
@@ -41,7 +42,7 @@ private fun counterpartOutside(
     if (accountConditions.isEmpty()) return null
     val negations =
         accountConditions.map { condition ->
-            val test = leftOut(condition) ?: return null
+            val test = leftOut(condition, budget.release) ?: return null
             accountTest { test(budget.filtered(it, condition)) }
         }
     return if (op == "or") {
@@ -52,7 +53,10 @@ private fun counterpartOutside(
 }
 
 /** The opposite of one account condition, tested on the counterpart account, or null for one Actual can't reverse. */
-private fun leftOut(condition: JsonObject): AccountTest? {
+private fun leftOut(
+    condition: JsonObject,
+    release: ActualRelease,
+): AccountTest? {
     val value = condition["value"]
     val text = (value as? JsonPrimitive)?.contentOrNull
     return when (condition.field("op")) {
@@ -62,8 +66,8 @@ private fun leftOut(condition: JsonObject): AccountTest? {
         "notOneOf" -> idIn(value, expected = true)
         "onBudget" -> accountTest { it.offBudget() }
         "offBudget" -> accountTest { !it.offBudget() }
-        "contains" -> nameLike(value, expected = false)
-        "doesNotContain" -> nameLike(value, expected = true)
+        "contains" -> nameLike(value, release, expected = false)
+        "doesNotContain" -> nameLike(value, release, expected = true)
         else -> null
     }
 }
@@ -78,9 +82,11 @@ private fun idIn(
 
 private fun nameLike(
     value: JsonElement?,
+    release: ActualRelease,
     expected: Boolean,
 ): AccountTest? {
-    val search = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+    val typed = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return null
+    val search = if (release.literalWildcards) ReportConditions.literalText(typed) else typed
     return accountTest { ReportConditions.like(it.field("name"), search) == expected }
 }
 

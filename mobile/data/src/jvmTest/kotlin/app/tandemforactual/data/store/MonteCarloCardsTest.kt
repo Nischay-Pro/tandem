@@ -138,6 +138,49 @@ class MonteCarloCardsTest {
         assertEquals(772L, MonteCarloCards(ActualRelease.ACTUAL_26_12).card(floored, budget(), USD).successPermille)
     }
 
+    @Test
+    fun incomeThatExactlyCoversSpendingAndContributionsLeavesLockedPotsAloneFrom271() {
+        val covered =
+            meta(
+                """
+                {"simulationCount":1000,"currentAge":40,"targetAge":70,"inflationMean":0.03,"inflationStdDev":0.02,
+                "spendingPhases":[{"id":"a","annualWithdrawal":2000000}],
+                "incomeStreams":[{"id":"income-1","annualAmount":3000000,"taxRate":0.1}],
+                "contributions":[{"potId":"pot-1","annualAmount":700000,"sourceIncomeStreamId":"income-1"}],
+                "pots":[{"id":"pot-1","accessAge":120}]}
+                """,
+            )
+        assertNoiseIsNothingFrom271(covered)
+    }
+
+    @Test
+    fun aPotRefilledToThePennyByContributionsFundsSpendingFrom271() {
+        val refilled =
+            meta(
+                """
+                {"simulationCount":1000,"inflationMean":0.03,"inflationStdDev":0.02,
+                "spendingPhases":[{"id":"a","annualWithdrawal":2000000}],
+                "contributions":[{"potId":"pot-1","annualAmount":1234567},{"potId":"pot-1","annualAmount":765433}],
+                "pots":[{"id":"pot-1","startingBalance":0,"allocationPreset":"custom","expectedReturnMean":0,"returnStdDev":0}]}
+                """,
+            )
+        assertNoiseIsNothingFrom271(refilled)
+    }
+
+    @Test
+    fun aWithdrawalIsNeverMoreThanThePotsHold() {
+        assertEquals(100.0, grossWithdrawal(100.000000001, 100.0, taxed = false) { error("Untaxed needs no gross-up") })
+        assertEquals(100.0, grossWithdrawal(90.0, 100.0, taxed = true) { 100.000000001 })
+        assertEquals(90.0, grossWithdrawal(90.0, 100.0, taxed = false) { 95.0 })
+    }
+
+    private fun assertNoiseIsNothingFrom271(plan: MonteCarloCardMeta) {
+        fun success(release: ActualRelease) = MonteCarloCards(release).card(plan, budget(), USD).successPermille
+        assertTrue(success(ActualRelease.ACTUAL_26_11) < 1000L)
+        assertTrue(success(ActualRelease.ACTUAL_26_12) < 1000L)
+        assertEquals(1000L, success(ActualRelease.ACTUAL_27_1))
+    }
+
     private fun MonteCarloBand.values() = listOf(year.toLong(), p10, p25, p50, p75, p90)
 
     private fun potStarting(balance: Double) = DEFAULT_POT.copy(startingBalance = balance)

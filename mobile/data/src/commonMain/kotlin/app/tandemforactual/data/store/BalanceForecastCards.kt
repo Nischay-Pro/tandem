@@ -131,7 +131,7 @@ class BalanceForecastCards(
         fun schedules(request: ForecastRequest): List<ForecastDataPoint> {
             ReportConditions.requireSupported(request.conditions)
             val conditions = budget.expandAccountGroups(request.conditions)
-            val match = ReportConditions.matcher(conditions, request.conditionsOp)
+            val match = ReportConditions.matcher(conditions, request.conditionsOp, budget.release)
             val picked = forecastAccounts(request.accounts, conditions, request.conditionsOp, budget, balances)
             if (picked.isEmpty()) return emptyList()
             val unassigned = request.accounts == null

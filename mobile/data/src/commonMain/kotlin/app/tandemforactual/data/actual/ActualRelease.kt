@@ -67,6 +67,12 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.groupAndTagConditions]. */
     val groupAndTagConditions get() = legacy?.groupAndTagConditions != false
 
+    /** See [ActualLegacyRules.literalWildcards]. */
+    val literalWildcards get() = legacy?.literalWildcards != false
+
+    /** See [ActualLegacyRules.roundingNoiseIgnored]. */
+    val roundingNoiseIgnored get() = legacy?.roundingNoiseIgnored != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

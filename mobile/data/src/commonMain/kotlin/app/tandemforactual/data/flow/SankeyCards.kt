@@ -94,7 +94,7 @@ private fun budgetedGraph(
     val toBudget = months.last().minor("toBudget")
     val budgeted = graph.add(flowNode("budgeted", FlowNodeKind.BUDGETED, FlowLayer.BUDGET, "", null))
     val available = graph.add(flowNode("available", FlowNodeKind.AVAILABLE_FUNDS, FlowLayer.ACCOUNT, "", null))
-    budgetLines(meta, months).forEach { line ->
+    budgetLines(meta, months, budget.release).forEach { line ->
         val category = line.category
         val value = if (category.income) line.received else line.budgeted
         when {
@@ -151,6 +151,7 @@ private fun budgetedGraph(
 private fun budgetLines(
     meta: SankeyCardMeta,
     months: List<JsonObject>,
+    release: ActualRelease,
 ): List<BudgetLine> {
     val lines = LinkedHashMap<String, BudgetLine>()
     months.flatMap(::monthGroups).forEach { group ->
@@ -174,7 +175,7 @@ private fun budgetLines(
         }
     }
     val filters = JsonArray(meta.conditions.filter { (it as? JsonObject)?.field("field") in setOf("category", "category_group") })
-    val match = ReportConditions.matcher(filters, meta.conditionsOp)
+    val match = ReportConditions.matcher(filters, meta.conditionsOp, release)
     return lines.values.filter { line ->
         val category = line.category
         val amount = if (category.income) line.received else line.budgeted

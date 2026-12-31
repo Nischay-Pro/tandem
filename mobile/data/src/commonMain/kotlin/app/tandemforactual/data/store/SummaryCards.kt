@@ -88,7 +88,7 @@ private class SummaryTotals(
         op: String?,
         allTime: Boolean,
     ): List<ReportTransaction> {
-        val match = ReportConditions.matcher(conditions, op)
+        val match = ReportConditions.matcher(conditions, op, budget.release)
         return budget.transactions.filter { (allTime || (it.date >= first && it.date <= last)) && match(it) }
     }
 

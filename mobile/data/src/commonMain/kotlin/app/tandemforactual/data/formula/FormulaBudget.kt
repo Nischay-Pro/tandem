@@ -27,6 +27,7 @@ class FormulaBudget internal constructor(
     internal val transactions: List<ReportTransaction>,
     internal val scheduled: List<Triple<String?, String, String>>,
     private val counted: List<CountedTransaction>,
+    internal val release: ActualRelease,
 ) {
     internal val categories = tables.categories
     internal val accounts = tables.accounts
@@ -218,7 +219,7 @@ internal class FormulaBudgetReader(
 
     fun finish(): FormulaBudget {
         parts.forEach { (row, split) -> rows[row] = rows[row].copy(parentNotes = splitNotes[split].orEmpty()) }
-        return FormulaBudget(tables, budgetMonths, today, rows, scheduled, counting.finish())
+        return FormulaBudget(tables, budgetMonths, today, rows, scheduled, counting.finish(), release)
     }
 }
 

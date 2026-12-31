@@ -46,7 +46,7 @@ private fun inRange(
     budget: FormulaBudget,
     range: SankeyRange,
 ): List<ReportTransaction> {
-    val match = ReportConditions.matcher(meta.conditions, meta.conditionsOp)
+    val match = ReportConditions.matcher(meta.conditions, meta.conditionsOp, budget.release)
     return budget.transactions.filter { it.date >= range.firstDay && it.date <= range.lastDay && match(it) }
 }
 

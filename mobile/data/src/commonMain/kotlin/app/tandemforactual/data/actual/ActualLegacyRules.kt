@@ -72,6 +72,12 @@ internal interface ActualLegacyRules {
     /** Rules can match an account's group, and notes that have none of some tags. */
     val groupAndTagConditions: Boolean
 
+    /** `%` and `?` in a text "contains" filter stand for themselves. */
+    val literalWildcards: Boolean
+
+    /** A Monte Carlo card takes floating-point rounding noise as no money at all. */
+    val roundingNoiseIgnored: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

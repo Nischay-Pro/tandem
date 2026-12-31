@@ -47,4 +47,14 @@ class Legacy2612Test {
     fun groupAndTagConditionsAreOfferedFrom27_1() {
         assertEquals(listOf(false, false, true), each { groupAndTagConditions })
     }
+
+    @Test
+    fun wildcardsAreLiteralFrom27_1() {
+        assertEquals(listOf(false, false, true), each { literalWildcards })
+    }
+
+    @Test
+    fun roundingNoiseIsNothingFrom27_1() {
+        assertEquals(listOf(false, false, true), each { roundingNoiseIgnored })
+    }
 }

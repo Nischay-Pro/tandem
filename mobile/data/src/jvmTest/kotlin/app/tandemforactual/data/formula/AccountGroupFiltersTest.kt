@@ -46,7 +46,7 @@ class AccountGroupFiltersTest {
                 accountGroups = rows("""{"id":"daily","name":"Everyday"}""", """{"id":"long","name":"Long term"}"""),
             )
         val json = Json.parseToJsonElement("""[{"field":"$field","op":"$op","value":$value}]""") as JsonArray
-        return -budget.transactions.filter(ReportConditions.matcher(json, null)).sumOf { it.amount }
+        return -budget.transactions.filter(ReportConditions.matcher(json, null, budget.release)).sumOf { it.amount }
     }
 
     @Test

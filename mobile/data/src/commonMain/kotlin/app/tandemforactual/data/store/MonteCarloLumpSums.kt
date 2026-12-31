@@ -11,6 +11,7 @@ internal class MonteCarloLumpSums(
     private val taxes: MonteCarloTaxes,
     private val pots: MonteCarloPots,
     horizonYears: Int,
+    private val noiseIgnored: Boolean,
 ) {
     private val sourcePots = lumpSums.map { lumpSum -> lumpSum.sourcePotId?.let { id -> meta.pots.indexOfFirst { it.id == id } } ?: -1 }
     private val rates = lumpSums.map { clamp(it.taxRate, 0.0, MAX_WITHDRAWAL_TAX_RATE) }.toDoubleArray()
@@ -53,8 +54,9 @@ internal class MonteCarloLumpSums(
             val base = taxableBase + taxableSlice
             var gross = grossUp(net, index, cumulativeInflation, base)
             if (gross > accessibleAfter) {
+                // Short by rounding noise is not short.
+                if (!isNoAmount(gross - accessibleAfter, gross, noiseIgnored)) shortfall = true
                 gross = accessibleAfter
-                shortfall = true
             }
             allocate(gross, year, sourcePots[index])
             accessibleAfter -= gross

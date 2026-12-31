@@ -7,6 +7,7 @@ package app.tandemforactual.data.store
 internal class MonteCarloPlan(
     val meta: MonteCarloCardMeta,
     val history: List<MonteCarloHistoricalYear>,
+    val noiseIgnored: Boolean,
 ) {
     /** The card's pots; a surplus pot always starts empty in cash, open now, untaxed and fee-free. */
     val pots = meta.pots.map { pot -> if (pot.surplus) surplusPot(pot.id) else pot }
@@ -52,7 +53,18 @@ internal class MonteCarloPlan(
 
     /** The part of each year's planned spending, in today's money, that the year's income leaves for the pots. */
     val potFundedToday =
-        DoubleArray(horizonYears + 1) { year -> if (year == 0) 0.0 else maxOf(0.0, plannedToday[year] - flows.settle(year, 1.0, true)) }
+        DoubleArray(horizonYears + 1) { year ->
+            if (year == 0) 0.0 else unpaid(plannedToday[year], flows.settle(year, 1.0, true))
+        }
+
+    /** What [income] leaves of [planned] spending for the pots. */
+    fun unpaid(
+        planned: Double,
+        income: Double,
+    ): Double {
+        val left = planned - minOf(income, planned)
+        return if (isNoAmount(left, planned, noiseIgnored)) 0.0 else left
+    }
 
     /** The first year the pots fund spending, where the spending rules anchor; [Int.MAX_VALUE] when they never do. */
     val firstSpendingYear = (1..horizonYears).firstOrNull { potFundedToday[it] > 0.0 } ?: Int.MAX_VALUE
@@ -106,3 +118,16 @@ private const val MAX_SIMULATIONS = 10000.0
 private const val MIN_BLOCK_LENGTH = 1.0
 private const val MAX_BLOCK_LENGTH = 30.0
 private const val MAX_HORIZON_YEARS = 100.0
+
+/**
+ * Whether [amount] is no money: nothing or less, or with [noiseIgnored] also floating-point noise, within a millionth of
+ * a minor unit or a trillionth of the [scale] it's measured against.
+ */
+internal fun isNoAmount(
+    amount: Double,
+    scale: Double,
+    noiseIgnored: Boolean,
+): Boolean = amount <= if (noiseIgnored) maxOf(NOISE, scale * NOISE_SHARE) else 0.0
+
+private const val NOISE = 1e-6
+private const val NOISE_SHARE = 1e-12

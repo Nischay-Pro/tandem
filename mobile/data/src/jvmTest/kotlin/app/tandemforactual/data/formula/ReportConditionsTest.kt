@@ -1,5 +1,6 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.ActualRelease
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -41,7 +42,7 @@ class ReportConditionsTest {
         conditions: String,
         transaction: ReportTransaction = lunch,
         op: String? = null,
-    ): Boolean = ReportConditions.matcher(Json.parseToJsonElement(conditions) as JsonArray, op)(transaction)
+    ): Boolean = ReportConditions.matcher(Json.parseToJsonElement(conditions) as JsonArray, op, ActualRelease.newest)(transaction)
 
     private fun one(
         field: String,
@@ -53,7 +54,7 @@ class ReportConditionsTest {
 
     @Test
     fun conditionsJoinWithAndOrOr() {
-        assertTrue(ReportConditions.matcher(null, null)(lunch))
+        assertTrue(ReportConditions.matcher(null, null, ActualRelease.newest)(lunch))
         val both = """[{"field":"payee","op":"is","value":"p1"},{"field":"payee","op":"is","value":"p2"}]"""
         assertFalse(matches(both))
         assertTrue(matches(both, op = "or"))

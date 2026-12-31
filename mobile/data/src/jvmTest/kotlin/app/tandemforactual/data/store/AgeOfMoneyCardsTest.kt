@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.formula.FormulaBudget
 import kotlin.test.Test
@@ -115,9 +116,18 @@ class AgeOfMoneyCardsTest {
         assertFalse(group("matches", "\"x\""))
     }
 
+    @Test
+    fun aQuestionMarkInAnAccountNameFilterIsLiteralFrom271() {
+        val filter = account("doesNotContain", "\"cr?dit\"")
+        assertTrue(counts(filter, release = ActualRelease.ACTUAL_26_11))
+        assertTrue(counts(filter, release = ActualRelease.ACTUAL_26_12))
+        assertFalse(counts(filter, release = ActualRelease.ACTUAL_27_1))
+    }
+
     private fun counts(
         meta: String,
         payee: String? = "p-card",
+        release: ActualRelease = ActualRelease.newest,
     ): Boolean {
         val payeeJson = payee?.let { "\"$it\"" } ?: "null"
         val row = """{"id":"x","account":"main","amount":-1000,"date":"2026-03-05","payee":$payeeJson}"""
@@ -130,6 +140,7 @@ class AgeOfMoneyCardsTest {
                 ACCOUNTS.map(::json),
                 emptyList(),
                 "2026-03-20",
+                release = release,
                 accountGroups = listOf(json("""{"id":"daily","name":"Everyday"}"""), json("""{"id":"cards","name":"Cards"}""")),
             )
         return AgeOfMoneyTransfers(budget, meta(meta)).counts(budget.transactions.single())
