@@ -13,4 +13,6 @@ internal data class AppNavigation(
     val backToList: () -> Unit,
     val selectTabRoot: (AppRoute) -> Unit = selectTab,
     val afterSignIn: () -> Unit = { reset(AppRoute.BUDGET_CHOOSER) },
+    /** Whether an open transaction form holds changes that a new one would drop. */
+    val hasUnsavedDraft: () -> Boolean = { false },
 )

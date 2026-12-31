@@ -32,7 +32,10 @@ internal suspend fun TransactionController.undoWaitingBulkGroup(
     if (host.refuseWriteInReadOnlyMode()) return
     val result = expectedResult { repository.discardBulkGroup(budgetId, group, BULK_BATCH_SIZE) }.getOrNull()
     host.loadLocalRecords(budgetId)
-    if (result == null) return showNotice(uiText(Res.string.session_undo_change_failed), budgetId, InlineMessageKind.ERROR)
+    if (result == null) {
+        showNotice(uiText(Res.string.session_undo_change_failed), budgetId, InlineMessageKind.ERROR)
+        return
+    }
     if (!showBulkUndoResult(budgetId, result)) showNotice(uiText(Res.string.sync_history_undo_done), budgetId, InlineMessageKind.SUCCESS)
 }
 

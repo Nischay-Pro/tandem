@@ -235,6 +235,7 @@ internal class BudgetActions(
             learnCategories = true,
             transactionId = transactionId,
             operationId = transactionId,
+            replacesOperationId = state.replacesOperationId.takeIf(String::isNotBlank),
         )
 
     /** Stores the photo with the entry and drops the draft copy once it is there; otherwise says it wasn't kept. */

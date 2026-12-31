@@ -60,7 +60,9 @@ internal fun TransactionCategoryRow(
             state.transactionCategory,
             stringResource(Res.string.route_choose_category),
             ConceptIcons.category,
-            problem = RowProblem(stringResource(Res.string.transaction_category_required).takeIf { category?.missing == true }),
+            problem =
+                goneChoiceProblem(state.replacedCategoryGone && state.newTransactionCategoryId.isBlank()).takeIf { it.message != null }
+                    ?: RowProblem(stringResource(Res.string.transaction_category_required).takeIf { category?.missing == true }),
         ) {
             onDismissKeypad()
             navigation.open(AppRoute.CHOOSE_CATEGORY)

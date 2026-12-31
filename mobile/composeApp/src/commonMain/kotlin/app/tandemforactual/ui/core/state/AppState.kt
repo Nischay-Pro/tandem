@@ -238,6 +238,12 @@ internal class AppState :
     /** True while a draft the system restored hasn't yet been looked up among the saved entries. */
     var newTransactionRestoredUnchecked by mutableStateOf(false)
 
+    /** The rejected write the form is editing; saving replaces it. */
+    var replacesOperationId by mutableStateOf("")
+
+    /** Whether a category that write chose no longer exists. */
+    var replacedCategoryGone by mutableStateOf(false)
+
     var transactionsAddedInARow by mutableStateOf(0)
     var transactionType by mutableStateOf(SPENDING)
     var transactionNotes by mutableStateOf("")

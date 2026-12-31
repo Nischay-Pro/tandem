@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.platform.screenReaderRunning
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.reportUnfinishedRestore
+import app.tandemforactual.ui.core.session.transactions.turnedDownNotice
 import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.FeedbackMessage
@@ -46,7 +47,8 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun UndoNotices(ctx: ShellContext) {
     val transactions = ctx.mobileSession.transactions
-    val notices by transactions.undoNoticeFlow.collectAsState()
+    val live by transactions.undoNoticeFlow.collectAsState()
+    val notices = listOfNotNull(transactions.turnedDownNotice(ctx.state.selectedBudgetId, ctx.mobileSession.pendingWrites)) + live
     LaunchedEffect(ctx.mobileSession) { ctx.mobileSession.reportUnfinishedRestore() }
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
@@ -92,6 +94,7 @@ private fun UndoNoticeCard(
                         val route = notice.openRoute
                         ctx.coroutineScope.launch {
                             if (route != null) {
+                                notice.openWriteId?.let { ctx.state.selectedConflictOperationId = it }
                                 transactions.dismissUndoNotice(notice.id)
                                 ctx.navigation.open(route)
                             } else {

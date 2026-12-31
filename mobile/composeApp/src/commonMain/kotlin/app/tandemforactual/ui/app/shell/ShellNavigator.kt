@@ -6,7 +6,6 @@ import app.tandemforactual.ui.app.activityDetailKey
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.listDetailPage
 import app.tandemforactual.ui.app.navigationRoutes
-import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.state.AppRoute
@@ -16,10 +15,10 @@ import app.tandemforactual.ui.core.state.BackRequestDisposition
 import app.tandemforactual.ui.core.state.TabReselectAction
 import app.tandemforactual.ui.core.state.backRequestDisposition
 import app.tandemforactual.ui.core.state.defaultNewTransactionAccount
-import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.requestedNewTransactionAccount
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
 import app.tandemforactual.ui.core.state.restoreTransactionDetailUnderForm
+import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
 import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.routeHasUnsavedChanges
 import app.tandemforactual.ui.core.state.selectAppTabNavigation
@@ -69,6 +68,9 @@ internal class ShellNavigator(
         if (!state.readOnlyMode && state.selectedBudgetId.isNotBlank()) {
             shell.transactionSheetClosing = false
             shell.transactionSheetPopCount = 1
+            // A form already open gives way: two would share one draft.
+            val openForm = backStack.indexOfFirst { it.route.isTransactionForm() }
+            if (openForm >= 0) repeat(backStack.size - openForm) { backStack.removeAt(backStack.lastIndex) }
             val overDetails = backStack.lastOrNull()?.route == AppRoute.TRANSACTION_DETAIL
             val defaultAccount =
                 defaultNewTransactionAccount(
@@ -77,20 +79,10 @@ internal class ShellNavigator(
                     state.lastTransactionAccountId,
                     state.defaultTransactionAccountId.ifBlank { null },
                 )
-            state.transactionAmount = state.formatAmount(0)
-            state.transactionAccount = defaultAccount?.name.orEmpty()
-            state.newTransactionAccountId = defaultAccount?.id.orEmpty()
-            state.newTransactionInitialAccountId = state.newTransactionAccountId
-            state.newTransactionInitialAccountName = state.transactionAccount
-            state.transactionPayee = ""
-            state.newTransactionPayeeId = ""
-            state.transactionCategory = ""
-            state.newTransactionCategoryId = ""
-            state.transactionDate = platformTodayIsoDate()
-            state.newTransactionInitialDate = state.transactionDate
-            state.transactionType = SPENDING
-            state.transactionNotes = ""
-            state.transactionSplit = null
+            state.newTransactionInitialAccountId = defaultAccount?.id.orEmpty()
+            state.newTransactionInitialAccountName = defaultAccount?.name.orEmpty()
+            state.newTransactionInitialDate = platformTodayIsoDate()
+            restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
             // Details underneath keep their transaction, and get it back when the form closes.
             if (!overDetails) state.clearSelectedTransaction()
             backStack.add(newRouteEntry(AppRoute.NEW_TRANSACTION))

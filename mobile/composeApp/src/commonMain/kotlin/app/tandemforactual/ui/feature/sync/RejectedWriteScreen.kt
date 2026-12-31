@@ -3,8 +3,10 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -13,11 +15,16 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.isRetryableRejectedCreate
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.loadReceiptPhoto
+import app.tandemforactual.ui.core.session.transactions.dropDueNotice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.applyRejectedWrite
+import app.tandemforactual.ui.core.state.ensureSubmissionId
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
+import app.tandemforactual.ui.core.state.newEntryFormHolds
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -27,6 +34,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
@@ -36,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.sync_conflict_your_edit
 import app.tandemforactual.ui.generated.resources.sync_deleted_transaction
 import app.tandemforactual.ui.generated.resources.sync_keep_edit
 import app.tandemforactual.ui.generated.resources.sync_rejected_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_rejected_edit
 import app.tandemforactual.ui.generated.resources.sync_rejected_keep_new
 import app.tandemforactual.ui.generated.resources.sync_rejected_kept_previous
 import app.tandemforactual.ui.generated.resources.sync_rejected_new_transaction
@@ -54,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.sync_try_again
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PencilLine
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -76,6 +86,22 @@ internal fun RejectedWriteScreen(
         val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
         val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
         var confirmDismiss by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
+        SeenEntry(mobileSession, operation?.operationId)
+        val scope = rememberCoroutineScope()
+        val editInForm =
+            rememberDiscardChangesGuard(navigation.hasUnsavedDraft()) {
+                operation?.let { write ->
+                    scope.launch {
+                        val photo = mobileSession.loadReceiptPhoto(state.selectedBudgetId, listOf(write.recordId))
+                        // Opening resets the form at once, so the entry goes in after it, with no wait between.
+                        navigation.newTransaction(null)
+                        state.applyRejectedWrite(write, mobileSession)
+                        state.transactionReceiptPhoto = photo
+                        // The draft's photo is kept under its id, so it is still there after the app is killed.
+                        if (photo != null) state.ensureSubmissionId()
+                    }
+                }
+            }
         PageColumn {
             if (operation == null) {
                 Heading(stringResource(Res.string.sync_rejected_title))
@@ -87,6 +113,8 @@ internal fun RejectedWriteScreen(
                     operationAmountText,
                     !state.readOnlyMode,
                     onRetry = { onRetry(operation.operationId) },
+                    editableInForm = operation.newEntryFormHolds(mobileSession.payeeRecords),
+                    onEdit = editInForm,
                     onRemove = { confirmDismiss = true },
                 )
             }
@@ -107,6 +135,15 @@ internal fun RejectedWriteScreen(
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
+}
+
+/** Once its page has been opened, the notice for a turned-down entry has nothing left to say. */
+@Composable
+private fun SeenEntry(
+    mobileSession: TandemMobileSession,
+    operationId: String?,
+) {
+    LaunchedEffect(operationId) { operationId?.let(mobileSession.transactions::dropDueNotice) }
 }
 
 private fun OutboxOperationEntity.isNewTransaction() = action == LocalWriteAction.CREATE.name
@@ -145,6 +182,8 @@ private fun RejectedEditDetails(
     operationAmountText: String,
     editable: Boolean,
     onRetry: () -> Unit,
+    editableInForm: Boolean,
+    onEdit: () -> Unit,
     onRemove: () -> Unit,
 ) {
     val neverAdded = operation.isNewTransaction()
@@ -175,6 +214,15 @@ private fun RejectedEditDetails(
             Modifier.fillMaxWidth(),
             enabled = editable,
             onClick = onRetry,
+        )
+    }
+    if (editableInForm) {
+        TandemActionButton(
+            stringResource(Res.string.sync_rejected_edit),
+            if (operation.isRetryableRejectedCreate()) TandemActionButtonTone.NEUTRAL else TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            enabled = editable,
+            onClick = onEdit,
         )
     }
     TandemActionButton(

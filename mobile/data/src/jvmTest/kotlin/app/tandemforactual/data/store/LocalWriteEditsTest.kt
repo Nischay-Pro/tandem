@@ -448,4 +448,29 @@ class LocalWriteEditsTest : LocalBudgetRepositoryFixtures() {
                 database.close()
             }
         }
+
+    @Test
+    fun aRejectedCreateGoesOnlyWithTheWriteThatReplacesItAndOnlyOnce() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val created = repository.enqueueWrite(createRequest()).operation
+                val again = createRequest().copy(operationId = "second", idempotencyKey = "second", recordId = "txn-second")
+                val replacing = again.copy(replacesRejectedOperationId = created.operationId)
+                assertFailsWith<ReplacedWriteGoneException> { repository.enqueueWrite(replacing) }
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteRejected(created.operationId, "account-closed")
+                assertFailsWith<ReplacedWriteGoneException> { repository.enqueueWrite(replacing.copy(budgetId = "other")) }
+
+                repository.enqueueWrite(replacing)
+
+                assertEquals("discarded", repository.findWrite(created.operationId)?.status)
+                val third = replacing.copy(operationId = "third", idempotencyKey = "third", recordId = "txn-third")
+                assertFailsWith<ReplacedWriteGoneException> { repository.enqueueWrite(third) }
+                assertNull(repository.findWrite("third"))
+            } finally {
+                database.close()
+            }
+        }
 }

@@ -30,7 +30,6 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
-import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.booleanValue
@@ -75,6 +74,9 @@ internal suspend fun TransactionController.createTransaction(
     learnCategories: Boolean = false,
     transactionId: String = Uuid.random().toString(),
     operationId: String = Uuid.random().toString(),
+    replacesOperationId: String? = null,
+    /** Returns only once the send has answered, for a caller whose next step depends on the entry being in. */
+    waitsForSend: Boolean = false,
 ): Boolean {
     if (refuseTransactionWrite(uiText(Res.string.session_add_transaction_wrong_account))) return false
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false
@@ -98,8 +100,9 @@ internal suspend fun TransactionController.createTransaction(
         ) ?: return false
     val prepared =
         prepareNewTransactionWriteRequest(budgetId, transactionId, operationId, target, amount, date, realPayeeId, notes, rulesSetCategory)
-    val writeRequest = if (learnCategories) prepared.teachingCategories() else prepared
-    return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
+    val taught = if (learnCategories) prepared.teachingCategories() else prepared
+    val writeRequest = taught.copy(replacesRejectedOperationId = replacesOperationId)
+    return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest, waitsForSend)
 }
 
 private suspend fun TransactionController.saveNewTransaction(
@@ -107,23 +110,24 @@ private suspend fun TransactionController.saveNewTransaction(
     budgetId: String,
     encryptionPassword: String?,
     writeRequest: LocalWriteRequest,
+    waitsForSend: Boolean,
 ): Boolean =
     savingTransaction(
         {
             localRepository.enqueueWrite(writeRequest)
-            val summary =
-                if (host.budgetQueue.hasPendingTransactionDependency(budgetId)) {
-                    null
-                } else {
-                    host.synchronize(budgetId, encryptionPassword)
-                }
-            val savedWrite = localRepository.findCurrentWrite(writeRequest.operationId)
-            reportNewTransactionSave(budgetId, savedWrite?.status, summary)
+            val sendable = !host.budgetQueue.hasPendingTransactionDependency(budgetId)
+            val summary = if (waitsForSend && sendable) host.synchronize(budgetId, encryptionPassword) else null
+            val status = localRepository.findCurrentWrite(writeRequest.operationId)?.status
+            val notice = reportNewTransactionSave(budgetId, status, summary)
             host.loadLocalRecords(budgetId)
-            savedWrite?.status in setOf(COMMITTED_STATUS, QUEUED_STATUS)
+            if (!waitsForSend) {
+                noticeDue += writeRequest.operationId
+                if (sendable) sendNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest.operationId, notice)
+            }
+            status in setOf(COMMITTED_STATUS, QUEUED_STATUS)
         },
         { error ->
-            host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_transaction_save_unconfirmed)))
+            host.reportTransactionWriteMessage(newTransactionStoreFailure(error))
             host.loadLocalRecords(budgetId)
             false
         },
@@ -272,15 +276,23 @@ private fun TransactionController.reportNewTransactionSave(
     budgetId: String,
     status: String?,
     summary: BudgetSyncSummary?,
-) {
+): Long? =
     when (status) {
-        COMMITTED_STATUS -> confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_added), InlineMessageKind.SUCCESS)
-        QUEUED_STATUS -> confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_saved_waiting), InlineMessageKind.INFO)
-        else -> host.reportTransactionWriteMessage(newTransactionSaveMessage(status, summary))
-    }
-}
+        COMMITTED_STATUS -> {
+            confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_added), InlineMessageKind.SUCCESS)
+        }
 
-private fun newTransactionSaveMessage(
+        QUEUED_STATUS -> {
+            confirmTransactionSaved(budgetId, uiText(Res.string.session_transaction_saved_waiting), InlineMessageKind.INFO)
+        }
+
+        else -> {
+            host.reportTransactionWriteMessage(newTransactionSaveMessage(status, summary))
+            null
+        }
+    }
+
+internal fun newTransactionSaveMessage(
     status: String?,
     summary: BudgetSyncSummary?,
 ): UiText =

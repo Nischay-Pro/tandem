@@ -47,6 +47,7 @@ import app.tandemforactual.ui.core.ui.TagNotesField
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.RowProblem
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -58,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.route_choose_payee
 import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.transactions_add_note
+import app.tandemforactual.ui.generated.resources.transactions_choice_gone
 import app.tandemforactual.ui.generated.resources.transactions_choose_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_destination_account
 import app.tandemforactual.ui.generated.resources.transactions_choose_source_account
@@ -145,7 +147,13 @@ internal fun TransactionFormDetailsCard(
             }
             if (showCategory) TransactionCategoryRow(state, navigation, category, onDismissKeypad)
             DividerLine()
-            TransactionPickerRow(state.transactionAccount, stringResource(Res.string.transactions_choose_account), ConceptIcons.account) {
+            TransactionPickerRow(
+                state.transactionAccount,
+                stringResource(Res.string.transactions_choose_account),
+                ConceptIcons.account,
+                // Only a rejected entry's gone account leaves a form that is replacing it without one.
+                problem = goneChoiceProblem(state.replacesOperationId.isNotEmpty() && state.newTransactionAccountId.isBlank()),
+            ) {
                 onDismissKeypad()
                 pickers.showAccountPicker = true
             }
@@ -296,3 +304,7 @@ internal fun TransferAccountRows(
         onClick = if (receiving) onChooseSource else onChooseDestination,
     )
 }
+
+/** Marks a row left empty because what a rejected entry chose there no longer exists. */
+@Composable
+internal fun goneChoiceProblem(gone: Boolean): RowProblem = RowProblem(stringResource(Res.string.transactions_choice_gone).takeIf { gone })

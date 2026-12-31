@@ -279,6 +279,7 @@ internal suspend fun writeLoanPaymentStep(
     val payment = attempt.payment
     return when (step) {
         LoanPaymentStep.TRANSFER -> {
+            // Interest and escrow are only right once the transfer is in, so each step waits for its send.
             transactions.createTransaction(
                 budgetId,
                 attempt.sourceId,
@@ -290,6 +291,7 @@ internal suspend fun writeLoanPaymentStep(
                 password,
                 settings,
                 isTransfer = true,
+                waitsForSend = true,
             )
         }
 
@@ -304,6 +306,7 @@ internal suspend fun writeLoanPaymentStep(
                 getString(Res.string.loan_payment_note_interest),
                 password,
                 settings,
+                waitsForSend = true,
             )
         }
 
@@ -318,6 +321,7 @@ internal suspend fun writeLoanPaymentStep(
                 getString(Res.string.loan_payment_note_escrow),
                 password,
                 settings,
+                waitsForSend = true,
             )
         }
     }

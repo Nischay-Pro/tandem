@@ -147,6 +147,8 @@ A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the 
 - The edit touched part of a split that Actual manages through the full transaction. Update the full transaction in Actual. Earlier versions of Tandem sent this when you reconciled an account with a split in it. Remove those edits, then reconcile the account again.
 - A part of a new split pays another account. Tandem can’t add a transfer inside a split, so choose another payee for that part, or add it in Actual.
 
+A new transaction is saved on your device at once and sent in the background. If Actual turns it down while the app is still open, a notice stays until you close it; either way it is listed in Sync Center. For an expense, income or split, **Edit** opens it in the form again, and saving replaces the rejected entry. A template, a receipt that is read or something you share into that form makes it a new entry, and the rejected one stays.
+
 Edit the transaction again with another account, payee or category. To drop the rejected edit, tap **Remove edit** and confirm. For a new transaction the button is **Remove transaction**, and removing it deletes the only copy.
 
 A new transaction that an earlier version of Tandem rejected because you edited it before it synced also offers **Try again**. It puts the transaction back in your list and sends it. If you already added that transaction again by hand, tap **Remove transaction** instead, so it isn’t added twice.

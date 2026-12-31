@@ -287,6 +287,7 @@ private fun SplitLineHeader(
                     stringResource(Res.string.route_choose_category),
                     ConceptIcons.category,
                     spokenName = names.number,
+                    problem = goneChoiceProblem(state.replacedCategoryGone && line.categoryId.isBlank()),
                     onClick = onChooseCategory,
                 )
             }
