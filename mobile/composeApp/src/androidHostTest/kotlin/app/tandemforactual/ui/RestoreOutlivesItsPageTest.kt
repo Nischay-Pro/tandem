@@ -32,6 +32,7 @@ import app.tandemforactual.ui.feature.export.BackupCopyingRow
 import app.tandemforactual.ui.feature.export.BackupEncryption
 import app.tandemforactual.ui.feature.export.BackupFlow
 import app.tandemforactual.ui.feature.export.RestoreRun
+import app.tandemforactual.ui.feature.export.RestoreTarget
 import app.tandemforactual.ui.feature.export.RestoringRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_nothing_restored
@@ -76,6 +77,27 @@ class RestoreOutlivesItsPageTest {
         }
 
     private fun notices() = session.transactions.undoNotices.map { it.message to it.kind }
+
+    @Test
+    fun choosingTheOtherWayToRestoreDropsTheLastOnesError() =
+        runBlocking {
+            coroutineScope {
+                val encryption = BackupEncryption(BackupSecrets(MemoryCredentialStore(), MemoryCredentialStore()), false)
+                val flow = BackupFlow(state, session, this, encryption, { _, _, _ -> }, {}, lasting = this)
+                val file = createTempFile(suffix = ".backup").toFile().apply { writeText(BACKUP) }
+                flow.onPicked(PickedBackup.Copied(file.path))
+                while (flow.opening) delay(5)
+                state.lockEditing = true
+                flow.confirmRestore()
+
+                flow.restoreTarget = flow.restoreTarget
+                assertNotNull(flow.restoreError)
+
+                flow.restoreTarget = RestoreTarget.NEW_BUDGET
+                assertNull(flow.restoreError)
+                flow.cancelRestore()
+            }
+        }
 
     @Test
     fun aRestoreWhosePageWasLeftFinishesAndSaysSoWhereverThePersonIs() =

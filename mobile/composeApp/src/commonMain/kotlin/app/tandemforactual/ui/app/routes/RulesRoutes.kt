@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.memberTags
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.feature.activity.ActivitySearchScreen
 import app.tandemforactual.ui.feature.rules.BudgetRulesScreen
@@ -94,6 +95,7 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 referenceFilter = state.rulesReferenceFilter,
                                 onClearReferenceFilter = { state.rulesReferenceFilter = null },
                                 hideAmounts = state.privacyModeEnabled,
+                                shownTags = mobileSession.planning.sharedBills.memberTags(),
                             )
                             if (!detailInPane) RuleEditorSheet(state, mobileSession) { openRuleSchedule(state, navigation, it) }
                         },

@@ -49,6 +49,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.memberTags
 import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -219,7 +220,7 @@ private fun rememberRuleTexts(
     val groups = mobileSession.categoryGroupRecords
     val payees = mobileSession.payeeRecords
     val names = remember(accounts, categories, groups, payees) { ruleNamesByField(accounts, categories, groups, payees) }
-    val privacy = RulePrivacy(hideAmounts, LocalMaskNames.current)
+    val privacy = RulePrivacy(hideAmounts, LocalMaskNames.current, mobileSession.planning.sharedBills.memberTags())
     return remember(rules, names, displaySettings, privacy) {
         rules.associate { it.recordId to ruleText(it.recordBody(), names, displaySettings, privacy) }
     }

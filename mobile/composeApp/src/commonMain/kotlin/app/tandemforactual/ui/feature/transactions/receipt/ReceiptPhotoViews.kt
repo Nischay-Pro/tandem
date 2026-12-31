@@ -45,7 +45,7 @@ import app.tandemforactual.ui.app.HeaderMenuAction
 import app.tandemforactual.ui.app.TandemHeaderMenu
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -176,7 +176,7 @@ internal fun ReceiptPhotoViewer(
 ) {
     var shown by remember { mutableStateOf(photo) }
     if (photo != null) shown = photo
-    TandemChoiceDialog(visible = photo != null, onDismissRequest = onDismiss) {
+    TandemTaskSheet(visible = photo != null, onDismissRequest = onDismiss, onDismissed = {}, fullScreen = true, floatsWithRoom = false) {
         Column(
             Modifier.fillMaxSize().padding(TandemSpacing.large),
             horizontalAlignment = Alignment.CenterHorizontally,

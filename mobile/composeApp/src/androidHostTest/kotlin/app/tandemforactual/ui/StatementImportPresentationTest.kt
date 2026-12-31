@@ -2,6 +2,7 @@ package app.tandemforactual.ui
 
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
@@ -11,7 +12,9 @@ import app.tandemforactual.api.client.StatementLedgerTransaction
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.importing.StatementCsvColumn
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
+import app.tandemforactual.ui.core.importing.StatementCsvLayout
 import app.tandemforactual.ui.core.importing.StatementDateOrder
 import app.tandemforactual.ui.core.importing.StatementImportDraft
 import app.tandemforactual.ui.core.importing.StatementImportIds
@@ -112,6 +115,18 @@ class StatementImportPresentationTest {
 
         composeTestRule.onNodeWithText("Dm-Drogerie Markt").assertExists()
         composeTestRule.onNodeWithText("dm-drogerie markt").assertDoesNotExist()
+    }
+
+    @Test
+    fun theDebitAndCreditColumnsEachHaveTheirOwnLine() {
+        val layout = StatementCsvLayout(listOf(StatementCsvColumn(0, "Outflow")), StatementCsvColumnMapping())
+        show(content(review = null).copy(csvLayout = layout, showCsvMapping = true))
+
+        val debit = composeTestRule.onNodeWithText("Debit").performScrollTo().getUnclippedBoundsInRoot()
+        val credit = composeTestRule.onNodeWithText("Credit").getUnclippedBoundsInRoot()
+
+        assertTrue(credit.top >= debit.bottom)
+        assertEquals(debit.left, credit.left)
     }
 
     private fun show(

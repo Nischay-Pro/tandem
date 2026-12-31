@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.taggingWork
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -64,7 +65,7 @@ internal fun TaggingRulesCard(
     val noText = bill.members.filter { it.matchText.isBlank() }.map { it.name }
     SectionCard(
         stringResource(Res.string.shared_bills_tagging),
-        stringResource(Res.string.shared_bills_tagging_detail, bill.tag),
+        stringResource(Res.string.shared_bills_tagging_detail, maskedName(bill.tag)),
     ) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             InlineMessage(

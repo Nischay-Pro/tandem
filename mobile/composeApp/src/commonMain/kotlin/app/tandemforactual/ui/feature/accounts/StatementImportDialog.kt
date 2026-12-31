@@ -268,29 +268,21 @@ private fun StatementCsvColumnMappingEditor(
         ) { selected ->
             onMappingChange(mapping.copy(amountColumn = selected, debitColumn = null, creditColumn = null))
         }
-        Row(
-            Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            CsvColumnPicker(
-                stringResource(Res.string.accounts_import_column_debit),
-                layout.columns,
-                mapping.debitColumn,
-                enabled,
-                Modifier.weight(1f),
-            ) { selected ->
-                onMappingChange(mapping.copy(amountColumn = null, debitColumn = selected))
-            }
-            CsvColumnPicker(
-                stringResource(Res.string.accounts_filter_credit),
-                layout.columns,
-                mapping.creditColumn,
-                enabled,
-                Modifier.weight(1f),
-            ) { selected ->
-                onMappingChange(mapping.copy(amountColumn = null, creditColumn = selected))
-            }
+        CsvColumnPicker(
+            stringResource(Res.string.accounts_import_column_debit),
+            layout.columns,
+            mapping.debitColumn,
+            enabled,
+        ) { selected ->
+            onMappingChange(mapping.copy(amountColumn = null, debitColumn = selected))
+        }
+        CsvColumnPicker(
+            stringResource(Res.string.accounts_filter_credit),
+            layout.columns,
+            mapping.creditColumn,
+            enabled,
+        ) { selected ->
+            onMappingChange(mapping.copy(amountColumn = null, creditColumn = selected))
         }
         CsvColumnPicker(
             stringResource(Res.string.payment_part_reference),

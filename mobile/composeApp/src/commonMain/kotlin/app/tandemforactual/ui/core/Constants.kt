@@ -102,6 +102,8 @@ internal const val SHEET_CARD_BODY_TAG = "sheet-card-body"
 
 internal const val SHEET_SCRIM_ALPHA = 0.6f
 
+internal const val DISABLED_ACTION_ALPHA = 0.45f
+
 internal const val LIST_ROW_CHEVRON_TAG = "list-row-chevron"
 
 /** Marks a drawn flag for tests; screen readers never see it. */

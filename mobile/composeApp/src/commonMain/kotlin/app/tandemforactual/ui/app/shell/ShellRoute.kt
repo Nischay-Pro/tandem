@@ -284,9 +284,11 @@ private fun ShellRoutePage(
         Box(Modifier.weight(1f).fillMaxWidth().then(barSpace?.let { Modifier.bottomBarPage(it) } ?: Modifier)) {
             val actions = routeFloatingActions(ctx, visibleRoute, chrome.window.compactHeight)
             val dockedKeypad = remember { DockedKeypad() }
-            val docked = floatingActionsDocked(actions.any && !dockedKeypad.open)
+            // A selection bar takes the add button's place, so no room is held for it then.
+            val held = actions.sync || (actions.add && !ctx.selectingTransactions)
+            val docked = floatingActionsDocked(held && !dockedKeypad.open)
             CompositionLocalProvider(
-                LocalFloatingActionClearance provides if (actions.any && !docked) FloatingActionClearance else 0.dp,
+                LocalFloatingActionClearance provides if (held && !docked) FloatingActionClearance else 0.dp,
                 LocalBottomBarSpace provides barSpace,
                 LocalDockedKeypad provides dockedKeypad,
             ) {
@@ -338,6 +340,9 @@ private fun rememberBottomBarSpace(
     val overlays = chrome.barOverlaysRoute(route, includeChrome)
     return remember(clearance, overlays) { clearance?.takeIf { overlays }?.let(::BottomBarSpace) }
 }
+
+private val ShellContext.selectingTransactions: Boolean
+    get() = state.activitySelecting || budgetScoped.activitySelectionTotalMinor != null
 
 /** Which floating buttons the route shows over its content. */
 private data class FloatingActionsShown(
@@ -405,7 +410,7 @@ private fun BoxScope.RouteFloatingActions(
             remember(routeLazyListState) {
                 derivedStateOf { routeLazyListState.footUnderFloatingAction() }
             }
-        val selecting = ctx.state.activitySelecting || ctx.budgetScoped.activitySelectionTotalMinor != null
+        val selecting = ctx.selectingTransactions
         AnimatedVisibility(
             visible =
                 !hidesAddOverPageFoot(route, addOverPageFoot, floatingActionsDocked()) &&
