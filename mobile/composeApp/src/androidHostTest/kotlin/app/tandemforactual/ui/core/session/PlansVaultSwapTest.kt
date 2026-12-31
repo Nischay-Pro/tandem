@@ -60,6 +60,7 @@ class PlansVaultSwapTest {
     private var committed = false
     private var deleted = false
     private var discarded = false
+    private var keyKept = false
 
     /** The driver the vault's behaves like: one with its own pool, where a transaction belongs to a thread. */
     private class Hooked(
@@ -108,11 +109,16 @@ class PlansVaultSwapTest {
                     override suspend fun commit() {
                         commitHook()
                         committed = true
+                        keyKept = true
                     }
 
                     override suspend fun discard() {
                         discarded = true
                     }
+                }
+
+                override fun forgetKey(budgetId: String) {
+                    keyKept = false
                 }
 
                 override fun delete(budgetId: String) {
@@ -255,6 +261,17 @@ class PlansVaultSwapTest {
             assertEquals(uiText(Res.string.session_download_again_keep_failed), session.syncPresentation.error)
             assertEquals(BUDGET_ID, session.boundEncryptedBudgetId)
             assertNothingChanged()
+        }
+
+    @Test(timeout = LIMIT)
+    fun aVaultLockedAsTheNewOneIsSavedKeepsNoKeyOfIt() =
+        swap {
+            commitHook = { lock() }
+
+            assertEquals(0, downloadAgain())
+
+            assertTrue(committed)
+            assertFalse(keyKept)
         }
 
     @Test(timeout = LIMIT)

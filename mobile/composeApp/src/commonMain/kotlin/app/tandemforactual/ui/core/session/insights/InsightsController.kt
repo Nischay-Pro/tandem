@@ -6,8 +6,10 @@ import app.tandemforactual.api.client.budgetAccountMovements
 import app.tandemforactual.api.client.budgetAccountStartDates
 import app.tandemforactual.api.client.budgetChangeHistory
 import app.tandemforactual.api.client.budgetTaggedPayments
+import app.tandemforactual.api.client.deviceChangeHistory
 import app.tandemforactual.api.client.discoverBudgetSchedules
 import app.tandemforactual.api.client.exportBudgetTransactions
+import app.tandemforactual.api.client.fetchBudgetChanges
 import app.tandemforactual.api.client.undoBudgetChange
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.data.actual.OwnEdit
@@ -62,6 +64,18 @@ internal class InsightsController(
         budgetId: String,
         encryptionPassword: String?,
     ): BudgetChangeHistory? = expectedResult { apiClient.budgetChangeHistory(budgetId, encryptionPassword) }.getOrNull()
+
+    /** The history this device holds, or null when it has no copy to read. */
+    suspend fun loadDeviceChangeHistory(
+        budgetId: String,
+        encryptionPassword: String?,
+    ): BudgetChangeHistory? = expectedResult { apiClient.deviceChangeHistory(budgetId, encryptionPassword) }.getOrNull()
+
+    /** Brings Actual's newer changes to the device; false when they couldn't be fetched. */
+    suspend fun fetchNewerChanges(
+        budgetId: String,
+        encryptionPassword: String?,
+    ): Boolean = expectedResult { apiClient.fetchBudgetChanges(budgetId, encryptionPassword) }.isSuccess
 
     suspend fun exportTransactions(
         budgetId: String,

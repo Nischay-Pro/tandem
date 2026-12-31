@@ -4,7 +4,6 @@ import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.requireWritable
-import kotlinx.coroutines.sync.withLock
 
 /** One page of the service's message feed, with the service's hash once the feed is read to the end. */
 data class PlanningMessagePage(
@@ -98,7 +97,7 @@ class PlanningSync(
         wrapping: PlanningKeyWrapping,
     ): ByteArray {
         // Every exchange starts here; one that waited through a replacement must not run over the old copy.
-        planningLock.withLock { dao.requireNotReplaced() }
+        withPlanningLock { dao.requireNotReplaced() }
         val shared = transport.key()
         return when {
             shared != null -> PlanningKeys.unwrap(shared.also { agreed = it }, secret, budgetId)
@@ -157,7 +156,7 @@ class PlanningSync(
         keep: (ByteArray) -> Unit,
     ): Boolean {
         writeLock.requireWritable(budgetId)
-        planningLock.withLock { dao.requireNotReplaced() }
+        withPlanningLock { dao.requireNotReplaced() }
         exchange.download(PlanningCipher(from))
         val wrapped = PlanningKeys.wrap(to, newSecret, budgetId, PlanningKeyWrapping.RECOVERY_KEY)
         if (!transport.putKey(wrapped, PlanningKeys.keyId(from))) return false

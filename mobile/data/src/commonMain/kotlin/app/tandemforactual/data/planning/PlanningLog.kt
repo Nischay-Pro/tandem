@@ -3,12 +3,23 @@ package app.tandemforactual.data.planning
 import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.MerkleTrie
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonObject
 
 /** One planning write or sync step at a time, so the clock and each cell's newest message never go backwards. */
-internal val planningLock = Mutex()
+private val planningLock = Mutex()
+
+/**
+ * Runs [block] holding the lock every planning change and history read takes. It runs off the caller's dispatcher: one
+ * that stops running, as a closed screen's can, would never resume the holder, and so never release the lock.
+ */
+internal suspend fun <T> withPlanningLock(block: suspend () -> T): T =
+    withContext(Dispatchers.Default) {
+        planningLock.withLock { block() }
+    }
 
 private const val MAX_HISTORY = 5_000
 
@@ -49,7 +60,7 @@ internal class PlanningLog(
         recordId: String,
         body: JsonObject,
         deleted: Boolean,
-    ) = planningLock.withLock { writeLocked(cipher, recordType, recordId, body, deleted) }
+    ) = withPlanningLock { writeLocked(cipher, recordType, recordId, body, deleted) }
 
     suspend fun writeLocked(
         cipher: PlanningCipher,
@@ -99,7 +110,7 @@ internal class PlanningLog(
         messages: List<SealedPlanningMessage>,
         cursor: Long,
     ): Int =
-        planningLock.withLock {
+        withPlanningLock {
             val (clock, _) = cells.clock()
             val touched = linkedSetOf<String>()
             for (message in messages) {
@@ -122,7 +133,7 @@ internal class PlanningLog(
 
     /** Sends every shared message again from the start of the feed, after the service lost or replaced what it held. */
     suspend fun restart() =
-        planningLock.withLock {
+        withPlanningLock {
             dao.requeueMessages(budgetId)
             val (clock, _) = cells.clock()
             cells.saveClock(clock, 0)
@@ -136,7 +147,7 @@ internal class PlanningLog(
         from: PlanningCipher,
         to: PlanningCipher,
     ): Unit =
-        planningLock.withLock {
+        withPlanningLock {
             val replacedBy = dao.replacement()
             val log = if (replacedBy == null) this else PlanningLog(replacedBy, budgetId, historyLimit, now)
             log.rekeyLocked(from, to)
@@ -163,7 +174,7 @@ internal class PlanningLog(
 
     /** This device's clock as it stands, saved first so the node it stamps changes with stays the same. */
     suspend fun mark(): ActualTimestamp =
-        planningLock.withLock {
+        withPlanningLock {
             val (clock, saved) = cells.clock()
             if (saved == null) cells.saveClock(clock, 0)
             clock.timestamp

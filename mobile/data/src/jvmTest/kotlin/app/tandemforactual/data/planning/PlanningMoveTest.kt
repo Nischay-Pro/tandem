@@ -268,11 +268,13 @@ class PlanningMoveTest {
             val target = PlanningPlace(database, NEW) { key }
             val switched = PlanningCipher(PlanningCipher.newKey())
             coroutineScope {
-                planningLock.lock()
-                val move = async(Dispatchers.IO) { movePlanning(PlanningPlace(database, OLD, oldCipher), target) { it } }
-                delay(200)
-                key = switched
-                planningLock.unlock()
+                val move =
+                    withPlanningLock {
+                        val waiting = async(Dispatchers.IO) { movePlanning(PlanningPlace(database, OLD, oldCipher), target) { it } }
+                        delay(200)
+                        key = switched
+                        waiting
+                    }
                 move.await()
             }
             assertEquals(named("Holiday")["name"], PlanningStore(dao, NEW, switched) { 3L }.find("goal-1")?.get("name"))

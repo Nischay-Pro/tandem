@@ -114,8 +114,8 @@ internal class ChangeDescriber(
         row.fields.mapNotNull { field ->
             val label = if (severalRows) sentence.labelInSet(field.column, row) else sentence.label(field.column, row.dataset)
             label?.let { name ->
-                val after = format(field.column, field.after)
-                val before = field.before?.let { format(field.column, it) }
+                val after = format(row.dataset, field.column, field.after)
+                val before = field.before?.let { format(row.dataset, field.column, it) }
                 (name to (before?.let { "$it → $after" } ?: after)).takeUnless { field.before == field.after }
             }
         }
@@ -139,7 +139,7 @@ internal class ChangeDescriber(
     private fun subject(row: RowChange): String? =
         when (row.dataset) {
             TRANSACTIONS_FIELD -> transactionSubject(row)
-            TAGS_TABLE -> (row.written(TAG_COLUMN) ?: row.current[TAG_COLUMN])?.let { "#$it" }
+            TAGS_TABLE -> (row.written(TAG_COLUMN) ?: row.current[TAG_COLUMN])?.let { "#${state.conflictPrivacy.name(it)}" }
             SCHEDULES_NEXT_DATE_TABLE -> row.current[SCHEDULE_ID_COLUMN]?.let(names::get)
             else -> (row.written(NAME_FIELD) ?: row.current[NAME_FIELD])?.let(state.conflictPrivacy::name) ?: names[row.row]
         }
@@ -179,6 +179,7 @@ internal class ChangeDescriber(
 
     @Composable
     private fun format(
+        dataset: String,
         column: String,
         value: CrdtValue,
     ): String =
@@ -200,7 +201,9 @@ internal class ChangeDescriber(
             }
 
             else -> {
-                sentence.ruleValue(column, value) ?: value.text()?.let { names[it] ?: it } ?: value.display()
+                sentence.ruleValue(column, value)
+                    ?: value.text()?.let { names[it] ?: state.conflictPrivacy.value(dataset, column, it) }
+                    ?: value.display()
             }
         }
 

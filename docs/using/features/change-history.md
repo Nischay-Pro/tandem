@@ -4,7 +4,9 @@
 
 **Change history** lists recent edits to the open budget, newest first, from this device and from others. Open it from **Change history** in the App Menu. Undoing a deleted transaction from its notice also works after the delete has synced. Tandem then reverts that change in Actual, as undoing it here does.
 
-Tandem reads the history from Actual, so open the budget while connected. If it can't, it shows **Couldn't read the change history**. Pull down to refresh.
+The changes this device already has show at once, and newer ones from Actual are added when it answers. If it can't be reached, the list says **Couldn't check for newer changes**. With nothing on the device to read, it shows **Couldn't read the change history**. Pull down to refresh.
+
+Changes not sent to Actual yet are under **Waiting to send**. A bulk action is one row, which you can undo. Tap a single change to review or remove it, as in Sync Center. Once a change is sent, it appears in the list by itself.
 
 ## Read the list
 

@@ -9,7 +9,6 @@ import app.tandemforactual.data.store.requireWritable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -133,7 +132,7 @@ suspend fun PlanningStore.putAll(
     saved: (Int) -> Unit,
 ) {
     writeLock.requireWritable(budgetId)
-    planningLock.withLock {
+    withPlanningLock {
         // A replaced copy would pass the writes on to another database, from inside this one's write.
         dao.requireNotReplaced()
         database.inOneWrite {

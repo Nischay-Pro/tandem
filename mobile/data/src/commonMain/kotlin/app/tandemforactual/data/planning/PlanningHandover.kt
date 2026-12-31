@@ -3,12 +3,11 @@ package app.tandemforactual.data.planning
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 
 private const val COPY_BATCH = 100
 
-/** Each replaced copy and the one that took its place; guarded by [planningLock]. */
+/** Each replaced copy and the one that took its place; guarded by [withPlanningLock]. */
 private val replacements = mutableMapOf<PlanningRecordDao, PlanningRecordDao>()
 
 internal fun PlanningRecordDao.replacement(): PlanningRecordDao? = replacements[this]
@@ -36,7 +35,7 @@ suspend fun TandemDatabase.handOverPlanning(
     to: TandemDatabase,
     preferencesPrefix: String,
     replace: suspend () -> Unit,
-) = planningLock.withLock {
+) = withPlanningLock {
     val from = planningRecordDao()
     val into = to.planningRecordDao()
     inBatches({ from.recordsPage(budgetId, COPY_BATCH, it) }, into::upsertAll)
