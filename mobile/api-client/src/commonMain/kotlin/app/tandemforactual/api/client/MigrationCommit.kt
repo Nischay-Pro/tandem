@@ -8,6 +8,7 @@ import app.tandemforactual.data.migration.StreamingCsvReader
 import app.tandemforactual.data.migration.Ynab4ImportSummary
 import app.tandemforactual.data.migration.Ynab4Importer
 import app.tandemforactual.data.migration.prepareCommit
+import app.tandemforactual.data.migration.requireMigrationColumns
 import app.tandemforactual.data.migration.stagedAccountNames
 import app.tandemforactual.data.migration.streamingCsvReaderOf
 import app.tandemforactual.data.migration.trackingAccounts
@@ -75,6 +76,7 @@ suspend fun TandemApiClient.importMigrationAsNewBudget(
         if (trimmed.isEmpty() || trimmed.length > MAX_BUDGET_NAME_LENGTH) {
             throw TandemApiException("invalid_budget_name")
         }
+        requireMigrationFile(source, bytes)
         val restored = restoreBudgetAsNew(emptyDatabase, null, trimmed, null)
         var succeeded = false
         try {
@@ -210,6 +212,7 @@ suspend fun TandemApiClient.importMigrationFileAsNewBudget(
         if (trimmed.isEmpty() || trimmed.length > MAX_BUDGET_NAME_LENGTH) {
             throw TandemApiException("invalid_budget_name")
         }
+        requireMigrationFile(source, filePath)
         val restored = restoreBudgetAsNew(emptyDatabase, null, trimmed, null)
         var succeeded = false
         try {
@@ -235,6 +238,33 @@ suspend fun TandemApiClient.importMigrationFileAsNewBudget(
             }
         }
     }
+
+private fun requireMigrationFile(
+    source: MigrationSource,
+    bytes: ByteArray,
+) {
+    if (source == MigrationSource.YNAB4) {
+        Ynab4Importer.requireZipArchive(bytes)
+    } else {
+        requireMigrationColumns(streamingCsvReaderOf(bytes.decodeToString()).readRow().orEmpty(), source)
+    }
+}
+
+private fun requireMigrationFile(
+    source: MigrationSource,
+    filePath: String,
+) {
+    val path = Path(filePath)
+    val size = SystemFileSystem.metadataOrNull(path)?.size ?: throw TandemApiException("file_unavailable")
+    SystemFileSystem.source(path).buffered().use { buffered ->
+        if (source == MigrationSource.YNAB4) {
+            if (size > MAX_MIGRATION_ZIP_BYTES) throw TandemApiException("archive_too_large")
+            Ynab4Importer.requireZipArchive(buffered.readByteArray())
+        } else {
+            requireMigrationColumns(StreamingCsvReader(nextLine = { buffered.readLine() }).readRow().orEmpty(), source)
+        }
+    }
+}
 
 private suspend fun commitStagedPages(
     target: ActualDirectBudget,

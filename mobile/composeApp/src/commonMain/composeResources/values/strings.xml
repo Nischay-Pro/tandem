@@ -123,6 +123,7 @@
     <string name="accounts_balance_adjustment_note">Balance adjustment</string>
     <string name="accounts_balance_already">That’s already the balance.</string>
     <string name="accounts_balance_enter_number">Enter the balance as a number.</string>
+    <string name="accounts_balance_in_credit">Saves as money in credit. Tap ± if you owe it.</string>
     <string name="accounts_balance_negative_a11y">Negative balance, %1$s</string>
     <string name="accounts_balance_owed">Balance owed</string>
     <string name="accounts_balance_save">Save</string>

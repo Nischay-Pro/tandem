@@ -66,7 +66,7 @@ A budget with no accounts shows **No accounts yet** with **Sync now** (to load a
 
 1. Tap **Add account** in the header menu or at the bottom of the list.
 2. Enter a **Name**, for example "Checking". The field is ready to type in when the sheet opens. Names can be up to 100 characters.
-3. Enter the **Current balance**, or leave it blank to start at zero. The plus/minus button flips the sign, for a card or loan that owes money. As in Actual, a balance other than zero is added as a cleared **Starting Balance** transaction dated today. On budget, it goes to the **Starting Balances** income category (or the first income category when there is none). Off budget, it has no category.
+3. Enter the **Current balance**, or leave it blank to start at zero. The plus/minus button flips the sign, for a card or loan that owes money. On a card or loan, a balance without the minus says **Saves as money in credit. Tap ± if you owe it.** Tandem never changes the sign you typed. As in Actual, a balance other than zero is added as a cleared **Starting Balance** transaction dated today. On budget, it goes to the **Starting Balances** income category (or the first income category when there is none). Off budget, it has no category.
 4. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, "401k", "IRA", "RRSP" or "pension" suggests **Retirement**, "crypto" or "bitcoin" suggests **Crypto**, and "brokerage" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
 5. Optionally pick an **Account group**, or leave it as **No group**. **Type** and **Account group** open a list of choices.
 6. Turn on the **Off budget** switch if the account should be **Excluded from the budget**, such as an investment or a loan.
@@ -118,7 +118,7 @@ Further down, depending on the account's type and terms: [Payment readiness](cre
 Use this for an account nothing syncs, such as a house, a car or a loan, when you know what it is worth today.
 
 1. Tap **Balance**.
-2. Enter the **New balance**. Use the plus/minus button to make it negative, since some number pads have no minus key.
+2. Enter the **New balance**. Use the plus/minus button to make it negative, since some number pads have no minus key. On a card or loan, a positive balance is saved as money in credit, and the dialog says so.
 3. Tandem shows the change, for example "Adds a $120.00 adjustment dated today."
 4. Tap **Save**.
 

@@ -7,6 +7,7 @@ import app.tandemforactual.data.migration.MigrationSource
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
@@ -126,11 +127,6 @@ class MigrationCommitTest {
                 client.importMigrationAsNewBudget(emptyDb, "   ", MigrationSource.YNAB4, zip)
             }.errorCode,
         )
-        val beforeDeletes = server.deletes.size
-        assertFailsWith<Exception> {
-            client.importMigrationAsNewBudget(emptyDb, "Will Fail", MigrationSource.YNAB4, "not-a-zip".encodeToByteArray())
-        }
-        assertEquals(beforeDeletes + 1, server.deletes.size)
         assertEquals(
             "not_supported",
             assertFailsWith<TandemApiException> {
@@ -350,7 +346,29 @@ class MigrationCommitTest {
                 client.importMigrationFileAsNewBudget(emptyDb, "Fail", MigrationSource.MONARCH, csvFile.absolutePath + ".missing")
             }.errorCode,
         )
+        assertEquals(beforeDeletes, server.deletes.size)
+        verifyNewBudgetRemovedWhenStopped(server, client, emptyDb, csvFile)
+    }
+
+    private suspend fun verifyNewBudgetRemovedWhenStopped(
+        server: FakeActualServer,
+        client: TandemApiClient,
+        emptyDb: ByteArray,
+        csvFile: File,
+    ) {
+        val beforeDeletes = server.deletes.size
+        assertFails {
+            client.importMigrationFileAsNewBudget(emptyDb, "Stopped", MigrationSource.MONARCH, csvFile.absolutePath) {
+                error("stopped")
+            }
+        }
         assertEquals(beforeDeletes + 1, server.deletes.size)
-        assertTrue(server.deletes.last() != "group")
+        assertFails {
+            client.importMigrationAsNewBudget(emptyDb, "Stopped", MigrationSource.MONARCH, csvFile.readBytes()) {
+                error("stopped")
+            }
+        }
+        assertEquals(beforeDeletes + 2, server.deletes.size)
+        assertTrue(server.deletes.none { it == "group" })
     }
 }

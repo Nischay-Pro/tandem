@@ -68,6 +68,17 @@ object Ynab4Importer {
         zipBytes: ByteArray,
         staging: MigrationStagingStore,
     ): Ynab4ImportSummary {
+        val (budget, ymetaWarning) = readZipArchive(zipBytes)
+        val summary = stageBudgetYfull(budget, staging)
+        return ymetaWarning?.let { summary.copy(warnings = listOf(it) + summary.warnings) } ?: summary
+    }
+
+    /** Refuses a file that isn't a zipped YNAB4 budget, so that nothing is made of it. */
+    fun requireZipArchive(zipBytes: ByteArray) {
+        readZipArchive(zipBytes)
+    }
+
+    private fun readZipArchive(zipBytes: ByteArray): Pair<String, MigrationWarning?> {
         val entries = ZipArchive.read(zipBytes)
         val safeEntries = entries.filterKeys(::isSafeZipPath)
         val ymeta =
@@ -84,8 +95,7 @@ object Ynab4Importer {
             }
         val root = ymeta?.key?.dropLast(YMETA_NAME.length).orEmpty()
         val budget = selectBudgetYfull(safeEntries, dataFolder?.let { root + it }, dataFolder)
-        val summary = stageBudgetYfull(decodeUtf8NoBom(budget), staging)
-        return ymetaWarning?.let { summary.copy(warnings = listOf(it) + summary.warnings) } ?: summary
+        return decodeUtf8NoBom(budget) to ymetaWarning
     }
 
     /** Parses a YNAB4 `Budget.yfull` JSON payload and stages alive transactions into [staging]. */

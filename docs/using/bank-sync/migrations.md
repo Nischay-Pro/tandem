@@ -32,6 +32,7 @@ Open **Settings → Your data → Import from another app** to walk through the 
 
 ### Good to know before importing
 
+- **The wrong file** is refused before anything is created: a CSV needs the export's date and amount columns (`Outflow` and `Inflow` for YNAB). An export with no rows imports nothing and says so.
 - **Re-importing into the same budget:** rows whose imported ID already exists in that account are skipped and counted in the skipped total. A row you deleted comes back. Choose **New budget** when you want a separate copy to review before switching.
 - **Importing again** can link a transfer to its other side from an earlier import. Rows you've edited are left as they are. Budget amounts, rollover settings and holds already there are kept.
 - **Firefly III loans:** borrowed money arrives in the file's category, or in `Loans`, so it isn't counted as income. Repayments reduce the loan and keep their category, unless the loan account was already on budget.

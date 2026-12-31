@@ -97,6 +97,7 @@ internal fun AddAccountSheet(
                 ) {
                     sheet.balance = it
                 }
+                CreditBalanceHint(sheet.kind?.owesMoney == true, startingBalanceMinor(sheet.balance))
                 AccountKindPicker(sheet.kind ?: AccountKind.OTHER, suggested = sheet.kindKey.isBlank() && sheet.name.isNotBlank()) {
                     sheet.kindKey = it.key
                 }
