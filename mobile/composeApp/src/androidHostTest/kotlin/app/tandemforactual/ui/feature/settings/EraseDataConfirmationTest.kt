@@ -71,7 +71,8 @@ class EraseDataConfirmationTest {
         vault: EncryptedBudgetVault? = null,
         copy: ActualBudgetFiles? = null,
     ) {
-        val session = TandemMobileSession(TandemApiClient(budgetFiles = copy), database, { 1_000L }, budgetVault = vault)
+        val session =
+            databases.track(TandemMobileSession(TandemApiClient(budgetFiles = copy), database, { 1_000L }, budgetVault = vault))
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 ServerDeviceScreen(state, "Pixel", session, navigation, onForgetDevice = {}, onForgetDeviceLocally = {})

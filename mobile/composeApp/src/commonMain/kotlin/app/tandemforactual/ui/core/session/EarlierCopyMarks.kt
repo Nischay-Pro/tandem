@@ -5,7 +5,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.hasDeviceCopy
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BudgetNeed
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val MARK_PREFIX = "internal:earlier-copy:"
@@ -16,13 +18,34 @@ internal data class EarlierCopy(
     val budgetId: String,
     val name: String,
     val need: BudgetNeed? = null,
+    /** Set for an encrypted old copy whose plans are still in its vault. */
+    val vaultPlans: VaultPlans? = null,
 )
+
+/** Why plans are still in an old vault. */
+internal enum class VaultPlans {
+    /** Another password locks them, and giving that one again brings them over. */
+    AWAIT_PASSWORD,
+
+    /** Another password locks them, and giving it again would leave newer plans behind. */
+    LOCKED,
+
+    /** The vault opened and some of them couldn't move. */
+    LEFT,
+}
 
 internal class EarlierCopyState {
     var question by mutableStateOf<EarlierCopy?>(null)
 
+    /** Earlier vault to budget, where it didn't open or kept something, so it isn't opened again at every sync. */
+    val triedVaults = mutableSetOf<Pair<String, String>>()
+
     /** Copies whose last removal failed. */
     var failed by mutableStateOf(emptySet<String>())
+
+    /** Follows [watchedVault], the bound vault once it's saved, noting that it holds plans. */
+    var plansWatch: Job? = null
+    var watchedVault: TandemDatabase? = null
 
     /** Bumped when a mark changes, so the lists read them again. */
     var marks by mutableIntStateOf(0)

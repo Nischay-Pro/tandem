@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.sync.withLock
 import kotlinx.io.IOException
 
@@ -17,6 +18,9 @@ internal fun PlanningRecordDao.requireNotReplaced() {
 }
 
 suspend fun TandemDatabase.hasPlanning(budgetId: String): Boolean = planningRecordDao().hasMessages(budgetId)
+
+/** [hasPlanning], again after every write. */
+fun TandemDatabase.planningPresence(budgetId: String): Flow<Boolean> = planningRecordDao().observeHasMessages(budgetId)
 
 /**
  * Copies [budgetId]'s planning records into [to] as they are, sealed and still waiting or not, with the preferences named

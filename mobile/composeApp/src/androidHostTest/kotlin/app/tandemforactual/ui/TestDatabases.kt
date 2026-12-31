@@ -1,8 +1,10 @@
 package app.tandemforactual.ui
 
+import android.content.Context
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.coroutines.CoroutineContext
@@ -32,6 +34,16 @@ class TestDatabases : ExternalResource() {
             .setQueryCoroutineContext(TrackedDispatcher(beforeQuery, queries.running))
             .build()
             .also { databases += it }
+
+    /** As [open], in a file and set up as the app sets it up. */
+    fun openFile(
+        context: Context,
+        path: String,
+    ): TandemDatabase =
+        openTandemDatabase(
+            Room.databaseBuilder<TandemDatabase>(context = context, name = path).setQueryCoroutineContext(queries),
+            AndroidSQLiteDriver(),
+        ).also { databases += it }
 
     /** [session]'s work, a counting build or a read of a database, is cancelled and awaited before the databases close. */
     internal fun track(session: TandemMobileSession): TandemMobileSession = session.also { sessions += it }

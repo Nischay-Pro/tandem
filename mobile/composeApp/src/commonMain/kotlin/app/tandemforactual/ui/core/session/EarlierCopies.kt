@@ -32,6 +32,7 @@ internal suspend fun TandemMobileSession.settleEarlierCopies(budgetId: String) {
         earlier.forEach { planning.keyring.carry(it, budgetId) }
         // A vault still being made can be thrown away, so nothing moves into it yet.
         if (earlierCopies.uncommittedVault == budgetId) return@expectedResult
+        expectedResult { settleEarlierVaults(budgetId) }
         val needsVault = budgetVault != null && copies.any { it.nowEncrypted }
         // A move that fails leaves the plans where they were, which the list then says.
         earlier.forEach { expectedResult { movePlans(it, budgetId, needsVault) } }
@@ -41,7 +42,7 @@ internal suspend fun TandemMobileSession.settleEarlierCopies(budgetId: String) {
 }
 
 /** The [candidates] the server no longer lists, once it has listed [current], that this sign-in may see and aren't in use. */
-private suspend fun TandemMobileSession.earlierBudgets(
+internal suspend fun TandemMobileSession.earlierBudgets(
     current: String,
     candidates: Set<String>,
 ): Set<String> {

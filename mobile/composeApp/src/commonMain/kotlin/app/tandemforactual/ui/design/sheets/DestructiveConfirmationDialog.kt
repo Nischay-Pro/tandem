@@ -27,6 +27,7 @@ internal fun DestructiveConfirmationDialog(
     enabled: Boolean = true,
     dismissEnabled: Boolean = true,
     preferDismiss: Boolean = false,
+    confirmTone: TandemActionButtonTone = TandemActionButtonTone.DESTRUCTIVE,
     messageKind: InlineMessageKind? = null,
     messageActionLabel: String? = null,
     onMessageAction: (() -> Unit)? = null,
@@ -56,7 +57,7 @@ internal fun DestructiveConfirmationDialog(
                     )
                     TandemActionButton(
                         confirmLabel,
-                        TandemActionButtonTone.DESTRUCTIVE,
+                        confirmTone,
                         enabled = enabled,
                         onClick = onConfirm,
                     )

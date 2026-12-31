@@ -171,6 +171,29 @@ class PlanningMoveTest {
         }
 
     @Test
+    fun twoDevicesMovingTheSamePlansSendTheSameMessagesAndNothingPrivate(): Unit =
+        withBudgets {
+            old.put("goal-1", SavingsGoal.TYPE, named("Holiday"))
+            old.put("goal-2", SavingsGoal.TYPE, JsonObject(named("Surprise") + (PRIVATE to JsonPrimitive(true))))
+            val second = planningDatabase()
+            val secondTarget = planningDatabase()
+            try {
+                database.handOverPlanning(OLD, second, "internal:planning-folder:") {}
+                val copy = PlanningPlace(second, OLD, oldCipher)
+                movePlanning(copy, PlanningPlace(secondTarget, NEW, newCipher)) { it }
+                move(target = vault)
+
+                fun rows(messages: List<PlanningMessageEntity>) = messages.map { listOf(it.cell, it.timestamp, it.shared, it.pending) }
+                assertEquals(rows(secondTarget.planningRecordDao().allMessages(NEW)), rows(vault.planningRecordDao().allMessages(NEW)))
+                val kept = vault.planningRecordDao().messagesFor(NEW, "goal-2")
+                assertTrue(kept.isNotEmpty() && kept.none { it.shared })
+            } finally {
+                second.closeDatabase()
+                secondTarget.closeDatabase()
+            }
+        }
+
+    @Test
     fun aDeletedPrivateRecordKeepsItsHistory(): Unit =
         withBudgets {
             old.put("bill-1", SharedBill.TYPE, JsonObject(named("Dinner") + ("private" to JsonPrimitive(true))))

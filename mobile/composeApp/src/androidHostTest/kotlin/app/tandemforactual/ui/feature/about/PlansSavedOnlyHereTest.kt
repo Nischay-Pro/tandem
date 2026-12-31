@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.TestDatabases
+import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.session.ChangedCopy
 import app.tandemforactual.ui.core.session.PlansAtRisk
 import app.tandemforactual.ui.core.session.SetAsideVault
@@ -54,7 +55,7 @@ class PlansSavedOnlyHereTest {
 
     private val database = databases.open()
     private val session = sessionWith(null)
-    private val oldCopySession = TandemMobileSession(TandemApiClient(), database, { 1_000L }, budgetVault = SetAsideVault)
+    private val oldCopySession = databases.track(TandemMobileSession(TandemApiClient(), database, { 1_000L }, budgetVault = SetAsideVault))
     private val state =
         AppState().apply {
             selectedBudgetId = "budget-1"
@@ -63,7 +64,8 @@ class PlansSavedOnlyHereTest {
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
 
-    private fun sessionWith(copy: ActualBudgetFiles?) = TandemMobileSession(TandemApiClient(budgetFiles = copy), database, { 1_000L })
+    private fun sessionWith(copy: ActualBudgetFiles?) =
+        databases.track(TandemMobileSession(TandemApiClient(budgetFiles = copy), database, { 1_000L }))
 
     private fun savePrivateGoal(budgetId: String) =
         runBlocking {
@@ -124,6 +126,17 @@ class PlansSavedOnlyHereTest {
         composeTestRule.onNodeWithText("Delete from server").performClick()
 
         awaitText(DELETE_WARNING)
+    }
+
+    @Test
+    fun aCopyTheServerReplacedOffersNoServerDeleteAndNoNewDownload() {
+        session.replacedBudgets.report("budget-1", FILE_HAS_RESET_ERROR_CODE)
+        show { LocalDataScreen(state, session, navigation) }
+
+        composeTestRule.onAllNodesWithText("Delete from server").assertCountEquals(0)
+        composeTestRule.onNodeWithText("Remove from this device").performScrollTo().performClick()
+
+        awaitText("It can’t be downloaded again.")
     }
 
     @Test

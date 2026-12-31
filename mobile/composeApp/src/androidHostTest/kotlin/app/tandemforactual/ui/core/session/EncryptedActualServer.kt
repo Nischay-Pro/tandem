@@ -30,6 +30,9 @@ internal class EncryptedActualServer(
 ) {
     var syncFails = false
 
+    /** The file's current sync group, which a sync reset replaces. */
+    var group = "budget-1"
+
     /** The sync groups the budget list names. */
     var listed = listOf("budget-1")
 
@@ -56,7 +59,7 @@ internal class EncryptedActualServer(
                 val refused = refusal?.takeIf { request.url.encodedPath == "/sync/sync" }
                 if (refused != null) return@MockEngine respond(refused, HttpStatusCode.BadRequest)
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
-                val file = """"fileId":"file-1","groupId":"budget-1","name":"Home""""
+                val file = """"fileId":"file-1","groupId":"$group","name":"Home""""
                 val entries =
                     listed.joinToString {
                         val entry = """"fileId":"file-1","groupId":"$it","name":"Home""""

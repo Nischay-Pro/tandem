@@ -47,6 +47,16 @@ class EarlierBudgetCopiesTest {
         }
 
     @Test
+    fun namesTheFileOfAnOpenBudgetOnly(): Unit =
+        runBlocking {
+            val client = signedIn(TempBudgetFiles())
+
+            assertEquals(null, client.openFileId("group"))
+            client.budget("group")
+            assertEquals("file", client.openFileId("group"))
+        }
+
+    @Test
     fun knowsWhetherACopyIsStillHere(): Unit =
         runBlocking {
             val files = TempBudgetFiles()

@@ -32,6 +32,7 @@ internal fun TandemMobileSession.vaultLocked(budgetId: String): Boolean =
 internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
     budgetId: String,
     database: TandemDatabase?,
+    saved: Boolean = true,
 ) {
     val previous =
         withSynchronizationLock {
@@ -47,7 +48,12 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             if (syncCompleteBudgetId == budgetId) syncCompleteBudgetId = null
             replaced
         }
+    val watched = earlierCopies.watchedVault
+    // A vault that isn't saved says nothing about the one on the device.
+    watchVaultPlans(budgetId, database.takeIf { saved })
     if (previous != null && previous.budgetId != null) {
+        // Once more, as the watch may not have seen the last write.
+        if (previous.database === watched) recordVaultPlans(previous.budgetId, previous.database)
         closeLater(previous.database)
     }
     loadLocalRecords(budgetId)

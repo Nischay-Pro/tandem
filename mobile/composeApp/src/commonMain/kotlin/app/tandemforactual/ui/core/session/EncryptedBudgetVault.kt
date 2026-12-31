@@ -214,9 +214,9 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
                 LocalBudgetRepository(pending.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(legacyWrites)
             }
         }
-        bindEncryptedBudgetDatabase(budgetId, pending.database)
         earlierCopies.uncommittedVault = budgetId
         try {
+            bindEncryptedBudgetDatabase(budgetId, pending.database, saved = false)
             if (synchronize(budgetId = budgetId, encryptionPassword = password) != null) {
                 withContext(NonCancellable) { saved = expectedResult { pending.commitSettingAside() }.isSuccess }
             }
@@ -226,6 +226,7 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
         if (saved) {
             removeBudgetFromMainStorage(budgetId)
             watchVaultUnsentEdits(budgetId)
+            if (boundEncryptedDatabase === pending.database) watchVaultPlans(budgetId, pending.database)
             sealedInboxSource = budgetId to vault
             withSynchronizationLock { settleEarlierCopies(budgetId) }
             if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)

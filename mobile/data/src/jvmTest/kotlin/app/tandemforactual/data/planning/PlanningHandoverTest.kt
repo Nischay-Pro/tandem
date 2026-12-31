@@ -10,6 +10,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlinx.io.IOException
@@ -31,6 +32,16 @@ class PlanningHandoverTest {
                 from.closeDatabase()
                 to.closeDatabase()
             }
+        }
+
+    @Test
+    fun whetherThereIsPlanningIsSaidAgainAfterAWrite() =
+        withDatabases {
+            assertFalse(from.planningPresence("b").first())
+
+            store(from).save(SavingsGoal("goal-1", "Holiday", 1_000, "EUR"))
+
+            assertTrue(from.planningPresence("b").first())
         }
 
     @Test

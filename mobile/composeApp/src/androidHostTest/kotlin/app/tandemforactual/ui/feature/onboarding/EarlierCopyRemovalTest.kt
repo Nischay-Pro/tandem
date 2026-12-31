@@ -8,7 +8,6 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDatabase
@@ -16,7 +15,6 @@ import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.AndroidActualBudgetFiles
 import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -28,6 +26,7 @@ import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.budgetNeed
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findCachedBudgetIds
+import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.session.BEFORE
 import app.tandemforactual.ui.core.session.EncryptedActualServer
 import app.tandemforactual.ui.core.session.FIRST_PRINCIPAL
@@ -39,7 +38,6 @@ import app.tandemforactual.ui.core.session.firstOwner
 import app.tandemforactual.ui.core.session.loadCachedBudgets
 import app.tandemforactual.ui.core.session.memoryCredentialStore
 import app.tandemforactual.ui.core.session.restoreStoredSession
-import app.tandemforactual.ui.core.session.stopWork
 import app.tandemforactual.ui.core.session.storedSession
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -48,9 +46,7 @@ import java.io.File
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
-import org.junit.After
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -65,7 +61,10 @@ private const val KEPT = "internal:kept-earlier-copy:$BEFORE"
 /** "Remove" and "Keep" as a person taps them, over a database and budget files that are really on disk. */
 @RunWith(RobolectricTestRunner::class)
 class EarlierCopyRemovalTest {
-    @get:Rule
+    @get:Rule(order = 0)
+    val databases = TestDatabases()
+
+    @get:Rule(order = 1)
     val compose = createComposeRule()
 
     private val context = RuntimeEnvironment.getApplication()
@@ -82,13 +81,7 @@ class EarlierCopyRemovalTest {
     fun open() =
         runBlocking<Unit> {
             databaseFile.parentFile?.mkdirs()
-            database =
-                openTandemDatabase(
-                    Room
-                        .databaseBuilder<TandemDatabase>(context = context, name = databaseFile.absolutePath)
-                        .setQueryCoroutineContext(Dispatchers.IO),
-                    AndroidSQLiteDriver(),
-                )
+            database = databases.openFile(context, databaseFile.absolutePath)
             AppPreferencesStore(database).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
             saveOldRows()
             setOldCopyAside()
@@ -103,11 +96,13 @@ class EarlierCopyRemovalTest {
         }
 
     private fun newSession() =
-        TandemMobileSession(
-            TandemApiClient(http = EncryptedActualServer().http, budgetFiles = files),
-            database,
-            { 1_000L },
-            memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+        databases.track(
+            TandemMobileSession(
+                TandemApiClient(http = EncryptedActualServer().http, budgetFiles = files),
+                database,
+                { 1_000L },
+                memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
+            ),
         )
 
     private fun unsentEdit() =
@@ -125,12 +120,6 @@ class EarlierCopyRemovalTest {
             createdAtEpochMs = 1_000L,
             optimisticProjection = LocalRecordProjection("2026-11-12", "checking", null, null, -1250L, null),
         )
-
-    @After
-    fun close() {
-        runBlocking { session.stopWork() }
-        database.close()
-    }
 
     @Test
     fun removeInTheQuestionLeavesNothingReadable() {
@@ -230,7 +219,6 @@ class EarlierCopyRemovalTest {
         removeFromTheNotice()
 
         awaitRemoved()
-        runBlocking { later.stopWork() }
     }
 
     @Test
