@@ -48,6 +48,7 @@ class ActualTransactionOperations(
                 "error_code TEXT, conflict_type TEXT, conflicting_fields TEXT NOT NULL DEFAULT '[]')",
         )
         db.createOperationWrites()
+        db.createEditPositions()
     }
 
     fun find(operationId: String): OperationOutcome? =
@@ -104,6 +105,7 @@ class ActualTransactionOperations(
                 outcome.conflictType,
                 JsonArray(outcome.conflictingFields.map(::JsonPrimitive)).toString(),
             )
+            db.saveEditPosition(outcome.operationId)
             outcome
         }
 
