@@ -3,7 +3,6 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.ActualChangeHistory
 import app.tandemforactual.data.actual.ActualDataHealth
 import app.tandemforactual.data.actual.ActualEditException
-import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualRuleDiagnostics
 import app.tandemforactual.data.actual.ActualSignCheck
 import app.tandemforactual.data.actual.ChangeSet
@@ -39,12 +38,15 @@ suspend fun ActualDirectBudget.fileImportFlip(
     today: String,
 ): Boolean = locked { ActualSignCheck(writer) { today }.fileFlip(accountId, fileType) }
 
+/** Runs [block] on the budget's goal templates with the rules of the release its edits follow. */
 suspend fun <T> ActualDirectBudget.goalTemplates(
     today: String,
-    release: ActualRelease,
     waitingNotes: Map<String, String> = emptyMap(),
     block: (GoalTemplateEngine) -> T,
-): T = locked { block(GoalTemplateEngine(db, today, release, waitingNotes)) }
+): T {
+    server.readRelease()
+    return locked { block(GoalTemplateEngine(db, today, releaseForEdits, waitingNotes)) }
+}
 
 suspend fun ActualDirectBudget.dataHealth(today: String): List<HealthIssue> {
     syncWhenPossible()

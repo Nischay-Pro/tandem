@@ -153,7 +153,7 @@ class TandemBudgetEditsTest {
         assertEquals(1, client.previewBudgetGoalTemplates("group", "2027-03", false, listOf(dining), emptySet(), null).applied)
         assertEquals(1, client.applyBudgetGoalTemplates("group", "2027-03", false, null, emptySet(), null).applied)
         assertEquals(2_500L, client.budgetGoalTemplateStatus("group", "2027-03", dining, null).goal)
-        assertEquals(ActualRelease.ACTUAL_26_11, client.actualRelease())
+        assertEquals(ActualRelease.ACTUAL_26_11, client.requireServer().actualRelease())
         client.holdBudgetForNextMonth("group", "2026-11", 1_000, null)
         client.resetBudgetHold("group", "2026-11", null)
         client.resetIncomeCarryover("group", "2026-11", null)
