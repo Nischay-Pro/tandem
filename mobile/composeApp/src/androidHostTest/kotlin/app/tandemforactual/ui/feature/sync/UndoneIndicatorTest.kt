@@ -92,7 +92,8 @@ class UndoneIndicatorTest {
         title: String,
         at: Long,
     ) {
-        await { texts(title) > 0 }
+        // Loading ends by putting this card above the rows, which moves them from under a tap aimed before it.
+        await { texts(title) > 0 && texts("Couldn’t read the change history") > 0 }
         composeTestRule.onAllNodes(hasText(title, substring = true))[0].performClick()
         composeTestRule.onNodeWithText("Undo this change").performScrollTo().performClick()
         now = at
