@@ -12,7 +12,7 @@ Please report vulnerabilities privately through GitHub: open the
 [Security tab](https://github.com/Nischay-Pro/tandem/security) and choose
 **Report a vulnerability**, or go straight to
 [the report form](https://github.com/Nischay-Pro/tandem/security/advisories/new).
-Don't open a public issue or pull request for a vulnerability.
+Keep vulnerability reports out of Discord, public issues, and pull requests.
 
 Include what is affected, the version, and steps to reproduce it if you can.
 

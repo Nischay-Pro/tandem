@@ -27,5 +27,6 @@ Next, [connect to your budget](connect.md).
 - **Crashes:** TestFlight asks to send a report after a crash. Tandem also keeps
   one on the device: go to **Settings → About → Crash reports** and tap **Share
   latest crash report**.
-- **Bugs and ideas:** open an issue on
+- **Questions and discussion:** see [where to get help](../../faq.md#where-can-i-get-help).
+- **Confirmed bugs and feature proposals:** open an issue on
   [GitHub](https://github.com/Nischay-Pro/tandem/issues).

@@ -939,9 +939,26 @@ function HomeContent(): ReactNode {
               </Link>
             ))}
           </div>
-          <Link className={styles.textLink} to="/docs/">
-            Read the docs →
-          </Link>
+          <div className={styles.heroLinks}>
+            <Link className={styles.textLink} to="/docs/">
+              Read the docs →
+            </Link>
+            <Link
+              className={styles.textLink}
+              href="https://discord.gg/cFBCySFqvn"
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M20.317 4.37a19.8 19.8 0 0 0-4.885-1.515c-.21.375-.455.88-.624 1.282a18.27 18.27 0 0 0-5.42 0 12.64 12.64 0 0 0-.63-1.282 19.74 19.74 0 0 0-4.888 1.52C.779 8.952-.06 13.416.36 17.817a19.9 19.9 0 0 0 5.993 3.025 14.2 14.2 0 0 0 1.283-2.077 12.93 12.93 0 0 1-2.02-.964c.17-.124.336-.253.497-.386 3.893 1.815 8.117 1.815 11.964 0 .163.133.33.262.498.386-.64.377-1.318.7-2.023.966a14.13 14.13 0 0 0 1.283 2.075 19.85 19.85 0 0 0 5.997-3.027c.493-5.102-.84-9.525-3.515-13.445ZM8.02 15.12c-1.17 0-2.132-1.074-2.132-2.39s.94-2.39 2.132-2.39c1.193 0 2.154 1.084 2.132 2.39 0 1.316-.939 2.39-2.132 2.39Zm7.88 0c-1.171 0-2.133-1.074-2.133-2.39s.94-2.39 2.132-2.39c1.193 0 2.154 1.084 2.132 2.39 0 1.316-.939 2.39-2.132 2.39Z" />
+              </svg>
+              Join our Discord
+            </Link>
+          </div>
         </div>
         <div className={styles.heroShot}>
           <ThemedScreenshot

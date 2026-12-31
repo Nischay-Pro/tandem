@@ -84,6 +84,12 @@
   opacity: 0.8;
 }
 
+.heroLinks {
+  display: grid;
+  justify-items: center;
+  gap: 0.5rem;
+}
+
 .textLink {
   display: inline-flex;
   align-items: center;

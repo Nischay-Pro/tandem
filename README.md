@@ -137,6 +137,12 @@ documentation site locally from `website/`:
 - [Widgets and watches](docs/using/widgets/index.md)
 - [Security and connections](docs/using/security/index.md)
 
+## Community
+
+Join [Tandem on Discord](https://discord.gg/cFBCySFqvn) for questions, help, and discussion.
+See the [FAQ](docs/faq.md#where-can-i-get-help) for where to report bugs, propose
+features, or report a security vulnerability privately.
+
 ## Build from source
 
 See [build instructions](docs/develop/build-from-source.md),

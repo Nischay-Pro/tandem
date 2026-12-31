@@ -243,6 +243,10 @@ const config: Config = {
               href: "https://github.com/Nischay-Pro/tandem",
             },
             {
+              label: "Discord",
+              href: "https://discord.gg/cFBCySFqvn",
+            },
+            {
               label: "Releases",
               href: "https://github.com/Nischay-Pro/tandem/releases/tag/nightly",
             },
