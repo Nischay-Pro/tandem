@@ -77,11 +77,11 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         assertTrue(tablet.planning.keyring.recoveryKeySaved(BUDGET))
         assertEquals(listOf("Car"), goals(tablet))
 
-        runBlocking { phone.planning.sync(BUDGET) }
+        besideCompose { phone.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, phone.planning.syncStatus)
-        runBlocking { phone.planning.useRecoveryKey(BUDGET, newKey) }
+        besideCompose { phone.planning.useRecoveryKey(BUDGET, newKey) }
         assertEquals(PlanningSyncStatus.SYNCED, phone.planning.syncStatus)
-        runBlocking { tablet.planning.sync(BUDGET) }
+        besideCompose { tablet.planning.sync(BUDGET) }
         assertEquals(listOf("Car", "House"), goals(phone))
         assertEquals(listOf("Car", "House"), goals(tablet))
     }
@@ -99,7 +99,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         }
 
         composeTestRule.onNodeWithText("Folder on this device").performScrollTo().performClick()
-        runBlocking { tablet.planning.sync(BUDGET) }
+        besideCompose { tablet.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, tablet.planning.syncStatus)
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Save your recovery key").assertDoesNotExist()
@@ -125,7 +125,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
     fun theFirstSuccessfulSyncAsksOnceToSaveTheRecoveryKey() {
         val phone = device()
         show { FirstSyncRecoveryKeyPrompt(state, phone) }
-        runBlocking { phone.planning.sync(BUDGET) }
+        besideCompose { phone.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.SYNCED, phone.planning.syncStatus)
 
         waitForText("Save your recovery key")
@@ -140,7 +140,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         state.biometricLockEnabled = true
         val phone = device()
         show { FirstSyncRecoveryKeyPrompt(state, phone) }
-        runBlocking { phone.planning.sync(BUDGET) }
+        besideCompose { phone.planning.sync(BUDGET) }
 
         waitForText("Save your recovery key")
         revealBehindTheAppLock(formatRecoveryKey(phone.planning.keyring.recoveryKey(BUDGET)))
@@ -151,7 +151,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         state.biometricLockEnabled = true
         val phone = device()
         show(deviceAuthenticator = null) { FirstSyncRecoveryKeyPrompt(state, phone) }
-        runBlocking { phone.planning.sync(BUDGET) }
+        besideCompose { phone.planning.sync(BUDGET) }
 
         waitForText("Save your recovery key")
         composeTestRule.onNodeWithText("Show recovery key").performScrollTo().performClick()
@@ -189,7 +189,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         state.selectedBudgetEncrypted = true
         val phone = device()
         show { FirstSyncRecoveryKeyPrompt(state, phone) }
-        runBlocking { phone.planning.sync(BUDGET) }
+        besideCompose { phone.planning.sync(BUDGET) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Save your recovery key").assertDoesNotExist()
         assertTrue(phone.planning.keyring.takeRecoveryKeyPrompt(BUDGET))
@@ -237,10 +237,10 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
         composeTestRule.onNodeWithText("Start over without the recovery key").assertDoesNotExist()
-        assertEquals(PlanningStartOver.FAILED, runBlocking { laptop.planning.startOver.start(BUDGET) })
+        assertEquals(PlanningStartOver.FAILED, besideCompose { laptop.planning.startOver.start(BUDGET) })
         assertEquals(uploaded, folder.files.keys.toSet())
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, laptop.planning.syncStatus)
-        runBlocking { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
+        besideCompose { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
         assertEquals(listOf("Bike", "Car"), goals(laptop))
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertDoesNotExist()
@@ -260,7 +260,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         composeTestRule.onNodeWithText("Start over").performClick()
         waitForText("Another device already started over. Enter its recovery key.")
         folder.unavailable = null
-        runBlocking { laptop.planning.sync(BUDGET) }
+        besideCompose { laptop.planning.sync(BUDGET) }
         assertEquals(PlanningSyncStatus.NEEDS_RECOVERY_KEY, laptop.planning.syncStatus)
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertExists()
@@ -280,7 +280,7 @@ internal class PlanningStartOverTest : PlanningStartOverFixture() {
         waitForText("Another device already started over. Enter its recovery key.")
         composeTestRule.runOnIdle { laptop.planning.keyStatus.synced("other-budget") }
         composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertExists()
-        runBlocking { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
+        besideCompose { laptop.planning.useRecoveryKey(BUDGET, tablet.planning.keyring.recoveryKey(BUDGET)) }
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Another device already started over. Enter its recovery key.").assertDoesNotExist()
     }

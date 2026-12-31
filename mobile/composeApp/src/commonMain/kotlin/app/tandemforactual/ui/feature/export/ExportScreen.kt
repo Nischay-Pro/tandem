@@ -15,11 +15,13 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.core.CSV_MIME_TYPE
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.rememberFileSharer
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
+import app.tandemforactual.ui.core.session.RestoreProgress
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -39,9 +41,11 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_copying_progress
 import app.tandemforactual.ui.generated.resources.backup_intro
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file_detail
+import app.tandemforactual.ui.generated.resources.backup_restore_running
 import app.tandemforactual.ui.generated.resources.backup_restore_section
 import app.tandemforactual.ui.generated.resources.export_csv_action
 import app.tandemforactual.ui.generated.resources.export_csv_detail
@@ -75,11 +79,12 @@ internal fun ExportScreen(
         AutomaticBackupsSection(state, mobileSession.preferencesStore, encryption)
         BackupEncryptionSection(encryption)
         SectionCard(stringResource(Res.string.backup_restore_section)) {
+            val busy = backup.opening || backup.copying != null || mobileSession.pickedBackup.restoring != null
             ListRow(
                 stringResource(Res.string.backup_restore_from_file),
                 stringResource(Res.string.backup_restore_from_file_detail),
                 leading = RowLeading.Icon(Lucide.ArchiveRestore),
-                onClick = backup.pick.takeUnless { backup.opening || backup.copying != null },
+                onClick = backup.pick.takeUnless { busy },
                 trailingContent =
                     if (backup.opening) {
                         { TandemLoadingIndicator(Modifier.size(TandemIconSize.small), tandemPalette.accent, 2.dp) }
@@ -87,6 +92,7 @@ internal fun ExportScreen(
                         null
                     },
             )
+            mobileSession.pickedBackup.restoring?.let { RestoringRow(it) }
             backup.copying?.let { copying ->
                 BackupCopyingRow(copying) {
                     copying.cancelled = true
@@ -106,6 +112,29 @@ internal fun ExportScreen(
     ExportCsvDialog(exporting, state, mobileSession, share, onDone = { exporting = false }) { message = it }
     BackupPassphraseDialog(backup.askingPassphrase, backup.error, backup.opening, backup.passphraseAgain, backup::dismiss, backup::submit)
     RestoreBackupSheet(backup, state.selectedBudget)
+}
+
+@Composable
+internal fun RestoringRow(progress: RestoreProgress) {
+    ListRow(
+        stringResource(Res.string.backup_restore_running),
+        leading = RowLeading.Icon(Lucide.ArchiveRestore),
+        subtitleContent =
+            progress.total.takeIf { it > 0 }?.let { total ->
+                {
+                    RowProgress(
+                        stringResource(Res.string.backup_copying_progress, formatInteger(progress.saved), formatInteger(total)),
+                        progress.saved.toFloat() / total,
+                    )
+                }
+            },
+        trailingContent =
+            if (progress.total == 0) {
+                { TandemLoadingIndicator(Modifier.size(TandemIconSize.small), tandemPalette.accent, 2.dp) }
+            } else {
+                null
+            },
+    )
 }
 
 /** Picks a period and shares its transactions as a CSV file. */

@@ -307,6 +307,7 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     clearBudgetRecordLists()
     conflicts.reset()
     transactionWriteMessage = null
+    transactions.undoNotices.forEach { transactions.dismissUndoNotice(it.id) }
     syncCompleteBudgetId = null
     lastSyncSummary = null
     syncPresentation = SyncPresentationState()

@@ -29,9 +29,14 @@ import app.tandemforactual.data.migration.MigrationSource
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.BackupIntake
 import app.tandemforactual.data.planning.PickedBackup
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.CopyingBackup
 import app.tandemforactual.ui.core.platform.rememberBackupFilePicker
+import app.tandemforactual.ui.core.session.ApiFailureContext
+import app.tandemforactual.ui.core.session.HttpStatus
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.apiFailureMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -416,7 +421,7 @@ private suspend fun executeMigration(
     } catch (cancelled: CancellationException) {
         throw cancelled
     } catch (apiError: TandemApiException) {
-        Result.failure(Exception(migrationErrorMessage(apiError.errorCode)))
+        Result.failure(Exception(migrationErrorMessage(apiError.errorCode, apiError.httpStatus)))
     } catch (_: IllegalArgumentException) {
         Result.failure(Exception(getString(Res.string.migration_error_generic)))
     } catch (_: kotlinx.io.IOException) {
@@ -427,11 +432,35 @@ private suspend fun executeMigration(
         Result.failure(Exception(getString(Res.string.migration_error_generic)))
     }
 
-private suspend fun migrationErrorMessage(errorCode: String): String =
+internal suspend fun migrationErrorMessage(
+    errorCode: String,
+    httpStatus: Int? = null,
+): String =
     when (errorCode) {
-        "budget_password_required", "budget_password_incorrect" -> getString(Res.string.migration_error_password)
-        "invalid_budget_name" -> getString(Res.string.migration_error_name)
-        "not_supported" -> getString(Res.string.migration_error_not_supported)
-        "archive_too_large" -> getString(Res.string.migration_error_archive_too_large)
-        else -> getString(Res.string.migration_error_generic)
+        "budget_password_required", "budget_password_incorrect" -> {
+            getString(Res.string.migration_error_password)
+        }
+
+        "invalid_budget_name" -> {
+            getString(Res.string.migration_error_name)
+        }
+
+        "not_supported" -> {
+            getString(Res.string.migration_error_not_supported)
+        }
+
+        "archive_too_large" -> {
+            getString(Res.string.migration_error_archive_too_large)
+        }
+
+        "invalid_request" -> {
+            getString(Res.string.migration_error_generic)
+        }
+
+        // Past the codes above, only a known code or a failed server says more than to check the file.
+        else -> {
+            val serverStatus = httpStatus?.takeIf { it in HttpStatus.SERVER_ERROR }
+            val fileMessage = uiText(Res.string.migration_error_generic)
+            apiFailureMessage(errorCode, serverStatus, ApiFailureContext.GENERAL, fileMessage).load(maskNames = false)
+        }
     }

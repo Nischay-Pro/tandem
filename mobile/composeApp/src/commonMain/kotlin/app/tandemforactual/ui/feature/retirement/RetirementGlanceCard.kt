@@ -26,6 +26,7 @@ import app.tandemforactual.data.planning.RetirementSimulations
 import app.tandemforactual.data.planning.SavingWhatIf
 import app.tandemforactual.ui.core.PERCENT
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -136,7 +137,10 @@ internal fun RetirementGlance(
         onDismiss = { editing = false },
     ) {
         submit.attempt {
-            val saved = state.submitting("retirement-outlook") { mobileSession.planning.saveRetirementOutlook(state.selectedBudgetId, it) }
+            val saved =
+                state.submitting("retirement-outlook") {
+                    mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.saveRetirementOutlook(budget, it) }
+                }
             if (saved) editing = false
         }
     }

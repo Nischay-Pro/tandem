@@ -20,6 +20,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import java.io.File
+import java.io.IOException
 import java.util.Base64
 
 /** An Actual server with one empty budget, [encrypted] with [SEALED_COPY_PASSWORD] unless told not to, that downloads and syncs. */
@@ -38,9 +39,12 @@ internal class EncryptedActualServer(
     private val messages = linkedMapOf<String, MessageEnvelope>()
     private var merkle = MerkleTrie.fromJson("{}")
 
+    @Volatile var down = false
+
     val http =
         HttpClient(
             MockEngine { request ->
+                if (down) throw IOException("offline")
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
                 val file = """"fileId":"file-1","groupId":"budget-1","name":"Home""""
                 val entries =
@@ -55,6 +59,8 @@ internal class EncryptedActualServer(
                     "/sync/list-user-files" -> respond(ok("[$entries]"))
                     "/sync/get-user-file-info" -> respond(ok("{$info}"))
                     "/sync/user-get-key" -> respond(ok(SealedCopy.sealedKeyInfo("budget-1")))
+                    "/account/login" -> respond(ok("""{"token":"tablet-token"}"""))
+                    "/account/validate" -> respond(ok("""{"validated":true}"""))
                     else -> respond(ok("{}"))
                 }
             },
@@ -86,12 +92,15 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     private val keyInfo = mutableMapOf<String, String>()
     private val files = mutableMapOf<String, File>()
 
+    /** While set, the copy can't be opened, until a download replaces it. */
+    @Volatile var unreadable = false
+
     override fun sealedKeyInfo(budgetId: String): String? = keyInfo[budgetId]
 
     override fun openSealed(
         budgetId: String,
         key: ByteArray,
-    ): ActualDatabase? = files[budgetId]?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }
+    ): ActualDatabase? = files[budgetId]?.takeUnless { unreadable }?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }
 
     override fun installSealed(
         budgetId: String,
@@ -99,6 +108,7 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
         key: ByteArray,
         keyInfo: String,
     ): ActualDatabase {
+        unreadable = false
         files[budgetId] = File.createTempFile("sealed", ".sqlite").apply { writeBytes(bytes) }
         this.keyInfo[budgetId] = keyInfo
         return checkNotNull(openSealed(budgetId, key))

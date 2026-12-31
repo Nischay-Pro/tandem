@@ -32,6 +32,7 @@ jobs:
       contents: read
     outputs:
       version: ${{ steps.choose.outputs.version }}
+      new_stable: ${{ steps.classify.outputs.new_stable }}
     steps:
       - name: Check out the promotion script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -85,6 +86,25 @@ jobs:
           cat "$work/notes.txt"
           echo "version=$version" >> "$GITHUB_OUTPUT"
 
+      - name: Check whether this is a new stable release
+        id: classify
+        if: steps.choose.outputs.version != ''
+        continue-on-error: true
+        env:
+          VERSION: ${{ steps.choose.outputs.version }}
+        run: |
+          node --input-type=module <<'JS'
+          import { appendFileSync, readFileSync } from "node:fs";
+          import { compareVersions } from "./scripts/promote-stable.mjs";
+
+          const { VERSION, RUNNER_TEMP, GITHUB_OUTPUT } = process.env;
+          const releases = JSON.parse(readFileSync(`${RUNNER_TEMP}/promote/releases.json`, "utf8"));
+          const newerOrEqualStable = releases.some(({ tag, prerelease, draft }) =>
+            !draft && !prerelease && /^\d{4}\.\d+\.\d+$/.test(tag) &&
+            compareVersions(tag, VERSION) >= 0);
+          appendFileSync(GITHUB_OUTPUT, `new_stable=${!newerOrEqualStable}\n`);
+          JS
+
   promote:
     name: Promote ${{ needs.choose.outputs.version }} to stable
     needs: choose
@@ -109,13 +129,13 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ github.token }}
 
-      - name: Point the stable and latest gateway tags at the release image
+      - name: Point the stable and latest extension sync image tags at the release image
         run: |
           set -euo pipefail
           if ! inspect="$(docker buildx imagetools inspect "$IMAGE:$VERSION" --format '{{json .Manifest}}' 2>&1)"; then
             if [[ "$inspect" == *"not found"* ]]; then
-              echo "::notice::$IMAGE:$VERSION does not exist; gateway tags were left unchanged."
-              echo "- No gateway image is tagged $VERSION; \`stable\` and \`latest\` were left unchanged." >> "$GITHUB_STEP_SUMMARY"
+              echo "::notice::$IMAGE:$VERSION does not exist; extension sync image tags were left unchanged."
+              echo "- No extension sync image is tagged $VERSION; \`stable\` and \`latest\` were left unchanged." >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
             echo "$inspect" >&2
@@ -130,7 +150,7 @@ jobs:
               exit 1
             fi
           done
-          echo "- Gateway \`stable\` and \`latest\` now point at \`$IMAGE:$VERSION\` (\`$digest\`)." >> "$GITHUB_STEP_SUMMARY"
+          echo "- Tandem Extension Sync Service \`stable\` and \`latest\` now point at \`$IMAGE:$VERSION\` (\`$digest\`)." >> "$GITHUB_STEP_SUMMARY"
 
       - name: Mark the GitHub release as the latest full release
         env:
@@ -232,3 +252,37 @@ jobs:
       - name: Skip iOS without an Apple team
         if: env.APPLE_TEAM_ID == ''
         run: echo "::notice::APPLE_TEAM_ID isn't set in the app-store environment, so nothing was submitted to the App Store."
+
+  notify_discord:
+    name: Notify Discord
+    needs: [choose, promote]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      needs.promote.result == 'success' &&
+      needs.choose.outputs.new_stable == 'true'
+    runs-on: ubuntu-26.04
+    permissions: {}
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Post the release notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_RELEASES }}
+          VERSION: ${{ needs.choose.outputs.version }}
+          DISCORD_ROLE: "1587868731869233384"
+        run: |
+          set -euo pipefail
+          if [[ -z "$DISCORD_WEBHOOK" ]]; then
+            echo "::notice::DISCORD_WEBHOOK_RELEASES is empty. Skipping Discord notification."
+            exit 0
+          fi
+          content="$(printf '%s\n%s' "<@&$DISCORD_ROLE> **Tandem $VERSION** is now stable." \
+            "https://github.com/Nischay-Pro/tandem/releases/tag/$VERSION")"
+          payload="$(jq -n --arg content "$content" --arg role "$DISCORD_ROLE" \
+            '{content: $content, allowed_mentions: {"roles": [$role]}}')"
+          curl --disable --fail --silent --show-error --max-time 20 \
+            --output /dev/null --header 'Content-Type: application/json' \
+            --data-binary "$payload" --url "$DISCORD_WEBHOOK" 2>/dev/null || {
+              echo "::warning::Discord notification failed."
+              exit 1
+            }

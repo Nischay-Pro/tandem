@@ -42,6 +42,8 @@ import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
+import app.tandemforactual.ui.core.usage.UsageSubject
+import app.tandemforactual.ui.core.usage.transactionCountText
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -281,7 +283,13 @@ private fun EditCategoryActions(
             sheets.showDeleteDialog = true
         }
     }
-    HideConfirmationDialog(confirmingHide, category.name, group = false, onDismissRequest = { confirmingHide = false }) {
+    HideConfirmationDialog(
+        confirmingHide,
+        category.name,
+        group = false,
+        hint = { transactionCountText(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY, category.id) },
+        onDismissRequest = { confirmingHide = false },
+    ) {
         confirmingHide = false
         scope.launch {
             val groupId = selectedGroup?.id ?: state.selectedCategoryGroupId

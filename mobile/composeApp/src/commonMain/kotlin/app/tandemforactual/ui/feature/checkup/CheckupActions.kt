@@ -20,11 +20,13 @@ import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.core.ui.namesHidden
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
@@ -142,7 +144,7 @@ internal fun CheckupActionDialog(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(row.name ?: stringResource(Res.string.accounts_no_payee), onClose = onDismiss)
+                TandemModalHeader(maskedNameOr(row.name, stringResource(Res.string.accounts_no_payee)), onClose = onDismiss)
             },
         ) {
             CheckupActionRows(
@@ -155,7 +157,7 @@ internal fun CheckupActionDialog(
         }
     }
     if (confirmingPayee && target != null) {
-        val name = target.second.name ?: stringResource(Res.string.accounts_no_payee)
+        val name = maskedNameOr(target.second.name, stringResource(Res.string.accounts_no_payee))
         DestructiveConfirmationDialog(
             title = stringResource(Res.string.checkup_delete_payee_title, name),
             message = stringResource(Res.string.checkup_delete_payee_message),
@@ -273,7 +275,11 @@ internal fun CheckupActions(
         onIgnore = { group ->
             val kind = acting?.first?.kind ?: return@CheckupActionDialog
             onDone()
-            scope.launch { mobileSession.planning.ignoreChecks(state.selectedBudgetId, group.map { "${kind.name}:${it.id}" }) }
+            scope.launch {
+                mobileSession.finishing(state.selectedBudgetId, failed = {
+                    false
+                }) { budget -> mobileSession.planning.ignoreChecks(budget, group.map { "${kind.name}:${it.id}" }) }
+            }
         },
     )
 }

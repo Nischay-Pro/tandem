@@ -6,6 +6,12 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.ui.core.platform.elapsedMillisSinceBoot
 
+/** How many of a restore's Tandem extras are saved; [total] is 0 while the budget itself is restored. */
+internal data class RestoreProgress(
+    val saved: Int,
+    val total: Int,
+)
+
 /** How long a picked backup stays while the app is locked before it is deleted. */
 internal const val HELD_BACKUP_LOCKED_LIMIT_MILLIS = 10L * 60 * 1000
 
@@ -18,6 +24,9 @@ internal class HeldBackup(
 ) {
     var path by mutableStateOf<String?>(null)
     var passphrase: String? = null
+
+    /** The restore in progress, which outlives the page it was started on. */
+    var restoring by mutableStateOf<RestoreProgress?>(null)
     private var lockedAt = -1L
 
     fun forget() {

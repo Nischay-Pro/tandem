@@ -59,7 +59,7 @@ import app.tandemforactual.ui.feature.budget.components.applyMoneyMove
 import app.tandemforactual.ui.feature.budget.components.restoreHeldAmount
 import app.tandemforactual.ui.feature.budget.components.undoMoneyMove
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
+import app.tandemforactual.ui.generated.resources.session_api_server_unavailable
 import app.tandemforactual.ui.generated.resources.session_rule_needs_connection
 import app.tandemforactual.ui.generated.resources.session_transactions_deleted
 import app.tandemforactual.ui.generated.resources.session_undo
@@ -439,7 +439,7 @@ class SessionBudgetWritesTest {
 
                 assertFalse(session.isServerReachable)
                 assertEquals(
-                    uiText(Res.string.session_api_address_unreachable),
+                    uiText(Res.string.session_api_server_unavailable),
                     session.budgetActionMessage,
                 )
                 assertEquals(uiText(Res.string.sync_try_again), session.feedback.budgetActionMessageActionLabel)

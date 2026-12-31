@@ -1,7 +1,7 @@
 package app.tandemforactual.ui.core.session.budget
 
 import app.tandemforactual.api.client.TandemApiException
-import app.tandemforactual.api.client.budgetEditApplied
+import app.tandemforactual.api.client.budgetEditSaved
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findWrite
@@ -35,13 +35,14 @@ private suspend fun BudgetEditQueue.requeueIfSaved(
     return editSavedOnDevice(operation) == true && requeue(repository, request.copy(operationId = operation.operationId))
 }
 
-/** Whether the device's copy saved [operation]'s edit, or null when the copy can't be read to tell. */
+/** Whether the device's copy saved [operation]'s edit, or null when there's no copy that can tell. */
 internal suspend fun BudgetEditQueue.editSavedOnDevice(operation: OutboxOperationEntity): Boolean? =
     try {
-        host.apiClient.budgetEditApplied(
+        host.apiClient.budgetEditSaved(
             operation.budgetId,
             operation.operationId,
             host.scheduleActionEncryptionPasswords[operation.budgetId],
+            operation.updatedAtEpochMs,
         )
     } catch (_: TandemApiException) {
         null

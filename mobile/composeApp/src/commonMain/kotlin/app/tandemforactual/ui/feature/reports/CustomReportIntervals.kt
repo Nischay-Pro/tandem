@@ -14,6 +14,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.core.format.yearOf
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -118,7 +120,7 @@ internal fun CustomReportIntervalTable(
             IntervalTableRow(stringResource(report.grouping.label), result.intervalLabels(report.interval), total, scroll, header = true)
             ReportTableRows(lines) { _, line ->
                 IntervalTableRow(
-                    line.name,
+                    line.shownName(),
                     line.row.intervals.map(state::maskedCurrency),
                     state.maskedCurrency(line.row.totalMinor),
                     scroll,
@@ -199,3 +201,12 @@ private fun IntervalCell(
 private val NAME_COLUMN_WIDTH = 132.dp
 
 private val CELL_WIDTH = 88.dp
+
+/** [ReportSeries.name] as drawn. The series keeps the real one, which a tap carries into Activity and saved searches. */
+@Composable
+@ReadOnlyComposable
+internal fun ReportSeries.shownName(): String = if (named) maskedName(name) else name
+
+@Composable
+@ReadOnlyComposable
+internal fun ReportTableLine.shownName(): String = if (named) maskedName(name) else name

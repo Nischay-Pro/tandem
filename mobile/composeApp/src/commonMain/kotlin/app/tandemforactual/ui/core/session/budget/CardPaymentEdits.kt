@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.session.planning.saveBankSyncSignFlip
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_card_payment_failed
 import app.tandemforactual.ui.generated.resources.session_sign_flip_failed
+import kotlinx.coroutines.withContext
 
 /** What already holds this card payment, read from the device's copy; null when it can't be read. */
 internal suspend fun BudgetEdits.cardPaymentMatches(
@@ -90,6 +91,7 @@ internal suspend fun BudgetEdits.flipImportedSigns(
     encryptionPassword: String?,
 ): Boolean {
     var result: SignFlipResult? = null
+    val planningDatabase = host.planning.pinned(budgetId)
     val done =
         host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_sign_flip_failed)) {
             result =
@@ -97,7 +99,9 @@ internal suspend fun BudgetEdits.flipImportedSigns(
         }
     if (!done) return false
     signFlags.put(budgetId, finding.accountId, null)
-    if (autoFlip != null && result?.fromBankSync == true) host.planning.saveBankSyncSignFlip(budgetId, finding.accountId, autoFlip)
+    if (autoFlip != null && result?.fromBankSync == true) {
+        withContext(planningDatabase) { host.planning.saveBankSyncSignFlip(budgetId, finding.accountId, autoFlip) }
+    }
     return true
 }
 

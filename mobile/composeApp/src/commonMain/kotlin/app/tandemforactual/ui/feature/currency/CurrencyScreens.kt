@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.missingRateCurrencies
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.core.session.planning.PlanningController
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -99,11 +100,13 @@ internal fun ExchangeRatesScreen(
     AccountCurrencyDialog(picking, budgetCurrency, currencies, onDismiss = { pickingId = null }) { account, code ->
         submit.attempt {
             val saved =
-                mobileSession.planning.saveAccountCurrency(
-                    state.selectedBudgetId,
-                    account.id,
-                    if (code == budgetCurrency) "" else code,
-                )
+                mobileSession.finishing(state.selectedBudgetId) { budget ->
+                    mobileSession.planning.saveAccountCurrency(
+                        budget,
+                        account.id,
+                        if (code == budgetCurrency) "" else code,
+                    )
+                }
             if (!saved) return@attempt
             pickingId = null
             if (code != budgetCurrency &&
@@ -117,7 +120,13 @@ internal fun ExchangeRatesScreen(
     val budgetId = state.selectedBudgetId
     ExchangeRateDialog(editing, budgetCurrency, state.budgetDisplaySettings, rates, budgetId, { editing = null }) { rate, delete ->
         submit.attempt {
-            if (mobileSession.planning.replaceExchangeRateOn(state.selectedBudgetId, rate, delete)) editing = null
+            if (mobileSession.finishing(
+                    state.selectedBudgetId,
+                ) { budget -> mobileSession.planning.replaceExchangeRateOn(budget, rate, delete) }
+            ) {
+                editing =
+                    null
+            }
         }
     }
 }

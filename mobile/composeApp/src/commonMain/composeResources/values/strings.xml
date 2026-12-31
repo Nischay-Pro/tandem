@@ -913,15 +913,18 @@
     <string name="backup_restore_no_local_replace">A backup can’t overwrite a budget you already have.</string>
     <string name="backup_restore_password_incorrect">That budget encryption password doesn’t open this budget.</string>
     <string name="backup_restore_password_required">Enter this budget’s encryption password.</string>
+    <string name="backup_restore_running">Restoring backup</string>
     <string name="backup_restore_section">Restore</string>
     <string name="backup_restore_sign_in">Sign in to your Actual server, then try again.</string>
     <string name="backup_restore_title">Restore backup</string>
+    <string name="backup_restore_unfinished">A restore didn’t finish. Restore the backup again.</string>
     <string name="backup_restore_unreadable">The budget in this backup can’t be read.</string>
     <string name="backup_restored_as_new">Restored “%1$s” as a new budget.</string>
     <plurals name="backup_restored_extras">
         <item quantity="one">Restored %1$s Tandem extra.</item>
         <item quantity="other">Restored %1$s Tandem extras.</item>
     </plurals>
+    <string name="backup_restored_extras_locked">Restored “%1$s”, but not its extras yet. Open it with its password, then restore only the extras.</string>
     <string name="backup_restored_name">%1$s (restored)</string>
     <string name="backup_restored_without_extras">Restored “%1$s” without its extras. Restore them from the same backup.</string>
     <string name="backup_save_to">Save to</string>
@@ -4818,6 +4821,7 @@
         <item quantity="one">Would have caught %1$d past transaction and missed %2$d.</item>
         <item quantity="other">Would have caught %1$d past transactions and missed %2$d.</item>
     </plurals>
+    <string name="rules_suggestion_names_hidden">Show names to add this rule.</string>
     <string name="rules_suggestion_title">“%1$s” → %2$s</string>
     <string name="rules_tags">Tags</string>
     <string name="rules_text">Text</string>
@@ -5436,7 +5440,7 @@
     <string name="session_edit_discarded">Your edit was discarded. Actual wasn’t changed.</string>
     <string name="session_edit_transaction_wrong_account">Sign in to this budget’s account to edit it.</string>
     <string name="session_edit_transactions_wrong_account">Sign in to this budget’s account to edit them.</string>
-    <string name="session_erase_loss">%1$s haven’t synced anywhere else. Erasing deletes them for good.</string>
+    <string name="session_erase_loss">Not synced anywhere else: %1$s. Erasing loses this data for good.</string>
     <plurals name="session_erase_loss_debt_details">
         <item quantity="one">%1$s debt detail</item>
         <item quantity="other">%1$s debt details</item>
@@ -5453,7 +5457,7 @@
         <item quantity="one">%1$s other planning detail</item>
         <item quantity="other">%1$s other planning details</item>
     </plurals>
-    <string name="session_erase_loss_other_budgets">%1$s haven’t synced anywhere else. Erasing deletes them for good. Some belong to other budgets. Open each of those budgets to back them up.</string>
+    <string name="session_erase_loss_other_budgets">Not synced anywhere else: %1$s. Erasing loses this data for good. Some of it belongs to other budgets. Open each of those budgets to back it up.</string>
     <plurals name="session_erase_loss_payment_formats">
         <item quantity="one">%1$s payment format</item>
         <item quantity="other">%1$s payment formats</item>
@@ -6106,6 +6110,10 @@
         <item quantity="one">pays every %1$d month</item>
         <item quantity="other">pays every %1$d months</item>
     </plurals>
+    <plurals name="shared_bills_people_count">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
     <string name="shared_bills_person">Person %1$d</string>
     <string name="shared_bills_person_detail">Their share and how their payments look in your bank</string>
     <string name="shared_bills_person_unavailable">Person unavailable</string>
@@ -6709,6 +6717,8 @@
         <item quantity="one">transaction</item>
         <item quantity="other">transactions</item>
     </plurals>
+    <string name="sync_history_partly_undone">Partly undone</string>
+    <string name="sync_history_redid">Redid: %1$s</string>
     <string name="sync_history_restored">Restored %1$s</string>
     <string name="sync_history_show_all">Show all %1$d</string>
     <string name="sync_history_show_details">Show details</string>
@@ -6719,12 +6729,16 @@
     <string name="sync_history_target_unsnoozed">Unsnoozed target for %1$s</string>
     <string name="sync_history_title">Sent from this device</string>
     <string name="sync_history_title_many">%1$s %2$d %3$s</string>
+    <string name="sync_history_undid">Undid: %1$s</string>
+    <string name="sync_history_undid_earlier">Undid an earlier change</string>
     <string name="sync_history_undo_action">Undo this change</string>
     <string name="sync_history_undo_confirm">Undo</string>
     <string name="sync_history_undo_dismiss">Cancel</string>
     <string name="sync_history_undo_done">Change undone.</string>
     <string name="sync_history_undo_failed">Couldn’t undo this change.</string>
     <string name="sync_history_undo_gone">Can’t undo this change because what it changed was deleted.</string>
+    <string name="sync_history_undo_kept">Kept what is in use, and what would leave amounts that don’t match or change a reconciled transaction.</string>
+    <string name="sync_history_undo_kept_deleted">Kept what would use something deleted.</string>
     <string name="sync_history_undo_message">Reverts “%1$s” in Actual for everyone. Later edits stay.</string>
     <string name="sync_history_undo_message_device">Reverts “%1$s” on this device only. Later edits stay.</string>
     <string name="sync_history_undo_message_extension">Reverts “%1$s” in extension data for everyone. Later edits stay.</string>
@@ -6733,7 +6747,7 @@
     <string name="sync_history_undo_title">Undo this change?</string>
     <string name="sync_history_undo_unknown">Undone, except fields whose earlier value isn’t known.</string>
     <string name="sync_history_undo_unknown_none">Couldn’t undo. What these fields were before isn’t known.</string>
-    <string name="sync_history_undone_label">%1$s · Undone</string>
+    <string name="sync_history_undone">Undone</string>
     <string name="sync_history_value_details">Several details</string>
     <string name="sync_history_value_married_separately">Married, filing or assessed separately</string>
     <string name="sync_history_value_updated">Updated</string>

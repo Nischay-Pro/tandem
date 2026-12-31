@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.design.buttons.HeaderTextButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -73,6 +74,7 @@ internal fun ActivitySavedSearchControls(
     val savedSearches = mobileSession.planning.savedSearches
     val filters = state.activitySearchFilters
     val filterLabels = filters.map { it.label.resolve() }
+    val namesHidden = LocalMaskNames.current
     if (savedSearches.isNotEmpty()) {
         ActivitySavedSearchesRow(
             savedSearches,
@@ -96,9 +98,10 @@ internal fun ActivitySavedSearchControls(
         ) {
             ActivitySearchFilterChips(filters, Modifier.weight(1f)) { state.activitySearchFilters = filters - it }
             ActivitySaveSearchButton {
+                // With names hidden the name starts empty: the saved card would otherwise show what the chips mask.
                 saveSearch.savedSearchNameDraft =
                     search.trim().ifBlank {
-                        filterLabels.joinToString(" · ").take(MAX_SAVED_SEARCH_NAME_LENGTH)
+                        if (namesHidden) "" else filterLabels.joinToString(" · ").take(MAX_SAVED_SEARCH_NAME_LENGTH)
                     }
                 saveSearch.showSaveSearchDialog = true
             }

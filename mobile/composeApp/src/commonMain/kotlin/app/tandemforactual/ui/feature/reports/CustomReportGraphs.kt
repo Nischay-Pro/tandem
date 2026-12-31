@@ -51,6 +51,7 @@ internal data class ReportSeries(
     val plotted: Long,
     val values: List<Long>,
     val drill: ReportDrill? = null,
+    val named: Boolean = true,
 )
 
 /**
@@ -78,6 +79,7 @@ internal data class ReportTableLine(
     val name: String,
     val row: ReportRow,
     val heading: Boolean,
+    val named: Boolean,
 )
 
 /** One ring of a donut: its slices' series, drawn between [inner] and [outer] as shares of the ring's radius. */
@@ -167,6 +169,7 @@ internal fun reportSeries(
             balance.plotted(row.totalMinor),
             row.intervals.map(balance::plotted),
             reportDrill(report.grouping, row),
+            names.isName(report.grouping, row),
         )
     }
 }
@@ -228,7 +231,7 @@ internal fun ReportLegend(series: List<ReportSeries>) {
         series.forEach { item ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                 Box(Modifier.size(LEGEND_SWATCH).background(item.color, CircleShape))
-                Text(item.name, color = palette.muted, fontSize = TandemTypography.caption)
+                Text(item.shownName(), color = palette.muted, fontSize = TandemTypography.caption)
             }
         }
     }

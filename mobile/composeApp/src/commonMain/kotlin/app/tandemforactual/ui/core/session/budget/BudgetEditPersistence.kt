@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.LocalBudgetMutationQueueSnapshot
@@ -22,6 +21,7 @@ import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.unlessSending
 import app.tandemforactual.ui.core.session.withCreatedIds
 import app.tandemforactual.ui.core.session.withoutChoice
 import app.tandemforactual.ui.generated.resources.Res
@@ -41,17 +41,13 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
             return@withLock true
         }
         recoverExpected({
-            // Runs once per session, before this queue sends anything, so any `sending` row
-            // left behind belongs to a request from an earlier process.
-            host.repository?.recoverInterruptedBudgetMutations { appliedOnDevice(it) }
+            // Runs for each storage bound, so a `sending` row no send holds was left behind.
+            sendMutex.unlessSending { host.repository?.recoverInterruptedBudgetMutations { editSavedOnDevice(it) } }
             budgetQueuePersistenceMutex.withLock { loadStoredQueue(persistence) }
             if (host.budgetActionMessage == BUDGET_QUEUE_RESTORE_ERROR) host.feedback.clearBudgetActionMessage()
             true
         }) { offerRestoreRetry() }
     }
-
-/** Whether the device's copy saved [operation]'s edit before Tandem closed, so resending it changes nothing. */
-internal suspend fun BudgetEditQueue.appliedOnDevice(operation: OutboxOperationEntity): Boolean = editSavedOnDevice(operation) == true
 
 private suspend fun BudgetEditQueue.loadStoredQueue(persistence: BudgetMutationQueuePersistence) {
     val pendingBeforeRestore = budgetReorderQueueState.moves

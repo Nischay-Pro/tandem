@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.platform.rememberSquarePhotoPicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.IconPickerSheet
@@ -67,7 +68,11 @@ internal fun AccountIconPicker(
 
     fun choose(icon: String?) {
         choosing = false
-        scope.launch { mobileSession.planning.saveAccountIcon(state.selectedBudgetId, account.id, icon) }
+        scope.launch {
+            mobileSession.finishing(state.selectedBudgetId, failed = {
+                false
+            }) { budget -> mobileSession.planning.saveAccountIcon(budget, account.id, icon) }
+        }
     }
     AccountIconRow(account, picked, hasPhoto, onClick = { choosing = true }.takeUnless { state.readOnlyMode })
     IconPickerSheet(

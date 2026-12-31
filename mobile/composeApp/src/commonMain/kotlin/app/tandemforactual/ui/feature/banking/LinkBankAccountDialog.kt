@@ -16,6 +16,7 @@ import app.tandemforactual.data.regions.global.bank.BankProvider
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.accountTypeIcon
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -57,7 +58,7 @@ internal fun LinkBankAccountDialog(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    stringResource(Res.string.bank_link_account_title, target?.second?.name.orEmpty()),
+                    stringResource(Res.string.bank_link_account_title, maskedName(target?.second?.name.orEmpty())),
                     onClose = onDismiss,
                 )
             },
@@ -102,7 +103,7 @@ private fun NewLinkedAccountRows(
 ) {
     ListRow(
         stringResource(Res.string.bank_new_on_budget),
-        name.ifBlank { null },
+        name.ifBlank { null }?.let { maskedName(it) },
         leading = RowLeading.Icon(Lucide.Plus),
         onClick = { onCreate(false) },
     )

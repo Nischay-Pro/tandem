@@ -384,6 +384,8 @@ jobs:
 
   testflight_public_beta:
     name: Send the iOS app to the TestFlight public beta
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
     needs: [version, testflight]
     runs-on: ubuntu-26.04
     timeout-minutes: 60
@@ -411,6 +413,7 @@ jobs:
           cat "$RUNNER_TEMP/testflight-notes.txt"
 
       - name: Add the iOS build to the Public beta group
+        id: publish
         if: env.APPLE_TEAM_ID != ''
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
@@ -582,3 +585,38 @@ jobs:
         env:
           PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
         run: node .ci-tooling/scripts/play-listing.mjs fastlane/metadata/android
+
+  notify_discord:
+    name: Notify Discord
+    needs: [version, testflight_public_beta]
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      github.event_name == 'schedule' &&
+      needs.version.outputs.republish != 'true' &&
+      needs.testflight_public_beta.result == 'success' &&
+      needs.testflight_public_beta.outputs.published == 'true'
+    runs-on: ubuntu-26.04
+    permissions: {}
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Post the release notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_BETA }}
+          VERSION: ${{ needs.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DISCORD_WEBHOOK" ]]; then
+            echo "::notice::DISCORD_WEBHOOK_BETA is empty. Skipping Discord notification."
+            exit 0
+          fi
+          content="$(printf '%s\n%s' "**Tandem $VERSION** beta has been sent to TestFlight. Share results in the testing-feedback forum." \
+            "https://github.com/Nischay-Pro/tandem/releases/tag/$VERSION")"
+          payload="$(jq -n --arg content "$content" \
+            '{content: $content, allowed_mentions: {"parse": []}}')"
+          curl --disable --fail --silent --show-error --max-time 20 \
+            --output /dev/null --header 'Content-Type: application/json' \
+            --data-binary "$payload" --url "$DISCORD_WEBHOOK" 2>/dev/null || {
+              echo "::warning::Discord notification failed."
+              exit 1
+            }

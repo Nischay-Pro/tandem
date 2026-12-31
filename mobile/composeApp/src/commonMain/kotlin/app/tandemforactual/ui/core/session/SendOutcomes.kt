@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.store.InvalidLocalWriteException
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
@@ -15,6 +16,20 @@ internal suspend fun recordWhileSending(record: suspend () -> Unit) {
     } catch (_: NoSuchElementException) {
         return
     }
+}
+
+/**
+ * Runs [recover] unless a send holds this lock, as one that crossed a lock and unlock still owns its row. False when it
+ * didn't run.
+ */
+internal inline fun Mutex.unlessSending(recover: () -> Unit): Boolean {
+    if (!tryLock()) return false
+    try {
+        recover()
+    } finally {
+        unlock()
+    }
+    return true
 }
 
 /** Runs [block] once no budget or schedule change is being sent, and keeps any from being sent until it ends. */

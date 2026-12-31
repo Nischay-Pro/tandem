@@ -141,7 +141,8 @@ internal fun CategoryTemplatesSection(
         action = if (canAdd) stringResource(Res.string.budget_add) else null,
         onClick = if (canAdd) ({ adding = true }) else null,
     ) {
-        TemplatesBody(state, mobileSession, category, status, note, shown, scope)
+        // Not before the answer: what it adds above the buttons would move them from under a finger.
+        if (checked) TemplatesBody(state, mobileSession, category, status, note, shown, scope)
     }
     GoalTemplateEditorSheet(adding && shown.editable, state, mobileSession, category, note, scope) { adding = false }
 }

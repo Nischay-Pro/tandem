@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.waitingBulkGroups
 import app.tandemforactual.ui.core.BULK_BATCH_SIZE
 import app.tandemforactual.ui.core.WAITING_BULK_GROUPS_SHOWN
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_undo_kept
@@ -15,6 +16,7 @@ import app.tandemforactual.ui.generated.resources.session_bulk_undo_not_restored
 import app.tandemforactual.ui.generated.resources.session_bulk_undo_not_restored_title
 import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial
 import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial_title
+import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import app.tandemforactual.ui.generated.resources.sync_history_undo_done
 
 /** The bulk actions with changes still waiting on this device, newest first. */
@@ -28,8 +30,9 @@ internal suspend fun TransactionController.undoWaitingBulkGroup(
 ) {
     val repository = host.repository ?: return
     if (host.refuseWriteInReadOnlyMode()) return
-    val result = repository.discardBulkGroup(budgetId, group, BULK_BATCH_SIZE)
+    val result = expectedResult { repository.discardBulkGroup(budgetId, group, BULK_BATCH_SIZE) }.getOrNull()
     host.loadLocalRecords(budgetId)
+    if (result == null) return showNotice(uiText(Res.string.session_undo_change_failed), budgetId, InlineMessageKind.ERROR)
     if (!showBulkUndoResult(budgetId, result)) showNotice(uiText(Res.string.sync_history_undo_done), budgetId, InlineMessageKind.SUCCESS)
 }
 

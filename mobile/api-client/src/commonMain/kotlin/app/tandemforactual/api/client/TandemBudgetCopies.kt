@@ -79,4 +79,12 @@ suspend fun TandemApiClient.budgetEditApplied(
     budgetId: String,
     operationId: String,
     password: String?,
-): Boolean = call { budget(budgetId, password, download = false).editApplied(operationId) }
+): Boolean = budgetEditSaved(budgetId, operationId, password, Long.MAX_VALUE) == true
+
+/** [budgetEditApplied] for an edit sent at [sentAt]: null when a copy downloaded since can't tell whether it was made. */
+suspend fun TandemApiClient.budgetEditSaved(
+    budgetId: String,
+    operationId: String,
+    password: String?,
+    sentAt: Long,
+): Boolean? = call { budget(budgetId, password, download = false).editApplied(operationId, sentAt) }

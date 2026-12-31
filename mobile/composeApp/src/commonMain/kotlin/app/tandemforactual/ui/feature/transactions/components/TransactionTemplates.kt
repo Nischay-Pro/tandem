@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.planning.savePlanningWithUndo
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.booleanValue
@@ -36,6 +37,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TouchTarget
@@ -124,7 +126,7 @@ internal fun TransactionTemplatesRow(
     ) {
         templates.forEach { template ->
             TemplateChip(
-                "${template.payeeName} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
+                "${maskedName(template.payeeName)} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
                 onLongClick = { pendingDelete = template },
             ) { state.applyTemplate(template, mobileSession.accountRecords) }
         }
@@ -135,7 +137,7 @@ internal fun TransactionTemplatesRow(
             message =
                 stringResource(
                     Res.string.transactions_remove_template_message,
-                    template.payeeName,
+                    maskedName(template.payeeName),
                     state.maskAmount(state.formatAmount(template.amountMinor)),
                 ),
             confirmLabel = stringResource(Res.string.transactions_remove),
@@ -177,7 +179,11 @@ internal fun SaveTemplateButton(
         current?.let { template ->
             val saved = template.copy(id = Uuid.random().toString())
             val budgetId = state.selectedBudgetId
-            scope.launch { onResult(mobileSession.planning.saveTransactionTemplate(budgetId, saved)) }
+            scope.launch {
+                onResult(
+                    mobileSession.finishing(budgetId) { budget -> mobileSession.planning.saveTransactionTemplate(budget, saved) },
+                )
+            }
         }
     }
 }

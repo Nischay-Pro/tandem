@@ -53,7 +53,6 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
-import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.charts.areaChartValueLabelStyle
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -107,6 +106,7 @@ internal fun donutRings(
         balance.plotted(figure),
         row.intervals.map(balance::plotted),
         reportDrill(grouping, row),
+        names.isName(grouping, row),
     )
     val inner = mutableListOf<ReportSeries>()
     val outer = mutableListOf<ReportSeries>()
@@ -227,7 +227,7 @@ private fun DonutCentre(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(
-            maskedName(slice.name),
+            slice.shownName(),
             color = palette.muted,
             fontSize = TandemTypography.caption,
             textAlign = TextAlign.Center,

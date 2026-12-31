@@ -8,7 +8,7 @@ import {
   tokenFromEnv,
 } from "./app-store-connect.mjs";
 import console from "node:console";
-import { readFile } from "node:fs/promises";
+import { appendFile, readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
@@ -198,7 +198,7 @@ export async function publishPublicBeta({
   const app = await findApp(call);
   if (!app) {
     log(`::notice::App Store Connect has no app ${BUNDLE_ID}.`);
-    return;
+    return false;
   }
   const group = await find(
     call,
@@ -208,7 +208,7 @@ export async function publishPublicBeta({
     log(
       `::notice::No TestFlight group named ${groupName}; the iOS build stays internal.`,
     );
-    return;
+    return false;
   }
   const build = await waitForBuild(call, app.id, version, {
     pollIntervalMs,
@@ -222,6 +222,7 @@ export async function publishPublicBeta({
   await addToGroup(call, group, groupName, build, version, log);
   await submitForReview(call, build, version, log);
   log(`Added iOS build ${version} to the ${groupName} group.`);
+  return true;
 }
 
 async function main() {
@@ -235,7 +236,7 @@ async function main() {
     "utf8",
   );
   const notesFile = process.env.TESTFLIGHT_NOTES_FILE;
-  await publishPublicBeta({
+  const published = await publishPublicBeta({
     version,
     groupName,
     changes: notesFile ? await readFile(notesFile, "utf8") : "",
@@ -244,6 +245,9 @@ async function main() {
     fetch: globalThis.fetch,
     getToken: tokenFromEnv(),
   });
+  if (process.env.GITHUB_OUTPUT) {
+    await appendFile(process.env.GITHUB_OUTPUT, `published=${published}\n`);
+  }
 }
 
 if (

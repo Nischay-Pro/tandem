@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.CategoryChoiceDialog
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -104,9 +105,10 @@ internal fun AccountForeignFeeSection(
         categories,
         onSave = { saved ->
             editing = false
+            val budgetId = state.selectedBudgetId
             scope.launch {
-                mobileSession.savePlanningWithUndo(state.selectedBudgetId, uiText(Res.string.foreign_fee_saved)) {
-                    mobileSession.planning.saveForeignTransactionFee(state.selectedBudgetId, saved)
+                mobileSession.savePlanningWithUndo(budgetId, uiText(Res.string.foreign_fee_saved)) {
+                    mobileSession.planning.saveForeignTransactionFee(budgetId, saved)
                 }
             }
         },
@@ -123,7 +125,7 @@ private fun foreignFeeSummary(
 ): String {
     if (fee == null || !fee.isSet) return stringResource(Res.string.foreign_fee_summary_empty)
     val terms = state.foreignFeeTerms(fee, currency).ifEmpty { stringResource(Res.string.foreign_fee_summary_none) }
-    val category = fee.categoryId?.let { id -> categories.firstOrNull { it.id == id }?.name }
+    val category = fee.categoryId?.let { id -> categories.firstOrNull { it.id == id }?.name?.let { maskedName(it) } }
     return listOfNotNull(terms, stringResource(splitName(fee.split)), category).joinToString(" · ")
 }
 

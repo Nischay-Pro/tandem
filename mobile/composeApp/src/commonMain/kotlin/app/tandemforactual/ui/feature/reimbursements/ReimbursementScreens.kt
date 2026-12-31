@@ -184,8 +184,9 @@ internal suspend fun TandemMobileSession.markReimbursement(
     message: String,
 ): Boolean {
     if (state.readOnlyMode) return false
-    return savePlanningWithUndo(state.selectedBudgetId, message.asUiText()) {
-        planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = receivedOn))
+    val budgetId = state.selectedBudgetId
+    return savePlanningWithUndo(budgetId, message.asUiText()) {
+        planning.saveReimbursement(budgetId, item.copy(receivedOn = receivedOn))
     }
 }
 

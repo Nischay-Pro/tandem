@@ -16,8 +16,10 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
+import app.tandemforactual.data.planning.sharedBills
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -38,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.shared_bills_tagging_ready
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Wand
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getPluralString
 import org.jetbrains.compose.resources.getString
@@ -81,7 +84,11 @@ internal fun TaggingRulesCard(
                 ) {
                     working = true
                     scope.launch {
-                        val done = createTaggingRules(state, session, bill, pending)
+                        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                        val done =
+                            session.finishing(state.selectedBudgetId, failed = { it.size < pending.size }) { budget ->
+                                createTaggingRules(session, budget, password, bill, pending)
+                            }
                         working = false
                         report(taggingOutcome(done.size, pending.size))
                     }
@@ -100,22 +107,22 @@ internal fun TaggingRulesCard(
 
 /** Creates the tagging rule of each of [pending] and marks the members whose rule was made; returns those members. */
 private suspend fun createTaggingRules(
-    state: AppState,
     session: TandemMobileSession,
+    budgetId: String,
+    password: String?,
     bill: SharedBill,
     pending: List<SharedBillMember>,
 ): List<SharedBillMember> {
-    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val done =
-        pending.filter {
-            session.budgetEdits.createBudgetRule(
-                state.selectedBudgetId,
-                SharedBills.rule(bill, it),
-                password,
-            )
-        }
-    val members = bill.members.map { member -> if (member in done) member.copy(ruleCreated = true) else member }
-    session.planning.saveSharedBill(state.selectedBudgetId, bill.copy(members = members))
+    val done = pending.filter { session.budgetEdits.createBudgetRule(budgetId, SharedBills.rule(bill, it), password) }
+    val saved =
+        session.planning
+            .planningStore(budgetId)
+            ?.sharedBills()
+            ?.first()
+    val current = saved?.firstOrNull { it.id == bill.id } ?: return done
+    val tags = done.map { it.tag }.toSet()
+    val members = current.members.map { member -> if (member.tag in tags) member.copy(ruleCreated = true) else member }
+    session.planning.saveSharedBill(budgetId, current.copy(members = members))
     return done
 }
 

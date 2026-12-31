@@ -6,7 +6,9 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -20,6 +22,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -27,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -100,26 +102,31 @@ private fun SelectionHeaderRow(
     onClose: () -> Unit,
 ) {
     val palette = tandemPalette
-    Row(
+    // At large text sizes the toggle takes a line of its own, so the count is never cut.
+    FlowRow(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        itemVerticalAlignment = Alignment.CenterVertically,
     ) {
-        TandemIconButton(
-            icon = Lucide.X,
-            contentDescription = stringResource(Res.string.selection_cancel),
-            containerColor = palette.raised,
-            onClick = onClose,
-        )
-        Text(
-            pluralStringResource(Res.plurals.selection_count, selectedCount, formatInteger(selectedCount)),
-            modifier = Modifier.weight(1f),
-            color = palette.text,
-            fontSize = TandemTypography.body,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        ) {
+            TandemIconButton(
+                icon = Lucide.X,
+                contentDescription = stringResource(Res.string.selection_cancel),
+                containerColor = palette.raised,
+                onClick = onClose,
+            )
+            Text(
+                pluralStringResource(Res.plurals.selection_count, selectedCount, formatInteger(selectedCount)),
+                modifier = Modifier.padding(end = TandemSpacing.medium),
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         SelectAllToggle(allSelected, isWorking, onToggleAll)
     }
 }
@@ -181,18 +188,20 @@ private fun SelectAllToggle(
             .clickable(enabled = !isWorking, role = Role.Button, onClickLabel = label, onClick = onToggleAll)
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        if (isWorking) {
-            TandemLoadingIndicator(Modifier.size(16.dp), palette.accent, 2.dp)
+        // The spinner takes the label's place, so the toggle keeps its width and its line.
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                label,
+                modifier = Modifier.alpha(if (isWorking) 0f else 1f),
+                color = palette.accent,
+                fontSize = TandemTypography.label,
+                fontWeight = FontWeight.SemiBold,
+            )
+            if (isWorking) {
+                TandemLoadingIndicator(Modifier.size(16.dp), palette.accent, 2.dp)
+            }
         }
-        Text(
-            label,
-            color = palette.accent,
-            fontSize = TandemTypography.label,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-        )
     }
 }
 
@@ -239,8 +248,6 @@ private fun SelectionActionButton(
                 color = effectiveTint,
                 fontSize = TandemTypography.label,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

@@ -235,6 +235,21 @@ internal class ReportNames(
             ReportGrouping.TAG, ReportGrouping.INTERVAL -> key.orEmpty()
         }
 
+    /** Whether [row] stands for something the user named, not one of Actual's own rows or a missing name. */
+    fun isName(
+        grouping: ReportGrouping,
+        row: ReportRow,
+    ): Boolean =
+        row.special == null &&
+            when (grouping) {
+                ReportGrouping.CATEGORY -> row.key in records.categories
+                ReportGrouping.GROUP, ReportGrouping.CATEGORY_GROUP -> row.key in groups
+                ReportGrouping.PAYEE -> row.key in records.payees
+                ReportGrouping.ACCOUNT -> row.key in records.accounts
+                ReportGrouping.TAG -> row.tags.isNotEmpty() || !row.key.isNullOrEmpty()
+                ReportGrouping.INTERVAL -> false
+            }
+
     fun row(
         grouping: ReportGrouping,
         row: ReportRow,

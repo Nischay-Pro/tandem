@@ -23,6 +23,7 @@ import app.tandemforactual.data.planning.RetirementSimulation
 import app.tandemforactual.data.planning.RetirementSimulations
 import app.tandemforactual.ui.core.format.amountRangeLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -107,7 +108,12 @@ internal fun RetirementOutlookCard(
         SaveState(!state.readOnlyMode, submit.running, state.selectedBudgetId),
         onDismiss = { editing = false },
     ) {
-        submit.attempt { if (mobileSession.planning.saveRetirementOutlook(state.selectedBudgetId, it)) editing = false }
+        submit.attempt {
+            if (mobileSession.finishing(state.selectedBudgetId) { budget -> mobileSession.planning.saveRetirementOutlook(budget, it) }) {
+                editing =
+                    false
+            }
+        }
     }
 }
 

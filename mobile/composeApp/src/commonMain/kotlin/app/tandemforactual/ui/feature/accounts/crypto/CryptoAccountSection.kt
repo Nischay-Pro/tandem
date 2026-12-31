@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.transactions.deleteTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -69,7 +70,7 @@ internal fun CryptoAccountSection(
         }
     val balance = rememberBalanceToday(state, mobileSession, account)
     val money = { minor: Long -> state.maskedAccountMoney(minor, accountCurrency) }
-    SectionCard(account.name, detail = stringResource(Res.string.crypto_account_detail)) {
+    SectionCard(maskedName(account.name), detail = stringResource(Res.string.crypto_account_detail)) {
         ListRow(
             stringResource(Res.string.crypto_account_value),
             trailing = target?.let(money) ?: stringResource(Res.string.crypto_account_no_value),

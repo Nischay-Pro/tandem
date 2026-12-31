@@ -7,7 +7,11 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.usage.UsageSubject
+import app.tandemforactual.ui.core.usage.UsageSummary
+import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
@@ -63,6 +67,12 @@ internal fun MergePayeesDialog(
                 },
             ),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && mergeTarget != null,
+        content = {
+            if (LocalMaskNames.current) {
+                val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.PAYEE, selectedPayee.first)
+                UsageSummary(usage, UsageSubject.PAYEE)
+            }
+        },
         onDismissRequest = {
             if (!mobileSession.isPerformingBudgetAction) payee.mode = payee.mergeReturnMode
         },

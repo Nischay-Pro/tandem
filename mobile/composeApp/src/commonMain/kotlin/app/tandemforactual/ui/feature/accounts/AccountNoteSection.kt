@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.NoteEditor
 import app.tandemforactual.ui.core.ui.NoteSection
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_note_placeholder
@@ -34,7 +35,7 @@ internal fun AccountNoteSection(
     val editor =
         NoteEditor(
             stringResource(Res.string.accounts_note_title),
-            account.name,
+            maskedName(account.name),
             stringResource(Res.string.accounts_note_placeholder),
             state.readOnlyMode,
         ) { draft ->

@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -86,7 +87,7 @@ private fun SuggestionRow(
 ) {
     val payment = suggestion.candidate
     ListRow(
-        title = payment.payee.ifBlank { stringResource(Res.string.accounts_no_payee) },
+        title = maskedNameOr(payment.payee, stringResource(Res.string.accounts_no_payee)),
         subtitle = formatLiveDate(payment.date),
         trailing = state.maskedCurrency(payment.amountMinor),
         leading = RowLeading.None,

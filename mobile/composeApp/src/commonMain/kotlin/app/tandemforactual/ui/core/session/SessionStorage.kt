@@ -16,8 +16,18 @@ import kotlinx.coroutines.withContext
 internal fun TandemMobileSession.encryptedStorageMissing(budgetId: String): Boolean =
     budgetId in encryptedStorageRequired && budgetStorage?.budgetId != budgetId
 
+/**
+ * True for an encrypted budget whose vault isn't open: the server's list says so, this device has a vault for it, or it
+ * was opened or restored as encrypted this session.
+ */
 internal fun TandemMobileSession.vaultLocked(budgetId: String): Boolean =
-    boundEncryptedBudgetId != budgetId && (budgetId in encryptedStorageRequired || budgetId in openedVaults)
+    boundEncryptedBudgetId != budgetId &&
+        (
+            budgetId in encryptedStorageRequired ||
+                budgetId in openedVaults ||
+                budgetId in storedVaults ||
+                (budgetVault != null && budgets.any { it.budgetId == budgetId && it.isEncrypted })
+        )
 
 internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
     budgetId: String,

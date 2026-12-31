@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -163,7 +164,12 @@ private fun PickPayment(
                     } else {
                         {
                             submit.attempt {
-                                if (mobileSession.tagPayment(state, bill, member, payment)) navigation.back()
+                                if (mobileSession.finishing(
+                                        state.selectedBudgetId,
+                                    ) { _ -> mobileSession.tagPayment(state, bill, member, payment) }
+                                ) {
+                                    navigation.back()
+                                }
                             }
                         }
                     },
@@ -268,7 +274,12 @@ private fun RecordPayment(
         if (!keypad.commit()) return@TandemActionButton
         val paid = cashPaymentMinor(amount, settings) ?: return@TandemActionButton
         submit.attempt {
-            if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, note)) navigation.back()
+            if (mobileSession.finishing(
+                    state.selectedBudgetId,
+                ) { _ -> mobileSession.recordPayment(state, bill, member, accountId, paid, date, note) }
+            ) {
+                navigation.back()
+            }
         }
     }
 }

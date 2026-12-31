@@ -11,6 +11,15 @@ data class WaitingBulkGroup(
 
 interface OutboxBulkQueries {
     @Query(
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND action = 'UPDATE' AND baseSnapshotJson IS NOT NULL AND operationId IN (:operationIds)",
+    )
+    suspend fun findUpdatesWithBase(
+        budgetId: String,
+        recordType: String,
+        operationIds: List<String>,
+    ): List<OutboxOperationEntity>
+
+    @Query(
         "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId IN (:recordIds) AND status IN ('queued', 'sending', 'uncertain', 'conflict', 'rejected', 'superseded', 'discarded') ORDER BY createdAtEpochMs ASC, rowid ASC",
     )
     suspend fun findPendingForRecords(

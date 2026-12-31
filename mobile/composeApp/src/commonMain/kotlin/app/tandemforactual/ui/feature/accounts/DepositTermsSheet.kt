@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.ui.ChangedElsewhereNotice
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.DropWhenSourceChanged
 import app.tandemforactual.ui.core.ui.SheetRestore
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.core.ui.toRateBasisPoints
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -162,7 +163,7 @@ internal fun DepositTermsSheet(
     ProvideNumberKeypad(settings.numberSeparators()) { keypad ->
         TandemTaskSheet(visible = visible, onDismissRequest = close, onDismissed = {}) {
             SheetCard(
-                header = { TandemModalHeader(account.name, onClose = close) },
+                header = { TandemModalHeader(maskedName(account.name), onClose = close) },
                 actions = {
                     NumberKeypadSlot()
                     DepositTermsActions(terms != null, submit.running, restore.recordsRead, onRemove = { save(null) }) {

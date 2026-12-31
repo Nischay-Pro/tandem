@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.tandemforactual.data.counting.CountingOptions
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -61,7 +62,9 @@ internal fun WhatCountsSections(
     val options = planning.countingOptions
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode
-    val save = { next: CountingOptions -> scope.launch { planning.saveCountingOptions(state.selectedBudgetId, next) } }
+    val save = { next: CountingOptions ->
+        scope.launch { mobileSession.finishing(state.selectedBudgetId) { budget -> planning.saveCountingOptions(budget, next) } }
+    }
     Text(
         stringResource(Res.string.settings_what_counts),
         Modifier
