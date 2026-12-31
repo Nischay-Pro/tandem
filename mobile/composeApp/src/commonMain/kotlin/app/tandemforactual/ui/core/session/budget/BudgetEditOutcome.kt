@@ -33,7 +33,6 @@ import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isSignInFailureStatus
 import app.tandemforactual.ui.core.session.queuedMutationFailureMessage
 import app.tandemforactual.ui.core.session.recordWhileSending
-import app.tandemforactual.ui.core.session.schedules.rejectActionsWaitingForPayee
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
@@ -356,6 +355,7 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
         }
         val message = budgetMutationFailureMessage(actionOutcome.errorCode)
         updateBudgetReorderQueue { it.failHeadAfterSend(request, message, actionOutcome.errorCode == OPERATION_REJECTED_ERROR_CODE) }
+        dropRefusedPayee(request)
     } else if ((
             request.refreshOnly ||
                 request.kind in
@@ -388,9 +388,7 @@ private suspend fun BudgetEditQueue.failRejected(
     if (actionOutcome.errorCode == CHANGED_ON_ANOTHER_DEVICE) return settleStoppedByNewerChange(request)
     val failure = queuedMutationFailureMessage(request.kind, actionOutcome.errorCode)
     updateBudgetReorderQueue { it.failHeadAfterSend(request, failure, storedRejected = true) }
-    if (request.kind == BudgetReorderKind.CREATE_PAYEE) {
-        host.repository?.let { host.schedules.rejectActionsWaitingForPayee(it, request.budgetId, request.itemId) }
-    }
+    dropRefusedPayee(request)
     if (request.kind == BudgetReorderKind.RESTORE_CATEGORY) {
         host.withoutBudgetActionFeedback {
             host.synchronize(request.budgetId, request.encryptionPassword, retryQueuedBudgetMutations = false, background = true)

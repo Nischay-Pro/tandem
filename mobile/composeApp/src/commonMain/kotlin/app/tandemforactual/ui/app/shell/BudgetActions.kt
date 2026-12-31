@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ensureSubmissionId
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.listedPayeeId
 import app.tandemforactual.ui.core.state.newParts
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
@@ -54,16 +55,9 @@ internal class BudgetActions(
         }
     }
 
-    /**
-     * The form's payee. One added from the form has a device id until Actual creates it, and the budget's records then
-     * replace it, so a payee that's no longer listed is found again by the name the form shows.
-     */
     private fun formPayeeId(): String? {
         val id = state.newTransactionPayeeId.takeIf(String::isNotBlank) ?: return null
-        if (mobileSession.payeeRecords.any { it.recordId == id }) return id
-        return mobileSession.payeeRecords
-            .firstOrNull { it.recordName()?.equals(state.transactionPayee.trim(), ignoreCase = true) == true }
-            ?.recordId ?: id
+        return mobileSession.payeeRecords.map { it.recordId to it.recordName() }.listedPayeeId(id, state.transactionPayee)
     }
 
     fun saveTransaction(

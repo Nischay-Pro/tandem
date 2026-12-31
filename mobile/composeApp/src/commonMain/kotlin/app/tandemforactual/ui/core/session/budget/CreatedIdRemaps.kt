@@ -6,7 +6,9 @@ import app.tandemforactual.data.store.remapPendingCategoryReferences
 import app.tandemforactual.data.store.remapPendingPayeeReferences
 import app.tandemforactual.data.store.rememberCreatedId
 import app.tandemforactual.data.store.saveLocalPayee
+import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
+import app.tandemforactual.ui.core.session.schedules.rejectActionsWaitingForPayee
 
 internal suspend fun BudgetEditQueue.remapCreatedIds(
     request: QueuedBudgetReorder,
@@ -32,4 +34,11 @@ internal suspend fun BudgetEditQueue.remapCreatedIds(
         edits.remapQueuedAccountReferences(request.operationId, request.itemId, createdAccountIdAfterAction)
         host.planning.moveAccountKind(request.budgetId, request.itemId, createdAccountIdAfterAction)
     }
+}
+
+/** A refused payee leaves the lists, and the schedules waiting to name it are rejected with it. */
+internal suspend fun BudgetEditQueue.dropRefusedPayee(request: QueuedBudgetReorder) {
+    if (request.kind != BudgetReorderKind.CREATE_PAYEE) return
+    host.replacePayeeRecords(host.storedPayeeRecords.filterNot { it.recordId == request.itemId })
+    host.repository?.let { host.schedules.rejectActionsWaitingForPayee(it, request.budgetId, request.itemId) }
 }

@@ -121,6 +121,7 @@ internal fun saveScheduleEdit(
     selectedSchedule: LiveScheduleSummary,
     selection: ScheduleSelectionState,
 ) {
+    draft.keepListedPayee(mobileSession.payeeRecords.map { it.recordId to it.recordName() })
     val (amountMinor, amountMaxMinor) = draft.checked(state, nameRequired = true) ?: return
     val fields = draft.scheduleFields(dateConfig, amountMinor, amountMaxMinor, creating = false)
     scope.launch {
@@ -147,6 +148,7 @@ internal fun saveNewSchedule(
     draft: ScheduleEditDraft,
     selection: ScheduleSelectionState,
 ) {
+    draft.keepListedPayee(mobileSession.payeeRecords.map { it.recordId to it.recordName() })
     val (amountMinor, amountMaxMinor) = draft.checked(state, nameRequired = false) ?: return
     val linked = selection.linkTransactionId
     val fields =
