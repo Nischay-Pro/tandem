@@ -130,6 +130,29 @@ screens move over as they're touched.
 - A translation may only hold keys English still has. Run `python3 scripts/check-translation-coverage.py --fix`
   to drop orphaned keys. CI fails while any remain. The language picker marks a language Partial with the
   share of strings it translates, which the build works out from the `strings.xml` files.
-- Translations come from Crowdin as pull requests from `l10n_main`. CI fails a pull request that drops a
+- Submit shared UI translations through [Tandem on Weblate](https://hosted.weblate.org/projects/tandem/).
+  Weblate sends translations to GitHub as pull requests. CI fails a pull request that drops a
   translation or turns it back into the English text while the English is unchanged. When that is intended,
   such as a translator choosing the English word, add the `translations-reviewed` label and re-run CI.
+
+### Weblate component settings
+
+The [Shared UI component](https://hosted.weblate.org/projects/tandem/shared-ui/) tracks
+`Nischay-Pro/tandem` through the Hosted Weblate GitHub App. The App manages push credentials and
+translation pull request branches.
+
+| Setting                        | Value                                                                    |
+| ------------------------------ | ------------------------------------------------------------------------ |
+| Component                      | Shared UI (`shared-ui`)                                                  |
+| Version control system         | GitHub App                                                               |
+| Source code repository         | `https://github.com/Nischay-Pro/tandem.git`                              |
+| Repository branch              | `main`                                                                   |
+| Push on commit                 | Disabled during cutover                                                  |
+| File format                    | Compose Multiplatform Resource                                           |
+| File mask                      | `mobile/composeApp/src/commonMain/composeResources/values-*/strings.xml` |
+| Monolingual base language file | `mobile/composeApp/src/commonMain/composeResources/values/strings.xml`   |
+| Template for new translations  | Leave empty                                                              |
+
+Check that the existing locale files appear in the component, including the region-specific locales.
+Verify that a push to `main` updates the component and that a Weblate translation opens a pull request.
+Disable the old Crowdin GitHub connection at cutover so only Weblate publishes translation updates.
