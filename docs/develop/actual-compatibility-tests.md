@@ -80,6 +80,23 @@ node scripts/actual-fixtures/generate-sankey.mjs
 pnpm exec prettier --write "mobile/data/src/jvmTest/resources/actual/sankey/*.json"
 ```
 
+The balance forecast fixtures are recorded separately, because the card's chart
+is worked out in Actual's desktop client, which isn't published to npm. The
+script reads those files from Actual's repository, so it needs network access. It
+runs them, so for each version it lists the release's commit and the SHA-256 of
+every file, and stops before running anything when a file differs. To add a
+version, read the files at the release's commit, then commit their hashes to the
+list. This prints one:
+
+```sh title="Hash a file of Actual's balance forecast card"
+curl -fsSL "https://raw.githubusercontent.com/actualbudget/actual/<commit>/packages/desktop-client/src/components/reports/reportRanges.ts" | sha256sum
+```
+
+```sh title="Re-record the balance forecast fixture"
+TZ=UTC node scripts/actual-fixtures/generate-balance-forecast.mjs
+pnpm exec prettier --write "mobile/data/src/jvmTest/resources/actual/balance-forecast/*.json"
+```
+
 Tandem supports the three latest Actual releases. The code always follows the
 newest release. When a new release changes logic Tandem ports:
 
