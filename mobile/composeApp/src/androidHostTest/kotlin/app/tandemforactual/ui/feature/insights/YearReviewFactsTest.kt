@@ -27,6 +27,24 @@ class YearReviewFactsTest {
     }
 
     @Test
+    fun aYearIsHardWithLessThanFivePercentLeftOrMoreCardDebt() {
+        assertTrue(hardYear(income = 100_000, spending = 97_000))
+        assertTrue(hardYear(income = 100_000, spending = 97_000, cardDebtGrew = null))
+        assertTrue(hardYear(income = 100_000, spending = 120_000))
+        assertTrue(hardYear(income = 100_000, spending = 50_000, cardDebtGrew = true))
+        assertTrue(hardYear(income = 0, spending = 50_000, cardDebtGrew = true))
+        assertFalse(hardYear(income = 100_000, spending = 95_000))
+        assertFalse(hardYear(income = 100_000, spending = 95_000, cardDebtGrew = null))
+    }
+
+    @Test
+    fun aYearWithoutIncomeOrANeededRateIsNotCalledHard() {
+        assertFalse(hardYear(income = 0, spending = 50_000))
+        assertFalse(hardYear(income = -2_000, spending = 50_000))
+        assertFalse(hardYear(income = 100_000, spending = 120_000, unconverted = setOf("EUR")))
+    }
+
+    @Test
     fun loansAndMortgagesDoNotCountAgainstTheYear() {
         val mortgaged =
             yearOf(income = 60_000, spending = 50_000).copy(
@@ -316,6 +334,15 @@ class YearReviewFactsTest {
         cardDebtGrew: Boolean? = false,
     ) = report(purchaseCount = 0, purchaseDayCount = 0, coffeePurchases = 0, diningMinor = 0)
         .copy(incomeMinor = income, spendingMinor = spending, cardDebtGrew = cardDebtGrew)
+
+    private fun hardYear(
+        income: Long,
+        spending: Long,
+        cardDebtGrew: Boolean? = false,
+        unconverted: Set<String> = emptySet(),
+    ) = yearReviewHardYear(
+        yearOf(income, spending, cardDebtGrew).copy(unconvertedTransactionCurrencies = unconverted),
+    )
 
     private fun clearlyGood(
         income: Long,

@@ -67,6 +67,9 @@ class YearReviewGentleTest {
     fun theFirstShopHasNoBuntingAfterACardDebtYear() = assertEquals(0, buntingOn(cardDebt))
 
     @Test
+    fun theFirstShopHasNoBuntingAfterAYearThatCannotBeTold() = assertEquals(0, buntingOn(good.copy(incomeMinor = 0)))
+
+    @Test
     fun aHiddenPurchaseNamesNoPlaceAndEveryTotalStillCountsIt() {
         val rows =
             listOf(

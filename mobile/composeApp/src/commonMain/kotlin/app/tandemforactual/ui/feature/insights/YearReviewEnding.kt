@@ -43,6 +43,12 @@ private fun yearReviewKeptPercent(report: YearReviewFigures): Int =
 internal fun yearReviewClearlyGoodYear(report: YearReviewFigures): Boolean =
     yearReviewKeptPercent(report) >= WORTH_SAYING_PERCENT && report.cardDebtGrew == false
 
+/** Little or nothing left over, or more card debt. A year without income or a needed rate can't be told by its money. */
+internal fun yearReviewHardYear(report: YearReviewFigures): Boolean {
+    val moneyKnown = report.incomeMinor > 0 && report.unconvertedTransactionCurrencies.isEmpty()
+    return report.cardDebtGrew == true || (moneyKnown && yearReviewKeptPercent(report) < WORTH_SAYING_PERCENT)
+}
+
 /** The most worth saying of what is true; money is only claimed when every amount could be converted. */
 internal fun yearReviewEnding(report: YearReviewFigures): YearReviewEnding? {
     val complete = report.unconvertedTransactionCurrencies.isEmpty()

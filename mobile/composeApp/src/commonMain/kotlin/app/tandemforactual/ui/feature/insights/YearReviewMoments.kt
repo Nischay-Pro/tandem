@@ -24,12 +24,9 @@ import app.tandemforactual.ui.generated.resources.insights_year_review_biggest_p
 import app.tandemforactual.ui.generated.resources.insights_year_review_multiple_categories
 import app.tandemforactual.ui.generated.resources.insights_year_review_multiple_payees
 import app.tandemforactual.ui.generated.resources.insights_year_review_row
-import app.tandemforactual.ui.generated.resources.insights_year_review_story_highlights
 import app.tandemforactual.ui.generated.resources.insights_year_review_weekday_habit
 import app.tandemforactual.ui.generated.resources.insights_year_review_weekday_habit_tied
 import org.jetbrains.compose.resources.stringResource
-
-internal fun yearReviewHasMoments(report: YearReviewFigures): Boolean = report.biggestPurchase != null
 
 @Composable
 internal fun YearReviewMomentsPage(
@@ -40,14 +37,14 @@ internal fun YearReviewMomentsPage(
     val hidden = yearReviewHiddenHere(report)
     val moments =
         Moments(
-            weekday = report.mostTransactionsWeekday?.takeIf { report.mostTransactionsWeekdayCount >= MIN_WEEKDAY_PURCHASES },
-            purchase = report.largestPurchases.firstOrNull { it.id !in hidden },
+            weekday = yearReviewWeekdayHabit(report),
+            purchase = yearReviewShownPurchase(report, hidden),
             hidden = hidden,
             undoable = LocalYearReviewHiding.current?.justHidden?.takeIf { it in hidden },
         )
     val weekday = moments.weekday
     YearReviewPageLayout(
-        title = stringResource(Res.string.insights_year_review_story_highlights),
+        title = stringResource(yearReviewMomentsTitle(report, hidden)),
         hero = { MomentsHero(state, report, moments) },
         // Away from its figure the sentence is read with the day it speaks of.
         sentence = weekday?.let { { WeekdayHabit(report.weekdayPurchaseCounts, fullWeekdayName(it)) } },
@@ -107,7 +104,8 @@ private fun momentsDetail(
     val last =
         moments.purchase?.let { purchaseAtom(state, it, report, moments) }
             ?: YearReviewAtom { YearReviewHideSlot(state, null, moments.undoable, moments.hidden) }
-    return listOf(weekdays, last)
+                .takeIf { moments.hidden.isNotEmpty() }
+    return listOfNotNull(weekdays, last)
 }
 
 private fun purchaseAtom(
@@ -230,5 +228,3 @@ private fun WeekdayHabit(
     val spoken = day?.let { stringResource(Res.string.insights_year_review_row, it, sentence) }
     YearReviewCaption(sentence, Modifier.semantics { spoken?.let { contentDescription = it } })
 }
-
-private const val MIN_WEEKDAY_PURCHASES = 3

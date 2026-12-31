@@ -341,7 +341,7 @@ private fun yearReviewSummary(
     report.categories.firstOrNull()?.let {
         rows += row { YearReviewSummaryLine(stringResource(Res.string.insights_year_review_top_category), maskedName(it.name)) }
     }
-    report.payees.firstOrNull()?.let {
+    yearReviewNamedPayees(report).firstOrNull()?.let {
         rows += row { YearReviewSummaryLine(stringResource(Res.string.insights_year_review_top_payee), maskedName(it.name)) }
     }
     rows +=
