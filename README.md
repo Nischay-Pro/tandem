@@ -5,10 +5,10 @@
 <h1 align="center">Tandem for Actual Budget</h1>
 
 <p align="center">
-  <a href="https://hosted.weblate.org/engage/tandem/"><img src="https://hosted.weblate.org/widget/tandem/shared-ui/svg-badge.svg" alt="Translate Tandem on Weblate"></a>
-  <a href="https://discord.gg/cFBCySFqvn"><img src="https://img.shields.io/badge/Discord-Join-805AD5?style=flat&amp;labelColor=2B2D31&amp;logo=discord&amp;logoColor=white" alt="Join Tandem on Discord"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%20v3%2B-805AD5?style=flat&amp;labelColor=2B2D31" alt="License: AGPL v3 or later"></a>
-  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Read-805AD5?style=flat&amp;labelColor=2B2D31" alt="Read the Tandem documentation"></a>
+  <a href="https://hosted.weblate.org/engage/tandem/"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fhosted.weblate.org%2Fapi%2Fprojects%2Ftandem%2Fstatistics%2F&amp;query=%24.translated_percent&amp;suffix=%25&amp;label=Translate&amp;style=for-the-badge&amp;logo=weblate&amp;logoColor=white&amp;color=805AD5&amp;labelColor=241B38" alt="Translate Tandem on Weblate"></a>
+  <a href="https://discord.gg/cFBCySFqvn"><img src="https://img.shields.io/badge/Discord-Join-5865F2?style=for-the-badge&amp;labelColor=241B38&amp;logo=discord&amp;logoColor=white" alt="Join Tandem on Discord"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%20v3%2B-9D367B?style=for-the-badge&amp;labelColor=241B38&amp;logo=gnu&amp;logoColor=white" alt="License: AGPL v3 or later"></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Read-087E8B?style=for-the-badge&amp;labelColor=241B38&amp;logo=readthedocs&amp;logoColor=white" alt="Read the Tandem documentation"></a>
 </p>
 
 <p align="center">
