@@ -9,6 +9,7 @@ import app.tandemforactual.data.store.markSyncFailed
 import app.tandemforactual.data.store.stopIfErasedSince
 import app.tandemforactual.ui.core.SERVER_SWITCH_RECHECK_MILLIS
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
@@ -35,7 +36,8 @@ internal suspend fun TandemMobileSession.openAhead(
 
 /**
  * Opens [budgetId], then runs [sync] with the synchronization lock held. Signing out or switching server stops the
- * opening; when that is refused, it starts again.
+ * opening; when that is refused, it starts again. A sync that comes up while a sign-out is under way waits for the
+ * answer, as a refused one must lose no send.
  */
 internal suspend fun TandemMobileSession.openThenSynchronize(
     budgetId: String,
@@ -46,35 +48,51 @@ internal suspend fun TandemMobileSession.openThenSynchronize(
     val storageBefore = storageChanges.value.storage
     val erasuresBefore = budgetErasures.value
     val serverBefore = signedInServer()
+    // Whoever holds the lock already can't wait: the sign-out may need it to finish.
+    val holdsLock = currentCoroutineContext()[SynchronizationLockHeld]?.lock === synchronizationMutex
     var leaving = storageChanges.value.leaving
     var failure = openAhead(budgetId, password)
-    while (storageChanges.value.leaving != leaving) {
-        leaving = storageChanges.value.leaving
-        while (isSigningOut || isSwitchingServer) delay(SERVER_SWITCH_RECHECK_MILLIS)
-        val stayed = storageChanges.value.storage == storageBefore && signedInServer() == serverBefore
-        if (stayed) failure = openAhead(budgetId, password)
-    }
-    // This budget was left while it waited for its key, so there's nothing to sync into.
-    if (storageChanges.value.storage != storageBefore) return null
-    return withSynchronizationLock {
-        stopIfErasedSince(erasuresBefore)
-        when {
+    var ran = false
+    var summary: BudgetSyncSummary? = null
+    while (!ran) {
+        while ((isSigningOut && !holdsLock) || storageChanges.value.leaving != leaving) {
+            leaving = storageChanges.value.leaving
+            while (isSigningOut || isSwitchingServer) delay(SERVER_SWITCH_RECHECK_MILLIS)
+            val stayed = storageChanges.value.storage == storageBefore && signedInServer() == serverBefore
+            if (stayed) failure = openAhead(budgetId, password)
+        }
+        // This budget was left while it waited for its key, so there's nothing to sync into.
+        if (storageChanges.value.storage != storageBefore) break
+        val failed = failure
+        withSynchronizationLock {
+            // A sign-out that began while this waited for the lock is waited out too, without holding it.
+            ran = holdsLock || !isSigningOut
+            if (!ran) return@withSynchronizationLock
+            stopIfErasedSince(erasuresBefore)
             // Signed out or on another server by now, which an opening budget doesn't hold up.
-            serverBefore != null && serverBefore != signedInServer() -> {
-                null
-            }
-
-            failure != null -> {
-                failOpening(budgetId, background, failure, erasuresBefore)
-            }
-
-            else -> {
-                if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, password)
-                sync()
-            }
+            if (stillOn(serverBefore)) summary = synchronizeOpened(budgetId, password, background, failed, erasuresBefore, sync)
         }
     }
+    return summary
 }
+
+/** Runs [sync], or reports why the budget couldn't be opened for it. */
+private suspend fun TandemMobileSession.synchronizeOpened(
+    budgetId: String,
+    password: String?,
+    background: Boolean,
+    failure: Exception?,
+    erasuresBefore: Int,
+    sync: suspend () -> BudgetSyncSummary?,
+): BudgetSyncSummary? =
+    if (failure != null) {
+        failOpening(budgetId, background, failure, erasuresBefore)
+    } else {
+        if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, password)
+        sync()
+    }
+
+private fun TandemMobileSession.stillOn(serverBefore: String?): Boolean = serverBefore == null || serverBefore == signedInServer()
 
 private fun TandemMobileSession.signedInServer(): String? = apiClient.currentServerUrl.takeIf { isAuthenticated }
 
