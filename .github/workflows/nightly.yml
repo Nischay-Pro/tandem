@@ -131,6 +131,7 @@ jobs:
     outputs:
       version_name: ${{ steps.version.outputs.name }}
       movable: ${{ steps.tag_check.outputs.movable }}
+      release_updated: ${{ steps.publish.outputs.release_updated }}
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
     steps:
@@ -296,6 +297,7 @@ jobs:
           fi
 
       - name: Create or update the rolling nightly prerelease
+        id: publish
         if: steps.tag_check.outputs.movable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -337,6 +339,7 @@ jobs:
                 gh release delete-asset nightly "$asset" --yes
               fi
             done
+          echo "release_updated=true" >> "$GITHUB_OUTPUT"
 
       - name: Keep the Android APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -348,6 +351,8 @@ jobs:
 
   nightly_ios:
     name: Build the unsigned iOS app
+    outputs:
+      release_uploaded: ${{ steps.publish.outcome == 'success' }}
     needs:
       - publish_api_image
       - nightly_android_and_compose
@@ -426,6 +431,7 @@ jobs:
           subject-path: ${{ runner.temp }}/nightly-ios/Tandem-*.ipa
 
       - name: Add the iOS app to the nightly prerelease
+        id: publish
         if: needs.nightly_android_and_compose.outputs.movable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -506,3 +512,44 @@ jobs:
               gh issue close "$number" --repo "$GITHUB_REPOSITORY" --reason completed \
                 --comment "The nightly build passed for source commit $SOURCE_SHA: $run_url"
             done
+
+  notify_discord:
+    name: Notify Discord
+    needs: [resolve_main_commit, nightly_android_and_compose, nightly_ios]
+    if: >-
+      !cancelled() &&
+      github.ref == 'refs/heads/main' &&
+      needs.resolve_main_commit.result == 'success' &&
+      needs.nightly_android_and_compose.result == 'success' &&
+      needs.nightly_android_and_compose.outputs.release_updated == 'true'
+    runs-on: ubuntu-26.04
+    permissions: {}
+    timeout-minutes: 5
+    continue-on-error: true
+    steps:
+      - name: Post the release notification
+        env:
+          DISCORD_WEBHOOK: ${{ secrets.DISCORD_WEBHOOK_NIGHTLY }}
+          VERSION: ${{ needs.resolve_main_commit.outputs.version_name }}
+          DISCORD_ROLE: "1587868735358767327"
+          IOS_UPLOADED: ${{ needs.nightly_ios.outputs.release_uploaded }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$DISCORD_WEBHOOK" ]]; then
+            echo "::notice::DISCORD_WEBHOOK_NIGHTLY is empty. Skipping Discord notification."
+            exit 0
+          fi
+          platforms=""
+          if [[ "$IOS_UPLOADED" != "true" ]]; then
+            platforms=" for Android and Wear OS"
+          fi
+          content="$(printf '%s\n%s' "<@&$DISCORD_ROLE> **Tandem $VERSION** is available$platforms. Nightlies may be unstable." \
+            "https://github.com/Nischay-Pro/tandem/releases/tag/nightly")"
+          payload="$(jq -n --arg content "$content" --arg role "$DISCORD_ROLE" \
+            '{content: $content, allowed_mentions: {"roles": [$role]}}')"
+          curl --disable --fail --silent --show-error --max-time 20 \
+            --output /dev/null --header 'Content-Type: application/json' \
+            --data-binary "$payload" --url "$DISCORD_WEBHOOK" 2>/dev/null || {
+              echo "::warning::Discord notification failed."
+              exit 1
+            }
