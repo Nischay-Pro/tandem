@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -15,6 +16,7 @@ import app.tandemforactual.ui.generated.resources.rules_learn_categories_detail
 import app.tandemforactual.ui.generated.resources.rules_learn_categories_loading
 import app.tandemforactual.ui.generated.resources.rules_learn_categories_offline
 import app.tandemforactual.ui.generated.resources.rules_payee_learns
+import app.tandemforactual.ui.generated.resources.session_learning_save_failed
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -86,7 +88,13 @@ internal fun PayeeLearning(
         mobileSession.learning.enabledForBudget(budgetId),
         mobileSession.learning.failedToLoad(budgetId, payeeId) || mobileSession.learning.failedToLoad(budgetId),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
-    ) { scope.launch { mobileSession.learning.setPayee(budgetId, payeeId, it, password) } }
+    ) { on ->
+        scope.launch {
+            mobileSession.finishingEdit(budgetId, Res.string.session_learning_save_failed) { budget ->
+                mobileSession.learning.setPayee(budget, payeeId, on, password)
+            }
+        }
+    }
 }
 
 @Composable
@@ -98,8 +106,14 @@ internal fun BudgetCategoryLearning(
     val scope = rememberCoroutineScope()
     val failed = mobileSession.learning.failedToLoad(state.selectedBudgetId)
     val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-    CategoryLearningCard(on, failed, enabled) {
-        scope.launch { mobileSession.learning.setEnabled(state.selectedBudgetId, it, state.encryptedPassword.takeIf { it.isNotBlank() }) }
+    CategoryLearningCard(on, failed, enabled) { chosen ->
+        val budgetId = state.selectedBudgetId
+        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+        scope.launch {
+            mobileSession.finishingEdit(budgetId, Res.string.session_learning_save_failed) { budget ->
+                mobileSession.learning.setEnabled(budget, chosen, password)
+            }
+        }
     }
 }
 

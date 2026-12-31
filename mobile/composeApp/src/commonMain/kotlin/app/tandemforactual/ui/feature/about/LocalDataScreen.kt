@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
@@ -29,6 +30,7 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
 import app.tandemforactual.ui.core.session.eraseLossSummary
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.mayLoseChanges
 import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
@@ -87,6 +89,7 @@ import app.tandemforactual.ui.generated.resources.plans_at_risk_earlier_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_some_changes
 import app.tandemforactual.ui.generated.resources.server_back_up_first
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
@@ -263,18 +266,7 @@ private fun RemoveBudgetFromDeviceDialog(
     val authenticator = LocalDeviceAuthenticator.current
     val budgetName = state.selectedBudget.ifBlank { stringResource(Res.string.local_data_this_budget) }
     val keyStore = LocalBackgroundBudgetKeyStore.current
-    val removalCheck by produceState<RemoveBudgetCheck?>(null, state.selectedBudgetId) {
-        val budgetId = state.selectedBudgetId
-        val unsyncedPlanning = mobileSession.unsyncedPlanningRecords().filter { it.budgetId == budgetId }
-        value =
-            RemoveBudgetCheck(
-                mobileSession.removeBudgetBlocker(budgetId),
-                eraseLossSummary(unsyncedPlanning, budgetId),
-                mobileSession.planLossFor(budgetId).setAside,
-                mobileSession.mayLoseChanges(budgetId),
-                mobileSession.earlierCopiesWithChanges(setOf(budgetId)).isNotEmpty(),
-            )
-    }
+    val removalCheck = removeBudgetCheck(state, mobileSession)
     val blocker = removalCheck?.blocker
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_remove_title, budgetName),
@@ -299,21 +291,44 @@ private fun RemoveBudgetFromDeviceDialog(
         onDismissRequest = { if (!removing) onDismiss() },
         onConfirm = {
             onRemovingChange(true)
+            val budgetId = state.selectedBudgetId
+            val forget: suspend () -> Unit = { forgetBudgetHere(state, budgetId, authenticator, keyStore) }
             scope.launch {
-                val budgetId = state.selectedBudgetId
-                val error = mobileSession.removeBudgetFromDevice(budgetId, vault)
+                var error: UiText? = null
+                mobileSession.finishing(budgetId, notice = { error ?: uiText(Res.string.session_change_save_failed) }) { budget ->
+                    error = mobileSession.removeBudgetFromDevice(budget, vault)
+                    if (error == null) forget()
+                    error == null
+                }
                 onRemovingChange(false)
                 onDismiss()
-                if (error != null) {
-                    onError(error.load(state.namesHidden))
+                error?.let {
+                    onError(it.load(state.namesHidden))
                     return@launch
                 }
-                forgetBudgetHere(state, budgetId, authenticator, keyStore)
                 navigation.reset(AppRoute.BUDGET_CHOOSER)
             }
         },
     )
 }
+
+@Composable
+private fun removeBudgetCheck(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+): RemoveBudgetCheck? =
+    produceState<RemoveBudgetCheck?>(null, state.selectedBudgetId) {
+        val budgetId = state.selectedBudgetId
+        val unsyncedPlanning = mobileSession.unsyncedPlanningRecords().filter { it.budgetId == budgetId }
+        value =
+            RemoveBudgetCheck(
+                mobileSession.removeBudgetBlocker(budgetId),
+                eraseLossSummary(unsyncedPlanning, budgetId),
+                mobileSession.planLossFor(budgetId).setAside,
+                mobileSession.mayLoseChanges(budgetId),
+                mobileSession.earlierCopiesWithChanges(setOf(budgetId)).isNotEmpty(),
+            )
+    }.value
 
 @Composable
 private fun RemovalWarnings(
@@ -364,6 +379,8 @@ internal suspend fun forgetBudgetHere(
     state.cachedBudgetCatalogJson =
         encodeCachedBudgetCatalog(decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson).filterNot { it.budgetId == budgetId })
     state.planningInputsByBudget = state.planningInputsByBudget - budgetId
+    // Another budget may have been opened while this one was being removed.
+    if (state.selectedBudgetId != budgetId) return
     state.encryptedPassword = ""
     state.selectedBudget = ""
     state.selectedBudgetId = ""

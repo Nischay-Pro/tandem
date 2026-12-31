@@ -37,6 +37,7 @@ import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.importStatementTransactions
 import app.tandemforactual.ui.core.session.budget.saveFileImportFlip
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
@@ -272,17 +273,20 @@ internal fun StatementImportFlow(
                 onDismissed = { statementImport.pickedFile = null },
                 onApply = {
                     val items = review?.applyItems(actions).orEmpty()
+                    val budgetId = state.selectedBudgetId
+                    val password = state.encryptedPassword.takeIf(String::isNotBlank)
+                    val choice = statementImport.flipChoice()
                     scope.launch {
-                        val queued =
-                            mobileSession.budgetEdits.importStatementTransactions(
-                                state.selectedBudgetId,
-                                liveAccount.id,
-                                items,
-                                state.encryptedPassword.takeIf(String::isNotBlank),
-                            )
-                        if (queued) {
-                            statementImport.showDialog = false
-                            saveFlipChoice(statementImport, state, mobileSession, liveAccount.id)
+                        mobileSession.finishing(budgetId) { budget ->
+                            val queued =
+                                mobileSession.budgetEdits.importStatementTransactions(budget, liveAccount.id, items, password)
+                            if (queued) {
+                                statementImport.showDialog = false
+                                choice?.let { (type, flip) ->
+                                    mobileSession.budgetEdits.saveFileImportFlip(budget, liveAccount.id, type, flip, password)
+                                }
+                            }
+                            queued
                         }
                     }
                 },
@@ -290,23 +294,10 @@ internal fun StatementImportFlow(
     )
 }
 
-/** Saves the sign choice for the account's next file of this type, as Actual does when it imports one. */
-private suspend fun saveFlipChoice(
-    statementImport: StatementImportState,
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    accountId: String,
-) {
-    val type = statementFlipFileType(statementImport.pickedFile?.contents) ?: return
-    val flip = statementImport.flipSigns
-    if (statementImport.savedFlip == null || statementImport.savedFlip == flip) return
-    mobileSession.budgetEdits.saveFileImportFlip(
-        state.selectedBudgetId,
-        accountId,
-        type,
-        flip,
-        state.encryptedPassword.takeIf(String::isNotBlank),
-    )
+/** The file type and sign choice to keep for the account's next file of this type, as Actual does; null when unchanged. */
+private fun StatementImportState.flipChoice(): Pair<String, Boolean>? {
+    val type = statementFlipFileType(pickedFile?.contents) ?: return null
+    return (type to flipSigns).takeIf { savedFlip != null && savedFlip != flipSigns }
 }
 
 private fun StatementImportState.content(

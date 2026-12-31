@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
 import app.tandemforactual.ui.core.session.schedules.upcomingLength
 import app.tandemforactual.ui.core.state.AppState
@@ -68,6 +69,7 @@ import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_unit
 import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_unit_years
 import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_weeks
 import app.tandemforactual.ui.generated.resources.schedules_upcoming_length_years
+import app.tandemforactual.ui.generated.resources.session_upcoming_length_save_failed
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -150,9 +152,13 @@ internal fun UpcomingLengthCard(
     }
     UpcomingLengthDialog(choosing, budgetId, length, onDismiss = { choosing = false }) { picked ->
         choosing = false
+        val chosenIn = state.selectedBudgetId
+        val password = state.encryptedPassword.takeIf { it.isNotBlank() }
         scope.launch {
-            val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-            saveFailed = !mobileSession.setUpcomingLength(state.selectedBudgetId, picked, password)
+            saveFailed =
+                !mobileSession.finishingEdit(chosenIn, Res.string.session_upcoming_length_save_failed) { budget ->
+                    mobileSession.setUpcomingLength(budget, picked, password)
+                }
         }
     }
 }

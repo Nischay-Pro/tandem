@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.postedBillWaitingMessage
+import app.tandemforactual.ui.core.session.storageSwappedSinceAsked
 import app.tandemforactual.ui.core.session.transferSideWaitingMessage
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_bulk_nothing_to_change
@@ -60,7 +61,8 @@ private suspend fun TransactionController.bulkBatchLoop(
     var failed = false
     for ((index, chunk) in ids.chunked(BULK_BATCH_SIZE).withIndex()) {
         val readOnly = !progress.cancelled && index > 0 && host.refuseWriteInReadOnlyMode()
-        failed = readOnly || (!progress.cancelled && !bulkBatchStep(budgetId, chunk, run, progress, plan))
+        val stopped = readOnly || host.storageSwappedSinceAsked()
+        failed = stopped || (!progress.cancelled && !bulkBatchStep(budgetId, chunk, run, progress, plan))
         if (failed || progress.cancelled) break
     }
     return failed

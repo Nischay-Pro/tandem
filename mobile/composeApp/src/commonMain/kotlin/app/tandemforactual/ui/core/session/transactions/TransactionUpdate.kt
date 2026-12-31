@@ -50,6 +50,7 @@ import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.queuedTransactionEditToDiscardForNoOp
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.staleOrPostedBillMessage
+import app.tandemforactual.ui.core.session.storageSwappedSinceAsked
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
@@ -109,7 +110,7 @@ internal suspend fun TransactionController.updateTransaction(
         host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation))
         return false
     }
-    val localRepository = host.repository
+    val localRepository = host.repository.takeUnless { host.storageSwappedSinceAsked() }
     if (localRepository == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false

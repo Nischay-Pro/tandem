@@ -43,6 +43,9 @@ internal fun AppState.togglePinnedCategory(categoryId: String) {
     pinnedCategoryIds = pinned.joinToString("\u001f")
 }
 
-internal fun AppState.categoryPinKey(categoryId: String): String = "$selectedBudgetId:$categoryId"
+internal fun AppState.categoryPinKey(
+    categoryId: String,
+    budgetId: String = selectedBudgetId,
+): String = "$budgetId:$categoryId"
 
 internal fun categoryCountLabel(count: Int): UiText = count.coerceAtLeast(0).let { pluralUiText(Res.plurals.budget_category_count, it, it) }

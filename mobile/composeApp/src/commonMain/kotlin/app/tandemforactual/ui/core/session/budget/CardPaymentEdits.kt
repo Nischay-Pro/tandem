@@ -71,13 +71,13 @@ internal suspend fun BudgetEdits.dismissSignCheck(
     budgetId: String,
     finding: SignCheckFinding,
     encryptionPassword: String?,
-) {
+): Boolean {
     signFlags.put(budgetId, finding.accountId, null)
-    expectedResult {
+    return expectedResult {
         host.sendForBudget(budgetId) {
             host.apiClient.dismissBudgetSignCheck(budgetId, finding.accountId, finding.newestDate, encryptionPassword)
         }
-    }
+    }.isSuccess
 }
 
 /**

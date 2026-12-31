@@ -7,13 +7,17 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.SignCheckFinding
 import app.tandemforactual.data.actual.SignFlipReason
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.dismissSignCheck
 import app.tandemforactual.ui.core.session.budget.flipImportedSigns
 import app.tandemforactual.ui.core.session.budget.signCheck
+import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.isCreditCard
@@ -24,6 +28,8 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_cancel
+import app.tandemforactual.ui.generated.resources.session_change_failed
+import app.tandemforactual.ui.generated.resources.session_sign_flip_failed
 import app.tandemforactual.ui.generated.resources.session_undo
 import app.tandemforactual.ui.generated.resources.sign_check_card
 import app.tandemforactual.ui.generated.resources.sign_check_confirm
@@ -66,7 +72,7 @@ internal fun SignCheckNotice(
     LaunchedEffect(budgetId, account.id, isCard, mobileSession.transactionRecords) {
         finding = mobileSession.budgetEdits.signCheck(budgetId, account.id, isCard, password)
     }
-    val scope = mobileSession.sessionScope
+    val scope = rememberCoroutineScope()
     val name = maskedName(account.name)
     done?.let { flipped ->
         InlineMessage(
@@ -75,7 +81,7 @@ internal fun SignCheckNotice(
             actionLabel = stringResource(Res.string.session_undo).takeIf { !state.readOnlyMode },
             onAction = {
                 scope.launch {
-                    if (mobileSession.budgetEdits.flipImportedSigns(budgetId, flipped.finding, flipped.undoAutoFlip, password)) done = null
+                    if (mobileSession.flipSigns(budgetId, flipped.finding, flipped.undoAutoFlip, password)) done = null
                 }
             },
             onDismiss = { done = null },
@@ -89,7 +95,11 @@ internal fun SignCheckNotice(
         onAction = { confirming = true },
         onDismiss = {
             finding = null
-            scope.launch { mobileSession.budgetEdits.dismissSignCheck(budgetId, current, password) }
+            scope.launch {
+                mobileSession.finishing(budgetId, notice = { uiText(Res.string.session_change_failed) }) { budget ->
+                    mobileSession.budgetEdits.dismissSignCheck(budget, current, password)
+                }
+            }
         },
     )
     if (confirming) {
@@ -98,7 +108,7 @@ internal fun SignCheckNotice(
             confirming = false
             val chosen = autoFlip
             scope.launch {
-                if (mobileSession.budgetEdits.flipImportedSigns(budgetId, current, chosen, password)) {
+                if (mobileSession.flipSigns(budgetId, current, chosen, password)) {
                     done = SignFlipDone(current, chosen)
                     finding = null
                 }
@@ -135,3 +145,13 @@ private fun SignFlipConfirmDialog(
         onConfirm = onConfirm,
     )
 }
+
+private suspend fun TandemMobileSession.flipSigns(
+    budgetId: String,
+    finding: SignCheckFinding,
+    autoFlip: Boolean?,
+    password: String?,
+): Boolean =
+    finishingEdit(budgetId, Res.string.session_sign_flip_failed) { budget ->
+        budgetEdits.flipImportedSigns(budget, finding, autoFlip, password)
+    }

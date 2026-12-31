@@ -28,6 +28,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sharedbills.SuggestedPayments
 import app.tandemforactual.ui.feature.sharedbills.confirmShare
 import app.tandemforactual.ui.feature.sharedbills.dismissShare
+import app.tandemforactual.ui.feature.sharedbills.shareTarget
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shared_bills_marked_not_a_share
 import app.tandemforactual.ui.generated.resources.shared_bills_tagged_share
@@ -179,7 +180,7 @@ class SharedBillSuggestionsTest {
         runBlocking {
             seed()
 
-            assertTrue(session.confirmShare(state, bill, sam, payment))
+            assertTrue(session.confirmShare(state.shareTarget(), bill, sam, payment))
             assertEquals("#zzphone #sam", queuedNotes())
             assertEquals(ShareState.PAID, samsState())
             val notice = checkNotNull(session.transactions.undoNotice)
@@ -194,7 +195,7 @@ class SharedBillSuggestionsTest {
         runBlocking {
             seed()
 
-            assertFalse(session.confirmShare(state, bill, sam, payment.copy(id = "missing")))
+            assertFalse(session.confirmShare(state.shareTarget(), bill, sam, payment.copy(id = "missing")))
             val notice = checkNotNull(session.transactions.undoNotice)
             assertEquals(InlineMessageKind.ERROR, notice.kind)
             assertEquals(session.transactionWriteMessage, notice.message)
@@ -206,7 +207,7 @@ class SharedBillSuggestionsTest {
             val store = checkNotNull(session.planning.planningStore(budgetId))
             store.save(bill)
 
-            assertTrue(session.dismissShare(state, bill, "t1"))
+            assertTrue(session.dismissShare(state.selectedBudgetId, bill, "t1"))
             assertEquals(
                 listOf("t1"),
                 store
@@ -235,8 +236,8 @@ class SharedBillSuggestionsTest {
             val store = checkNotNull(session.planning.planningStore(budgetId))
             store.save(bill)
 
-            assertTrue(session.dismissShare(state, bill, "t1"))
-            assertTrue(session.dismissShare(state, bill, "t2"))
+            assertTrue(session.dismissShare(state.selectedBudgetId, bill, "t1"))
+            assertTrue(session.dismissShare(state.selectedBudgetId, bill, "t2"))
             assertEquals(
                 listOf("t1", "t2"),
                 store

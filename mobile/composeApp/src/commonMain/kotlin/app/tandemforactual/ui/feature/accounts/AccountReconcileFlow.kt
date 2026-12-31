@@ -6,16 +6,19 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.ACCOUNT_RECONCILIATION_PAGE_SIZE
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.toHundredths
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.ReconcileAdjustment
 import app.tandemforactual.ui.core.session.budget.canReconcileTicked
 import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_adjustment_note
+import app.tandemforactual.ui.generated.resources.session_reconcile_queue_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
@@ -34,26 +37,15 @@ internal fun AccountReconcileFlow(
     val clearedMinor = activity.clearedBalanceMinor
     val statementMinor = reconcile.statementBalance.toHundredths()
     val didReconcile: (Long, () -> Unit) -> Unit = { differenceMinor, closeAfterSuccess ->
+        val budgetId = state.selectedBudgetId
+        val ids = reconciliationCandidates.mapNotNull { it.recordId }.toSet()
+        val choices = reconcile.clearedChoices
         scope.launch {
-            val adjustment =
-                differenceMinor
-                    .takeIf { it != 0L }
-                    ?.let { ReconcileAdjustment(it, getString(Res.string.accounts_reconcile_adjustment_note), clearedMinor) }
-            if (
-                mobileSession.budgetEdits.markTransactionsReconciled(
-                    state.selectedBudgetId,
-                    liveAccount.id,
-                    reconciliationCandidates.mapNotNull { it.recordId }.toSet(),
-                    reconcile.clearedChoices,
-                    adjustment,
-                )
-            ) {
+            val reconciled =
+                mobileSession.reconcile(budgetId, liveAccount.id, ids, choices, differenceMinor, clearedMinor)
+            if (reconciled) {
                 // The stored balance arrives a moment later; until then a reopened sheet would offer the same difference.
                 activity.clearedBalanceMinor = statementMinor
-                mobileSession.transactionWriteMessage?.let {
-                    mobileSession.transactions.showNotice(it, state.selectedBudgetId, InlineMessageKind.INFO)
-                }
-                mobileSession.reportTransactionWriteMessage(null)
                 closeAfterSuccess()
             }
         }
@@ -89,3 +81,24 @@ internal fun AccountReconcileFlow(
         },
     )
 }
+
+private suspend fun TandemMobileSession.reconcile(
+    budgetId: String,
+    accountId: String,
+    ids: Set<String>,
+    choices: Map<String, Boolean>,
+    differenceMinor: Long,
+    clearedMinor: Long?,
+): Boolean =
+    finishing(budgetId, notice = { uiText(Res.string.session_reconcile_queue_failed) }) { budget ->
+        val adjustment =
+            differenceMinor
+                .takeIf { it != 0L }
+                ?.let { ReconcileAdjustment(it, getString(Res.string.accounts_reconcile_adjustment_note), clearedMinor) }
+        val done = budgetEdits.markTransactionsReconciled(budget, accountId, ids, choices, adjustment)
+        if (done) {
+            transactionWriteMessage?.let { transactions.showNotice(it, budget, InlineMessageKind.INFO) }
+            reportTransactionWriteMessage(null)
+        }
+        done
+    }

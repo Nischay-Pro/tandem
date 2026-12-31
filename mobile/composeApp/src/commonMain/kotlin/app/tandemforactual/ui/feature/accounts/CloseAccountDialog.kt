@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -139,14 +140,18 @@ private suspend fun closeAccount(
     liveAccount: LiveAccountSummary,
     transferAccountId: String,
     transferCategoryId: String?,
-): Boolean =
-    mobileSession.budgetEdits.closeBudgetAccount(
-        state.selectedBudgetId,
-        liveAccount.id,
-        transferAccountId.takeIf(String::isNotBlank),
-        transferCategoryId,
-        state.encryptedPassword.takeIf { it.isNotBlank() },
-    )
+): Boolean {
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    return mobileSession.finishing(state.selectedBudgetId) { budget ->
+        mobileSession.budgetEdits.closeBudgetAccount(
+            budget,
+            liveAccount.id,
+            transferAccountId.takeIf(String::isNotBlank),
+            transferCategoryId,
+            password,
+        )
+    }
+}
 
 /** Today's balance and the whole balance across every date, read from this device when the dialog opens. */
 @Composable

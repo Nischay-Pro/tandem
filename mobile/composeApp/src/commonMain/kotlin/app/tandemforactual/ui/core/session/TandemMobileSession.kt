@@ -165,6 +165,8 @@ internal class TandemMobileSession(
     override val sessionScope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     override val syncCoordinator: BudgetSyncCoordinator? get() = storage?.coordinator
 
+    val runningWork = RunningWork()
+
     var databaseGeneration by mutableStateOf(0)
         internal set
 

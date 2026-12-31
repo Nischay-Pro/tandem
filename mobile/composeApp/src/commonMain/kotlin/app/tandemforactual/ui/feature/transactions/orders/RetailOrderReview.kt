@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions.orders
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.orders.OrderMatch
 import app.tandemforactual.data.orders.OrderMatchKind
 import app.tandemforactual.data.orders.OrderMatching
@@ -8,11 +9,20 @@ import app.tandemforactual.data.orders.RetailOrder
 import app.tandemforactual.data.orders.orderApplication
 import app.tandemforactual.data.orders.retailerKey
 import app.tandemforactual.data.orders.suggestItemCategory
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
+import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.orderConfirmingWork
 import app.tandemforactual.ui.core.session.planning.learnRetailItemCategories
+import app.tandemforactual.ui.core.session.storageSwappedSinceAsked
 import app.tandemforactual.ui.core.session.transactions.applyOrderMatches
+import app.tandemforactual.ui.core.session.transactions.isSplit
 import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retail_orders_already_split
+import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
 
 /** A match the person is about to confirm: the transaction it goes to and the category for each of its items. */
 internal data class OrderPick(
@@ -44,10 +54,12 @@ internal suspend fun TandemMobileSession.orderPick(
     match: OrderMatch,
     transaction: OrderTransaction,
     learned: Map<String, Map<String, String>>,
+    budgetRules: List<BudgetRecordEntity> = ruleRecords,
 ): OrderPick {
     val retailer = learned[retailerKey(match.retailer)].orEmpty()
-    val rules = ruleRecords.mapNotNull { it.recordBody() }
-    val fallback = transaction.payeeId?.let { budgetEdits.suggestedCategoryForPayee(budgetId, it) } ?: transaction.categoryId
+    val rules = budgetRules.mapNotNull { it.recordBody() }
+    val fallback =
+        transaction.payeeId?.let { budgetEdits.suggestedCategoryForPayee(budgetId, it, budgetRules) } ?: transaction.categoryId
     return OrderPick(match, transaction, match.items.map { suggestItemCategory(it.name, retailer, rules, fallback) })
 }
 
@@ -70,4 +82,27 @@ internal suspend fun TandemMobileSession.confirmOrderPicks(
         }
     }
     return true
+}
+
+/** Confirms one looked-over match once a Confirm all under way has ended. */
+internal suspend fun TandemMobileSession.confirmReviewed(
+    budgetId: String,
+    pick: OrderPick,
+) = finishing(budgetId, failed = { false }) { budget ->
+    runningWork.awaitEnd(orderConfirmingWork(budget))
+    if (!confirmOrderPicks(budget, listOf(pick), learn = true)) sayNotConfirmed(budget, pick.transaction.id)
+}
+
+/** The sheet is closed by now and this page shows no banner, so what was not saved is said in a notice. */
+private suspend fun TandemMobileSession.sayNotConfirmed(
+    budgetId: String,
+    transactionId: String,
+) {
+    val message =
+        when {
+            storageSwappedSinceAsked() -> uiText(Res.string.session_budget_data_unavailable)
+            transactions.isSplit(budgetId, transactionId) -> uiText(Res.string.retail_orders_already_split)
+            else -> transactionWriteMessage
+        }
+    message?.let { transactions.showNotice(it, budgetId, InlineMessageKind.ERROR) }
 }

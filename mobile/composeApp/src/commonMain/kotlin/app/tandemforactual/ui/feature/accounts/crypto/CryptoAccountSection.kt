@@ -13,14 +13,11 @@ import app.tandemforactual.data.planning.CryptoMath
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.maskedAccountMoney
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -28,9 +25,9 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.feature.accounts.HoldingsAdjustmentDialog
+import app.tandemforactual.ui.feature.accounts.adjustAccountBalance
 import app.tandemforactual.ui.feature.accounts.rememberBalanceToday
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment_note
 import app.tandemforactual.ui.generated.resources.accounts_holdings_in_sync
 import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile
 import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile_detail
@@ -45,7 +42,6 @@ import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.WalletCards
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** A linked account's coins against its balance in Actual, with one tap to bring the balance to their value. */
@@ -147,21 +143,7 @@ private suspend fun TandemMobileSession.adjustBalanceWithUndo(
 ) {
     val budgetId = state.selectedBudgetId
     val transactionId = Uuid.random().toString()
-    val saved =
-        transactions.createTransaction(
-            budgetId = budgetId,
-            accountId = accountId,
-            payeeId = null,
-            categoryId = null,
-            amountText = state.formatAmount(adjustmentMinor),
-            dateText = platformTodayIsoDate(),
-            notes = getString(Res.string.accounts_balance_adjustment_note),
-            encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
-            displaySettings = state.budgetDisplaySettings,
-            transactionId = transactionId,
-            waitsForSend = true,
-        )
-    if (saved) {
+    adjustAccountBalance(state, accountId, adjustmentMinor, transactionId, waitsForSend = true) {
         transactions.showUndoNotice(uiText(Res.string.crypto_balance_updated), budgetId) {
             transactions.deleteTransaction(budgetId, transactionId)
         }

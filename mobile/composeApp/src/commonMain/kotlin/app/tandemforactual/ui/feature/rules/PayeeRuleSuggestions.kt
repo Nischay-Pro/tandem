@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
+import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
@@ -30,6 +31,7 @@ import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_all
 import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_some
 import app.tandemforactual.ui.generated.resources.rules_suggestion_names_hidden
 import app.tandemforactual.ui.generated.resources.rules_suggestion_title
+import app.tandemforactual.ui.generated.resources.session_rule_add_failed
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.CoroutineScope
@@ -159,7 +161,11 @@ internal fun PayeeRuleSuggestionsCard(
                         {
                             suggestion.toRuleDraft().toRequestBody { null }.getOrNull()?.let { body ->
                                 val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-                                scope.launch { mobileSession.budgetEdits.createBudgetRule(budgetId, body, password) }
+                                scope.launch {
+                                    mobileSession.finishingEdit(budgetId, Res.string.session_rule_add_failed) { budget ->
+                                        mobileSession.budgetEdits.createBudgetRule(budget, body, password)
+                                    }
+                                }
                             }
                         }
                     } else {

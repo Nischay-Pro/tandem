@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
+import app.tandemforactual.ui.core.session.storageSwappedSinceAsked
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.booleanValue
@@ -81,7 +82,7 @@ internal suspend fun TransactionController.createTransaction(
     if (refuseTransactionWrite(uiText(Res.string.session_add_transaction_wrong_account))) return false
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false
     val date = validNewTransactionDate(dateText, confirmedFutureDate) ?: return false
-    val localRepository = host.repository
+    val localRepository = host.repository.takeUnless { host.storageSwappedSinceAsked() }
     val coordinator = host.syncCoordinator
     if (localRepository == null || coordinator == null) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))

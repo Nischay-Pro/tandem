@@ -9,8 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SampleBudget
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.installSampleBudget
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -56,7 +58,10 @@ internal fun SampleBudgetSheet(
         opening = true
         failed = false
         scope.launch {
-            val budget = mobileSession.installSampleBudget(sample)
+            val budget =
+                mobileSession.finishing("", failed = { it == null }, notice = { uiText(Res.string.setup_sample_failed) }) {
+                    mobileSession.installSampleBudget(sample)
+                }
             opening = false
             if (budget == null) {
                 failed = true

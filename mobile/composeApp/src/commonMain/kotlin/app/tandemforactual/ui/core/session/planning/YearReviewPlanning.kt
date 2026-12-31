@@ -32,7 +32,8 @@ internal fun TandemMobileSession.saveYearReviewChoice(
     save: suspend YearReviewPlanning.() -> Boolean,
     then: (saved: Boolean) -> Unit = {},
 ) {
-    sessionScope.launch {
+    // The budget's database is taken now, so locking or switching it before the save starts doesn't lose the choice.
+    sessionScope.launch(planning.pinned(budgetId)) {
         val saved = planning.save()
         // A read-only budget has already said why it refused.
         if (!saved && planning.writeLock.reasonFor(budgetId) == null) {

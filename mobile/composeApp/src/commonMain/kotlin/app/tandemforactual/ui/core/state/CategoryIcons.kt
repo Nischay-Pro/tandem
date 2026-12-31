@@ -165,8 +165,9 @@ internal fun AppState.categoryIconChoice(categoryId: String): String? {
 internal fun AppState.setCategoryIconChoice(
     categoryId: String,
     choice: String,
+    budgetId: String = selectedBudgetId,
 ) {
-    val key = categoryPinKey(categoryId)
+    val key = categoryPinKey(categoryId, budgetId)
     val choices =
         categoryIconOverrides
             .split('\u001f')

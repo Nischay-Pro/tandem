@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.DiscoveredSchedule
@@ -21,12 +24,16 @@ import app.tandemforactual.ui.core.DATE_OP_FIELD
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
 import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.PAYEE_ID_FIELD
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.scheduleRepeatLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.rememberShortMonths
+import app.tandemforactual.ui.core.session.scheduleAddingWork
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -59,12 +66,14 @@ import app.tandemforactual.ui.generated.resources.schedules_discovery_intro
 import app.tandemforactual.ui.generated.resources.schedules_discovery_next
 import app.tandemforactual.ui.generated.resources.schedules_discovery_none
 import app.tandemforactual.ui.generated.resources.schedules_discovery_none_detail
+import app.tandemforactual.ui.generated.resources.schedules_discovery_partial
 import app.tandemforactual.ui.generated.resources.schedules_recurring_title
 import com.composables.icons.lucide.CalendarSearch
 import com.composables.icons.lucide.Circle
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -94,11 +103,14 @@ internal fun ScheduleDiscoverySheet(
     schedules: List<LiveScheduleSummary>,
     names: (DiscoveredSchedule) -> Pair<String, String>,
 ) {
+    val listed by rememberUpdatedState(schedules)
     LaunchedEffect(discovery.attempt) {
         if (!discovery.visible) return@LaunchedEffect
+        // What is still being added would be found again.
+        mobileSession.runningWork.awaitEnd(scheduleAddingWork(state.selectedBudgetId))
         val found = mobileSession.insights.discoverSchedules(state.selectedBudgetId, state.encryptedPassword.takeIf { it.isNotBlank() })
         discovery.failed = found == null
-        discovery.results = found?.filterNot { it.isScheduledBy(schedules) }
+        discovery.results = found?.filterNot { it.isScheduledBy(listed) }
     }
     val close = { if (!mobileSession.isPerformingBudgetAction) discovery.visible = false }
     TandemTaskSheet(visible = discovery.visible, onDismissRequest = close, onDismissed = {}) {
@@ -172,6 +184,8 @@ private fun DiscoveredScheduleList(
         )
     }
     budgetActionFeedbackMessage(mobileSession)
+    val running by mobileSession.runningWork.keys.collectAsState()
+    val busy = mobileSession.isPerformingBudgetAction || scheduleAddingWork(state.selectedBudgetId) in running
     val count = discovery.selected.size
     TandemActionButton(
         when (count) {
@@ -180,22 +194,36 @@ private fun DiscoveredScheduleList(
         },
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
-        enabled = count > 0 && !mobileSession.isPerformingBudgetAction,
-        loading = mobileSession.isPerformingBudgetAction,
+        enabled = count > 0 && !busy,
+        loading = busy,
     ) {
-        scope.launch {
-            state.submitting(DISCOVERY_FORM) {
-                discovery.addChosen { found ->
-                    mobileSession.schedules.manageBudgetSchedule(
-                        state.selectedBudgetId,
-                        Uuid.random().toString(),
-                        CREATE_ACTION,
-                        null,
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                        found.createFields(),
-                    )
-                }
-                true
+        scope.addSchedules(state, mobileSession, discovery)
+    }
+}
+
+/** Adds the chosen schedules, finishing though the sheet is left; says how many were added if not all of them. */
+private fun CoroutineScope.addSchedules(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    discovery: ScheduleDiscoveryState,
+) {
+    val budgetId = state.selectedBudgetId
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val chosen = discovery.selected.size
+    var added = 0
+    val failure = { pluralUiText(Res.plurals.schedules_discovery_partial, chosen, formatInteger(added), formatInteger(chosen)) }
+    launch {
+        state.submitting(DISCOVERY_FORM) {
+            mobileSession.finishing(budgetId, notice = failure) { budget ->
+                mobileSession.runningWork.once(scheduleAddingWork(budget)) {
+                    discovery.addChosen { found ->
+                        val id = Uuid.random().toString()
+                        mobileSession.schedules
+                            .manageBudgetSchedule(budget, id, CREATE_ACTION, null, password, found.createFields())
+                            .also { if (it) added++ }
+                    }
+                    added == chosen
+                } ?: true
             }
         }
     }

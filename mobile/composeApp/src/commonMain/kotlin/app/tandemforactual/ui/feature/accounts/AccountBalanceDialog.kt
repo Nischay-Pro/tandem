@@ -17,6 +17,8 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.transactionSaveFailure
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -43,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.accounts_balance_enter_number
 import app.tandemforactual.ui.generated.resources.accounts_balance_save
 import app.tandemforactual.ui.generated.resources.accounts_new_balance
 import app.tandemforactual.ui.generated.resources.accounts_update_balance
+import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
@@ -139,18 +142,33 @@ internal suspend fun TandemMobileSession.adjustAccountBalance(
     state: AppState,
     accountId: String,
     adjustmentMinor: Long,
-): Boolean =
-    transactions.createTransaction(
-        budgetId = state.selectedBudgetId,
-        accountId = accountId,
-        payeeId = null,
-        categoryId = null,
-        amountText = state.formatAmount(adjustmentMinor),
-        dateText = platformTodayIsoDate(),
-        notes = getString(Res.string.accounts_balance_adjustment_note),
-        encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
-        displaySettings = state.budgetDisplaySettings,
-    )
+    transactionId: String = Uuid.random().toString(),
+    waitsForSend: Boolean = false,
+    onSaved: () -> Unit = {},
+): Boolean {
+    val budgetId = state.selectedBudgetId
+    val amount = state.formatAmount(adjustmentMinor)
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val settings = state.budgetDisplaySettings
+    return finishing(budgetId, notice = { transactionSaveFailure() }) { budget ->
+        val saved =
+            transactions.createTransaction(
+                budgetId = budget,
+                accountId = accountId,
+                payeeId = null,
+                categoryId = null,
+                amountText = amount,
+                dateText = platformTodayIsoDate(),
+                notes = getString(Res.string.accounts_balance_adjustment_note),
+                encryptionPassword = password,
+                displaySettings = settings,
+                transactionId = transactionId,
+                waitsForSend = waitsForSend,
+            )
+        if (saved) onSaved()
+        saved
+    }
+}
 
 /** [account]'s balance from transactions dated today or earlier, as the device holds it. */
 @Composable
