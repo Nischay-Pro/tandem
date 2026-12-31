@@ -4,16 +4,18 @@ import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.DeviceCopyChanges
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetCopyReachedActual
-import app.tandemforactual.api.client.budgetEditApplied
+import app.tandemforactual.api.client.budgetEditSaved
 import app.tandemforactual.api.client.deviceCopyChanges
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.unsentWrites
+import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
+import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 
@@ -68,14 +70,18 @@ internal suspend fun TandemMobileSession.copyReachedActual(
         false
     }
 
-/** Whether the device's copy of [budgetId] applied the edit [operationId], or null when it can't be opened to tell. */
+/**
+ * Whether the device's copy of [budgetId] applied the edit [operationId], or null when it can't be opened to tell, or
+ * doesn't have it but was downloaded after [sentAt].
+ */
 internal suspend fun TandemMobileSession.copyApplied(
     budgetId: String,
     operationId: String,
     password: String?,
+    sentAt: Long = Long.MAX_VALUE,
 ): Boolean? =
     try {
-        apiClient.budgetEditApplied(budgetId, operationId, replayPassword(budgetId, password))
+        apiClient.budgetEditSaved(budgetId, operationId, replayPassword(budgetId, password), sentAt)
     } catch (_: TandemApiException) {
         null
     }
@@ -93,7 +99,9 @@ internal suspend fun TandemMobileSession.editsToReplay(
     val finished = mutableSetOf<String>()
     val writes =
         local.unsentWrites(budgetId) { write ->
-            val applied = copyApplied(budgetId, write.operationId, password)
+            val cutOff = write.recordType == BUDGET_MUTATION_RECORD && write.lastErrorCode == SEND_INTERRUPTED_ERROR_CODE
+            val sentAt = if (cutOff) write.updatedAtEpochMs else Long.MAX_VALUE
+            val applied = copyApplied(budgetId, write.operationId, password, sentAt)
             if (inActual && applied == true && write.recordType == SCHEDULE_ACTION_RECORD) finished += write.operationId
             applied != false
         }

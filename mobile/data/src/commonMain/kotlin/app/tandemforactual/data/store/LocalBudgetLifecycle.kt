@@ -30,7 +30,9 @@ suspend fun LocalBudgetRepository.unsentWrites(
     budgetWrites(budgetId).filter { it.status in UNSETTLED_WRITE_STATUSES }.map { write ->
         when {
             write.status !in INTERRUPTED_STATUSES && !(write.isTriedEdit() && mayBeApplied(write)) -> {
-                write.copy(updatedAtEpochMs = now())
+                // Judged as not applied, so the next send has nothing to check.
+                val judged = write.isTriedEdit() && write.lastErrorCode == SEND_INTERRUPTED
+                write.copy(lastErrorCode = write.lastErrorCode.takeUnless { judged }, updatedAtEpochMs = now())
             }
 
             write.recordType == TRANSACTION_RECORD_TYPE -> {

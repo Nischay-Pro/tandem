@@ -73,23 +73,31 @@ suspend fun LocalBudgetRepository.markBudgetMutationRejected(
         errorCode = errorCode,
     )
 
+/** With [keepsCutOffMark], a send cut off earlier stays marked: failing again doesn't show it never left. */
 suspend fun LocalBudgetRepository.returnBudgetMutationToQueue(
     operationId: String,
     errorCode: String,
+    keepsCutOffMark: Boolean = false,
 ): OutboxOperationEntity =
     updateBudgetMutationStatus(
         operationId = operationId,
         fromStatuses = setOf("sending"),
         status = LocalWriteStatus.QUEUED,
         errorCode = errorCode,
+        keepsCutOffMark = keepsCutOffMark,
     )
 
-suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(operationId: String): OutboxOperationEntity {
+/** With [savedOnDevice], the device's copy has the edit, so it stays marked as one Actual may have. */
+suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(
+    operationId: String,
+    savedOnDevice: Boolean = false,
+): OutboxOperationEntity {
     requireWritableOperation(operationId)
     return updateBudgetMutationStatus(
         operationId = operationId,
         fromStatuses = setOf("uncertain", "conflict"),
         status = LocalWriteStatus.QUEUED,
+        errorCode = SEND_INTERRUPTED.takeIf { savedOnDevice },
     )
 }
 
@@ -98,6 +106,7 @@ private suspend fun LocalBudgetRepository.updateBudgetMutationStatus(
     fromStatuses: Set<String>,
     status: LocalWriteStatus,
     errorCode: String? = null,
+    keepsCutOffMark: Boolean = false,
 ): OutboxOperationEntity =
     database.withWriteTransaction {
         requireIdentifier(operationId, "operationId")
@@ -107,12 +116,13 @@ private suspend fun LocalBudgetRepository.updateBudgetMutationStatus(
         if (operation.recordType != BUDGET_MUTATION_RECORD_TYPE || operation.status !in fromStatuses) {
             throw InvalidLocalWriteException("This budget mutation cannot move to the requested state")
         }
+        val code = if (keepsCutOffMark && operation.lastErrorCode == SEND_INTERRUPTED) SEND_INTERRUPTED else errorCode
         val updated =
             operation.copy(
                 status = status.name.lowercase(),
                 serverOperationId = if (status == LocalWriteStatus.COMMITTED) operation.operationId else operation.serverOperationId,
-                lastErrorCode = errorCode,
-                updatedAtEpochMs = now(),
+                lastErrorCode = code,
+                updatedAtEpochMs = if (code == SEND_INTERRUPTED) operation.updatedAtEpochMs else now(),
             )
         outbox.put(updated)
         updated

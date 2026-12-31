@@ -230,7 +230,7 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
         settleUnstartedHead(request)
         return false
     }
-    return true
+    return !holdCutOffEdit(request)
 }
 
 private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReorder) {
@@ -239,15 +239,7 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
     var createdCategoryId: String? = null
     var createdPayeeId: String? = null
     var createdAccountId: String? = null
-    val isRefreshOnlyRequest =
-        request.refreshOnly ||
-            request.kind in
-            setOf(
-                BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE,
-                BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
-                BudgetReorderKind.REFRESH_CATEGORY_CREATE,
-                BudgetReorderKind.REFRESH_CATEGORY_RENAME,
-            )
+    val isRefreshOnlyRequest = request.onlyRefreshes()
     val (moved, actionOutcome) =
         recordBudgetActionOutcome {
             host.withoutBudgetActionFeedback {

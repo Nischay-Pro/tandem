@@ -4,6 +4,7 @@ import androidx.room3.Insert
 import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Upsert
+import app.tandemforactual.data.store.SEND_INTERRUPTED
 
 interface OutboxWrites {
     @Query("DELETE FROM sync_outbox WHERE budgetId = :budgetId")
@@ -27,7 +28,7 @@ interface OutboxWrites {
     suspend fun put(operation: OutboxOperationEntity)
 
     @Query(
-        "UPDATE sync_outbox SET status = 'sending', attemptCount = attemptCount + 1, updatedAtEpochMs = :updatedAtEpochMs WHERE operationId = :operationId AND status = 'queued'",
+        "UPDATE sync_outbox SET status = 'sending', attemptCount = attemptCount + 1, updatedAtEpochMs = CASE WHEN lastErrorCode = '$SEND_INTERRUPTED' THEN updatedAtEpochMs ELSE :updatedAtEpochMs END WHERE operationId = :operationId AND status = 'queued'",
     )
     suspend fun markSending(
         operationId: String,
