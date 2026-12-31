@@ -143,6 +143,9 @@ Join [Tandem on Discord](https://discord.gg/cFBCySFqvn) for questions, help, and
 See the [FAQ](docs/faq.md#where-can-i-get-help) for where to report bugs, propose
 features, or report a security vulnerability privately.
 
+Tandem uses Weblate for translations. [Help translate Tandem](https://hosted.weblate.org/engage/tandem/)
+by translating or reviewing app text in your language.
+
 ## Build from source
 
 See [build instructions](docs/develop/build-from-source.md),
