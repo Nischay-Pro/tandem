@@ -238,7 +238,7 @@ private fun OrderItemRows(
         val name = categoryId?.let { categoryNames[it] }
         ListRow(
             item.name,
-            subtitle = name ?: stringResource(Res.string.retail_orders_keep_category),
+            subtitle = name?.let { maskedName(it) } ?: stringResource(Res.string.retail_orders_keep_category),
             trailing = state.maskedCurrency(shares[index] * sign),
             leading = categoryId?.let { state.categoryLeading(it, name.orEmpty()) } ?: RowLeading.Icon(ConceptIcons.category),
             options = ListRowOptions(dense = true, showChevron = false),

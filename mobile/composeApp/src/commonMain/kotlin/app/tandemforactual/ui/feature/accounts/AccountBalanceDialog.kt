@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.money.tabularTextStyle
 import app.tandemforactual.ui.design.sheets.SheetActions
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment
 import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment_note
 import app.tandemforactual.ui.generated.resources.accounts_balance_already
 import app.tandemforactual.ui.generated.resources.accounts_balance_enter_number
+import app.tandemforactual.ui.generated.resources.accounts_balance_in_credit
 import app.tandemforactual.ui.generated.resources.accounts_balance_save
 import app.tandemforactual.ui.generated.resources.accounts_new_balance
 import app.tandemforactual.ui.generated.resources.accounts_update_balance
@@ -65,6 +67,7 @@ internal fun AccountBalanceDialog(
     state: AppState,
     current: Long,
     saving: Boolean,
+    owesMoney: Boolean = false,
     onDismiss: () -> Unit,
     onSave: (adjustmentMinor: Long) -> Unit,
 ) {
@@ -95,6 +98,7 @@ internal fun AccountBalanceDialog(
                         it
                 }
                 BalanceAdjustmentText(state, target, adjustment)
+                CreditBalanceHint(owesMoney, target)
             }
         }
     }
@@ -118,6 +122,17 @@ internal fun BalanceDraftField(
         },
         { onDraftChange(it.orEmpty()) },
     )
+}
+
+/** Says that a positive balance on a loan or card is money in credit; the sign typed is never changed. */
+@Composable
+internal fun CreditBalanceHint(
+    owesMoney: Boolean,
+    balanceMinor: Long?,
+) {
+    if (owesMoney && balanceMinor != null && balanceMinor > 0) {
+        InlineMessage(stringResource(Res.string.accounts_balance_in_credit))
+    }
 }
 
 @Composable
@@ -195,7 +210,8 @@ internal fun AccountBalanceUpdate(
 ) {
     val current = rememberBalanceToday(state, mobileSession, account)
     val submit = rememberSubmitOnce()
-    AccountBalanceDialog(visible.value, state, current, submit.running, onDismiss = { visible.value = false }) { adjustment ->
+    val dismiss = { visible.value = false }
+    AccountBalanceDialog(visible.value, state, current, submit.running, account.kind.owesMoney, dismiss) { adjustment ->
         submit.attempt {
             if (mobileSession.adjustAccountBalance(state, account.id, adjustment)) visible.value = false
         }

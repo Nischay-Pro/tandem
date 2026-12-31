@@ -83,13 +83,7 @@ internal fun PlanningRecoveryKeyRows(
     val outcome = remember(budgetId) { RecoveryKeyOutcomeState() }
     val needsKey = planning.syncStatus == PlanningSyncStatus.NEEDS_RECOVERY_KEY
     RecoveryKeyRequests(state) { sheet = it }
-    val recoveryKey =
-        remember(budgetId, sheet, startOver.showingNewKey, keyVersion) { formatRecoveryKey(planning.keyring.recoveryKey(budgetId)) }
-    val recoveryKeyVersions by planning.keyring.recoveryKeyVersions.collectAsState()
-    val saved =
-        remember(budgetId, startOver.showingNewKey, keyVersion, recoveryKeyVersions[budgetId]) {
-            planning.keyring.recoveryKeySaved(budgetId)
-        }
+    val (recoveryKey, saved) = rememberShownRecoveryKey(planning, budgetId, sheet, startOver.showingNewKey, keyVersion)
     val useKey: (ByteArray) -> Unit = { key ->
         sheet = null
         scope.launch {
@@ -101,7 +95,7 @@ internal fun PlanningRecoveryKeyRows(
         }
     }
     if (needsKey) NeededKeyActions { sheet = it }
-    RecoveryKeyListRows(needsKey, saved) { sheet = it }
+    RecoveryKeyListRows(recoveryKey != null, saved) { sheet = it }
     RecoveryKeyOutcome(planning.keyring, budgetId, outcome)
     if (startOver.offered && !state.readOnlyMode) {
         DividerLine()
@@ -111,6 +105,7 @@ internal fun PlanningRecoveryKeyRows(
     RecoveryKeySheet(
         sheet == RecoveryKeySheetShown.KEY,
         recoveryKey,
+        needsKey,
         onUseKey = useKey,
         onScan = { sheet = RecoveryKeySheetShown.SCAN },
         onReplaceKey = {
@@ -128,7 +123,7 @@ internal fun PlanningRecoveryKeyRows(
         onDismiss = { sheet = null },
     )
     PairingSheets(sheet, budgetId, planning.keyring, state.biometricLockEnabled, useKey) { sheet = it }
-    SaveKeySheet(planning.keyring, budgetId, recoveryKey, startOver, sheet == RecoveryKeySheetShown.SAVE, state.biometricLockEnabled) {
+    SaveKeySheet(planning.keyring, budgetId, startOver, sheet == RecoveryKeySheetShown.SAVE, state.biometricLockEnabled) {
         keyVersion++
         sheet = null
     }
@@ -210,10 +205,10 @@ private fun PairingSheets(
     )
 }
 
-/** The key itself, a way to show it as a QR code once this device holds the shared key, and the reminder to save it. */
+/** The key itself, and once it's known to fit, a way to show it as a QR code and the reminder to save it. */
 @Composable
 private fun RecoveryKeyListRows(
-    needsKey: Boolean,
+    known: Boolean,
     saved: Boolean,
     onOpen: (RecoveryKeySheetShown) -> Unit,
 ) {
@@ -223,7 +218,7 @@ private fun RecoveryKeyListRows(
         leading = RowLeading.Icon(Lucide.KeyRound),
         onClick = { onOpen(RecoveryKeySheetShown.KEY) },
     )
-    if (!needsKey) {
+    if (known) {
         DividerLine()
         ListRow(
             stringResource(Res.string.recovery_key_qr_show),
@@ -232,7 +227,7 @@ private fun RecoveryKeyListRows(
             onClick = { onOpen(RecoveryKeySheetShown.QR) },
         )
     }
-    if (!saved && !needsKey) {
+    if (!saved && known) {
         DividerLine()
         SaveRecoveryKeyRow { onOpen(RecoveryKeySheetShown.SAVE) }
     }
@@ -293,7 +288,6 @@ private fun replacementProblem(outcome: PlanningKeyReplacement): StringResource?
 private fun SaveKeySheet(
     keyring: PlanningKeyring,
     budgetId: String,
-    recoveryKey: String,
     startOver: PlanningStartOverState,
     showingSave: Boolean,
     appLockOn: Boolean,
@@ -301,7 +295,10 @@ private fun SaveKeySheet(
 ) {
     SaveRecoveryKeySheet(
         showingSave || startOver.showingNewKey,
-        recoveryKey,
+        keyring
+            .storedRecoveryKey(budgetId)
+            ?.let(::formatRecoveryKey)
+            .orEmpty(),
         appLockOn,
         onSaved = {
             keyring.markRecoveryKeySaved(budgetId)

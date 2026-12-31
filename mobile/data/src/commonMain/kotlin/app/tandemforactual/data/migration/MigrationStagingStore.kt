@@ -50,6 +50,7 @@ class MigrationStagingStore(
         val headers = reader.readRow() ?: error("Empty CSV file")
         val resolved = source ?: detectAnyMigrationSource(headers) ?: error("Unrecognized CSV format")
         val parseRow = rowParserFor(resolved, headers, expectedCurrency, dateOrder)
+        requireMigrationColumns(headers, resolved)
         initSchema()
         val counters = StageCounters(maxWarnings)
         var succeeded = false

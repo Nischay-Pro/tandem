@@ -10,9 +10,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
+import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
+import app.tandemforactual.ui.core.ui.maskedNameOr
 import app.tandemforactual.ui.design.buttons.ActionButtonRow
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -24,6 +26,7 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.ChoicePickerContent
 import app.tandemforactual.ui.design.sheets.ChoicePickerSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_name
@@ -83,7 +86,7 @@ internal fun PayeeGroupCard(
             payees.firstOrNull { it.id == id }?.let { edit = edit.copy(added = edit.added + it) }
         }
         SectionCardBody {
-            TextFieldCard(stringResource(Res.string.accounts_name), edit.name ?: group.name, { edit = edit.copy(name = it) })
+            PayeeNameField(edit.name ?: group.name) { edit = edit.copy(name = it) }
             ActionButtonRow {
                 TandemActionButton(
                     stringResource(Res.string.rules_cleanup_merge_into, maskedName(result?.name ?: group.name)),
@@ -102,6 +105,21 @@ internal fun PayeeGroupCard(
             }
         }
     }
+}
+
+/** Hidden names stay dots until the field is being edited. */
+@Composable
+private fun PayeeNameField(
+    name: String,
+    onChange: (String) -> Unit,
+) {
+    var editing by remember { mutableStateOf(false) }
+    TextFieldCard(
+        stringResource(Res.string.accounts_name),
+        if (editing) name else maskedNameOr(name, ""),
+        { if (it != MASKED_NAME) onChange(it) },
+        TextFieldOptions(onFocusedChange = { editing = it }),
+    )
 }
 
 @Composable

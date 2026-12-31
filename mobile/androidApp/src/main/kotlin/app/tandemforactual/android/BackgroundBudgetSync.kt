@@ -186,11 +186,27 @@ class BackgroundBudgetSyncWorker(
             sharedBudgetId(preferences)
                 ?.takeIf { preferences["backgroundSyncEnabled"] == "true" || requested }
                 ?.takeUnless { ownedByAnotherServer(preferences, it) }
-        val storedSession = budgetId?.let { credentialStore.read() }?.takeIf { storedSessionIsActive(it, preferences) }
+        val storedSession =
+            budgetId
+                ?.let { signInFor(database, credentialStore, preferences) }
+                ?.takeIf { storedSessionIsActive(it, preferences) }
         if (budgetId != null && storedSession != null) {
             syncBudget(database, budgetId, storedSession, preferences, progress, attempt)
         }
     }
+
+    private suspend fun signInFor(
+        database: TandemDatabase,
+        credentialStore: AndroidDeviceCredentialStore,
+        preferences: Map<String, String>,
+    ): String? =
+        backgroundSignIn(
+            credentialStore,
+            told = preferences[LOST_SIGN_IN_TOLD] == "true",
+            markTold = { AppPreferencesStore(database).putValue(LOST_SIGN_IN_TOLD, it.toString()) },
+        ) {
+            syncFailureAlertAllowed(preferences).also { if (it) BudgetSystemNotifications.signInRequired(applicationContext) }
+        }
 
     private suspend fun syncBudget(
         database: TandemDatabase,

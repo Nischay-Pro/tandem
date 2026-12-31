@@ -29,7 +29,8 @@ internal class KeyringEntries(
 
     private fun read(): Map<String, String> =
         store?.let { stored ->
-            stored.read()?.let { json -> Json.parseToJsonElement(json).jsonObject.mapValues { it.value.jsonPrimitive.content } }.orEmpty()
+            val json = stored.readUnlessLost() ?: return@let emptyMap()
+            Json.parseToJsonElement(json).jsonObject.mapValues { it.value.jsonPrimitive.content }
         } ?: memory
 
     private fun write(keys: Map<String, String>) {

@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.automation.announceAfterSync
 import app.tandemforactual.ui.core.automation.budgetEventsAllowed
 import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
+import app.tandemforactual.ui.core.session.readUnlessLost
 import java.time.LocalDate
 import kotlin.time.DurationUnit
 import kotlin.time.toDuration
@@ -48,7 +49,7 @@ internal suspend fun announceSyncToTasker(
 internal fun backgroundPlanningSync(context: Context) =
     BackgroundPlanningSync(
         AndroidDeviceCredentialStore(context, PLANNING_KEY_STORE),
-        webDavPassword = { AndroidDeviceCredentialStore(context, BACKUP_WEBDAV_STORE).read() },
+        webDavPassword = { AndroidDeviceCredentialStore(context, BACKUP_WEBDAV_STORE).readUnlessLost() },
         openFolder = { location -> DevicePlanningFolder(PlanningFolderFiles(context, location.toUri())) },
         timeLimit = PLANNING_SYNC_TIME_LIMIT,
         now = System::currentTimeMillis,

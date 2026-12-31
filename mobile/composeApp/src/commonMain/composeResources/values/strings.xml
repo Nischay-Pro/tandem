@@ -123,6 +123,7 @@
     <string name="accounts_balance_adjustment_note">Balance adjustment</string>
     <string name="accounts_balance_already">That’s already the balance.</string>
     <string name="accounts_balance_enter_number">Enter the balance as a number.</string>
+    <string name="accounts_balance_in_credit">Saves as money in credit. Tap ± if you owe it.</string>
     <string name="accounts_balance_negative_a11y">Negative balance, %1$s</string>
     <string name="accounts_balance_owed">Balance owed</string>
     <string name="accounts_balance_save">Save</string>
@@ -3521,6 +3522,7 @@
     <string name="reconciled_edit_confirm">Edit anyway</string>
     <string name="reconciled_edit_message">This transaction was reconciled against a statement. Changing it can make the account stop matching that statement.</string>
     <string name="reconciled_edit_title">Edit a reconciled transaction?</string>
+    <string name="recovery_key_after_sync">The key shows here once planning details have synced.</string>
     <string name="recovery_key_copy">Copy key</string>
     <string name="recovery_key_detail">Planning details are encrypted. Enter this key on a new device. Keep it safe.</string>
     <string name="recovery_key_from_other_device">Key from another device</string>
@@ -5289,6 +5291,7 @@
     <string name="session_backup_problem_no_background_key">allow background sync for this encrypted budget</string>
     <string name="session_backup_problem_no_budget">open a budget to back it up</string>
     <string name="session_backup_problem_no_device_copy">open the budget in Tandem once so there’s a copy to back up</string>
+    <string name="session_backup_problem_passphrase_lost">set your backup passphrase again</string>
     <string name="session_backup_problem_signed_out">sign in to back up</string>
     <string name="session_backup_problem_webdav">the WebDAV upload failed</string>
     <string name="session_backup_problem_webdav_password">Tandem can’t read the WebDAV password. Set up WebDAV again.</string>

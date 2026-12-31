@@ -3,6 +3,7 @@ package app.tandemforactual.android.watch
 import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
 import app.tandemforactual.data.json.long
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.readUnlessLost
 import app.tandemforactual.watch.link.LinkCredentials
 import app.tandemforactual.watch.link.LinkKeyStore
 import java.util.Base64
@@ -101,7 +102,7 @@ internal class WatchLinkStore(
         withContext(io) {
             lock.withLock {
                 phoneFailures {
-                    val stored = secrets.read()?.let(::decodeLinks).orEmpty()
+                    val stored = secrets.readUnlessLost()?.let(::decodeLinks).orEmpty()
                     val links = stored.filterNot { it.expiredAt(clock()) }
                     if (links.size != stored.size) write(links)
                     block(links)

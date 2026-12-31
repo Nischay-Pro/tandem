@@ -2,6 +2,7 @@ package app.tandemforactual.android.watch
 
 import app.tandemforactual.android.WATCH_UNLINK_NOTICE_MS
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.LostDeviceCredentialException
 import app.tandemforactual.watch.link.LinkCredentials
 import java.security.KeyStoreException
 import java.security.ProviderException
@@ -52,6 +53,17 @@ class WatchLinkStoreTest {
     private val key = ByteArray(32) { it.toByte() }
 
     private fun store() = WatchLinkStore(secrets, { now }, { "Watch $it" }, Dispatchers.Unconfined)
+
+    @Test
+    fun lostLinksReadAsNoneAndANewLinkReplacesThem() {
+        secrets.failure = LostDeviceCredentialException()
+
+        assertNull(runBlocking { store().key("link-1") })
+        secrets.failure = null
+        runBlocking { store().store(LinkCredentials("link-1", key)) }
+
+        assertArrayEquals(key, runBlocking { store().key("link-1") })
+    }
 
     @Test
     fun keysLiveOnlyInsideTheSealedValue() {

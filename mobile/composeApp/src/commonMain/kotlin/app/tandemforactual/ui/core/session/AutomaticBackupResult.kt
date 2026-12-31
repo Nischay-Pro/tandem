@@ -9,6 +9,7 @@ import app.tandemforactual.ui.generated.resources.session_backup_problem_needs_p
 import app.tandemforactual.ui.generated.resources.session_backup_problem_no_background_key
 import app.tandemforactual.ui.generated.resources.session_backup_problem_no_budget
 import app.tandemforactual.ui.generated.resources.session_backup_problem_no_device_copy
+import app.tandemforactual.ui.generated.resources.session_backup_problem_passphrase_lost
 import app.tandemforactual.ui.generated.resources.session_backup_problem_signed_out
 import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav
 import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav_password
@@ -39,6 +40,7 @@ enum class BackupProblem(
     NO_DEVICE_COPY(Res.string.session_backup_problem_no_device_copy),
     NO_BACKGROUND_KEY(Res.string.session_backup_problem_no_background_key),
     NEEDS_PASSPHRASE(Res.string.session_backup_problem_needs_passphrase),
+    PASSPHRASE_LOST(Res.string.session_backup_problem_passphrase_lost),
     BACKUP(Res.string.session_backup_problem_backup),
     FOLDER(Res.string.session_backup_problem_folder),
     WEBDAV(Res.string.session_backup_problem_webdav),

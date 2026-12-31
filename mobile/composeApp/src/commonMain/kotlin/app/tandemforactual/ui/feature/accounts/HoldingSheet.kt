@@ -262,7 +262,6 @@ private fun HoldingFields(
                 edited()
                 onChange(draft.copy(name = it.take(NAME_LIMIT)))
             },
-            TextFieldOptions(keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)),
         )
     }
     FormNumberField(

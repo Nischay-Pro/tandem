@@ -6,6 +6,7 @@ import java.io.File
 import kotlin.io.path.createTempFile
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -376,5 +377,16 @@ class MigrationStagingTest {
             )
         }
         assertTrue(store.readPage(0L).isEmpty())
+    }
+
+    @Test
+    fun aFileWithoutTheExportsColumnsIsRefused() {
+        requireMigrationColumns(listOf("Account", "Date", "Outflow", "Inflow"), MigrationSource.YNAB)
+        requireMigrationColumns(listOf(" date ", "AMOUNT"), MigrationSource.MINT)
+        MigrationSource.entries.filter { it != MigrationSource.YNAB4 }.forEach { source ->
+            assertFailsWith<IllegalArgumentException> { requireMigrationColumns(listOf("Milk"), source) }
+        }
+        assertFailsWith<IllegalArgumentException> { requireMigrationColumns(listOf("Date", "Amount"), MigrationSource.YNAB) }
+        assertFails { Ynab4Importer.requireZipArchive("Milk".encodeToByteArray()) }
     }
 }

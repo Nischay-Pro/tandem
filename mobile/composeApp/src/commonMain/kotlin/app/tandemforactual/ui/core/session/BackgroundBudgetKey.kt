@@ -22,7 +22,7 @@ object BackgroundBudgetKey {
         budgetId: String,
     ): Boolean {
         if (store == null) return true
-        val kept = runCatching { store.read() }.getOrElse { return false }
+        val kept = runCatching { store.readUnlessLost() }.getOrElse { return false }
         return decode(kept)?.first != budgetId
     }
 }

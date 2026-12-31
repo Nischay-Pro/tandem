@@ -43,6 +43,7 @@ An automatic backup is skipped, and the status says why, when:
 - No budget is open, or this device is signed out.
 - The budget was never opened in Tandem, so there's no copy on the device.
 - The budget is end-to-end encrypted and has no backup passphrase. The status says _Automatic backups paused until a passphrase is set_.
+- The device can't read the saved passphrase any more. The status says _set your backup passphrase again_. See [When a saved sign-in or key can't be read](../security/app-lock.md#when-a-saved-sign-in-or-key-cant-be-read).
 - The budget is end-to-end encrypted and doesn't allow background sync. Turn on **Schedule background sync** in [Sync preferences](bank-connections.md#configurable-sync-intervals).
 
 When a backup fails, the status shows _Last backup failed_ and the reason, such as _Tandem can't reach the backup folder_.

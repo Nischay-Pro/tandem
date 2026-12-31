@@ -53,9 +53,13 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.sync_center_choose_budget_detail
@@ -311,24 +315,35 @@ private fun DownloadAgainDialog(
                 budgetId in mobileSession.replacedBudgets && mobileSession.hasVaultPlanning(budgetId),
             )
     }
-    val answer = check ?: return
-    if (answer.onlyKeepsPlans) {
+    val answer = check
+    if (answer?.onlyKeepsPlans == true) {
         ReplacedWithPlansDialog(onDismiss, onConfirm)
         return
     }
-    val (count, blocker, copyOnly, replacesEarlierCopy, unsyncedPlans) = answer
     val warnings =
-        listOfNotNull(
-            blocker?.resolve() ?: copyOnlyWarning(copyOnly),
-            stringResource(Res.string.sync_download_again_replaces_set_aside).takeIf { blocker == null && replacesEarlierCopy },
-        )
+        answer
+            ?.let { found ->
+                listOfNotNull(
+                    found.blocker?.resolve() ?: copyOnlyWarning(found.copyOnly),
+                    stringResource(Res.string.sync_download_again_replaces_set_aside)
+                        .takeIf { found.blocker == null && found.replacesEarlierCopy },
+                )
+            }.orEmpty()
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.sync_download_again_title),
-        message = downloadAgainMessage(count, blocked = blocker != null, onlyInCopy = copyOnly?.count != 0, unsyncedPlans),
+        message =
+            answer?.let { downloadAgainMessage(it.unsent, it.blocker != null, it.copyOnly?.count != 0, it.unsyncedPlans) }
+                ?: stringResource(Res.string.sync_download_again_lead),
         confirmLabel = stringResource(Res.string.sync_download_again_confirm),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
-        enabled = blocker == null,
-        content = { warnings.forEach { InlineMessage(it, InlineMessageKind.WARNING) } },
+        // Reading what only this device holds can wait on a server that doesn't answer, so the dialog opens first.
+        enabled = answer != null && answer.blocker == null,
+        content = {
+            if (answer == null) {
+                TandemLoadingIndicator(Modifier.size(TandemIconSize.medium), tandemPalette.accent, TandemSpacing.xxSmall)
+            }
+            warnings.forEach { InlineMessage(it, InlineMessageKind.WARNING) }
+        },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )

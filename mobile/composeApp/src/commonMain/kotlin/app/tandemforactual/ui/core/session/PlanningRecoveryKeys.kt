@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeys
+import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.flow.StateFlow
@@ -12,6 +13,9 @@ private const val RECOVERY_KEY_GROUP_DIGITS = 8
 internal interface RecoveryKeys {
     /** The secret that wraps the planning key for a budget without Actual encryption; share it to add a device. */
     fun recoveryKey(budgetId: String): ByteArray
+
+    /** The recovery key this device already holds, without making one. */
+    fun storedRecoveryKey(budgetId: String): ByteArray?
 
     fun setRecoveryKey(
         budgetId: String,
@@ -54,6 +58,8 @@ internal class StoredRecoveryKeys(
     override fun recoveryKey(budgetId: String): ByteArray =
         Base64.decode(entries.valueOrPut(entryName(budgetId)) { Base64.encode(PlanningCipher.newKey()) })
 
+    override fun storedRecoveryKey(budgetId: String): ByteArray? = entries.value(entryName(budgetId))?.let(Base64::decode)
+
     override fun setRecoveryKey(
         budgetId: String,
         key: ByteArray,
@@ -82,6 +88,20 @@ internal class StoredRecoveryKeys(
     override fun takeRecoveryKeyPrompt(budgetId: String): Boolean =
         entries.putIfChanged("recovery-prompted:$budgetId", PlanningKeys.keyId(recoveryKey(budgetId)))
 }
+
+/**
+ * The recovery key to show as this budget's: after a sync, or one kept from before that no sync has refused. None is made
+ * on a guess, since a new key would not open what is already shared.
+ */
+internal fun RecoveryKeys.fittingRecoveryKey(
+    budgetId: String,
+    status: PlanningSyncStatus,
+): String? =
+    when (status) {
+        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> null
+        PlanningSyncStatus.SYNCED -> recoveryKey(budgetId)
+        else -> storedRecoveryKey(budgetId)
+    }?.let(::formatRecoveryKey)
 
 /** Shows a recovery key as eight groups of eight hex digits, easy to read aloud or type. */
 internal fun formatRecoveryKey(key: ByteArray): String = key.toHexString().chunked(RECOVERY_KEY_GROUP_DIGITS).joinToString(" ")

@@ -12,6 +12,16 @@ fun detectAnyMigrationSource(headers: List<String>): MigrationSource? {
     }
 }
 
+/** Refuses a CSV without the columns every row of [source] is read from, so that nothing is made of it. */
+fun requireMigrationColumns(
+    headers: List<String>,
+    source: MigrationSource,
+) {
+    val columns = headers.map { it.trim().lowercase() }
+    val amounts = if (source == MigrationSource.YNAB) listOf("outflow", "inflow") else listOf("amount")
+    require(columns.containsAll(amounts + "date")) { "The file doesn't have this export's columns" }
+}
+
 private fun isYnabHeader(cols: Set<String>): Boolean = "outflow" in cols && "inflow" in cols && "payee" in cols
 
 private fun isFireflyHeader(cols: Set<String>): Boolean =

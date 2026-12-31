@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import app.tandemforactual.ui.core.session.fittingRecoveryKey
 import app.tandemforactual.ui.core.session.parseRecoveryKey
+import app.tandemforactual.ui.core.session.planning.PlanningController
 import app.tandemforactual.ui.core.ui.LockedRecoveryKey
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -30,10 +33,12 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.recovery_key_after_sync
 import app.tandemforactual.ui.generated.resources.recovery_key_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_from_other_device
 import app.tandemforactual.ui.generated.resources.recovery_key_incomplete
 import app.tandemforactual.ui.generated.resources.recovery_key_lost_device
+import app.tandemforactual.ui.generated.resources.recovery_key_needed
 import app.tandemforactual.ui.generated.resources.recovery_key_placeholder
 import app.tandemforactual.ui.generated.resources.recovery_key_replace
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_warning
@@ -49,7 +54,8 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun RecoveryKeySheet(
     visible: Boolean,
-    recoveryKey: String,
+    recoveryKey: String?,
+    needsKey: Boolean,
     onUseKey: (ByteArray) -> Unit,
     onScan: () -> Unit,
     onReplaceKey: () -> Unit,
@@ -72,7 +78,7 @@ internal fun RecoveryKeySheet(
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
-            RecoveryKeyText(recoveryKey, appLockOn, visible)
+            RecoveryKeyText(recoveryKey, needsKey, appLockOn, visible)
             TextFieldCard(
                 stringResource(Res.string.recovery_key_from_other_device),
                 entered,
@@ -108,13 +114,19 @@ internal fun RecoveryKeySheet(
     }
 }
 
-/** This device's recovery key in groups, behind the app lock check when the app lock is on. */
+/** This device's recovery key in groups, behind the app lock check when the app lock is on, or why there is none to show. */
 @Composable
 private fun RecoveryKeyText(
-    recoveryKey: String,
+    recoveryKey: String?,
+    needsKey: Boolean,
     appLockOn: Boolean,
     visible: Boolean,
 ) {
+    if (recoveryKey == null) {
+        val why = if (needsKey) Res.string.recovery_key_needed else Res.string.recovery_key_after_sync
+        InlineMessage(stringResource(why), InlineMessageKind.INFO)
+        return
+    }
     LockedRecoveryKey(appLockOn, visible) {
         Text(
             recoveryKey,
@@ -144,3 +156,17 @@ private fun ReplaceKeyButton(onReplaceKey: () -> Unit) {
 }
 
 private const val MAX_ENTERED_KEY_LENGTH = 80
+
+/** The key to show as this budget's, or null while none is known to fit, and whether it has been saved. */
+@Composable
+internal fun rememberShownRecoveryKey(
+    planning: PlanningController,
+    budgetId: String,
+    vararg changes: Any?,
+): Pair<String?, Boolean> {
+    val status = planning.syncStatus
+    val key = remember(budgetId, status, *changes) { planning.keyring.fittingRecoveryKey(budgetId, status) }
+    val versions by planning.keyring.recoveryKeyVersions.collectAsState()
+    val saved = remember(budgetId, key, versions[budgetId], *changes) { key != null && planning.keyring.recoveryKeySaved(budgetId) }
+    return key to saved
+}

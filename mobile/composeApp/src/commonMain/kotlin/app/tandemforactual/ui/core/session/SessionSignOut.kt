@@ -74,7 +74,7 @@ private suspend fun TandemMobileSession.signOutAndPurge(progress: SignOutProgres
     val store = credentialStore
     val storedCredential =
         try {
-            store?.let { withContext(Dispatchers.Default) { it.read() } }
+            store?.let { withContext(Dispatchers.Default) { it.readUnlessLost() } }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
