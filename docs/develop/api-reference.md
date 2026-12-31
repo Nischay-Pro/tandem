@@ -15,6 +15,7 @@ session token. The service asks Actual whether that session can open the budget.
 | `GET /extension/v1/capabilities`                              | API version, release version, commit and build date (`YYYY.M.0-local` for local builds), and features.                         |
 | `GET /extension/v1/budgets/{budgetId}/key`                    | The budget's wrapped planning key, or 404.                                                                                     |
 | `PUT /extension/v1/budgets/{budgetId}/key`                    | Store a wrapped key (`expectedKeyId` must match the current one, or `null` for the first).                                     |
+| `POST /extension/v1/budgets/{budgetId}/key/reset`             | Replace the wrapped key and delete stored planning messages. A mismatched `expectedKeyId` returns 409.                         |
 | `GET /extension/v1/budgets/{budgetId}/messages?after=&limit=` | Messages stored after a cursor, in the order the service stored them, with `cursor`, `hasMore` and the budget's Merkle `hash`. |
 | `POST /extension/v1/budgets/{budgetId}/messages`              | Store up to 500 sealed messages. Answers with how many were new and the new `hash`.                                            |
 

@@ -389,9 +389,15 @@ const sidebars: SidebarsConfig = {
     { type: "doc", id: "faq", label: "FAQ" },
     {
       type: "category",
-      label: "Contribute",
+      label: "Contributing",
       collapsed: true,
+      link: { type: "doc", id: "contributing" },
       items: [
+        {
+          type: "doc",
+          id: "develop/ai-contributions",
+          label: "AI contribution policy",
+        },
         {
           type: "doc",
           id: "develop/build-from-source",

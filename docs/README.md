@@ -126,6 +126,11 @@ Choose a page by what you need to do.
 
 ## Build and contribute
 
+Start with [Contributing to Tandem](contributing.md) for reporting
+issues, setting up development, and submitting patches.
+
+- [AI contribution policy](develop/ai-contributions.md)
+
 | Page                                                                | For                                                                   |
 | ------------------------------------------------------------------- | --------------------------------------------------------------------- |
 | [Build from source](develop/build-from-source.md)                   | Developers building the API, Android, Wear OS, or iOS apps.           |

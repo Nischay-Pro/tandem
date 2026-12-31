@@ -58,12 +58,12 @@ disposable database so the store's integration tests can run.
    fails, use its log and rerun the matching command from the workflow before
    changing code.
 
-For Markdown-only changes, CI runs the documentation and formatting checks
-and validates the pull request title and description (see
-[Pull requests](pull-requests.md)). Changes that include a file other than
-Markdown run the full suite. On `main`, CI compares a commit with the last
-`main` commit that passed the full suite, not with the previous push, so a
-Markdown-only commit never hides code that failed or was never tested.
+For docs-only changes, CI runs the documentation and formatting checks
+and validates the pull request title and description. The docs-only paths
+are Markdown files, `docs/features.yml`, `docs/images/`, and `website/`.
+Changes outside those paths trigger the full suite, including conditional
+platform jobs. On `main`, CI compares against the last commit that passed
+the full suite so a docs-only push still catches untested code changes.
 
 ## Static checks
 

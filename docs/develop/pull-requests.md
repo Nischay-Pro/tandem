@@ -77,11 +77,16 @@ no UI.
 
 ## Code and attribution
 
+- **The submitting contributor owns the change.** Human-written and
+  AI-generated patches go through the same review and testing. The contributor
+  must understand and verify the entire change and is responsible for its
+  correctness, security, maintainability, and licensing. See the
+  [AI contribution policy](ai-contributions.md).
 - **Keep code comments minimal.** Put the reasoning in the commit message or PR
   description instead.
-- **No tool attribution.** Don't add `Co-Authored-By` trailers or "Generated
-  with" footers to commits or descriptions. The author is responsible for the
-  whole change and should be able to explain every line.
+- **Keep the description about the change.** Tool disclosure is not required.
+  Leave tool and model names, tool attribution, and attribution trailers out
+  of the description. Credit the submitting contributor for the work.
 
 ## What CI checks
 
@@ -91,8 +96,9 @@ description is edited. The description check fails when:
 
 - `## Summary` or `## Testing` is missing, empty or still holds the template
   hints
-- it contains attribution, such as a "Generated with" footer, a
-  `Co-Authored-By` trailer or an assistant's name.
+- it contains a recognized tool or model name, a tool-related term matched
+  by the checker, a "Generated with" footer, a `Co-Authored-By` trailer, or
+  a robot emoji. The checker scans the entire description, including comments.
 
 Dependabot can't write these sections, so the `Maintenance: Dependabot PR description`
 workflow replaces its description with a Summary (the "Bumps …" line) and a

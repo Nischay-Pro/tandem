@@ -1,9 +1,11 @@
 # App and server versioning
 
-The app syncs budgets with Actual directly and is tested against one Actual
-release at a time (see [Actual compatibility](../concepts/actual-compatibility.md)).
-When Actual changes its sync protocol or schema, update the pinned release, the
-recorded fixtures and the compatibility script together.
+The app syncs budgets with Actual directly. The compatibility suite runs
+core round trips against the primary pinned release and also runs OpenID
+and offline convergence scenarios against the previous pinned release.
+Tandem's support policy covers the three latest Actual releases. See
+[Actual compatibility tests](actual-compatibility-tests.md) for the test
+matrix and the steps for updating the pins and fixtures.
 
 ## Extension sync
 
