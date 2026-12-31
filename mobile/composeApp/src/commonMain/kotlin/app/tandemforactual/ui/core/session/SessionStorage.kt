@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.api.client.lockBudget
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
@@ -7,8 +8,10 @@ import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.ui.core.MILLIS_PER_SECOND
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -50,6 +53,12 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             if (syncCompleteBudgetId == budgetId) syncCompleteBudgetId = null
             replaced
         }
+    // At once, so what waits isn't unknown until a sync gets to it.
+    sessionScope.launch {
+        // A sign-out erases what would be read.
+        snapshotFlow { isSigningOut }.first { !it }
+        budgetQueue.restoreBudgetReorderQueue()
+    }
     val watched = earlierCopies.watchedVault
     // A vault that isn't saved says nothing about the one on the device.
     watchVaultPlans(budgetId, database.takeIf { saved })

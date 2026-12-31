@@ -105,6 +105,8 @@ internal data class BudgetSyncOverview(
     val failed: Boolean,
     val waiting: Int,
     val needsReview: Int,
-    /** Whether the copy has been read, so [waiting] includes what only it holds. */
+    /** Whether the copy, and for the open budget its queue, has been read, so [waiting] is complete. */
     val counted: Boolean = true,
+    /** Whether that is still being read. */
+    val checking: Boolean = !counted,
 )

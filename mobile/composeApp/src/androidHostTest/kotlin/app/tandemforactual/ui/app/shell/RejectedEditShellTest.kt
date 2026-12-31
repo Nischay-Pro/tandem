@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
@@ -26,6 +27,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EncryptedActualServer
 import app.tandemforactual.ui.core.session.SEALED_COPY_PASSWORD
 import app.tandemforactual.ui.core.session.planning.loadDraftPhoto
@@ -55,15 +57,19 @@ import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.discard_changes_confirm
 import app.tandemforactual.ui.generated.resources.discard_changes_dismiss
+import app.tandemforactual.ui.generated.resources.session_transaction_added
 import app.tandemforactual.ui.generated.resources.sync_rejected_edit
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_new
 import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_review
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_discarded
 import app.tandemforactual.ui.generated.resources.templates_save_transaction
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.runBlocking
 import org.jetbrains.compose.resources.StringResource
@@ -113,6 +119,11 @@ class RejectedEditShellTest {
         assertFilled(write)
         saveIntoSavings()
         assertReplacedOnce()
+        assertLandedOn(AppRoute.HOME)
+        awaitUntil {
+            val notices = checkNotNull(device).session.transactions.undoNotices
+            notices.any { it.message == uiText(Res.string.session_transaction_added) }
+        }
     }
 
     @Test
@@ -130,6 +141,52 @@ class RejectedEditShellTest {
         }
         saveIntoSavings()
         assertReplacedOnce()
+        assertLandedOn(AppRoute.SYNC_CENTER)
+    }
+
+    @Test
+    fun replacingOneOfTwoRejectedEntriesGoesBackAndKeepsTheOther() {
+        val write = startWithARejectedEntry(AppRoute.SYNC_CENTER, alsoNotes = "Fuel")
+        review(write)
+        tap(Res.string.sync_rejected_edit)
+        assertFilled(write)
+
+        saveIntoSavings()
+
+        assertLandedOn(AppRoute.SYNC_CENTER)
+        awaitUntil { checkNotNull(device).session.pendingWrites.count { it.status == "rejected" } == 1 }
+        composeTestRule.runOnIdle {
+            val left = checkNotNull(device).session.pendingWrites.single { it.status == "rejected" }
+            assertTrue("Fuel" in left.patchJson)
+        }
+    }
+
+    @Test
+    fun aFormRestoredAfterItsEntryWasStoredClosesPastTheReviewPage() {
+        val write = startWithARejectedEntry(AppRoute.SYNC_CENTER)
+        review(write)
+        tap(Res.string.sync_rejected_edit)
+        assertFilled(write)
+
+        // The app ends between storing the replacement and closing the form.
+        runBlocking {
+            val id = composeTestRule.runOnIdle { state.ensureSubmissionId() }
+            assertTrue(checkNotNull(device).save(savings, "Groceries", replaces = write.operationId, operationId = id))
+        }
+        restoration.emulateSavedInstanceStateRestore()
+
+        assertLandedOn(AppRoute.SYNC_CENTER)
+    }
+
+    @Test
+    fun removingARejectedEntryByHandStillSaysItWasDiscarded() {
+        val write = startWithARejectedEntry(AppRoute.SYNC_CENTER)
+        review(write)
+
+        tap(Res.string.sync_rejected_remove_new)
+        tap(Res.string.sync_rejected_remove_new)
+
+        awaitUntil { composeTestRule.onAllNodes(discardedHeading()).fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test
@@ -318,6 +375,23 @@ class RejectedEditShellTest {
         }
     }
 
+    private fun review(write: OutboxOperationEntity) {
+        composeTestRule.runOnIdle {
+            state.selectedConflictOperationId = write.operationId
+            navigation.open(AppRoute.UNCERTAIN_WRITE)
+        }
+        awaitUntil { shell.backStack.last().route == AppRoute.UNCERTAIN_WRITE }
+    }
+
+    private fun discardedHeading() = hasText(runBlocking { getString(Res.string.sync_uncertain_heading_discarded) }, substring = true)
+
+    /** The form is gone, [pages] are left as they were before the review page, and nothing reads as discarded. */
+    private fun assertLandedOn(vararg pages: AppRoute) {
+        awaitUntil { shell.backStack.none { it.route == AppRoute.NEW_TRANSACTION } }
+        composeTestRule.runOnIdle { assertEquals(pages.toList(), shell.backStack.map { it.route }) }
+        composeTestRule.onAllNodes(discardedHeading()).assertCountEquals(0)
+    }
+
     private fun awaitUntil(done: () -> Boolean) {
         composeTestRule.waitUntil(OFFLINE_WAIT_MILLIS) {
             composeTestRule.waitForIdle()
@@ -329,6 +403,7 @@ class RejectedEditShellTest {
         page: AppRoute = AppRoute.HOME,
         splitLines: List<NewSplitPart>? = null,
         amount: String = "-12.50",
+        alsoNotes: String? = null,
     ): OutboxOperationEntity {
         val write =
             runBlocking {
@@ -336,7 +411,7 @@ class RejectedEditShellTest {
                 phone.open()
                 checking = phone.account("Checking")
                 savings = phone.account("Savings")
-                phone.rejected(checking, splitLines, amount)
+                phone.rejected(checking, splitLines, amount, alsoNotes)
             }
         device = devices.single()
         restoration.setContent { device?.let { Shell(it, page) } }

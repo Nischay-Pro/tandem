@@ -79,6 +79,15 @@ internal class EncryptedActualServer(
             },
         )
 
+    /** What devices changed, in the order it arrived, as `dataset.column`. */
+    @Synchronized
+    fun received(): List<String> =
+        messages.values.map { envelope ->
+            val data =
+                if (envelope.isEncrypted) key.decrypt(SyncProtocol.decodeEncryptedData(envelope.content)) else envelope.content
+            SyncProtocol.decodeMessage(data).let { "${it.dataset}.${it.column}" }
+        }
+
     private fun MockRequestHandleScope.synced(body: ByteArray) =
         if (syncFails) respond("", HttpStatusCode.InternalServerError) else respond(sync(body))
 

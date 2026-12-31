@@ -284,6 +284,7 @@ internal class BudgetActions(
                     }
                 haptics.performResult(created)
                 if (created) {
+                    navigation.leaveReplacedEntry()
                     receiptPhoto?.let { keepReceiptPhoto(transactionId, it) }
                     state.lastTransactionAccountId = state.newTransactionAccountId
                     if (addAnother) {

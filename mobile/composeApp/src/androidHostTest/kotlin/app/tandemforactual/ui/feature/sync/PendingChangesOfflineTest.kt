@@ -6,18 +6,23 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.ui.core.MASKED_NAME
 import app.tandemforactual.ui.core.NETWORK_ERROR_CODE
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.session.ChangedCopy
 import app.tandemforactual.ui.core.session.SyncPresentationState
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.pendingTransactionWrite
+import app.tandemforactual.ui.core.session.refreshUnsentInCopy
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -30,7 +35,7 @@ class PendingChangesOfflineTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+    private var session = TandemMobileSession(TandemApiClient(), null, { 0L })
     private val state = AppState().apply { selectedBudgetId = "budget-1" }
     private val navigation =
         AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
@@ -73,12 +78,58 @@ class PendingChangesOfflineTest {
 
     @Test
     fun anEmptyQueueOfflineIsNotCalledUpToDate() {
+        readingWhatWaits()
         session.isServerReachable = false
         show()
 
         composeTestRule.onNodeWithText("Nothing waiting to sync.").assertExists()
         composeTestRule.onNodeWithText("Every change on this device is in Actual.").assertDoesNotExist()
     }
+
+    @Test
+    fun aCopyThatCannotBeReadIsNeitherCalledUpToDateNorStillBeingChecked() {
+        readingWhatWaits(ChangedCopy(readable = false))
+        session.isServerReachable = true
+        show()
+
+        composeTestRule.onNodeWithText("Saved on this device").assertExists()
+        composeTestRule.onNodeWithText("Couldn’t read the changes on this device.").assertExists()
+        composeTestRule.onNodeWithText("Nothing waiting to sync.").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Checking status").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Every change on this device is in Actual.").assertDoesNotExist()
+    }
+
+    @Test
+    fun aWaitingChangeIsStillCountedWhenTheCopyCannotBeRead() {
+        readingWhatWaits(ChangedCopy(readable = false))
+        session.pendingWrites = listOf(pendingTransactionWrite())
+        show()
+
+        composeTestRule.onNodeWithText("1 WAITING TO SYNC").assertExists()
+    }
+
+    @Test
+    fun aLaterReadThatWorksReplacesTheNoticeThatTheCopyCouldNotBeRead() {
+        val copy = ChangedCopy(changes = 0, readable = false)
+        readingWhatWaits(copy)
+        session.isServerReachable = true
+        show()
+        composeTestRule.onNodeWithText("Couldn’t read the changes on this device.").assertExists()
+
+        copy.readable = true
+        runBlocking { session.refreshUnsentInCopy("budget-1") }
+
+        composeTestRule.onNodeWithText("All caught up.").assertExists()
+        composeTestRule.onNodeWithText("Couldn’t read the changes on this device.").assertDoesNotExist()
+    }
+
+    /** A session that has read what waits, as the app does on opening a budget. */
+    private fun readingWhatWaits(files: ActualBudgetFiles? = null) =
+        runBlocking {
+            session = TandemMobileSession(TandemApiClient(budgetFiles = files), null, { 0L })
+            session.budgetQueue.restoreBudgetReorderQueue()
+            session.refreshUnsentInCopy("budget-1")
+        }
 
     @Test
     fun changesOnlyTheCopyHoldsAreCountedInARowUnderTheListedOnes() {

@@ -35,11 +35,13 @@ import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.platform.ShakeListener
 import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.UnsentRead
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.reviewEditCount
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.session.shownStatus
+import app.tandemforactual.ui.core.session.unsentRead
 import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -216,9 +218,20 @@ internal fun mainCloudStatus(
             budgetChangesWaitingForConnection = mobileSession.budgetQueue.budgetMutationsWaitingForConnection(state.selectedBudgetId),
         )
     val status = resolved.savedOnlyHereWhen(state.selectedBudgetId in mobileSession.replacedBudgets)
-    // Until the copy has been read, nothing says it holds nothing unsent.
-    val unread = status == MainCloudStatus.SYNCED && state.selectedBudgetId !in mobileSession.unsentInCopy
-    return (if (unread) MainCloudStatus.SYNCING else status).offlineWhen(deviceOffline)
+    return status.onceAllRead(mobileSession, state.selectedBudgetId).offlineWhen(deviceOffline)
+}
+
+/** Until the queue and the copy have been read, nothing says they hold nothing unsent. */
+private fun MainCloudStatus.onceAllRead(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+): MainCloudStatus {
+    if (this != MainCloudStatus.SYNCED) return this
+    return when (mobileSession.unsentRead(budgetId)) {
+        UnsentRead.DONE -> this
+        UnsentRead.FAILED -> MainCloudStatus.SAVED_HERE
+        UnsentRead.UNDER_WAY -> MainCloudStatus.SYNCING
+    }
 }
 
 /** Switch budget can be the only page, with nothing behind it for a back button to lead to. */

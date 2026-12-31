@@ -102,7 +102,8 @@ private fun ChangeHistoryContent(
         changeFilterItem(filter) { filter = it }
         changeHistoryStaleItem(loaded.unreachable && history != null)
         waitingChangeItems(waiting, state, mobileSession, rowSources) { confirmingGroup = it }
-        changeHistoryStatusItems(history, loading, visible.isEmpty() && waiting.isEmpty)
+        val queueRead = mobileSession.budgetQueue.budgetQueueLoaded
+        changeHistoryStatusItems(history, loading, visible.isEmpty() && waiting.isEmpty, queueRead)
         changeSetItems(visible) { set ->
             val thisDevice = if (set.extension) extension?.node else history?.deviceNode
             ChangeRow(

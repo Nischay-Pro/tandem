@@ -15,4 +15,6 @@ internal data class AppNavigation(
     val afterSignIn: () -> Unit = { reset(AppRoute.BUDGET_CHOOSER) },
     /** Whether an open transaction form holds changes that a new one would drop. */
     val hasUnsavedDraft: () -> Boolean = { false },
+    /** Drops the rejected entry's review page from under the form that has just stored its replacement. */
+    val leaveReplacedEntry: () -> Unit = {},
 )

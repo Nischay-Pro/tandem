@@ -110,6 +110,8 @@ internal fun LazyListScope.changeHistoryStatusItems(
     history: BudgetChangeHistory?,
     loading: Boolean,
     isEmpty: Boolean,
+    /** An empty list says nothing while waiting changes may still be unread. */
+    queueRead: Boolean,
 ) {
     when {
         loading && (history == null || isEmpty) -> {
@@ -126,7 +128,7 @@ internal fun LazyListScope.changeHistoryStatusItems(
             }
         }
 
-        isEmpty -> {
+        isEmpty && queueRead -> {
             item(key = "empty") {
                 EmptyStateCard(stringResource(Res.string.sync_history_empty_title), stringResource(Res.string.sync_history_empty_detail))
             }

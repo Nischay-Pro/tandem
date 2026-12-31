@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.session.EncryptedActualServer
 import app.tandemforactual.ui.core.session.SEALED_COPY_PASSWORD
 import app.tandemforactual.ui.core.session.observeLocalRecords
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
+import app.tandemforactual.ui.core.session.withSynchronizationLock
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NewSplitPart
@@ -131,6 +132,36 @@ class NewTransactionOfflineTest {
             device.awaitSent()
             assertEquals(1, transactionsOnTheServer())
             assertTrue(device.session.signOutAndClearLocalData())
+        }
+
+    /** The send gets its turn while the sign-out is still finding out that it has to be refused. */
+    @Test
+    fun aSendThatComesUpDuringARefusedSignOutStillGoesOut() =
+        withAccount { device, account ->
+            val turn = CompletableDeferred<Unit>()
+            val taken = CompletableDeferred<Unit>()
+            val holding =
+                launch(Dispatchers.Default) {
+                    device.session.withSynchronizationLock {
+                        taken.complete(Unit)
+                        turn.await()
+                    }
+                }
+            taken.await()
+            assertTrue(device.save(account, "Groceries"))
+            // The sign-out's check for waiting changes stops here, so it stays under way.
+            val queue = device.session.budgetQueue
+            queue.budgetQueueRestoreMutex.lock()
+            val signingOut = async(Dispatchers.Default) { device.session.signOutAndClearLocalData() }
+            device.awaitUntil { device.session.isSigningOut }
+            turn.complete(Unit)
+            holding.join()
+            delay(SETTLE_MILLIS)
+            queue.budgetQueueRestoreMutex.unlock()
+
+            assertFalse(signingOut.await())
+            device.awaitSent()
+            assertEquals(1, transactionsOnTheServer())
         }
 
     @Test

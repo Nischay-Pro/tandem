@@ -10,12 +10,20 @@ import app.tandemforactual.api.client.createBudgetCategory
 import app.tandemforactual.api.client.createBudgetCategoryGroup
 import app.tandemforactual.api.client.signInWithPassword
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.replaceBudgetMutationQueue
 import app.tandemforactual.ui.TestDatabases
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SKIP_ACTION
+import app.tandemforactual.ui.core.session.BudgetReorderKind
+import app.tandemforactual.ui.core.session.BudgetReorderQueueState
+import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.SplitDeleteFlowTest.FilesOnDisk
 import app.tandemforactual.ui.core.session.SplitDeleteFlowTest.PlainActualServer
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetMutationItem
+import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
+import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.pendingTransactionWrite
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -172,6 +180,41 @@ class ChangeHistoryOfflineTest {
         queue(first.copy(status = "committed"), second.copy(status = "committed"))
         waitFor("Insurance")
         composeTestRule.waitUntil(10_000) { shown("Waiting to send") == 0 }
+    }
+
+    @Test
+    fun aQueueNotReadYetIsNeverShownAsAnEmptyHistory() {
+        val session =
+            runBlocking {
+                val phone = TandemApiClient(http = server.http, budgetFiles = FilesOnDisk())
+                phone.signInWithPassword(URL, "test", "Phone")
+                val hidden =
+                    QueuedBudgetReorder(
+                        budgetId = BUDGET_ID,
+                        scopeId = "group-everyday",
+                        kind = BudgetReorderKind.HIDE_CATEGORY,
+                        itemId = "category-groceries",
+                        targetId = null,
+                        desiredOrder = emptyList(),
+                        encryptionPassword = null,
+                        operationId = "hide-groceries",
+                    )
+                val metadata = encodeBudgetReorderQueueMetadata(BudgetReorderQueueState().enqueue(hidden))
+                LocalBudgetRepository(database) { 1_000L }.replaceBudgetMutationQueue(listOf(budgetMutationItem(hidden)), metadata)
+                val session = databases.track(TandemMobileSession(phone, database, { System.currentTimeMillis() }))
+                session.insights.fetchNewerChanges(BUDGET_ID, null)
+                // Holds the read of the stored queue back.
+                session.budgetQueue.budgetQueueRestoreMutex.lock()
+                session
+            }
+        show(session)
+        composeTestRule.waitForIdle()
+        assertEquals(0, shown("No changes yet"))
+        assertEquals(0, shown("Waiting to send"))
+
+        session.budgetQueue.budgetQueueRestoreMutex.unlock()
+
+        waitFor("Waiting to send")
     }
 
     private fun waiting(maskNames: Boolean): TandemMobileSession {

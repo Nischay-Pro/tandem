@@ -24,6 +24,8 @@ import app.tandemforactual.ui.core.session.ChangedCopy
 import app.tandemforactual.ui.core.session.PlansAtRisk
 import app.tandemforactual.ui.core.session.SetAsideVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.core.session.refreshUnsentInCopy
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -166,6 +168,19 @@ class PlansSavedOnlyHereTest {
         composeTestRule.onAllNodes(hasText("Delete") and isEnabled()).onFirst().performClick()
 
         composeTestRule.waitUntil(5_000) { session.transactions.undoNotice != null }
+    }
+
+    @Test
+    fun aCopyThatCannotBeReadIsNotCountedAsNoPendingChanges() {
+        val session = sessionWith(ChangedCopy(readable = false))
+        runBlocking {
+            session.budgetQueue.restoreBudgetReorderQueue()
+            session.refreshUnsentInCopy(state.selectedBudgetId)
+        }
+
+        show { LocalDataScreen(state, session, navigation) }
+
+        composeTestRule.onNodeWithText("Couldn’t read the changes on this device.").assertExists()
     }
 
     @Test

@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.syncRecovery
+import app.tandemforactual.ui.core.session.unsentRead
 import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -41,7 +42,7 @@ internal fun SyncCenterOverview(
         sample = isDemoBudgetId(state.selectedBudgetId),
         attentionCount = work.attentionCount,
         waitingCount = work.waitingCount,
-        waitingKnown = state.selectedBudgetId in mobileSession.unsentInCopy,
+        unsentRead = mobileSession.unsentRead(state.selectedBudgetId),
         isSyncing = mobileSession.isSyncing,
         connection =
             SyncConnection(

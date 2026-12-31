@@ -9,7 +9,9 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.VAULTS_WITH_UNSENT_EDITS_KEY
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.saveFileImportFlip
+import kotlin.test.assertEquals
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.toList
@@ -171,6 +173,32 @@ class BudgetCopyStateTest {
             assertTrue(rows.last().locked)
             assertNull(rows.last().lastSyncedAtEpochMs)
             assertEquals(listOf("budget-1"), copy.opened)
+        }
+
+    @Test
+    fun aCopyReplacedUnderItsReadIsReadAgain() =
+        runBlocking {
+            val copy = ChangedCopy()
+            var failures = 1
+            val files =
+                object : ActualBudgetFiles by copy {
+                    override fun open(budgetId: String) = if (failures-- > 0) error("The copy was replaced") else copy.open(budgetId)
+                }
+            val session = session(withPendingWrite = false, files = files)
+            session.budgetQueue.restoreBudgetReorderQueue()
+
+            session.refreshUnsentInCopy("budget-1")
+
+            assertEquals(UnsentRead.DONE, session.unsentRead("budget-1"))
+        }
+
+    @Test
+    fun theOpenBudgetsRowIsNotCountedBeforeItsQueueIsRead() =
+        runBlocking {
+            val session = session(withPendingWrite = false, files = ChangedCopy(changes = 0, apart = true))
+            session.budgets = shown
+
+            assertFalse(session.budgetSyncOverview("budget-1").first { it.open }.counted)
         }
 
     @Test

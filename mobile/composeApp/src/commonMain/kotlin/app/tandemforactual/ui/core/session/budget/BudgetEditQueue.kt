@@ -54,7 +54,8 @@ internal class BudgetEditQueue(
     /** Held while an edit is sent, and to keep any from being sent. */
     internal val sendMutex = Mutex()
 
-    internal var budgetQueueLoaded = false
+    /** False until the stored queue is read, when its being empty says nothing about what waits. */
+    internal var budgetQueueLoaded by mutableStateOf(false)
 
     internal val budgetQueueRestoreMutex = Mutex()
 }

@@ -8,8 +8,11 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.persistBudgetReorderQueueMutation
 import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
@@ -73,6 +76,9 @@ class QueueRestoreRebindTest {
         runBlocking {
             queueInBoth()
             session.bindEncryptedBudgetDatabase(VAULT_BUDGET, vault)
+            // Opening reads the queue at once; the read held here is a later one.
+            withTimeout(WAIT_MILLIS) { while (!session.budgetQueue.budgetQueueLoaded) delay(POLL_MILLIS) }
+            session.budgetQueue.budgetQueueLoaded = false
             val restore = holding(vaultReads, METADATA_READ) { session.budgetQueue.restoreBudgetReorderQueue() }
             val lock = launch(Dispatchers.Default) { session.bindEncryptedBudgetDatabase(VAULT_BUDGET, null) }
             awaitBound(null)
@@ -142,6 +148,45 @@ class QueueRestoreRebindTest {
             assertEquals(listOf(MAIN_EDIT, NEW_EDIT), shown())
             assertEquals(listOf(MAIN_EDIT, NEW_EDIT), queued(main))
         }
+
+    @Test
+    fun theStoredQueueIsReadAsSoonAsOtherStorageIsOpened() =
+        runBlocking {
+            queueInBoth()
+
+            session.bindEncryptedBudgetDatabase(VAULT_BUDGET, vault)
+            awaitShown(VAULT_EDIT)
+            session.bindEncryptedBudgetDatabase(VAULT_BUDGET, null)
+            awaitShown(MAIN_EDIT)
+
+            assertEquals(1, session.waitingEditCount(MAIN_BUDGET))
+        }
+
+    @Test
+    fun aPlainBudgetWithAnUnsentEditStaysWhileAnotherBudgetIsUnlocked() =
+        runBlocking {
+            queueInBoth()
+            session.bindEncryptedBudgetDatabase(VAULT_BUDGET, vault)
+
+            assertEquals(1, session.unsentChangeCount(MAIN_BUDGET))
+        }
+
+    @Test
+    fun aChangeBeingSentWhenTheQueueIsReadIsRecoveredOnceTheSendIsOver() =
+        runBlocking {
+            queueInBoth()
+            assertTrue(repository(main).beginBudgetMutation(MAIN_EDIT))
+            session.budgetQueue.sendMutex.lock()
+
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            assertEquals(SENDING_STATUS, repository(main).findWrite(MAIN_EDIT)?.status)
+            session.budgetQueue.sendMutex.unlock()
+
+            withTimeout(WAIT_MILLIS) { while (repository(main).findWrite(MAIN_EDIT)?.status == SENDING_STATUS) delay(POLL_MILLIS) }
+        }
+
+    private suspend fun awaitShown(operationId: String) =
+        withTimeout(WAIT_MILLIS) { while (shown() != listOf(operationId)) delay(POLL_MILLIS) }
 
     private suspend fun save(budgetId: String) =
         session.budgetQueue.persistBudgetReorderQueueMutation { it.enqueue(move(NEW_EDIT, budgetId)) }

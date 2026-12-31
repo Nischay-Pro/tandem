@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.SyncRecovery
+import app.tandemforactual.ui.core.session.UnsentRead
 import app.tandemforactual.ui.core.session.syncRecovery
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -32,11 +33,13 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_center_not_synced_yet
+import app.tandemforactual.ui.generated.resources.sync_conflict_checking
 import app.tandemforactual.ui.generated.resources.sync_error_what_went_wrong
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import app.tandemforactual.ui.generated.resources.sync_needs_review
 import app.tandemforactual.ui.generated.resources.sync_now
 import app.tandemforactual.ui.generated.resources.sync_pending_detail_replaced
+import app.tandemforactual.ui.generated.resources.sync_pending_unreadable
 import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.sync_status_error_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_error_title
@@ -96,15 +99,15 @@ internal fun SyncOverviewCard(
     onSyncNow: (() -> Unit)?,
     onPendingClick: () -> Unit,
     onReviewClick: () -> Unit,
-    /** False until the copy has been read, so [waitingCount] can't yet say nothing is unsent. */
-    waitingKnown: Boolean = true,
+    /** Unless [UnsentRead.DONE], a [waitingCount] of 0 can't say there is none. */
+    unsentRead: UnsentRead = UnsentRead.DONE,
 ) {
     val momentTemplates = syncMomentFormatTemplates()
     val status =
         if (sample) {
             sampleStatusPresentation()
         } else {
-            val upToDateSince = lastSyncedAtEpochMs.takeIf { waitingKnown }
+            val upToDateSince = lastSyncedAtEpochMs.takeIf { unsentRead == UnsentRead.DONE }
             syncStatusPresentation(isSyncing, connection, syncError, attentionCount, waitingCount, upToDateSince)
         }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
@@ -128,7 +131,13 @@ internal fun SyncOverviewCard(
         if (syncError != null) {
             SyncErrorDetails(syncError, status.color)
         }
-        SyncSummaryCard(waitingCount, attentionCount, onPendingClick, onReviewClick)
+        SyncSummaryCard(
+            waitingCount.takeIf { it > 0 || unsentRead == UnsentRead.DONE },
+            unsentRead == UnsentRead.FAILED,
+            attentionCount,
+            onPendingClick,
+            onReviewClick,
+        )
         if (sample) return@Column
         val cannotSync = syncError != null || (connection.budgetReplaced && connection.serverReachable)
         val recovers = cannotSync && !isSyncing && syncRecovery != SyncRecovery.RETRY
@@ -359,7 +368,8 @@ private fun SyncErrorDetails(
 /** Pending changes and needs-review rows with their counts. */
 @Composable
 private fun SyncSummaryCard(
-    waitingCount: Int,
+    waitingCount: Int?,
+    unreadable: Boolean,
     attentionCount: Int,
     onPendingClick: () -> Unit,
     onReviewClick: () -> Unit,
@@ -372,6 +382,7 @@ private fun SyncSummaryCard(
             title = stringResource(Res.string.sync_summary_pending),
             detail =
                 when (waitingCount) {
+                    null -> stringResource(if (unreadable) Res.string.sync_pending_unreadable else Res.string.sync_conflict_checking)
                     0 -> stringResource(Res.string.sync_summary_pending_none)
                     else -> pluralStringResource(Res.plurals.sync_summary_pending_detail, waitingCount, waitingCount)
                 },
@@ -400,7 +411,7 @@ private fun SyncSummaryRow(
     color: androidx.compose.ui.graphics.Color,
     title: String,
     detail: String,
-    count: Int,
+    count: Int?,
     onClick: (() -> Unit)?,
 ) {
     val palette = tandemPalette
@@ -416,25 +427,20 @@ private fun SyncSummaryRow(
             icon,
             contentDescription = null,
             modifier = Modifier.size(TandemIconSize.large),
-            tint = if (count > 0) color else palette.muted,
+            tint = if ((count ?: 0) > 0) color else palette.muted,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(title, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
             Text(detail, color = palette.muted, fontSize = TandemTypography.caption)
         }
-        Text(
-            count.toString(),
-            color =
-                if (count >
-                    0
-                ) {
-                    color
-                } else {
-                    palette.muted
-                },
-            fontSize = TandemTypography.body,
-            fontWeight = FontWeight.SemiBold,
-        )
+        if (count != null) {
+            Text(
+                count.toString(),
+                color = if (count > 0) color else palette.muted,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
         if (onClick != null) {
             Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }

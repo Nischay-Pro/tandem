@@ -20,10 +20,11 @@ import app.tandemforactual.data.store.importBudgetWrites
 import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.dropQueuedChanges
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.settleAppliedEdit
-import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.planning.folderMemoryPrefix
 import app.tandemforactual.ui.core.session.planning.withoutExchanging
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
@@ -67,9 +68,7 @@ internal suspend fun TandemMobileSession.eraseBudgetFromDevice(
         budgetStorage?.takeIf { it.budgetId == budgetId }?.database,
     ).distinct().forEach { it.planningRecordDao().deleteBudget(budgetId) }
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
-    if (budgetQueue.budgetReorderQueue.moves.any { it.budgetId == budgetId }) {
-        budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
-    }
+    budgetQueue.dropQueuedChanges(budgetId)
     mainStorage?.repository?.removeBudget(budgetId)
     mainStorage?.database?.let { database -> expectedResult { database.emptyLog() } }
     apiClient.removeBudget(budgetId)
@@ -120,7 +119,7 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
     mainStorage?.database?.planningRecordDao()?.deleteBudget(budgetId)
     planning.keyring.forget(budgetId)
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
-    budgetQueue.updateBudgetReorderQueue { it.withoutBudget(budgetId) }
+    budgetQueue.dropQueuedChanges(budgetId)
     mainStorage?.repository?.removeBudget(budgetId)
     vault?.delete(budgetId)
     markVaultUnsentEdits(budgetId, unsent = false)
@@ -132,12 +131,14 @@ private suspend fun TandemMobileSession.forgetDeletedBudget(
 
 /** Edits to [budgetId] on this device that Actual doesn't have yet. */
 internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): Int {
-    val saved = repository?.let { store -> UNSYNCED_TRANSACTION_WRITE_STATUSES.sumOf { store.countWrites(budgetId, it) } } ?: 0
+    budgetQueue.restoreBudgetReorderQueue()
+    // A plain budget's edits stay in main storage while another budget's is open.
+    val stores = listOfNotNull(mainStorage, budgetStorage).map { it.repository }.distinct()
+    val saved = stores.sumOf { store -> UNSYNCED_TRANSACTION_WRITE_STATUSES.sumOf { store.countWrites(budgetId, it) } }
     val queued = budgetQueue.pendingBudgetMutationsFor(budgetId)
     val uncounted =
-        queued.map { it.operationId }.distinct().count {
-            repository?.findWrite(it)?.status !in
-                UNSYNCED_TRANSACTION_WRITE_STATUSES
+        queued.map { it.operationId }.distinct().count { operationId ->
+            stores.none { it.findWrite(operationId)?.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
         }
     return saved + uncounted
 }
@@ -218,6 +219,8 @@ private suspend fun TandemMobileSession.setCopyAside(
         apiClient.retireBudget(budgetId)
         mainStorage?.repository?.removeBudget(budgetId, keeping = if (opened != null) emptyList() else replay)
         if (opened != null) {
+            // The queue of main storage may have been read again before its rows of this budget went.
+            budgetQueue.dropQueuedChanges(budgetId)
             if (!carried) vault?.deleteCurrent(budgetId)
             markVaultUnsentEdits(budgetId, unsent = replay.isNotEmpty())
         }
