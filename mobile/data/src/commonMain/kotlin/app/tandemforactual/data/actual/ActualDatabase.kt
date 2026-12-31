@@ -18,6 +18,9 @@ class ActualDatabase(
 
     /** What this budget's server does in a month too short for a date; null until its Actual release is known. */
     var shortMonths: ShortMonths? = null
+
+    /** [ActualRelease.percentSplitsAddUp] of this budget's server; off while its release is unknown. */
+    var percentSplitsAddUp = false
     private var closed = false
     private val statements = LinkedHashMap<String, SQLiteStatement>()
 

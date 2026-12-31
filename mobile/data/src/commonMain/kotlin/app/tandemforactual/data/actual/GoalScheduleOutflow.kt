@@ -149,11 +149,19 @@ internal class GoalScheduleOutflow(
                 "${ActualMonths.add(end, LINKED_SEARCH_MONTHS)}-01",
             )
         return linked
-            .filter { nearby.isNotEmpty() }
+            .filter { nearby.isNotEmpty() && !tooEarly(nearby, it.date) }
             .map { nearestOccurrence(nearby, it.date) }
             .filter { it >= start && it < end }
             .toSet()
     }
+
+    /** Whether [date] is over half an interval before the first of [nearby], in a release that ignores such a payment. */
+    private fun tooEarly(
+        nearby: List<String>,
+        date: String,
+    ): Boolean =
+        budget.tooEarlyPaymentsIgnored && nearby.size > 1 &&
+            GoalMonths.daysBetween(nearby[0], date) * 2 > GoalMonths.daysBetween(nearby[1], nearby[0])
 
     private fun add(
         monthIndex: Int,

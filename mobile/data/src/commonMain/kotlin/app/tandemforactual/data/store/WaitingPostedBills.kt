@@ -3,6 +3,7 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.actual.SCHEDULE_POST_DATE_FIELD
 import app.tandemforactual.data.actual.SCHEDULE_POST_TRANSACTION_ID_FIELD
+import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -89,7 +90,10 @@ internal class PostedBills(
 ) {
     private val open = forecastSchedules(schedules, rules).associateBy { it.id }
     private val simulated by lazy {
-        ForecastRules(rules, schedules, FormulaBudget(emptyList(), categories, emptyList(), payees, accounts, emptyList(), ""))
+        // Records carry no release; a date marked for short months tells that the budget follows 27.1.
+        val follows27 = schedules.any { ShortMonths.markedIn(it["date"]) == ShortMonths.LAST_DAY }
+        val budget = FormulaBudget(emptyList(), categories, emptyList(), payees, accounts, emptyList(), "")
+        ForecastRules(rules, schedules, budget, follows27)
     }
     private val transferAccounts = transferAccountsByPayee(payees)
     private val offBudget = accounts.filter { it.isOffBudget() }.mapNotNullTo(HashSet()) { it.field("id") }

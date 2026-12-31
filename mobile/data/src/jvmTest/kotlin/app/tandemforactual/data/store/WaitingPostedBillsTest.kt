@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.queued.WaitingActivity
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,8 +10,10 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
@@ -144,6 +147,37 @@ class WaitingPostedBillsTest {
         assertEquals("checking", (bill["account"] as JsonPrimitive).content)
         assertEquals(JsonArray(emptyList()), bill["subtransactions"])
         assertTrue(bills.transaction("none", "bill-2", "2026-11-25") == null)
+    }
+
+    @Test
+    fun aPercentageSplitAddsUpInABudgetThatFollows27_1() {
+        val shares =
+            listOf(1, 2).joinToString(",") {
+                """{"op":"set-split-amount","field":"amount","value":50,"options":{"splitIndex":$it,"method":"fixed-percent"}}"""
+            }
+        val rule =
+            """{"id":"halves","stage":null,"conditionsOp":"and",""" +
+                """"conditions":[{"op":"is","field":"payee","value":"landlord","type":"id"}],"actions":[$shares]}"""
+        val monthly = """{"start":"2026-11-25","frequency":"monthly"}"""
+        val marked = """{"start":"2026-11-25","frequency":"monthly","${ShortMonths.MARK}":"${ShortMonths.LAST_DAY.name}"}"""
+
+        fun lines(date: String): List<Long> {
+            val schedule =
+                Json
+                    .parseToJsonElement(SCHEDULE.replace("-90000", "-90001"))
+                    .jsonObject
+                    .let { JsonObject(it + ("date" to Json.parseToJsonElement(date))) }
+            val bills =
+                PostedBills(listOf(schedule), listOf(Json.parseToJsonElement(rule).jsonObject), emptyList(), emptyList(), emptyList())
+            val bill = assertNotNull(bills.transaction("s1", "bill-1", "2026-11-25"))
+            return bill.getValue("subtransactions").jsonArray.map {
+                it.jsonObject
+                    .getValue("amount")
+                    .jsonPrimitive.long
+            }
+        }
+        assertEquals(listOf(-45_000L, -45_001L), lines(marked))
+        assertEquals(listOf(-45_000L, -45_000L), lines(monthly))
     }
 
     @Test

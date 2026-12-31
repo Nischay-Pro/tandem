@@ -6,7 +6,9 @@ import app.tandemforactual.data.actual.create
 import app.tandemforactual.data.actual.post
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
@@ -38,12 +40,14 @@ class ScheduleReleaseTest {
             assertNull(budget.db.shortMonths)
             budget.refreshProjection(TODAY)
             assertEquals(ShortMonths.LAST_DAY, budget.db.shortMonths)
+            assertTrue(budget.db.percentSplitsAddUp)
             assertEquals("27.1.0", budget.remembered())
 
             server.actualVersion = "26.12.3"
             phone.readServerVersions()
             budget.refreshProjection(TODAY)
             assertEquals(ShortMonths.SKIP, budget.db.shortMonths)
+            assertFalse(budget.db.percentSplitsAddUp)
             assertEquals("26.12.0", budget.remembered())
             phone.close()
         }
@@ -75,6 +79,7 @@ class ScheduleReleaseTest {
             val budget = phone.budget("group")
             budget.snapshot(TODAY)
             assertNull(budget.db.shortMonths)
+            assertEquals(ActualRelease.newest.percentSplitsAddUp, budget.db.percentSplitsAddUp)
             assertNull(budget.remembered())
             assertEquals(ActualRelease.newest, phone.requireServer().knownRelease)
             assertEquals(ActualRelease.newest, phone.requireServer().actualRelease())

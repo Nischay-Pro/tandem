@@ -13,7 +13,7 @@ class UnsupportedRuleException(
  * split actions. Formula and template actions are refused rather than approximated.
  */
 class ActualRuleEngine(
-    db: ActualDatabase,
+    private val db: ActualDatabase,
     private val insertPayee: (String) -> String,
 ) {
     private val source = BudgetRuleSource(db)
@@ -81,7 +81,10 @@ class ActualRuleEngine(
     internal fun execRule(
         ruleId: String,
         transaction: Map<String, Any?>,
-    ): Map<String, Any?>? = current().rules.firstOrNull { it.id == ruleId }?.let { rule -> applyActions(rule.actions, transaction) { "" } }
+    ): Map<String, Any?>? =
+        current().rules.firstOrNull { it.id == ruleId }?.let { rule ->
+            applyActions(rule.actions, transaction, db.percentSplitsAddUp) { "" }
+        }
 
     /** Ids of the newest transactions a rule's conditions match, newest first, like Actual's rule preview. */
     fun preview(
@@ -109,7 +112,7 @@ class ActualRuleEngine(
         val context = current()
         val scope = ScheduleScope(context.schedules, transaction["schedule"] as String?)
         for (rule in context.rules.filter(scope::considers)) {
-            if (scope.runs(rule) { rule.matches(current) }) current = applyActions(rule.actions, current, newId)
+            if (scope.runs(rule) { rule.matches(current) }) current = applyActions(rule.actions, current, db.percentSplitsAddUp, newId)
             current = resolvePayeeName(current)
             val category = current["category"] as String?
             if (category != lastCategory) {

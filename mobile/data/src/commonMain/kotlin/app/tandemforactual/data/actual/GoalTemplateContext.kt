@@ -27,6 +27,7 @@ internal class GoalTemplateBudget(
     val currentMonth = ActualMonths.fromIsoDate(today)
 
     val legacy = release.legacy
+    val tooEarlyPaymentsIgnored = release.tooEarlyPaymentsIgnored
 
     /** Every amount has two implied decimals, whatever the currency. */
     private val decimals =

@@ -19,6 +19,7 @@ internal class ForecastRules(
     rules: List<JsonObject>,
     schedules: List<JsonObject>,
     budget: FormulaBudget,
+    private val percentSplitsAddUp: Boolean,
 ) {
     private val ranked = EngineRule.rank(engineRules(rules, null))
     private val scheduleRows: List<Row> =
@@ -63,7 +64,9 @@ internal class ForecastRules(
         var current = prepared(transaction)
         var lastCategory = current["category"] as String?
         for (rule in ranked.filter(scope::considers)) {
-            if (scope.runs(rule) { rule.matches(current) }) current = applyActions(rule.actions, current) { "forecast-split-${splitIds++}" }
+            if (scope.runs(rule) { rule.matches(current) }) {
+                current = applyActions(rule.actions, current, percentSplitsAddUp) { "forecast-split-${splitIds++}" }
+            }
             current = withPayee(current)
             val category = current["category"] as String?
             if (category != lastCategory) {

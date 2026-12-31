@@ -249,6 +249,54 @@ class ActualRuleEngineTest {
         assertEquals(listOf(-51L, -52L), children.map { it["amount"] })
     }
 
+    private fun percentSplit(
+        amount: Long,
+        vararg percents: Pair<Int, Double>,
+        fixed: Long? = null,
+        release: ActualRelease = ActualRelease.ACTUAL_27_1,
+    ): Pair<List<Any?>, Any?> {
+        val db = fixtureDb()
+        db.percentSplitsAddUp = release.percentSplitsAddUp
+        val shares =
+            percents.map { (index, percent) ->
+                """{"op":"set-split-amount","field":"amount","value":$percent,""" +
+                    """"options":{"splitIndex":$index,"method":"fixed-percent"}}"""
+            }
+        val first =
+            fixed?.let {
+                """{"op":"set-split-amount","field":"amount","value":$it,"options":{"splitIndex":1,"method":"fixed-amount"}}"""
+            }
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('share', 'post', 'and', ?, ?, 0)",
+            """[{"op":"is","field":"imported_description","value":"James"}]""",
+            (listOfNotNull(first) + shares).joinToString(",", "[", "]"),
+        )
+        val result =
+            ActualRuleEngine(db) { error("unused") }
+                .run(mapOf("id" to "t", "date" to "2026-11-02", "amount" to amount, "imported_payee" to "James")) { "child" }
+        val lines = (result["subtransactions"] as List<*>).map { (it as Map<*, *>)["amount"] }
+        return lines to (result["error"] as Map<*, *>?)?.get("difference")
+    }
+
+    /** Cases from Actual's `rules/index.test.ts`, "fixed-percent splits that add up to 100%". */
+    @Test
+    fun percentagesThatMake100LoseNoCentFrom27_1() {
+        val halves = arrayOf(1 to 50.0, 2 to 50.0)
+        val thirds = arrayOf(1 to 33.33, 2 to 33.33, 3 to 33.34)
+        assertEquals(listOf(-500L, -501L) to null, percentSplit(-1001, *halves))
+        assertEquals(listOf(501L, 500L) to null, percentSplit(1001, *halves))
+        assertEquals(listOf(333L, 334L, 333L) to null, percentSplit(1000, *thirds))
+        assertEquals(listOf(1L, 0L, 1L, 0L) to null, percentSplit(2, 1 to 25.0, 2 to 25.0, 3 to 25.0, 4 to 25.0))
+        assertEquals(listOf(2L, 1537L, 858L) to null, percentSplit(2397, 1 to 0.1, 2 to 64.1, 3 to 35.8))
+        assertEquals(listOf(100L, 501L, 500L) to null, percentSplit(1101, 2 to 50.0, 3 to 50.0, fixed = 100))
+        assertEquals(listOf(1L, 1L) to null, percentSplit(2, 1 to 25.0, 1 to 25.0, 2 to 50.0))
+        assertEquals(listOf(501L, 400L) to 100L, percentSplit(1001, 1 to 50.0, 2 to 40.0))
+        listOf(ActualRelease.ACTUAL_26_11, ActualRelease.ACTUAL_26_12).forEach {
+            assertEquals(listOf(501L, 501L) to -1L, percentSplit(1001, *halves, release = it), it.name)
+            assertEquals(listOf(-500L, -500L) to -1L, percentSplit(-1001, *halves, release = it), it.name)
+        }
+    }
+
     @Test
     fun splitActionsWithGapsOrNegativeIndexesDoNotCrash() {
         val db = fixtureDb()

@@ -34,6 +34,16 @@ without a connection, it shows dates the older way and leaves a date it has stor
 is. It also doesn't create or change a schedule whose date would differ between the two
 releases, and says to try again once it is connected.
 
+## Split percentages and early payments
+
+Actual 27.1 also changed two amounts Tandem saves, and Tandem follows your server's release for both:
+
+- When a rule's split percentages make 100% and nothing takes the remainder, the cents lost
+  to rounding go to one of the lines, so the lines add up. Up to 26.12 each line is rounded on
+  its own and the split can be a cent off.
+- In [goal templates](../using/features/goal-templates.md), a payment linked to a schedule more
+  than half an interval before its first date no longer pays that date.
+
 ## Budgets in yen, won or rial
 
 :::warning[Update Actual to 26.12 first]
