@@ -256,6 +256,7 @@ class InterruptedSendRecoveryTest {
 
     /** Everything waiting is left as a closed app would leave it, part way through being sent. */
     private suspend fun Rig.markSending(): List<OutboxOperationEntity> {
+        session.stopWork()
         val writes = repository().readPendingWrites(BUDGET)
         writes.forEach {
             when (it.recordType) {
