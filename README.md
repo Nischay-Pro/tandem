@@ -5,6 +5,13 @@
 <h1 align="center">Tandem for Actual Budget</h1>
 
 <p align="center">
+  <a href="https://hosted.weblate.org/engage/tandem/"><img src="https://hosted.weblate.org/widget/tandem/shared-ui/svg-badge.svg" alt="Translate Tandem on Weblate"></a>
+  <a href="https://discord.gg/cFBCySFqvn"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?logo=discord&amp;logoColor=white" alt="Join Tandem on Discord"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL%20v3%20or%20later-2563EB" alt="License: AGPL v3 or later"></a>
+  <a href="docs/README.md"><img src="https://img.shields.io/badge/Docs-Read%20the%20guide-475569" alt="Read the Tandem documentation"></a>
+</p>
+
+<p align="center">
   Your budget, everywhere. Access your Actual Budget finances across Android, iOS, iPad, foldables, Wear OS, and Apple Watch — even when you are offline.
 </p>
 
