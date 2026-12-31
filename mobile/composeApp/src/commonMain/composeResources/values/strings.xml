@@ -4046,6 +4046,7 @@
     <string name="residence_through">Through</string>
     <string name="residence_year">Year</string>
     <string name="retail_orders_all_done">Every order is matched or set aside.</string>
+    <string name="retail_orders_already_split">That transaction was already split. Check its categories.</string>
     <string name="retail_orders_bring_back">Bring back %1$s</string>
     <string name="retail_orders_candidates_title">Which transaction paid for it?</string>
     <string name="retail_orders_choose">Choose a transaction</string>

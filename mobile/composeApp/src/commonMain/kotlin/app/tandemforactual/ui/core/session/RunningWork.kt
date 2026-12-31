@@ -36,6 +36,8 @@ internal const val IMPORT_WORK = "import"
 
 internal fun scheduleAddingWork(budgetId: String): String = "schedules:$budgetId"
 
+internal fun orderConfirmingWork(budgetId: String): String = "orders:$budgetId"
+
 internal fun taggingWork(
     budgetId: String,
     billId: String,

@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.orderConfirmingWork
 import app.tandemforactual.ui.core.session.planning.importRetailOrders
 import app.tandemforactual.ui.core.session.planning.removeRetailOrders
 import app.tandemforactual.ui.core.session.planning.retailItemCategories
@@ -144,7 +145,7 @@ internal fun RetailOrdersScreen(
     }
     OrderItemsSheet(state, reviewing, categoryNames, categories, onDismiss = { reviewing = null }) { confirmed ->
         reviewing = null
-        scope.launch { session.finishing(budgetId) { budget -> session.confirmOrderPicks(budget, listOf(confirmed), learn = true) } }
+        scope.launch { session.confirmReviewed(budgetId, confirmed) }
     }
 }
 
@@ -160,6 +161,7 @@ private fun OrderReviewSection(
 ) {
     val budgetId = state.selectedBudgetId
     val editable = !state.readOnlyMode
+    val running by session.runningWork.keys.collectAsState()
     OrderSections(state, current, editable, onOpen = onOpen) { match, key ->
         val order = match.charges.first { it.charge.key == key }.order
         scope.launch {
@@ -168,13 +170,16 @@ private fun OrderReviewSection(
             ) { budget -> session.setRetailChargeDismissed(budget, order, key, key !in order.dismissed) }
         }
     }
-    OrderReviewActions(current, current.finished(orders), editable, onConfirmAll = {
+    val confirming = orderConfirmingWork(budgetId) in running
+    OrderReviewActions(current, current.finished(orders), editable, confirming, onConfirmAll = {
         // The rules of the budget these orders are in, however long the writes before them take.
         val rules = session.ruleRecords
         scope.launch {
             session.finishing(budgetId) { budget ->
-                val picks = current.ready.map { session.orderPick(budget, it, it.candidates.first(), learned, rules) }
-                session.confirmOrderPicks(budget, picks, learn = false)
+                session.runningWork.once(orderConfirmingWork(budget)) {
+                    val picks = current.ready.map { session.orderPick(budget, it, it.candidates.first(), learned, rules) }
+                    session.confirmOrderPicks(budget, picks, learn = false)
+                } ?: true
             }
         }
     }) { finished -> scope.launch { session.finishing(budgetId) { budget -> session.removeRetailOrders(budget, finished) } } }
@@ -218,6 +223,7 @@ private fun OrderReviewActions(
     review: OrderReview,
     finished: List<RetailOrder>,
     editable: Boolean,
+    confirming: Boolean,
     onConfirmAll: () -> Unit,
     onRemoveFinished: (List<RetailOrder>) -> Unit,
 ) {
@@ -226,6 +232,7 @@ private fun OrderReviewActions(
             stringResource(Res.string.retail_orders_confirm_all),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
+            loading = confirming,
             onClick = onConfirmAll,
         )
     }

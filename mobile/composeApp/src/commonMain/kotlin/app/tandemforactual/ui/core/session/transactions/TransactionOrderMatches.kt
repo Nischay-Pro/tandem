@@ -37,6 +37,18 @@ internal suspend fun TransactionController.applyOrderMatches(
     }
 }
 
+internal suspend fun TransactionController.isSplit(
+    budgetId: String,
+    transactionId: String,
+): Boolean =
+    readBulkSelection(budgetId, listOf(transactionId))
+        ?.records
+        ?.get(transactionId)
+        ?.currentBody()
+        ?.hasSplitLines() == true
+
+private fun JsonObject.hasSplitLines(): Boolean = (this[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty().isNotEmpty()
+
 /** The write for one match, or null when its transaction is a split already or can't change now. */
 private fun BulkSelection.orderWrite(
     budgetId: String,
@@ -44,8 +56,7 @@ private fun BulkSelection.orderWrite(
     now: Long,
 ): BulkWrite? {
     val target = targets.firstOrNull { it.id == application.transactionId } ?: return null
-    val split = (target.body[SUBTRANSACTIONS_FIELD] as? JsonArray).orEmpty().isNotEmpty()
-    if (target.parent != null || split) return null
+    if (target.parent != null || target.body.hasSplitLines()) return null
     val write = updateWrite(budgetId, application.transactionId, orderFields(application), now) ?: return null
     if (application.lines.isEmpty()) return write
     val optimistic =
