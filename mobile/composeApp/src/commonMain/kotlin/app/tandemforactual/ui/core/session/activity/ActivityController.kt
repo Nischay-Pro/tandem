@@ -1,6 +1,5 @@
 package app.tandemforactual.ui.core.session.activity
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -48,7 +47,9 @@ internal class ActivityController(
     /** The transactions the open search finds. */
     val searchWindow = ActivitySearchWindow(host, searchPreparation)
 
-    val activityTransactionRecords = mutableStateListOf<BudgetRecordEntity>()
+    /** Replaced, never changed, for the same reason as [ActivityWindow.rows]. */
+    var activityTransactionRecords by mutableStateOf(emptyList<BudgetRecordEntity>())
+        private set
 
     var activityTransactionRecordsVersion by mutableStateOf(0)
         private set
@@ -87,7 +88,7 @@ internal class ActivityController(
             if (reset || activityTransactionPageBudgetId != budgetId) {
                 Snapshot.withMutableSnapshot {
                     activityTransactionPageBudgetId = budgetId
-                    activityTransactionRecords.clear()
+                    activityTransactionRecords = emptyList()
                     activityTransactionRecordsVersion += 1
                     activityTransactionPageGeneration += 1
                 }
@@ -114,7 +115,7 @@ internal class ActivityController(
                         val newRecords = page.filterNot { it.recordId in knownIds }
                         if (newRecords.isNotEmpty()) {
                             Snapshot.withMutableSnapshot {
-                                activityTransactionRecords.addAll(newRecords)
+                                activityTransactionRecords = activityTransactionRecords + newRecords
                                 activityTransactionRecordsVersion += 1
                             }
                         }
@@ -137,7 +138,7 @@ internal class ActivityController(
         try {
             if (activityTransactionPageBudgetId != budgetId) return
             val refreshLimit = activityTransactionRefreshLimit(activityTransactionRecords.size)
-            val previouslyLoaded = activityTransactionRecords.toList()
+            val previouslyLoaded = activityTransactionRecords
             val previouslyHadMore = hasMoreActivityTransactions
             isLoadingActivityTransactions = true
             try {
@@ -153,8 +154,7 @@ internal class ActivityController(
                                     refreshed.size < refreshLimit,
                             )
                         Snapshot.withMutableSnapshot {
-                            activityTransactionRecords.clear()
-                            activityTransactionRecords.addAll(merged)
+                            activityTransactionRecords = merged
                             activityTransactionRecordsVersion += 1
                         }
                         activityCursor = merged.lastOrNull()
@@ -224,7 +224,7 @@ internal class ActivityController(
     fun reset() {
         val heldSomething =
             activityTransactionPageBudgetId.isNotEmpty() || activityTransactionRecords.isNotEmpty() || isLoadingActivityTransactions
-        activityTransactionRecords.clear()
+        activityTransactionRecords = emptyList()
         activityTransactionRecordsVersion += 1
         activityTransactionPageBudgetId = ""
         if (heldSomething) activityTransactionPageGeneration += 1

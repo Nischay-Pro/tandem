@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.core.session.activity
 
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
@@ -17,8 +16,10 @@ import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_activity_older_failed
 import app.tandemforactual.ui.generated.resources.session_activity_refresh_failed
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.StringResource
 
 private const val RECORD_TYPE = "transaction"
@@ -30,7 +31,9 @@ private const val RECORD_TYPE = "transaction"
 internal class ActivityWindow(
     private val host: SessionHost,
 ) {
-    val rows = mutableStateListOf<BudgetRecordEntity>()
+    /** A list once read never changes, so a reader keeps a whole one while the next is read. */
+    var rows by mutableStateOf(emptyList<BudgetRecordEntity>())
+        private set
 
     var version by mutableStateOf(0)
         private set
@@ -79,14 +82,13 @@ internal class ActivityWindow(
             val started = generation
             val opened = ActivityWindowSource.open(repository, budgetId, request)
             val found = opened.read(repository.findStart(budgetId, start), start)
-            if (generation != started) return@work
-            source = opened
-            Snapshot.withMutableSnapshot {
+            val listed = found.rows.map { it.row }
+            publish(started) {
+                source = opened
                 changes += 1
                 this.budgetId = budgetId
                 this.request = request
-                rows.clear()
-                rows.addAll(found.rows.map { it.row })
+                rows = listed
                 hasOlder = found.hasOlder
                 hasNewer = found.above != null
                 aboveDate = found.above?.row?.recordDate
@@ -109,14 +111,13 @@ internal class ActivityWindow(
             val read = reading.after(last, ACTIVITY_TRANSACTION_PAGE_SIZE + 1)
             val page = read.take(ACTIVITY_TRANSACTION_PAGE_SIZE)
             val added = page.map { it.row }.filter { it.recordId !in known }
-            if (generation != started) return@work
-            Snapshot.withMutableSnapshot {
+            publish(started) {
                 changes += 1
-                rows.addAll(added)
+                rows = rows + added
                 val extra = rows.size - ACTIVITY_WINDOW_MAX_ROWS
                 if (extra > 0) {
                     aboveDate = rows[extra - 1].recordDate
-                    rows.removeRange(0, extra)
+                    rows = rows.drop(extra)
                     hasNewer = true
                 }
                 hasOlder = read.size > ACTIVITY_TRANSACTION_PAGE_SIZE
@@ -137,14 +138,13 @@ internal class ActivityWindow(
             val read = reading.before(first, ACTIVITY_TRANSACTION_PAGE_SIZE + 1)
             val page = read.takeLast(ACTIVITY_TRANSACTION_PAGE_SIZE)
             val added = page.map { it.row }.filter { it.recordId !in known }
-            if (generation != started) return@work
-            Snapshot.withMutableSnapshot {
+            publish(started) {
                 changes += 1
-                rows.addAll(0, added)
+                rows = added + rows
                 aboveDate = read.getOrNull(read.size - ACTIVITY_TRANSACTION_PAGE_SIZE - 1)?.row?.recordDate
                 val extra = rows.size - ACTIVITY_WINDOW_MAX_ROWS
                 if (extra > 0) {
-                    rows.removeRange(rows.size - extra, rows.size)
+                    rows = rows.dropLast(extra)
                     hasOlder = true
                 }
                 hasNewer = read.size > ACTIVITY_TRANSACTION_PAGE_SIZE
@@ -164,19 +164,18 @@ internal class ActivityWindow(
         work(budgetId, Res.string.session_activity_refresh_failed) { repository ->
             val started = generation
             val current = request ?: return@work
-            val held = rows.toList()
+            val held = rows
             val reading = ActivityWindowSource.open(repository, budgetId, current)
             val above = held.firstOrNull()?.takeIf { hasNewer }?.let { reading.before(reading.entry(it), 1).firstOrNull() }
             val size = maxOf(held.size, ACTIVITY_TRANSACTION_PAGE_SIZE)
             val read = reading.after(above, size + 1)
             val found = read.take(size).map { it.row }
-            if (generation != started) return@work
-            Snapshot.withMutableSnapshot {
+            val changed = found != held
+            publish(started) {
                 source = reading
                 changes += 1
-                if (found != held) {
-                    rows.clear()
-                    rows.addAll(found)
+                if (changed) {
+                    rows = found
                     version += 1
                 }
                 hasNewer = above != null
@@ -200,7 +199,7 @@ internal class ActivityWindow(
     fun reset() {
         source = null
         Snapshot.withMutableSnapshot {
-            rows.clear()
+            rows = emptyList()
             budgetId = ""
             aboveDate = null
             request = null
@@ -211,6 +210,14 @@ internal class ActivityWindow(
             version += 1
             generation += 1
         }
+    }
+
+    /** Writes what was read on the main thread, all at once, unless the window switched lists since [started]. */
+    private suspend fun publish(
+        started: Int,
+        write: () -> Unit,
+    ) = withContext(Dispatchers.Main.immediate) {
+        if (generation == started) Snapshot.withMutableSnapshot(write)
     }
 
     private suspend fun work(
