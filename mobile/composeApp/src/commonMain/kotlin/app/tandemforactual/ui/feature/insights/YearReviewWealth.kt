@@ -3,10 +3,8 @@
 package app.tandemforactual.ui.feature.insights
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
@@ -228,27 +226,23 @@ private fun yearReviewClassSteps(
         report.accountClassChanges.any { it.accountClass == AccountClass.INVESTMENT || it.accountClass == AccountClass.CRYPTO }
     val card = yearReviewSurfaceCard(ruled = false)
 
-    fun row(content: @Composable () -> Unit) =
-        YearReviewAtom(card) {
-            val vertical = TandemSpacing.small.yearReviewDrawnIn()
-            Box(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = vertical)) { content() }
-        }
-    val rows = mutableListOf<YearReviewAtom>()
-    swings.forEachIndexed { index, swing -> rows += row { YearReviewStepRow(swing, steps[index], zero, reveal) } }
+    val rows = mutableListOf<@Composable () -> Unit>()
+    swings.forEachIndexed { index, swing -> rows += { YearReviewStepRow(swing, steps[index], zero, reveal) } }
     if (total != null) {
-        rows += row { YearReviewNetStep(state, total, YearReviewStep(zero, steps.last().end), zero, reveal) }
+        rows += { YearReviewNetStep(state, total, YearReviewStep(zero, steps.last().end), zero, reveal) }
     }
     if (invested) {
-        rows +=
-            row {
-                Text(
-                    stringResource(Res.string.insights_year_review_investment_history_note),
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
+        rows += {
+            Text(
+                stringResource(Res.string.insights_year_review_investment_history_note),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.caption,
+            )
+        }
     }
-    return rows
+    return rows.mapIndexed { index, row ->
+        YearReviewAtom(card) { YearReviewCardInset(first = index == 0, last = index == rows.lastIndex, row) }
+    }
 }
 
 /** The whole change under the parts that make it up. */
@@ -278,7 +272,7 @@ private fun YearReviewStepRow(
 ) {
     Column(
         Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = swing.spoken },
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small.yearReviewDrawnIn()),
     ) {
         YearReviewPair(
             first = {
@@ -294,7 +288,8 @@ private fun YearReviewStepRow(
         ProgressBar(
             from + span * reveal.grown(),
             swing.color,
-            marker = zero.takeIf { it > 0f },
+            // At either end the bar's own edge already is the start.
+            marker = zero.takeIf { it > 0f && it < 1f },
             style = yearReviewBarStyle(),
             start = from,
         )

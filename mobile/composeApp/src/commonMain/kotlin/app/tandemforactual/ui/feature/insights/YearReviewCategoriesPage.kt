@@ -81,6 +81,24 @@ internal fun yearReviewSurfaceCard(ruled: Boolean = true): YearReviewCard =
         SurfaceCard(Modifier.fillMaxWidth(), animateSizeChanges = false) { rows() }
     }
 
+/** A row's place in its card: as far from the card's top and bottom as from its sides, and closer to its neighbours. */
+@Composable
+internal fun YearReviewCardInset(
+    first: Boolean,
+    last: Boolean,
+    content: @Composable () -> Unit,
+) {
+    val low = LocalYearReviewPage.current?.compact == true
+    val between = (if (low) TandemSpacing.small else TandemSpacing.medium).yearReviewDrawnIn()
+    val edge = TandemSpacing.large.yearReviewDrawnIn()
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = TandemSpacing.large)
+            .padding(top = if (first) edge else between, bottom = if (last) edge else between),
+    ) { content() }
+}
+
 @Composable
 private fun YearReviewCategoryRow(
     state: AppState,
