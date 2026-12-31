@@ -125,7 +125,10 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     node scripts/actual-fixtures/twin-run.mjs before /twins
     cd services/api && node scripts/encrypt-budget.ts
     node scripts/encrypt-budget.ts "Encrypted household, newer key"
-    node scripts/rekey-budget.ts "Encrypted household, newer key"
+    node scripts/rekey-budget.ts "Encrypted household" older
+    node scripts/rekey-budget.ts "Encrypted household, newer key" newer
+    node scripts/rekey-budget.ts "Encrypted household" expect-older
+    node scripts/rekey-budget.ts "Encrypted household, newer key" expect-newer
   '
 
 # A failed test still gets the twins compared, which says more about what went wrong.

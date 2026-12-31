@@ -5,8 +5,10 @@ pinned Actual server release:
 
 1. Starts the pinned Actual image and bootstraps a password.
 2. Seeds envelope and tracking budgets, then creates end-to-end encrypted
-   budgets, all with Actual's own client. One of them then gets a key like the
-   ones Actual 27.1 makes, from `services/api/scripts/rekey-budget.ts`.
+   budgets, all with Actual's own client. `services/api/scripts/rekey-budget.ts`
+   then gives one a key like the ones made up to Actual 26.12 and the other one
+   like the ones Actual 27.1 makes, so both kinds are opened whichever release
+   the client is, and the script stops when either key is of the other kind.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
    back by Actual's client, and both encrypted budgets opened, edited and read back.
 4. Runs OpenID sign-in against fresh servers for the primary and previous
