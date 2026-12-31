@@ -39,6 +39,8 @@ internal suspend fun TandemMobileSession.bindEncryptedBudgetDatabase(
             val replaced = budgetStorage
             vaultUnsentEditsWatch?.cancel()
             vaultUnsentEditsWatch = null
+            // Before the swap, so the queue of the storage left is never taken for the new one's.
+            budgetQueue.budgetQueueLoaded = false
             budgetStorage = database?.let { BudgetStorage(it, budgetId) }
             if (database != null) openedVaults += budgetId
             budgetQueue.budgetQueueLoaded = false

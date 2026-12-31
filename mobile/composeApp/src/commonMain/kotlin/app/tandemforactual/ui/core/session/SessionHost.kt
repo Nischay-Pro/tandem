@@ -52,6 +52,9 @@ internal interface SessionHost :
     val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
     val writeLock: WriteLock
 
+    /** Where an edit of a budget may be queued; null while it's an encrypted one that's locked. */
+    val queueStorageFor: (budgetId: String) -> BudgetMutationQueuePersistence?
+
     /** Budgets on this device the server no longer has; their queued edits wait here instead of being sent. */
     val replacedBudgets: ReplacedBudgets
 

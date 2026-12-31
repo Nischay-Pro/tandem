@@ -229,6 +229,5 @@ internal suspend fun BudgetEdits.remapQueuedAccountReferences(
                     },
             )
         queue.persistBudgetReorderQueueNow(next)
-        queue.budgetReorderQueueState = next
     }
 }
