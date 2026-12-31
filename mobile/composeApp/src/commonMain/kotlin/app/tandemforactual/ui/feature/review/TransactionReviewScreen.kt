@@ -11,15 +11,19 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -27,8 +31,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -53,6 +59,8 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.WindowWidthClass
+import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
@@ -72,6 +80,7 @@ import app.tandemforactual.ui.generated.resources.review_undo_failed_detail
 import app.tandemforactual.ui.generated.resources.review_use_category
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -99,6 +108,7 @@ internal fun TransactionReviewScreen(
     var picking by rememberBudgetFlag(state.selectedBudgetId, "review-picking")
     val scope = rememberCoroutineScope()
     val current = queue.current?.let(byId::get)
+    val mayAccept = rememberMayAccept(state.readOnlyMode, current?.recordId)
     val suggestion = rememberSuggestion(state, mobileSession, current)
     val categories = month?.groups.orEmpty().flatMap { group -> group.categories.map { it.id to it.name } }
     val categoryName = { id: String -> categories.firstOrNull { it.first == id }?.second }
@@ -106,7 +116,7 @@ internal fun TransactionReviewScreen(
     fun categorize(categoryId: String) {
         if (state.readOnlyMode) return
         val item = current ?: return
-        val id = item.recordId ?: return
+        val id = item.recordId?.takeIf { it == queue.current } ?: return
         val budgetId = state.selectedBudgetId
         queue = queue.categorize(categoryId)
         scope.launch {
@@ -144,7 +154,7 @@ internal fun TransactionReviewScreen(
         suggestedCategory = suggestion?.let(categoryName),
         readOnly = state.readOnlyMode,
         onSkip = { queue = queue.skip() },
-        onAccept = { if (!state.readOnlyMode) suggestion?.let(::categorize) ?: run { picking = true } },
+        onAccept = { if (mayAccept) suggestion?.let(::categorize) ?: run { picking = true } },
         onPickCategory = { picking = true },
         onOpen = { current?.let { openTransaction(state, navigation, it, isLive = true) } },
         onRevisit = { queue = queue.revisitSkipped() },
@@ -172,42 +182,68 @@ private fun ReviewScreenBody(
     onRevisit: () -> Unit,
     onDone: () -> Unit,
 ) {
+    val accept =
+        suggestedCategory?.let { stringResource(Res.string.review_use_category, it) }
+            ?: stringResource(Res.string.review_categorize)
+    val card: @Composable (TransactionItem) -> Unit = { item ->
+        ReviewCard(
+            item,
+            amountText,
+            accept,
+            footer = { ReviewCardFooter(suggestedCategory, enabled = !readOnly, onPick = onPickCategory) },
+            onSkip = onSkip,
+            onAccept = onAccept,
+            acceptEnabled = !readOnly,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+    val buttons: @Composable () -> Unit = {
+        ReviewButtons(accept, acceptEnabled = !readOnly, onSkip = onSkip, onAccept = onAccept, onOpen = onOpen)
+    }
+    ReviewPage(pendingCount, current, buttons, card) {
+        if (reading) ReviewReading() else AllCaughtUp(skippedCount, onRevisit = onRevisit, onDone = onDone)
+    }
+}
+
+/**
+ * The card under its count and above its buttons, scrolling together rather than squeezing the card. A low window wide
+ * enough for both puts the card beside them.
+ */
+@Composable
+private fun ReviewPage(
+    pendingCount: Int,
+    current: TransactionItem?,
+    buttons: @Composable () -> Unit,
+    card: @Composable (TransactionItem) -> Unit,
+    empty: @Composable () -> Unit,
+) {
+    val lowWindow = currentWindowSizeInfo().compactHeight
     BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .padding(pageContentPadding(readablePadding(maxWidth, TandemSpacing.screen, TandemLayout.readableContentWidth))),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
-        ) {
-            ReviewHeader(pendingCount)
-            if (current == null) {
-                if (reading) {
-                    ReviewReading()
-                    return@Column
+        val padding = pageContentPadding(readablePadding(maxWidth, TandemSpacing.screen, TandemLayout.readableContentWidth))
+        val height = maxHeight - padding.calculateTopPadding() - padding.calculateBottomPadding()
+        // Each transaction starts at the top, not where the one before it was left.
+        val scroll = key(current?.recordId) { rememberScrollState() }
+        val page = Modifier.fillMaxSize().verticalScroll(scroll).padding(padding)
+        if (lowWindow && current != null && maxWidth >= WindowWidthClass.MEDIUM.minDp.dp) {
+            Row(page, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
+                // Above the buttons while it is swiped across them.
+                Box(Modifier.weight(1f).zIndex(1f)) { card(current) }
+                // The buttons stay at the foot, leaving a notice its room above them.
+                Column(Modifier.weight(1f).heightIn(min = height), verticalArrangement = Arrangement.SpaceBetween) {
+                    ReviewHeader(pendingCount)
+                    buttons()
                 }
-                AllCaughtUp(skippedCount, onRevisit = onRevisit, onDone = onDone)
-                return@Column
             }
-            val accept =
-                suggestedCategory?.let { stringResource(Res.string.review_use_category, it) }
-                    ?: stringResource(Res.string.review_categorize)
-            ReviewCard(
-                current,
-                amountText,
-                accept,
-                footer = { ReviewCardFooter(suggestedCategory, enabled = !readOnly, onPick = onPickCategory) },
-                onSkip = onSkip,
-                onAccept = onAccept,
-                acceptEnabled = !readOnly,
-                modifier = Modifier.weight(1f, fill = false).fillMaxWidth(),
-            )
-            ReviewButtons(
-                accept,
-                acceptEnabled = !readOnly,
-                onSkip = onSkip,
-                onAccept = onAccept,
-                onOpen = onOpen,
-            )
+        } else {
+            Column(page, verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
+                ReviewHeader(pendingCount)
+                if (current == null) {
+                    empty()
+                } else {
+                    card(current)
+                    buttons()
+                }
+            }
         }
     }
 }
@@ -257,6 +293,21 @@ private fun ReviewButtons(
             onClick = onOpen,
         )
     }
+}
+
+/** False when editing is locked, and for a double tap's length after a card replaces another, so the second tap can't accept it. */
+@Composable
+private fun rememberMayAccept(
+    readOnly: Boolean,
+    card: String?,
+): Boolean {
+    val pause = LocalViewConfiguration.current.doubleTapTimeoutMillis
+    var settled by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(card) {
+        if (settled != null) delay(pause)
+        settled = card
+    }
+    return !readOnly && (settled == null || settled == card)
 }
 
 @Composable

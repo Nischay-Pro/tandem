@@ -42,6 +42,8 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
+import app.tandemforactual.ui.design.theme.isLargeText
 import app.tandemforactual.ui.design.theme.isTightWidth
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -58,6 +60,9 @@ import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
+
+/** The narrowest window whose header has room for the month beside the budget name at large text. */
+private const val ONE_LINE_WIDTH_DP = 700f
 
 /** Budget tab header: budget name, sync caption, add and sync buttons, options menu, and the month switcher. */
 @Composable
@@ -85,14 +90,17 @@ internal fun BudgetAppHeader(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            val stacked = isTightWidth()
+            // A low window at large text can't spare a line each for the buttons, the name and the month.
+            val window = currentWindowSizeInfo()
+            val oneLine = isLargeText() && window.compactHeight && window.widthDp >= ONE_LINE_WIDTH_DP
+            val stacked = isTightWidth() && !oneLine
             val actions: @Composable RowScope.() -> Unit = {
                 if (onAddTransaction != null) HeaderAddButton(addTransactionEnabled, onAddTransaction, onAddBlocked)
                 MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
                 BudgetHeaderOptions(route, state, groupSectionKeys, onBudget)
             }
             Row(
-                modifier = Modifier.padding(bottom = TandemSpacing.extraSmall).heightIn(min = 48.dp),
+                modifier = Modifier.padding(bottom = if (oneLine) 0.dp else TandemSpacing.extraSmall).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeaderMenuButton(route, LocalInterfaceMode.current, onOpenMenu)
@@ -101,10 +109,11 @@ internal fun BudgetAppHeader(
                 } else {
                     BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget, Modifier.weight(1f))
                 }
+                if (oneLine) BudgetMonthSwitcher(state, Modifier.weight(1f))
                 actions()
             }
             if (stacked) BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget, Modifier.fillMaxWidth())
-            BudgetMonthSwitcher(state)
+            if (!oneLine) BudgetMonthSwitcher(state)
         }
     }
 }
@@ -194,9 +203,12 @@ private fun BudgetHeaderOptions(
 
 /** Selected month with the month picker and previous and next month buttons. */
 @Composable
-private fun BudgetMonthSwitcher(state: AppState) {
+private fun BudgetMonthSwitcher(
+    state: AppState,
+    modifier: Modifier = Modifier,
+) {
     val palette = tandemPalette
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
                 .weight(1f)

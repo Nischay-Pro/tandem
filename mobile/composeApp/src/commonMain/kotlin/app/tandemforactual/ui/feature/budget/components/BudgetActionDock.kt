@@ -6,7 +6,10 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -19,15 +22,20 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.FloatingAction
 import app.tandemforactual.ui.app.FloatingTransactionAction
+import app.tandemforactual.ui.app.PageAboveFloatingActions
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.icons.ConceptIcons
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
@@ -116,7 +124,7 @@ internal fun BudgetScreenDock(
         }
     val compactHeight = currentWindowSizeInfo().compactHeight
     BudgetActionDock(
-        visible = showCreateActions && !actionDockScrolledAway,
+        visible = showCreateActions && !actionDockScrolledAway && !compactHeight,
         readOnlyMode = state.readOnlyMode,
         showTransactionAction = showCreateActions && !compactHeight,
         actionsCompact = createActionsCompact,
@@ -143,4 +151,47 @@ internal fun rememberActionDockScrolledAway(routeListState: LazyListState?): Boo
         }
     }
     return actionDockScrolledAway
+}
+
+/** "Add group" at the end of the list, for a low window where a floating button would cover the rows. */
+internal fun LazyListScope.addGroupItem(
+    enabled: Boolean,
+    onAddGroup: () -> Unit,
+) {
+    item(key = "budget-add-group") {
+        TandemActionButton(
+            stringResource(Res.string.budget_add_group),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            ConceptIcons.categoryGroup,
+            enabled,
+            onClick = onAddGroup,
+        )
+    }
+}
+
+/** The page under its floating buttons; a low window has none and ends its list with "Add group" instead. */
+@Composable
+internal fun BudgetPageWithDock(
+    state: AppState,
+    navigation: AppNavigation,
+    createShown: Boolean,
+    onAddGroup: () -> Unit,
+    page: @Composable (width: Dp, onAddGroupInList: (() -> Unit)?) -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        val dockScrolledAway = rememberActionDockScrolledAway(LocalRouteLazyListState.current)
+        val addsInList = createShown && currentWindowSizeInfo().compactHeight
+        val width = maxWidth - TandemSpacing.screen * 2
+        PageAboveFloatingActions(createShown && !addsInList, noButtons = addsInList) { page(width, onAddGroup.takeIf { addsInList }) }
+        val dockModifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBarOverlap())
+        BudgetScreenDock(
+            state,
+            navigation,
+            showCreateActions = createShown,
+            actionDockScrolledAway = dockScrolledAway,
+            modifier = dockModifier,
+            onAddGroup = onAddGroup,
+        )
+    }
 }
