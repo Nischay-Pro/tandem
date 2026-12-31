@@ -24,6 +24,7 @@ internal object Legacy2612 : ActualLegacyRules {
     override val emptyRowsIgnoreOptions = false
     override val quarterlyReports = true
     override val advancesEarlyPosts = true
+    override val builtInReportCards = false
 
     override fun schedules(
         budget: GoalTemplateBudget,

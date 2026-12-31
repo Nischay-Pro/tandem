@@ -16,10 +16,10 @@ internal fun ActualDirectBudget.followRelease() {
     if (reported != null && reported.firstVersion != remembered) {
         db.execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES (?, ?)", RELEASE_PREF, reported.firstVersion)
     }
-    val release = reported ?: remembered?.let(ActualRelease::of)
-    db.shortMonths = release?.shortMonths
+    followed = reported ?: remembered?.let(ActualRelease::of)
+    db.shortMonths = followed?.shortMonths
     db.percentSplitsAddUp = releaseForEdits.percentSplitsAddUp
-    ruleChanged(db.shortMonths)
+    ruleChanged(followed)
 }
 
 private fun ActualDirectBudget.rememberedVersion() =

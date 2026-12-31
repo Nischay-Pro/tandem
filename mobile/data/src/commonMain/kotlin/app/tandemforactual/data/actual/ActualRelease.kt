@@ -55,6 +55,9 @@ enum class ActualRelease(
     /** A custom report can split its period by quarter. */
     val quarterlyReports get() = legacy?.quarterlyReports != false
 
+    /** See [ActualLegacyRules.builtInReportCards]. */
+    val builtInReportCards get() = legacy?.builtInReportCards != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

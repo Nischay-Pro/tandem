@@ -27,4 +27,9 @@ class Legacy2612Test {
     fun earlyPostsAdvanceFrom26_12() {
         assertEquals(listOf(false, true, true), each { advancesEarlyPosts })
     }
+
+    @Test
+    fun reportCardsAreBuiltInFrom27_1() {
+        assertEquals(listOf(false, false, true), each { builtInReportCards })
+    }
 }

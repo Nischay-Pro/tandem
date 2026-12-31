@@ -91,14 +91,14 @@ class ScheduleReleaseTest {
         runBlocking {
             val server = FakeActualServer().apply { actualVersion = "27.1.0" }
             val phone = signedIn(server)
-            assertNull(phone.shortMonthsByBudget.value["group"])
+            assertNull(phone.releaseByBudget.value["group"])
             val budget = phone.budget("group")
-            assertEquals(mapOf<String, ShortMonths?>("group" to null), phone.shortMonthsByBudget.value)
-            val seen = async(Dispatchers.Default) { phone.shortMonthsByBudget.first { it["group"] == ShortMonths.LAST_DAY } }
+            assertEquals(mapOf<String, ActualRelease?>("group" to null), phone.releaseByBudget.value)
+            val seen = async(Dispatchers.Default) { phone.releaseByBudget.first { it["group"] == ActualRelease.ACTUAL_27_1 } }
             budget.refreshProjection(TODAY)
-            assertEquals(ShortMonths.LAST_DAY, seen.await()["group"])
+            assertEquals(ActualRelease.ACTUAL_27_1, seen.await()["group"])
             budget.locked {
-                assertEquals(ShortMonths.LAST_DAY, phone.shortMonthsByBudget.value["group"])
+                assertEquals(ActualRelease.ACTUAL_27_1, phone.releaseByBudget.value["group"])
             }
             phone.close()
         }

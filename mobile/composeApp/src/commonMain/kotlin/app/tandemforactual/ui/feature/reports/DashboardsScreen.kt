@@ -49,6 +49,7 @@ import app.tandemforactual.ui.core.session.budget.saveFormulaCard
 import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishingEdit
+import app.tandemforactual.ui.core.session.rememberBudgetRelease
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.ReportKind
@@ -96,15 +97,15 @@ internal fun DashboardsScreen(
         repository.observeRecords(budgetId, "dashboard-card").collect { value = repository.readDashboards(budgetId) }
     }
     val settings = state.budgetDisplaySettings
-    val shown = remember(pages, settings?.enabledFlags) { pages?.withoutHiddenCards(settings) }
+    val release = rememberBudgetRelease(mobileSession, budgetId)
+    val shown = remember(pages, settings?.enabledFlags, release) { pages?.withoutHiddenCards(settings, release) }
     val budget by rememberDashboardBudget(budgetId, mobileSession, shown)
     val formulaResults by rememberFormulaResults(shown, settings, budget)
-    val sankeyCards by rememberSankeyCards(mobileSession, shown, budget)
+    val sankeyCards by rememberSankeyCards(release, shown, budget)
     val summaryCards by rememberSummaryCards(state, mobileSession, shown, budget)
     val calendarCards by rememberDashboardCards(state, mobileSession, shown, budget, reportCardMeta(CALENDAR_CARD), ::calendarCard)
     val ageCards by rememberDashboardCards(state, mobileSession, shown, budget, reportCardMeta(AGE_OF_MONEY_CARD), ::ageOfMoneyCard)
     val crossoverCards by rememberDashboardCards(state, mobileSession, shown, budget, { it.crossover }, ::crossoverCard)
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val monteCarlo = remember(budgetId, release) { MonteCarloCards(release) }
     val monteCarloCards by rememberDashboardCards(state, mobileSession, shown, budget, { it.monteCarlo }, monteCarlo::card)
     var selected by remember(budgetId) { mutableStateOf("") }
@@ -132,7 +133,7 @@ internal fun DashboardsScreen(
                 listOf(formulaResults, sankeyCards, summaryCards, calendarCards, ageCards, crossoverCards, monteCarloCards, forecastCards)
                     .fold(emptyMap()) { failures, results -> failures + results.failures() },
             ) { editor.openCard(page.id, it) }
-        page.cards.forEach { card -> DashboardCardSlot(card, cards, state, onOpenReport, onOpenActivity) }
+        page.cards.forEach { card -> DashboardCardSlot(card, cards, state, release, onOpenReport, onOpenActivity) }
         if (!formulaCards) return@PageColumn
         TandemActionButton(
             stringResource(Res.string.reports_formula_add),
@@ -146,8 +147,10 @@ internal fun DashboardsScreen(
 }
 
 /** The pages without the cards Actual leaves empty while their experimental feature is off, so those aren't worked out. */
-private fun List<BudgetDashboardPage>.withoutHiddenCards(settings: BudgetDisplaySettings?) =
-    map { page -> page.copy(cards = page.cards.filter { hiddenExperimentalCard(it.type, settings) == null }) }
+private fun List<BudgetDashboardPage>.withoutHiddenCards(
+    settings: BudgetDisplaySettings?,
+    release: ActualRelease,
+) = map { page -> page.copy(cards = page.cards.filter { hiddenExperimentalCard(it.type, settings, release) == null }) }
 
 /** The editor's link to the session: writes through Actual's change log, with undo offered in the app's notice. */
 @Composable
@@ -217,12 +220,13 @@ private fun DashboardCardSlot(
     card: BudgetDashboardCard,
     results: DashboardCards,
     state: AppState,
+    release: ActualRelease,
     onOpenReport: (ReportKind) -> Unit,
     onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
 ) {
     val settings = state.budgetDisplaySettings
     val hideAmounts = state.privacyModeEnabled
-    val hidden = hiddenExperimentalCard(card.type, settings)
+    val hidden = hiddenExperimentalCard(card.type, settings, release)
     when {
         hidden != null -> ExperimentalCardNotice(card.title, hidden)
         card.id in results.failures -> DashboardCardFailed(card.title, results.failures.getValue(card.id))

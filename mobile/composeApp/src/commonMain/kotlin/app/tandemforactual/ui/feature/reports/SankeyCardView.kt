@@ -25,7 +25,6 @@ import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
-import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -124,11 +123,10 @@ internal fun sankeyCardWindow(card: SankeyCard): ReportWindow {
 /** Every Sankey card on the dashboards worked out from the dashboard's [budget]. */
 @Composable
 internal fun rememberSankeyCards(
-    mobileSession: TandemMobileSession,
+    release: ActualRelease,
     pages: List<BudgetDashboardPage>?,
     budget: FormulaBudget?,
 ): State<CardResults<SankeyCard>> {
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val cards =
         pages
             .orEmpty()

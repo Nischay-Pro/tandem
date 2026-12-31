@@ -225,15 +225,15 @@ Open it from the **Dashboards** link on the Reports screen. If you have more tha
 
 ### Experimental cards
 
-Some cards need one of Actual's experimental features, which you turn on in Actual's settings under **Experimental features**. Actual leaves these cards empty while the feature is off, and so does Tandem: in place of the card, an info box names the feature to turn on. The setting syncs with your budget, so the card shows as soon as you turn the feature on in Actual and sync.
+Some cards need one of Actual's experimental features, which you turn on in Actual's settings under **Experimental features**. From Actual 27.1, Sankey and Monte Carlo cards need none and always show. Actual leaves these cards empty while the feature is off, and so does Tandem: in place of the card, an info box names the feature to turn on. The setting syncs with your budget, so the card shows as soon as you turn the feature on in Actual and sync.
 
-| Card             | Experimental feature in Actual  |
-| ---------------- | ------------------------------- |
-| Budget analysis  | **Budget Analysis Report**      |
-| Balance forecast | **Balance Forecast Report**     |
-| Formula          | **Excel formula mode**          |
-| Sankey           | **Sankey report**               |
-| Monte Carlo      | **Monte Carlo Analysis Report** |
+| Card                            | Experimental feature in Actual  |
+| ------------------------------- | ------------------------------- |
+| Budget analysis                 | **Budget Analysis Report**      |
+| Balance forecast                | **Balance Forecast Report**     |
+| Formula                         | **Excel formula mode**          |
+| Sankey, before Actual 27.1      | **Sankey report**               |
+| Monte Carlo, before Actual 27.1 | **Monte Carlo Analysis Report** |
 
 While **Excel formula mode** is off, Tandem also hides **Add formula card**, as Actual can't add formula cards then.
 
@@ -268,7 +268,7 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 
 Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
 
-Like Actual, Tandem shows Sankey cards only while Actual's **Sankey report** feature is on. See [Experimental cards](#experimental-cards).
+Before Actual 27.1, Tandem, like Actual, shows Sankey cards only while the **Sankey report** feature is on. See [Experimental cards](#experimental-cards).
 
 ## Summary cards
 
@@ -332,7 +332,7 @@ Monte Carlo cards come from Actual's dashboards. Create and edit the plan in Act
 - The big number is the share of runs whose money lasts to the plan's last age, to one decimal place, with **Success rate to age** under it.
 - The chart shows savings by age, in today's money when the plan has inflation: the median run as a line, with the middle half and the middle 80% of runs shaded around it.
 
-Touch the chart to see an age's best 10%, top quartile, median, bottom quartile and worst 10%. When amounts are hidden, the success rate and the savings are hidden too, as in Actual. A pot linked to an account in another currency is converted at today's rate. Without a rate, the pot keeps the balance the plan saved, and the card names the currency. Like Actual, Tandem shows Monte Carlo cards only while Actual's **Monte Carlo Analysis Report** feature is on. See [Experimental cards](#experimental-cards). Tandem follows the Actual release your server runs: a spending floor higher than a cheaper spending phase lifts that phase's spending on Actual 26.11, and from Actual 26.12 the phase keeps its planned spending.
+Touch the chart to see an age's best 10%, top quartile, median, bottom quartile and worst 10%. When amounts are hidden, the success rate and the savings are hidden too, as in Actual. A pot linked to an account in another currency is converted at today's rate. Without a rate, the pot keeps the balance the plan saved, and the card names the currency. Before Actual 27.1, Tandem, like Actual, shows Monte Carlo cards only while the **Monte Carlo Analysis Report** feature is on. See [Experimental cards](#experimental-cards). Tandem follows the Actual release your server runs: a spending floor higher than a cheaper spending phase lifts that phase's spending on Actual 26.11, and from Actual 26.12 the phase keeps its planned spending.
 
 ## Balance forecast cards
 

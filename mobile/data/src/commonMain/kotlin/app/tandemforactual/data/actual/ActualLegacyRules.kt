@@ -60,6 +60,9 @@ internal interface ActualLegacyRules {
     /** A `schedule` template ignores a payment over half an interval before the schedule's first date. */
     val tooEarlyPaymentsIgnored: Boolean
 
+    /** Sankey and Monte Carlo cards need no experimental feature. */
+    val builtInReportCards: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,
