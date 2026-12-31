@@ -170,6 +170,11 @@ class StartedOnceTest {
     /** How many were queued once no more arrive. */
     private fun addedSchedules(): Int {
         composeTestRule.waitUntil(30_000) { queued() >= PAYEES.size }
+        // The save resumes on the composition's test dispatcher, which stops running once the test ends.
+        composeTestRule.waitUntil(30_000) {
+            session.runningWork.keys.value
+                .isEmpty()
+        }
         composeTestRule.waitForIdle()
         Thread.sleep(SETTLE_MILLIS)
         composeTestRule.waitForIdle()
