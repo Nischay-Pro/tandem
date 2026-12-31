@@ -79,6 +79,11 @@ newest release. When a new release changes logic Tandem ports:
    `scripts/actual-fixtures/generate-goal-templates.mjs`. They go in their own
    `goal-templates/<major>.<minor>/` folder.
 
+Each older release also does what the releases after it did differently, so
+`Legacy2611` delegates to `Legacy2612` and overrides only its own differences.
+A release that isn't out yet counts as the newest code, while servers that report
+no version get the newest announced release's rules.
+
 When a release leaves the window, delete its `ActualRelease` entry, its
 `Legacy<release>*` files and its fixture folder, and raise
 `MINIMUM_ACTUAL_VERSION`. Nothing else changes.

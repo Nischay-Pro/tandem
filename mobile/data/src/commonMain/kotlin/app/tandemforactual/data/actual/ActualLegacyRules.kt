@@ -48,6 +48,18 @@ internal interface ActualLegacyRules {
     /** A custom report can split its period by quarter. */
     val quarterlyReports: Boolean
 
+    /** An early post of a schedule moves it on to the date after the one paid. */
+    val advancesEarlyPosts: Boolean
+
+    /** What a monthly or yearly schedule does in a month too short for its day. */
+    val shortMonths: ShortMonths
+
+    /** Fixed split percentages that make 100 leave no cent unassigned. */
+    val percentSplitsAddUp: Boolean
+
+    /** A `schedule` template ignores a payment over half an interval before the schedule's first date. */
+    val tooEarlyPaymentsIgnored: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,
