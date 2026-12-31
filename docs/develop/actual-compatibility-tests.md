@@ -9,9 +9,9 @@ pinned Actual server release:
    ones Actual 27.1 makes, from `services/api/scripts/rekey-budget.ts`.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
    back by Actual's client, and both encrypted budgets opened, edited and read back.
-4. Turns on OpenID at a fresh server of each supported release, with a small
-   provider the test runs itself, and signs in: the old kind of return address
-   must be refused, the one Tandem listens on accepted, and the token must work.
+4. Runs OpenID sign-in against fresh servers for the primary and previous
+   pinned releases. The test checks that the old return address is refused,
+   Tandem's current return address is accepted, and the token works.
 5. Compares offline edits with Actual's own client. See [Twin run](#twin-run).
 6. Imports bank rows with their own ids over an add, a transfer, a split
    and statement rows Tandem made, with Actual's own client, and fails if Actual adds any of them again.
@@ -55,10 +55,9 @@ To add a case, add it there and make the same edit in
 
 ## Other Actual versions
 
-`./scripts/test-actual-compatibility.sh --edge` runs the same tests against
-Actual's current development build. The `actual-edge.yml` workflow does that
-every day. It doesn't block pull requests: a failure means the next Actual
-release may break Tandem.
+`./scripts/test-actual-compatibility.sh --edge` uses Actual's current
+development image for all scenarios and omits the previous-release runs.
+The `actual-edge.yml` workflow runs it daily outside the pull request checks.
 
 When Actual releases a new version, update the image digest in the script and
 the fixtures, then rerun.
