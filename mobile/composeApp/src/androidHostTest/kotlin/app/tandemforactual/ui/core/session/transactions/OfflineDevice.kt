@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.state.NewSplitPart
 import app.tandemforactual.ui.core.state.recordBody
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
@@ -65,6 +66,7 @@ internal class OfflineDevice(
         splitLines: List<NewSplitPart>? = null,
         replaces: String? = null,
         amount: String = "-12.50",
+        operationId: String = Uuid.random().toString(),
     ): Boolean {
         val saving =
             session.sessionScope.async {
@@ -79,6 +81,8 @@ internal class OfflineDevice(
                     SEALED_COPY_PASSWORD,
                     isTransfer = isTransfer,
                     splitLines = splitLines,
+                    transactionId = operationId,
+                    operationId = operationId,
                     replacesOperationId = replaces,
                 )
             }
@@ -90,13 +94,15 @@ internal class OfflineDevice(
         account: String,
         splitLines: List<NewSplitPart>? = null,
         amount: String = "-12.50",
+        alsoNotes: String? = null,
     ): OutboxOperationEntity {
         onOfflineDevice(server) { other -> other.api.closeBudgetAccount(OFFLINE_BUDGET, account, null, null, SEALED_COPY_PASSWORD) }
         assertTrue(save(account, "Groceries", splitLines = splitLines, amount = amount))
+        alsoNotes?.let { assertTrue(save(account, it)) }
         awaitUntil { turnedDown() != null }
         session.synchronize(OFFLINE_BUDGET, SEALED_COPY_PASSWORD)
         session.loadLocalRecords(OFFLINE_BUDGET)
-        return session.pendingWrites.single()
+        return session.pendingWrites.first()
     }
 
     fun transferPayee(accountId: String): String =

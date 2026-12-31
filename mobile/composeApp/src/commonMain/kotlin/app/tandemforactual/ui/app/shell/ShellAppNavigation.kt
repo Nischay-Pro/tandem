@@ -62,7 +62,16 @@ internal fun ShellNavigator.appNavigation(hasBudget: (String) -> Boolean = { fal
         selectTabRoot = this::selectTabRoot,
         afterSignIn = { leaveSignIn(hasBudget) },
         hasUnsavedDraft = { state.hasUnsavedTransactionDraft(backStack.map { it.route }) },
+        leaveReplacedEntry = ::leaveReplacedEntry,
     )
+}
+
+/** Left there, the replaced entry's review page would read as if the entry had been discarded. */
+private fun ShellNavigator.leaveReplacedEntry() {
+    val below = shell.backStack.indexOfLast { it.route.isTransactionForm() } - 1
+    if (state.replacesOperationId.isNotEmpty() && shell.backStack.getOrNull(below)?.route == AppRoute.UNCERTAIN_WRITE) {
+        shell.backStack.removeAt(below)
+    }
 }
 
 /** Back to the page signing in was opened from when its budget is still here, otherwise on to choose one. */
@@ -90,6 +99,7 @@ internal fun latestNavigation(current: () -> AppNavigation): AppNavigation =
         selectTabRoot = { current().selectTabRoot(it) },
         afterSignIn = { current().afterSignIn() },
         hasUnsavedDraft = { current().hasUnsavedDraft() },
+        leaveReplacedEntry = { current().leaveReplacedEntry() },
     )
 
 private fun ShellNavigator.openRoute(next: AppRoute) {

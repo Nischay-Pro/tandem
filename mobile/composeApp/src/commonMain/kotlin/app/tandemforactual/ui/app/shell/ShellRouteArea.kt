@@ -209,16 +209,25 @@ private fun ShellRouteTransitions(
     AnimatedContent(
         targetState = ctx.backgroundRouteEntry,
         modifier = Modifier.fillMaxSize().clipToBounds(),
-        transitionSpec = { routeTransform(ctx.reduceMotion, shell, ctx.state.interfaceMode) },
+        transitionSpec = {
+            if (ctx.transactionSheetActive) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                routeTransform(ctx.reduceMotion, shell, ctx.state.interfaceMode)
+            }
+        },
         label = "tandem-screen-transition",
     ) { visibleEntry ->
-        ShellRoute(
-            chrome,
-            if (ctx.transactionSheetActive) ctx.backgroundRouteEntry else visibleEntry,
-            Modifier.fillMaxSize().backGestureOutgoing(shell, visibleEntry).background(routeBackground),
-            true,
-            !layout.stationaryTabShell,
-        )
+        // Under the open form only the current page is drawn: it can change there, and no page may be drawn twice.
+        if (!ctx.transactionSheetActive || visibleEntry == ctx.backgroundRouteEntry) {
+            ShellRoute(
+                chrome,
+                visibleEntry,
+                Modifier.fillMaxSize().backGestureOutgoing(shell, visibleEntry).background(routeBackground),
+                true,
+                !layout.stationaryTabShell,
+            )
+        }
     }
 }
 

@@ -51,6 +51,7 @@ internal fun TransactionFormScreen(
     val isNew = route == AppRoute.NEW_TRANSACTION
     if (isNew) {
         SavedDraftCheck(state, mobileSession) {
+            navigation.leaveReplacedEntry()
             restoreTransactionFormBaseline(state, route)
             navigation.back()
         }
