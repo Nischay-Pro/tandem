@@ -85,36 +85,56 @@ internal object ReportTextConditions {
             }
         }
         val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content
-        return if (text == null || (op in NEEDS_TEXT && text.isEmpty())) null else stringTest(op, text, raw, lower)
+        val inherited: (ReportTransaction) -> String? = { t -> t.parentNotes.takeIf { field == "notes" } }
+        return if (text == null || (op in NEEDS_TEXT && text.isEmpty())) null else stringTest(op, text, raw, inherited)
     }
 
+    /** [inherited] is the split's note: a part matches when it or its split does, and lacks only what neither has. */
     private fun stringTest(
         op: String,
         text: String,
         raw: (ReportTransaction) -> String?,
-        lower: (ReportTransaction) -> String?,
+        inherited: (ReportTransaction) -> String?,
     ): ReportMatch {
-        val v = text.lowercase()
-        return when (op) {
-            "is" -> if (v.isEmpty()) { t -> lower(t).isNullOrEmpty() } else { t -> lower(t) == v }
-            "isNot" -> { t -> lower(t) != v }
-            "contains" -> { t -> ReportConditions.like(lower(t), v) }
-            "doesNotContain" -> { t -> lower(t) == null || !ReportConditions.like(lower(t), v) }
-            "matches" -> { t -> ReportConditions.regexp(v, lower(t)) }
-            else -> tags(op, text, raw)
+        if (op == "hasTags" || op == "hasAnyTag") return tags(op, text, raw, inherited)
+        val test = valueTest(op, text.lowercase())
+        val own: ReportMatch = { t -> test(raw(t)?.lowercase()) }
+        val split: (ReportTransaction) -> Boolean? = { t -> inherited(t)?.let { test(it.lowercase()) } }
+        return when {
+            op == "doesNotContain" -> { t -> own(t) && split(t) != false }
+            op == "isNot" || text.isEmpty() -> own
+            else -> { t -> own(t) || split(t) == true }
         }
     }
+
+    private fun valueTest(
+        op: String,
+        v: String,
+    ): (String?) -> Boolean =
+        when (op) {
+            "is" -> if (v.isEmpty()) { note -> note.isNullOrEmpty() } else { note -> note == v }
+            "isNot" -> { note -> note != v }
+            "contains" -> { note -> ReportConditions.like(note, v) }
+            "doesNotContain" -> { note -> note == null || !ReportConditions.like(note, v) }
+            else -> { note -> ReportConditions.regexp(v, note) }
+        }
 
     private fun tags(
         op: String,
         text: String,
         raw: (ReportTransaction) -> String?,
+        inherited: (ReportTransaction) -> String?,
     ): ReportMatch {
         val patterns = extractTagsForFilter(text).map(::tagFilterPattern)
+
+        fun found(
+            pattern: String,
+            t: ReportTransaction,
+        ) = ReportConditions.regexp(pattern, raw(t)) || ReportConditions.regexp(pattern, inherited(t))
         return when {
             patterns.isEmpty() -> { _ -> false }
-            op == "hasTags" -> { t -> patterns.all { ReportConditions.regexp(it, raw(t)) } }
-            else -> { t -> patterns.any { ReportConditions.regexp(it, raw(t)) } }
+            op == "hasTags" -> { t -> patterns.all { found(it, t) } }
+            else -> { t -> patterns.any { found(it, t) } }
         }
     }
 

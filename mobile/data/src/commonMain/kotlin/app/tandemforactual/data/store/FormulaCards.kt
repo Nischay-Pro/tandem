@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.formatNumber
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.formula.FormulaBudget
@@ -67,13 +68,15 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
     budgetId: String,
     todayIso: String,
     waiting: WaitingEdits,
-): FormulaBudget = withContext(Dispatchers.Default) { formulaBudget(budgetId, todayIso, waiting) }
+    release: ActualRelease,
+): FormulaBudget = withContext(Dispatchers.Default) { formulaBudget(budgetId, todayIso, waiting, release) }
 
-/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso]. */
+/** The budget data formula cards read, from the records on this device with the [waiting] edits, for [todayIso] and [release]. */
 private suspend fun LocalBudgetRepository.formulaBudget(
     budgetId: String,
     todayIso: String,
     waiting: WaitingEdits,
+    release: ActualRelease,
 ): FormulaBudget {
     val records = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type) }
     val bodies = records.mapValues { (_, found) -> found.mapNotNull { it.countedBody() } }
@@ -86,6 +89,7 @@ private suspend fun LocalBudgetRepository.formulaBudget(
             accounts = bodies.getValue("account"),
             budgetMonths = waiting.months(months).map { it.second },
             today = todayIso,
+            release = release,
         )
     forEachVisibleRecord(budgetId, "transaction") { record ->
         countedBody(bodyOf(record.localJson, record.remoteJson), record.isParent)

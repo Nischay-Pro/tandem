@@ -29,6 +29,8 @@ internal data class ReportTransaction(
     val transferId: String? = null,
     val sortOrder: Double = 0.0,
     val startingBalance: Boolean = false,
+    /** The split's own note, on a part whose filters read it too. */
+    val parentNotes: String? = null,
 )
 
 internal typealias ReportMatch = (ReportTransaction) -> Boolean

@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.actual.ActualBudgetReader
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualTransactionOperations
 import app.tandemforactual.data.actual.OperationStatus
 import app.tandemforactual.data.actual.editsFixture
@@ -100,7 +101,7 @@ class SplitPartWritesTest {
         withStoredBudget(records) { repository ->
             suspend fun formulaTotal() =
                 repository
-                    .readFormulaBudget(BUDGET_ID, "2026-11-30", WaitingEdits())
+                    .readFormulaBudget(BUDGET_ID, "2026-11-30", WaitingEdits(), ActualRelease.newest)
                     .forCounting(emptyMap())
                     .transactions
                     .filterNot { it.isParent }

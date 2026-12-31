@@ -58,6 +58,9 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.builtInReportCards]. */
     val builtInReportCards get() = legacy?.builtInReportCards != false
 
+    /** See [ActualLegacyRules.splitNoteFilters]. */
+    val splitNoteFilters get() = legacy?.splitNoteFilters != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

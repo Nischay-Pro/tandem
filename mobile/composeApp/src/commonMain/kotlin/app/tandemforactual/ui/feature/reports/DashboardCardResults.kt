@@ -5,6 +5,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BudgetDashboardCard
@@ -33,15 +34,16 @@ internal fun rememberDashboardBudget(
     budgetId: String,
     mobileSession: TandemMobileSession,
     pages: List<BudgetDashboardPage>?,
+    release: ActualRelease,
 ): State<FormulaBudget?> {
     val waiting = rememberWaitingEdits(budgetId, mobileSession)
     val needed = pages.orEmpty().any { it.cards.isNotEmpty() }
     val read =
-        produceState<Pair<String, FormulaBudget>?>(null, budgetId, mobileSession.repository, needed, waiting) {
+        produceState<Pair<String, FormulaBudget>?>(null, budgetId, mobileSession.repository, needed, waiting, release) {
             if (!needed) value = null
             val repository = mobileSession.repository?.takeIf { needed } ?: return@produceState
             repository.observeRecordChanges(budgetId).conflate().collect {
-                value = budgetId to repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting)
+                value = budgetId to repository.readFormulaBudget(budgetId, platformTodayIsoDate(), waiting, release)
             }
         }
     return remember(read, budgetId) { derivedStateOf { read.value.forBudget(budgetId) } }

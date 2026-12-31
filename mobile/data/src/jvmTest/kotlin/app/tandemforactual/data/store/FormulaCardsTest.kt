@@ -88,7 +88,7 @@ class FormulaCardsTest {
                     expectedCheckpoint = null,
                     records = records.mapIndexed { i, (type, body) -> RemoteBudgetRecord("budget", type, "r$i", "v$i", body, "g") },
                 )
-                val budget = repository.readFormulaBudget("budget", "2026-03-20", WaitingEdits())
+                val budget = repository.readFormulaBudget("budget", "2026-03-20", WaitingEdits(), ActualRelease.newest)
                 val card = meta("""{"formula":"=QUERY(\"all\")+BALANCE_OF(\"Checking\")","queries":{"all":{}}}""")
                 assertEquals(FormulaOutcome.Value(FormulaValue.Number(-25.0)), evaluateFormulaCard(card, budget, format).outcome)
             } finally {
@@ -127,7 +127,7 @@ class FormulaCardsTest {
                         listOf(delete("c2", "c1"), QueuedBudgetEdit(QueuedEditKind.DELETE_CATEGORY_GROUP, "g2", null, null, "group")),
                         mapOf("c1" to "g1", "c2" to "g2"),
                     )
-                val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
+                val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes, ActualRelease.newest)
                 val march = CountingWindow("2026-03-01", "2026-03-31", soFar = false)
                 val flows = Counting.flows(budget.forCounting(emptyMap()), march, CountingCurrency("USD", emptyList()), CountingOptions())
                 assertEquals(mapOf("c1" to 61_988L), flows.spendingByCategory)
@@ -163,7 +163,7 @@ class FormulaCardsTest {
             val deletes =
                 WaitingEdits(listOf(delete("c2", "c1"), delete("c4", "c3")), mapOf("c1" to "g1", "c2" to "g1", "c3" to "g3", "c4" to "g3"))
             withStoredBudget(records.mapIndexed { i, (type, body) -> storedRecord(type, "r$i", body) }) { repository ->
-                val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes)
+                val budget = repository.readFormulaBudget("budget", "2026-03-20", deletes, ActualRelease.newest)
 
                 fun query(dimension: String): Double {
                     val card = meta("""{"formula":"=BUDGET_QUERY(\"$dimension\",\"c1\",\"2026-03\",\"2026-03\")"}""")

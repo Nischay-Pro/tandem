@@ -32,4 +32,9 @@ class Legacy2612Test {
     fun reportCardsAreBuiltInFrom27_1() {
         assertEquals(listOf(false, false, true), each { builtInReportCards })
     }
+
+    @Test
+    fun noteFiltersReadTheSplitsNoteFrom27_1() {
+        assertEquals(listOf(false, false, true), each { splitNoteFilters })
+    }
 }

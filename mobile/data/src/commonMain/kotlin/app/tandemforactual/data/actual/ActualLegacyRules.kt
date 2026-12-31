@@ -63,6 +63,9 @@ internal interface ActualLegacyRules {
     /** Sankey and Monte Carlo cards need no experimental feature. */
     val builtInReportCards: Boolean
 
+    /** A note or tag filter also reads the note of the split a part belongs to. */
+    val splitNoteFilters: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

@@ -1,6 +1,7 @@
 package app.tandemforactual.data.memory
 
 import androidx.room3.Room
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
@@ -118,7 +119,7 @@ private suspend fun kotlinx.coroutines.CoroutineScope.hold(
                 started.incrementAndGet()
                 mostActive.accumulateAndGet(active.incrementAndGet(), ::maxOf)
                 try {
-                    val budget = repository.readFormulaBudget("budget", TODAY, WaitingEdits())
+                    val budget = repository.readFormulaBudget("budget", TODAY, WaitingEdits(), ActualRelease.newest)
                     defaultCards(budget)
                     lastSize.set(budget.transactions.size)
                     finished.incrementAndGet()

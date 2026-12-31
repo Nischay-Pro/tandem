@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.queued.WaitingActivity
 import kotlin.test.Test
@@ -177,7 +178,7 @@ class WaitingTransactionsAgreeTest {
             val december = repository.queuedBudgetMonth(BUDGET, "2026-12")!!
             val preferences = mapOf("selectedBudgetId" to BUDGET)
             val counting = storedCounting(repository, BUDGET, ACTUAL_PLAN)
-            val formulas = repository.readFormulaBudget(BUDGET, "2026-12-20", counting.waiting)
+            val formulas = repository.readFormulaBudget(BUDGET, "2026-12-20", counting.waiting, ActualRelease.newest)
             val months = readPeriodMonths(repository, BUDGET, MONTHS, MONTHS, counting, "2026-12-31")
             read =
                 listOf(

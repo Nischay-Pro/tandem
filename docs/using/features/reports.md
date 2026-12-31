@@ -223,6 +223,8 @@ Saved reports are kept with this budget's planning data. They show on your other
 
 Open it from the **Dashboards** link on the Reports screen. If you have more than one dashboard, pick one from the pills at the top. The pills wrap onto more rows, so every dashboard's name shows in full. A dashboard with no cards says **No cards on this dashboard**.
 
+From Actual 27.1, a note or tag filter on a card also reads the note of the split a part belongs to, as Actual does: a part matches when its own note or the split's note does, and **does not contain** leaves it out when either has the text.
+
 ### Experimental cards
 
 Some cards need one of Actual's experimental features, which you turn on in Actual's settings under **Experimental features**. From Actual 27.1, Sankey and Monte Carlo cards need none and always show. Actual leaves these cards empty while the feature is off, and so does Tandem: in place of the card, an info box names the feature to turn on. The setting syncs with your budget, so the card shows as soon as you turn the feature on in Actual and sync.

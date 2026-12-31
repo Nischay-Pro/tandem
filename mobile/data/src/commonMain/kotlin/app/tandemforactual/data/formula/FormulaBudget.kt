@@ -1,5 +1,6 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.TRANSACTION_SORT_ORDER_FIELD
 import app.tandemforactual.data.counting.CountedTransaction
 import app.tandemforactual.data.counting.CountingBook
@@ -174,11 +175,14 @@ internal class FormulaBudgetReader(
     accounts: List<JsonObject>,
     private val budgetMonths: List<JsonObject>,
     private val today: String,
+    private val release: ActualRelease,
 ) {
     private val tables = FormulaTables(categories, categoryGroups, payees, accounts)
     private val counting = JsonTransactionReader(payees)
     private val rows = ArrayList<ReportTransaction>()
     private val scheduled = ArrayList<Triple<String?, String, String>>()
+    private val splitNotes = HashMap<String?, String?>()
+    private val parts = ArrayList<Pair<Int, String>>()
 
     /** [waitingTransfer] is the unsent transfer state of a transaction with a change waiting to sync. */
     fun add(
@@ -188,11 +192,18 @@ internal class FormulaBudgetReader(
         counting.add(json)
         json.field("schedule")?.let { scheduled += Triple(json.field("id"), it, json.field("date").orEmpty()) }
         json.field("id")?.let { id -> waitingTransfer?.let { tables.waitingTransfers[id] = it } }
-        if (json.flag("isParent") ?: json.flag("is_parent") ?: false) return
+        if (json.flag("isParent") ?: json.flag("is_parent") ?: false) {
+            if (release.splitNoteFilters) splitNotes[json.field("id")] = json.field("notes")
+            return
+        }
+        if (release.splitNoteFilters) (json.field("parentId") ?: json.field("parent_id"))?.let { parts += rows.size to it }
         rows += tables.reportTransaction(json, waitingTransfer)
     }
 
-    fun finish(): FormulaBudget = FormulaBudget(tables, budgetMonths, today, rows, scheduled, counting.finish())
+    fun finish(): FormulaBudget {
+        parts.forEach { (row, split) -> rows[row] = rows[row].copy(parentNotes = splitNotes[split].orEmpty()) }
+        return FormulaBudget(tables, budgetMonths, today, rows, scheduled, counting.finish())
+    }
 }
 
 /** A budget from [transactions] and its other records, each transaction read once and dropped. */
@@ -205,8 +216,9 @@ fun FormulaBudget(
     budgetMonths: List<JsonObject>,
     today: String,
     waitingTransfers: Map<String, Boolean> = emptyMap(),
+    release: ActualRelease = ActualRelease.newest,
 ): FormulaBudget {
-    val reader = FormulaBudgetReader(categories, categoryGroups, payees, accounts, budgetMonths, today)
+    val reader = FormulaBudgetReader(categories, categoryGroups, payees, accounts, budgetMonths, today, release)
     transactions.forEach { reader.add(it, waitingTransfers[it.field("id")]) }
     return reader.finish()
 }

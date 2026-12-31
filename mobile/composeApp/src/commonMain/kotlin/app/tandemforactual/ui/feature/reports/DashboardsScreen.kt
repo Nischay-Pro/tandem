@@ -99,7 +99,7 @@ internal fun DashboardsScreen(
     val settings = state.budgetDisplaySettings
     val release = rememberBudgetRelease(mobileSession, budgetId)
     val shown = remember(pages, settings?.enabledFlags, release) { pages?.withoutHiddenCards(settings, release) }
-    val budget by rememberDashboardBudget(budgetId, mobileSession, shown)
+    val budget by rememberDashboardBudget(budgetId, mobileSession, shown, release)
     val formulaResults by rememberFormulaResults(shown, settings, budget)
     val sankeyCards by rememberSankeyCards(release, shown, budget)
     val summaryCards by rememberSummaryCards(state, mobileSession, shown, budget)
@@ -143,7 +143,7 @@ internal fun DashboardsScreen(
             onClick = { editor.openNew(page.id) },
         )
     }
-    FormulaCardEditorSheet(editor, rememberFormulaEditorContext(state, mobileSession))
+    FormulaCardEditorSheet(editor, rememberFormulaEditorContext(state, mobileSession, release))
 }
 
 /** The pages without the cards Actual leaves empty while their experimental feature is off, so those aren't worked out. */
@@ -157,6 +157,7 @@ private fun List<BudgetDashboardPage>.withoutHiddenCards(
 private fun rememberFormulaEditorContext(
     state: AppState,
     mobileSession: TandemMobileSession,
+    release: ActualRelease,
 ): FormulaEditorContext {
     val budgetId = state.selectedBudgetId
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
@@ -164,7 +165,12 @@ private fun rememberFormulaEditorContext(
     return FormulaEditorContext(
         writes = writes,
         loadBudget = {
-            mobileSession.repository?.readFormulaBudget(budgetId, platformTodayIsoDate(), mobileSession.waitingEditsFor(budgetId))
+            mobileSession.repository?.readFormulaBudget(
+                budgetId,
+                platformTodayIsoDate(),
+                mobileSession.waitingEditsFor(budgetId),
+                release,
+            )
         },
         format = formulaNumberFormat(state.budgetDisplaySettings),
         displaySettings = state.budgetDisplaySettings,
