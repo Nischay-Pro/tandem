@@ -332,7 +332,7 @@ internal fun LiveSearchItemsEffect(
                 missing,
                 categoryTransfers,
             )
-        val rows = if (ready) searchWindow.rows.toList() else emptyList()
+        val rows = if (ready) searchWindow.rows else emptyList()
         searchWindow.items = withContext(Dispatchers.Default) { cache.build(rows, inputs) }
     }
 }

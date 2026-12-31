@@ -67,10 +67,10 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.ui.maskedName
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.icons.ConceptIcons
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.rememberSyncedTextFieldState
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -208,10 +208,10 @@ internal fun QuickJumpPanel(
             selected = 0
         },
     ) {
-        SheetCard(
-            scrollBody = false,
-            header = {
-                TandemModalHeader(title = stringResource(Res.string.quick_jump_title), onClose = onClose)
+        SearchSheetCard(
+            stringResource(Res.string.quick_jump_title),
+            onClose,
+            field = {
                 QuickJumpField(query, onQueryChange = { query = it }) { key ->
                     when (key) {
                         Key.DirectionDown -> selected = quickJumpMove(selected, 1, results.size)
@@ -221,6 +221,7 @@ internal fun QuickJumpPanel(
                     }
                 }
             },
+            frame = SearchSheetFrame(spacing = TandemSpacing.medium),
         ) {
             if (results.isEmpty()) {
                 Text(

@@ -41,6 +41,7 @@ internal fun FieldFrame(
     focused: Boolean = false,
     compactEnd: Boolean = false,
     compactWhenCramped: Boolean = false,
+    endsInButton: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = tandemPalette
@@ -49,6 +50,8 @@ internal fun FieldFrame(
     val defaultHeight = if (large) 82.dp else 52.dp
     val resolvedMinHeight = minHeight ?: if (cramped) MIN_TOUCH_TARGET else defaultHeight
     val insets = fieldFrameInsets(large, compactEnd)
+    // A button in a cramped field is as tall as the field may be.
+    val vertical = if (cramped && endsInButton) 0.dp else insets.vertical
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         if (!cramped) FieldLabel(label)
         Row(
@@ -65,7 +68,7 @@ internal fun FieldFrame(
                         } else {
                             Modifier
                         },
-                    ).padding(start = insets.start, end = insets.end, top = insets.vertical, bottom = insets.vertical),
+                    ).padding(start = insets.start, end = insets.end, top = vertical, bottom = vertical),
             verticalAlignment = verticalAlignment,
             horizontalArrangement = horizontalArrangement,
         ) {

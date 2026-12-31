@@ -1,6 +1,7 @@
 package app.tandemforactual.ui
 
 import android.content.Context
+import android.os.Looper
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
@@ -13,11 +14,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Runnable
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.job
-import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.rules.ExternalResource
+import org.robolectric.Shadows.shadowOf
 
 /** Order outside the compose rule: databases close after the composition, their scopes and queries are done. */
 class TestDatabases : ExternalResource() {
@@ -63,19 +62,25 @@ class TestDatabases : ExternalResource() {
 
     override fun after() {
         try {
-            runBlocking {
-                withTimeout(SCOPE_END_TIMEOUT_MILLIS) {
-                    scopes.forEach { it.coroutineContext.job.cancelAndJoin() }
-                    sessions.forEach {
-                        it.sessionScope.coroutineContext.job
-                            .cancelAndJoin()
-                    }
-                }
-            }
+            end(scopes + sessions.map { it.sessionScope })
             queries.awaitIdle()
             databases.forEach { it.close() }
         } finally {
             watchdog?.interrupt()
+        }
+    }
+
+    /** Cancels each of [ended] and waits, running the main thread this is: cancelled work waiting for it ends only there. */
+    private fun end(ended: List<CoroutineScope>) {
+        val deadline = System.nanoTime() + SCOPE_END_TIMEOUT_NANOS
+        ended.forEach { scope ->
+            val job = scope.coroutineContext.job
+            job.cancel()
+            while (!job.isCompleted) {
+                check(System.nanoTime() < deadline) { "Work was still running after the test" }
+                shadowOf(Looper.getMainLooper()).idle()
+                Thread.sleep(1)
+            }
         }
     }
 
@@ -134,7 +139,7 @@ class TestDatabases : ExternalResource() {
 
     private companion object {
         const val IDLE_TIMEOUT_NANOS = 10_000_000_000L
-        const val SCOPE_END_TIMEOUT_MILLIS = 10_000L
+        const val SCOPE_END_TIMEOUT_NANOS = 10_000_000_000L
         const val TEST_LIMIT_MILLIS = 240_000L
         const val INTERRUPT_GRACE_MILLIS = 30_000L
         const val MILLIS_PER_SECOND = 1_000L

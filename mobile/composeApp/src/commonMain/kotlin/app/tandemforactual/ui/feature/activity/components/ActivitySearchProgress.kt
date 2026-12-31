@@ -14,9 +14,13 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Says what search is waiting for: the one-time preparation after an upgrade, or the search itself. */
 @Composable
-internal fun ActivitySearchProgress(mobileSession: TandemMobileSession) {
+internal fun ActivitySearchProgress(
+    mobileSession: TandemMobileSession,
+    quiet: Boolean = false,
+) {
     val activity = mobileSession.activity
     LaunchedEffect(Unit) { activity.searchPreparation.start() }
+    if (quiet) return
     if (activity.searchPreparation.isPreparing) {
         InlineMessage(stringResource(Res.string.activity_search_preparing), InlineMessageKind.INFO)
     } else if (activity.searchWindow.isSearching) {

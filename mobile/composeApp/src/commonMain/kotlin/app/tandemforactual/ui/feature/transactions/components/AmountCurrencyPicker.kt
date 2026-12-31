@@ -26,14 +26,14 @@ import app.tandemforactual.ui.core.format.platformCountryName
 import app.tandemforactual.ui.core.format.platformCurrencyName
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.SelectorSearchField
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowDivider
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.ListSectionHeader
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.resetCalculator
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
@@ -94,26 +94,22 @@ internal fun AmountCurrencyPicker(
             entry.choose(info.code, state, form.account)
             form.amountEntry.resetCalculator()
         }
-        SheetCard(
-            scrollBody = false,
-            modifier = Modifier.heightIn(max = 640.dp),
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.transactions_fx_choose_currency),
-                    onClose = dismiss,
-                )
+        SearchSheetCard(
+            stringResource(Res.string.transactions_fx_choose_currency),
+            dismiss,
+            field = {
+                SelectorSearchField(
+                    stringResource(Res.string.transactions_fx_search),
+                    stringResource(Res.string.transactions_fx_search_hint),
+                    query,
+                    { query = it },
+                ) {
+                    choices.all().singleOrNull()?.let(pick)
+                }
             },
-        ) {
-            SelectorSearchField(
-                stringResource(Res.string.transactions_fx_search),
-                stringResource(Res.string.transactions_fx_search_hint),
-                query,
-                { query = it },
-            ) {
-                choices.all().singleOrNull()?.let(pick)
-            }
-            CurrencyChoiceList(choices, namesOf, current, pick)
+            frame = SearchSheetFrame(Modifier.heightIn(max = 640.dp)),
+        ) { typing ->
+            CurrencyChoiceList(choices, namesOf, current, typing, pick)
         }
     }
 }
@@ -123,6 +119,7 @@ private fun ColumnScope.CurrencyChoiceList(
     choices: CurrencyChoices,
     namesOf: (CurrencyInfo) -> CurrencyNames,
     current: String?,
+    typing: Boolean,
     pick: (CurrencyInfo) -> Unit,
 ) {
     if (choices.all().isEmpty()) {
@@ -136,8 +133,10 @@ private fun ColumnScope.CurrencyChoiceList(
             )
         LazyColumn(Modifier.weight(1f, fill = false)) {
             val sections = listOf(listOfNotNull(choices.account), choices.recent, choices.others)
+            // While typing in a low window nothing stands between the search field and the first currency.
+            val bare = if (typing) sections.indexOfFirst { it.isNotEmpty() } else -1
             sections.forEachIndexed { index, section ->
-                currencySection(index, headers[index], section) { info ->
+                currencySection(index, headers[index].takeUnless { index == bare }, section) { info ->
                     CurrencyChoiceRow(info, namesOf(info), selected = info.code == current) { pick(info) }
                 }
             }
@@ -152,13 +151,15 @@ private fun deviceNames(info: CurrencyInfo): CurrencyNames =
 
 private fun LazyListScope.currencySection(
     index: Int,
-    title: String,
+    title: String?,
     currencies: List<CurrencyInfo>,
     row: @Composable (CurrencyInfo) -> Unit,
 ) {
     if (currencies.isEmpty()) return
-    item(key = "currency-header-$index", contentType = "currency-header") {
-        Column(tandemListItemModifier(tandemReduceMotion)) { ListSectionHeader(title) }
+    if (title != null) {
+        item(key = "currency-header-$index", contentType = "currency-header") {
+            Column(tandemListItemModifier(tandemReduceMotion)) { ListSectionHeader(title) }
+        }
     }
     items(currencies, key = { "currency-$index-${it.code}" }, contentType = { "currency" }) { info ->
         Column(tandemListItemModifier(tandemReduceMotion)) {

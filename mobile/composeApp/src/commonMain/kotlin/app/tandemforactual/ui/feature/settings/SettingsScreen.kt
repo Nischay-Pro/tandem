@@ -2,9 +2,6 @@
 
 package app.tandemforactual.ui.feature.settings
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -12,7 +9,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.store.isDemoBudgetId
@@ -29,11 +25,6 @@ import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
 import app.tandemforactual.ui.core.ui.GettingStartedSheet
 import app.tandemforactual.ui.core.ui.devicePermissionsSummary
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.icons.ConceptIcons
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -41,9 +32,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.DashboardCard
-import app.tandemforactual.ui.design.templates.PageGrid
 import app.tandemforactual.ui.design.templates.ToggleRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.fresh_start_title
@@ -89,7 +78,6 @@ import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences_detail
 import app.tandemforactual.ui.generated.resources.settings_tags
 import app.tandemforactual.ui.generated.resources.settings_tags_detail
-import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.watch_title
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.BookOpen
@@ -135,32 +123,14 @@ internal fun SettingsScreen(
             if (openMigration) migrationOpen = true else freshStartOpen = true
         }
     }
-    val searching = query.isNotBlank()
-    PageGrid(
-        listOfNotNull(
-            DashboardCard("settings-storage-error", fullWidth = true) {
-                AnimatedReveal(visible = state.settingsStorageError != null) {
-                    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                        InlineMessage(state.settingsStorageError.orEmpty(), InlineMessageKind.ERROR)
-                        TandemActionButton(
-                            stringResource(Res.string.setup_try_again),
-                            TandemActionButtonTone.NEUTRAL,
-                            Modifier.fillMaxWidth(),
-                        ) { state.settingsStorageRetry += 1 }
-                    }
-                }
-            },
-            DashboardCard("settings-search", fullWidth = true) { SettingsSearchField(query) { query = it } },
-            DashboardCard("settings-search-results", fullWidth = true) {
-                SettingsSearchResultsPanel(query, state, mobileSession, sample, navigation) { query = "" }
-            }.takeIf { searching },
-        ) +
-            if (searching) {
-                emptyList()
-            } else {
-                settingsCards(state, navigation, mobileSession, sample) { isFreshStart ->
-                    if (isFreshStart) freshStartOpen = true else migrationOpen = true
-                }
+    SettingsPage(
+        state,
+        query,
+        onQueryChange = { query = it },
+        results = { SettingsSearchResultsPanel(query, state, mobileSession, sample, navigation) { query = "" } },
+        cards =
+            settingsCards(state, navigation, mobileSession, sample) { isFreshStart ->
+                if (isFreshStart) freshStartOpen = true else migrationOpen = true
             },
     )
     if (showFreshStart) {

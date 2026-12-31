@@ -70,7 +70,7 @@ The header shows **Results** and how many match, or **All transactions** with no
 3. Enter a **Name** (up to 80 characters). It starts as your text or your filters.
 4. Tap **Save**.
 
-Saved searches appear as cards at the top of **Search transactions**, with their text, unless the name already says it, and how many filters they have. Tap one to run it again. Tap its cross to delete it (you can undo). Saving with an existing name replaces that search.
+Saved searches appear as cards at the top of **Search transactions**, with their text, unless the name already says it, and how many filters they have. Tap one to run it again. Tap its cross to delete it (you can undo). Saving with an existing name replaces that search. While you type in a low window, such as a phone held sideways, the saved searches and active filters make room for the results; the number of active filters stays beside the search field. If too little height is left, the results move beside the search field. The payee and category pickers, choice sheets with a search field and Settings search make room in the same way. In a list where you pick several, **Done** stands beside the search while you type and applies your picks.
 
 Saved searches belong to the budget and are kept with your encrypted planning details, so they reach your other devices through [extension sync](../tandem-extension.md). They aren't sent to Actual.
 

@@ -16,9 +16,9 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.ui.core.PICKER_SEARCH_THRESHOLD
 import app.tandemforactual.ui.core.state.SelectorItem
-import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
-import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
@@ -41,22 +41,22 @@ internal fun CategoryPickerDialog(
         onSelect(item)
     }
     TandemChoiceDialog(visible, onDismiss) {
-        SheetCard(
-            scrollBody = false,
-            modifier = Modifier.heightIn(max = PICKER_DIALOG_MAX_HEIGHT),
-            spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title = content.title, onClose = onDismiss) },
-        ) {
-            if (content.values.size > PICKER_SEARCH_THRESHOLD) {
-                SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {
-                    selectorSearchDone(sections.matches, query, choose, null)
-                }
+        val field: @Composable () -> Unit = {
+            SelectorSearchField(content.searchLabel, content.searchPlaceholder, query, { query = it }) {
+                selectorSearchDone(sections.matches, query, choose, null)
             }
+        }
+        SearchSheetCard(
+            content.title,
+            onDismiss,
+            field = field.takeIf { content.values.size > PICKER_SEARCH_THRESHOLD },
+            frame = SearchSheetFrame(Modifier.heightIn(max = PICKER_DIALOG_MAX_HEIGHT)),
+        ) { typing ->
             if (sections.matches.isEmpty()) {
                 EmptyState(content.noMatches, modifier = Modifier.padding(TandemSpacing.large))
             } else {
                 LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-                    selectorChoices(sections, { it.id == selectedId }, content.balances, choose)
+                    selectorChoices(sections, { it.id == selectedId }, content.balances, choose, bare = typing)
                 }
             }
         }

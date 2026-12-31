@@ -31,6 +31,8 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowDivider
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.SearchSheetCard
+import app.tandemforactual.ui.design.sheets.SearchSheetFrame
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
@@ -117,23 +119,19 @@ internal fun CoinPicker(
     }
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         val shown = remember(coins, found, query) { coinChoices(coins, found, query) }
-        SheetCard(
-            scrollBody = false,
-            modifier = Modifier.heightIn(max = 640.dp),
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(
-                    stringResource(Res.string.crypto_picker_title),
-                    onClose = onDismiss,
-                )
+        SearchSheetCard(
+            stringResource(Res.string.crypto_picker_title),
+            onDismiss,
+            field = {
+                SelectorSearchField(
+                    stringResource(Res.string.crypto_picker_search),
+                    stringResource(Res.string.crypto_picker_search_hint),
+                    query,
+                    { query = it },
+                ) { shown.singleOrNull()?.let(pick) }
             },
+            frame = SearchSheetFrame(Modifier.heightIn(max = 640.dp)),
         ) {
-            SelectorSearchField(
-                stringResource(Res.string.crypto_picker_search),
-                stringResource(Res.string.crypto_picker_search_hint),
-                query,
-                { query = it },
-            ) { shown.singleOrNull()?.let(pick) }
             when {
                 failed -> BodyText(stringResource(Res.string.crypto_picker_failed))
                 !online && coins.isEmpty() -> BodyText(stringResource(Res.string.crypto_picker_offline))

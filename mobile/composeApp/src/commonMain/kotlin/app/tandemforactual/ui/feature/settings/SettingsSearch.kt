@@ -18,10 +18,12 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.LocalRowJump
+import app.tandemforactual.ui.design.rows.LocalShortRows
 import app.tandemforactual.ui.design.rows.RowJump
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.templates.SearchPageField
+import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -116,7 +118,7 @@ internal fun SettingsSearchField(
     query: String,
     onQueryChange: (String) -> Unit,
 ) {
-    SearchPageField(
+    TextFieldCard(
         stringResource(Res.string.settings_search_label),
         query,
         onQueryChange,
@@ -124,6 +126,7 @@ internal fun SettingsSearchField(
             placeholder = stringResource(Res.string.settings_search_placeholder),
             leadingIcon = Lucide.Search,
             onClear = { onQueryChange("") },
+            searchField = true,
         ),
     )
 }
@@ -192,6 +195,8 @@ private fun SettingsResultList(
                 result.title,
                 result.section,
                 leading = RowLeading.Icon(result.entry.icon),
+                // While typing in a low window the shorter row is what fits above the keyboard.
+                options = ListRowOptions(dense = LocalShortRows.current),
                 onClick = { onOpen(result) },
             )
         }

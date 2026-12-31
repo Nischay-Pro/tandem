@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.LocalKeyboardInsetOverride
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.onboarding.FirstSyncScreen
@@ -40,6 +41,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 class CryptoHoldingsScreenTest {
@@ -63,11 +65,13 @@ class CryptoHoldingsScreenTest {
     private class FakeCoinLore(
         private val prices: () -> CryptoPrices = { error("No price request expected") },
         private val coins: List<CryptoCoin> = emptyList(),
+        private val coinsFail: Boolean = false,
     ) : CryptoPriceSource {
         val calls = mutableListOf<String>()
 
         override suspend fun coins(start: Int): CryptoCoinPage {
             calls += "coins $start"
+            if (coinsFail) error("CoinLore is down")
             return CryptoCoinPage(coins, null)
         }
 
@@ -182,6 +186,34 @@ class CryptoHoldingsScreenTest {
 
         waitForText("CoinLore has no price for BTC. Enter a value by hand instead.", substring = false)
         composeTestRule.onNodeWithText("0.5 BTC · Value you entered").assertExists()
+    }
+
+    /** Opens the coin picker in a low window with the keyboard up and types into its search. */
+    private fun typeIntoThePicker(source: FakeCoinLore) {
+        show(source) {
+            CompositionLocalProvider(LocalKeyboardInsetOverride provides 600) {
+                CoinPicker(true, state, LocalCryptoMarket.current, onDismiss = {}) {}
+            }
+        }
+        composeTestRule.onNode(hasSetTextAction()).performClick().performTextInput("btc")
+        composeTestRule.waitForIdle()
+    }
+
+    @Test
+    @Config(qualifiers = "w924dp-h411dp-land")
+    fun theOfflineMessageStaysWhileTyping() {
+        typeIntoThePicker(FakeCoinLore())
+
+        waitForText("Turn on Look up crypto prices")
+    }
+
+    @Test
+    @Config(qualifiers = "w924dp-h411dp-land")
+    fun theFailureMessageStaysWhileTyping() {
+        state.cryptoPricesEnabled = true
+        typeIntoThePicker(FakeCoinLore(coinsFail = true))
+
+        waitForText("Couldn’t reach CoinLore")
     }
 
     @Test
