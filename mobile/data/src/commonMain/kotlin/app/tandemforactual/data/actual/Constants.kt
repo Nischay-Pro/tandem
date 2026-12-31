@@ -17,6 +17,18 @@ const val MAX_SCHEDULE_OCCURRENCES = 100_000L
 /** A linked transaction this many days before an approximate schedule's date still pays it. */
 const val EARLY_PAYMENT_DAYS = 2
 
+/** Actual's condition field for the group a transaction's account is in. */
+internal const val ACCOUNT_GROUP_FIELD = "account_group"
+
+internal const val HAS_NONE_OF_TAGS = "hasNoneOfTags"
+
+/** The record type of an account group on the device. */
+internal const val ACCOUNT_GROUP_RECORD = "account-group"
+
+// What a transaction carries only when read for the rule editor's list, which Actual builds as a filter, not by running the rule.
+internal const val EDITOR_LIST_FIELD = "_editor_list"
+internal const val SPLIT_NOTE_FIELD = "_split_note"
+
 /** Where a transaction body keeps Actual's `sort_order`, which orders transactions within a day, newest first. */
 internal const val TRANSACTION_SORT_ORDER_FIELD = "sortOrder"
 

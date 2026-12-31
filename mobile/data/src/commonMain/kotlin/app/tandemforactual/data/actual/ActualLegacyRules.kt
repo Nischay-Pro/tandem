@@ -69,6 +69,9 @@ internal interface ActualLegacyRules {
     /** The custom report period "Last month" ends with last month whether or not the current one is included. */
     val lastMonthEndsLastMonth: Boolean
 
+    /** Rules can match an account's group, and notes that have none of some tags. */
+    val groupAndTagConditions: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

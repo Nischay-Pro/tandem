@@ -79,10 +79,16 @@ class FormulaBudgetReaderTest {
         val row = FormulaBudget(transactions, categories, groups, payees, accounts, emptyList(), "2026-03-20").transactions.first()
 
         assertEquals(
-            mapOf("account" to "Joint checking", "payee" to "Trader Joe's", "category" to "Groceries", "category_group" to "Living"),
+            mapOf(
+                "account" to "Joint checking",
+                "payee" to "Trader Joe's",
+                "category" to "Groceries",
+                "category_group" to "Living",
+                "account_group" to null,
+            ),
             row.names,
         )
-        assertEquals(4, row.names.size)
+        assertEquals(5, row.names.size)
         assertEquals(true, row.names.containsKey("payee"))
         assertEquals(false, row.names.containsKey("tag"))
         assertNull(row.names["tag"])
@@ -138,6 +144,7 @@ class FormulaBudgetReaderTest {
                     "payee" to payees.firstOrNull { it.text("id") == payee }?.text("name"),
                     "category" to categories.firstOrNull { it.text("id") == category }?.text("name"),
                     "category_group" to groups.firstOrNull { it.text("id") == group }?.text("name"),
+                    "account_group" to null,
                 ),
             id = row.text("id"),
             transferId = transferId,

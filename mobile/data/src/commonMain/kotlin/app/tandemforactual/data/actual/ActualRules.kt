@@ -12,6 +12,8 @@ import kotlinx.serialization.json.jsonObject
 
 /** Loads rules the way Actual's `loadRules` and `Rule.serialize` do, dropping rules Actual would reject. */
 internal object ActualRules {
+    private val TAG_OPS = setOf("hasTags", "hasAnyTag", HAS_NONE_OF_TAGS)
+
     private val publicFields =
         mapOf(
             "isParent" to "is_parent",
@@ -34,6 +36,7 @@ internal object ActualRules {
             "category" to "id",
             "category_group" to "id",
             "account" to "id",
+            ACCOUNT_GROUP_FIELD to "id",
             "cleared" to "boolean",
             "reconciled" to "boolean",
             "saved" to "saved",
@@ -46,7 +49,7 @@ internal object ActualRules {
             "date" to setOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte"),
             "id" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf", "onBudget", "offBudget"),
             "saved" to emptySet(),
-            "string" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf", "hasTags", "hasAnyTag"),
+            "string" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf") + TAG_OPS,
             "number" to setOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte"),
             "boolean" to setOf("is"),
         )
@@ -54,11 +57,12 @@ internal object ActualRules {
 
     private val disallowedOps =
         mapOf(
-            "imported_payee" to setOf("hasTags", "hasAnyTag"),
+            "imported_payee" to TAG_OPS,
             "payee" to setOf("onBudget", "offBudget"),
             "notes" to setOf("oneOf", "notOneOf"),
             "category" to setOf("onBudget", "offBudget"),
             "category_group" to setOf("onBudget", "offBudget"),
+            ACCOUNT_GROUP_FIELD to setOf("onBudget", "offBudget"),
         )
     private val internalOps = mapOf("category" to setOf("and"), "category_group" to setOf("and"))
     private val actionOps = setOf("set", "set-split-amount", "link-schedule", "prepend-notes", "append-notes", "delete-transaction")

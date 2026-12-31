@@ -15,9 +15,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
 import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
+import app.tandemforactual.ui.core.HAS_NONE_OF_TAGS_OPERATOR
 import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
 import app.tandemforactual.ui.core.IS_BETWEEN_OPERATOR
 import app.tandemforactual.ui.core.MATCHES_OPERATOR
@@ -101,7 +103,7 @@ internal fun RuleConditionEditor(
     condition: RuleConditionDraft,
     choices: RuleChoices,
     removable: Boolean,
-    dateRanges: Boolean,
+    release: ActualRelease,
     settings: BudgetDisplaySettings?,
     onChange: (RuleConditionDraft) -> Unit,
     onRemove: () -> Unit,
@@ -119,14 +121,16 @@ internal fun RuleConditionEditor(
         RuleChoiceField(
             stringResource(Res.string.rules_field),
             stringResource(condition.field.label),
-            RuleConditionField.entries.map { it.name to stringResource(it.label) },
+            RuleConditionField.entries
+                .filter { it.offeredOn(release) || it == condition.field }
+                .map { it.name to stringResource(it.label) },
             selectedIds = setOf(condition.field.name),
         ) { onChange(condition.withField(RuleConditionField.valueOf(it.first()))) }
         DividerLine()
         RuleChoiceField(
             stringResource(Res.string.rules_comparison),
             ruleOperatorLabel(condition.op).resolve(),
-            condition.field.ops(dateRanges).map { it to ruleOperatorLabel(it).resolve() },
+            condition.field.ops(release).map { it to ruleOperatorLabel(it).resolve() },
             selectedIds = setOf(condition.op),
         ) { onChange(condition.withOp(it.first())) }
         when {
@@ -137,7 +141,7 @@ internal fun RuleConditionEditor(
     }
 }
 
-/** The payee, account or category a condition compares against, or several for "is one of". */
+/** The payee, account, category or account group a condition compares against, or several for "is one of". */
 @Composable
 private fun RuleConditionIds(
     condition: RuleConditionDraft,
@@ -197,7 +201,7 @@ private fun ruleTextLabel(op: String): StringResource =
     when (op) {
         MATCHES_OPERATOR -> Res.string.rules_pattern
         in LIST_OPS -> Res.string.rules_texts_one_per_line
-        HAS_TAGS_OPERATOR, HAS_ANY_TAG_OPERATOR -> Res.string.rules_tags
+        HAS_TAGS_OPERATOR, HAS_ANY_TAG_OPERATOR, HAS_NONE_OF_TAGS_OPERATOR -> Res.string.rules_tags
         else -> Res.string.rules_text
     }
 

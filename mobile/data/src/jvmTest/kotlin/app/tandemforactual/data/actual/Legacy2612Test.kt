@@ -42,4 +42,9 @@ class Legacy2612Test {
     fun lastMonthEndsLastMonthFrom27_1() {
         assertEquals(listOf(false, false, true), each { lastMonthEndsLastMonth })
     }
+
+    @Test
+    fun groupAndTagConditionsAreOfferedFrom27_1() {
+        assertEquals(listOf(false, false, true), each { groupAndTagConditions })
+    }
 }

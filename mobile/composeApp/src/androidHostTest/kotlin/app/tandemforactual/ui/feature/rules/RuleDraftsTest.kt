@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.rules
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
@@ -162,10 +163,10 @@ class RuleDraftsTest {
                 .getValue("conditions")
                 .toString(),
         )
-        assertTrue("onBudget" in RuleConditionField.ACCOUNT.ops(dateRanges = true))
-        assertFalse("onBudget" in RuleConditionField.PAYEE.ops(dateRanges = true))
-        assertFalse("hasTags" in RuleConditionField.IMPORTED_PAYEE.ops(dateRanges = true))
-        assertFalse("oneOf" in RuleConditionField.NOTES.ops(dateRanges = true))
+        assertTrue("onBudget" in RuleConditionField.ACCOUNT.ops(ActualRelease.ACTUAL_26_12))
+        assertFalse("onBudget" in RuleConditionField.PAYEE.ops(ActualRelease.ACTUAL_26_12))
+        assertFalse("hasTags" in RuleConditionField.IMPORTED_PAYEE.ops(ActualRelease.ACTUAL_26_12))
+        assertFalse("oneOf" in RuleConditionField.NOTES.ops(ActualRelease.ACTUAL_26_12))
     }
 
     @Test
@@ -354,6 +355,16 @@ class RuleDraftsTest {
     }
 
     @Test
+    fun accountGroupsAndTagExclusionsAreOfferedFrom271() {
+        for (release in ActualRelease.entries) {
+            val offered = release == ActualRelease.ACTUAL_27_1
+            assertEquals(offered, RuleConditionField.ACCOUNT_GROUP.offeredOn(release))
+            assertEquals(offered, "hasNoneOfTags" in RuleConditionField.NOTES.ops(release))
+            assertTrue(RuleConditionField.ACCOUNT.offeredOn(release))
+        }
+    }
+
+    @Test
     fun dateRangesNeedBothDatesAndAnActualThatKnowsThem() {
         fun problem(condition: RuleConditionDraft) =
             (RuleDraft(conditions = listOf(condition)).toRequestBody(parse).exceptionOrNull() as? RuleDraftProblem)?.text
@@ -364,9 +375,9 @@ class RuleDraftsTest {
             uiText(Res.string.rules_problem_both_dates, date),
             problem(RuleConditionDraft(RuleConditionField.DATE, "isbetween", date = "2026-11-01")),
         )
-        assertTrue("isbetween" in RuleConditionField.DATE.ops(dateRanges = true))
-        assertFalse("isbetween" in RuleConditionField.DATE.ops(dateRanges = false))
-        assertTrue("isbetween" in RuleConditionField.AMOUNT.ops(dateRanges = false))
+        assertTrue("isbetween" in RuleConditionField.DATE.ops(ActualRelease.ACTUAL_26_12))
+        assertFalse("isbetween" in RuleConditionField.DATE.ops(ActualRelease.ACTUAL_26_11))
+        assertTrue("isbetween" in RuleConditionField.AMOUNT.ops(ActualRelease.ACTUAL_26_11))
     }
 
     @Test

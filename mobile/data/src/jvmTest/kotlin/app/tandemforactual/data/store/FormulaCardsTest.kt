@@ -57,7 +57,7 @@ class FormulaCardsTest {
     @Test
     fun aQueryFilterTandemDoesNotKnowShowsNoResultAndPicksNoColour() {
         val budget = FormulaBudget(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), "2026-03-20")
-        for (condition in listOf(""""field":"account_group","op":"is"""", """"field":"account","op":"soundsLike"""")) {
+        for (condition in listOf(""""field":"account_type","op":"is"""", """"field":"account","op":"soundsLike"""")) {
             val queries = """"queries":{"q":{"conditions":[{$condition,"value":"x"}]}}"""
             val used = evaluateFormulaCard(meta("""{"formula":"=IFERROR(QUERY(\"q\"),0)",$queries}"""), budget, format)
             assertEquals(FormulaCardResult(FormulaOutcome.UnsupportedFilter, null), used, condition)

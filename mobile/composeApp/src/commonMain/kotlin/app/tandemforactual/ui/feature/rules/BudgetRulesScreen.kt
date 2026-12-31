@@ -78,11 +78,19 @@ internal fun BudgetRulesScreen(
     onClearReferenceFilter: () -> Unit = {},
     hideAmounts: Boolean = false,
     shownTags: Set<String> = emptySet(),
+    accountGroupRecords: List<BudgetRecordEntity> = emptyList(),
 ) {
     var searchQuery by rememberSaveable { mutableStateOf("") }
     val namesByField =
-        remember(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords, scheduleRecords) {
-            ruleNamesByField(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords, scheduleRecords)
+        remember(accountRecords, categoryRecords, categoryGroupRecords, payeeRecords, scheduleRecords, accountGroupRecords) {
+            ruleNamesByField(
+                accountRecords,
+                categoryRecords,
+                categoryGroupRecords,
+                payeeRecords,
+                scheduleRecords,
+                accountGroupRecords,
+            )
         }
     val activeRules = remember(rules, referenceFilter) { activeRules(rules, referenceFilter) }
     val privacy = RulePrivacy(hideAmounts, LocalMaskNames.current, shownTags)

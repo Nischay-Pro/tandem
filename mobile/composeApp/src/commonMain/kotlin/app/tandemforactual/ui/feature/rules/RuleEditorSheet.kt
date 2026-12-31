@@ -23,7 +23,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
@@ -33,6 +32,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.session.budget.editBudgetRule
 import app.tandemforactual.ui.core.session.finishingEdit
+import app.tandemforactual.ui.core.session.rememberBudgetRelease
 import app.tandemforactual.ui.core.session.showsBudget
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
@@ -246,10 +246,10 @@ private fun RuleDraftEditor(
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val choices = rememberRuleChoices(mobileSession)
-    val dateRanges = ActualRelease.of(mobileSession.serverVersions?.actual).dateRanges
+    val release = rememberBudgetRelease(mobileSession, state.selectedBudgetId)
     val apply = rememberApplyRuleOffer(state, mobileSession)
     RuleStageCard(draft, onDraftChange)
-    RuleConditionsCard(draft, choices, dateRanges, state.budgetDisplaySettings, onDraftChange, { error = null })
+    RuleConditionsCard(draft, choices, release, state.budgetDisplaySettings, onDraftChange, { error = null })
     RuleActionsCard(draft, choices, onDraftChange, { error = null })
     RulePreview(state, mobileSession, draft, choices)
     RuleEditorMessages(error, mobileSession)

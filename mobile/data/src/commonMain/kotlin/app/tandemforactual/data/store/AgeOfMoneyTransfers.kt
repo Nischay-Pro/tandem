@@ -21,7 +21,7 @@ internal class AgeOfMoneyTransfers(
     private val budget: FormulaBudget,
     meta: DashboardReportMeta,
 ) {
-    private val outside = counterpartOutside(meta.conditions, meta.conditionsOp)
+    private val outside = counterpartOutside(budget, meta.conditions, meta.conditionsOp)
 
     fun counts(transaction: ReportTransaction): Boolean {
         val counterpart = budget.transferAccount(transaction.payee) ?: return true
@@ -33,12 +33,17 @@ private typealias AccountTest = (JsonObject) -> Boolean
 
 /** True for a counterpart account the card's account filters leave out, or null when they can't be turned around. */
 private fun counterpartOutside(
+    budget: FormulaBudget,
     conditions: JsonArray,
     op: String?,
 ): AccountTest? {
-    val accountConditions = conditions.mapNotNull { it as? JsonObject }.filter { it.field("field") == "account" }
+    val accountConditions = conditions.mapNotNull { it as? JsonObject }.filter { it.field("field") in ACCOUNT_FILTER_FIELDS }
     if (accountConditions.isEmpty()) return null
-    val negations = accountConditions.map { leftOut(it) ?: return null }
+    val negations =
+        accountConditions.map { condition ->
+            val test = leftOut(condition) ?: return null
+            accountTest { test(budget.filtered(it, condition)) }
+        }
     return if (op == "or") {
         accountTest { account -> negations.all { it(account) } }
     } else {

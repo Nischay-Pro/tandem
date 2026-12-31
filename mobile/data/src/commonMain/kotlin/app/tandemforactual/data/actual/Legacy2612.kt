@@ -24,6 +24,7 @@ internal object Legacy2612 : ActualLegacyRules {
     override val emptyRowsIgnoreOptions = false
     override val quarterlyReports = true
     override val advancesEarlyPosts = true
+    override val groupAndTagConditions = false
     override val lastMonthEndsLastMonth = false
     override val splitNoteFilters = false
     override val builtInReportCards = false

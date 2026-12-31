@@ -58,7 +58,7 @@ private fun ActualScheduleEdits.linkMatching(
 ) {
     val rule = JsonObject(mapOf("conditionsOp" to JsonPrimitive("and"), "conditions" to JsonArray(conditions)))
     ActualRuleEngine(db) { fail("Choose a schedule found in this budget") }
-        .preview(rule, Int.MAX_VALUE)
+        .preview(rule, release(), Int.MAX_VALUE)
         .forEach { writer.update("transactions", it, mapOf("schedule" to scheduleId)) }
 }
 

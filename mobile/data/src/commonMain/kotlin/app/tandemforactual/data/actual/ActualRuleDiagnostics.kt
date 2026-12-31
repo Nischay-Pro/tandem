@@ -56,6 +56,7 @@ class ActualRuleDiagnostics(
                 "category" to ids("categories"),
                 "account" to ids("accounts"),
                 "category_group" to ids("category_groups"),
+                ACCOUNT_GROUP_FIELD to ids("account_groups"),
             )
         val (checked, counts) = engine.matchCounts(SAMPLE)
         val findings =

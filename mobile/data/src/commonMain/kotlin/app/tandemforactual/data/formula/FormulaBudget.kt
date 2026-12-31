@@ -1,5 +1,6 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.TRANSACTION_SORT_ORDER_FIELD
 import app.tandemforactual.data.counting.CountedTransaction
@@ -32,6 +33,7 @@ class FormulaBudget internal constructor(
     internal val monthRecords = budgetMonths
     internal val payees = tables.payees
     internal val groupNames = tables.groupNames
+    internal val accountGroupNames = tables.accountGroupNames
 
     /** This budget read for the counting module, with Tandem's account [currencies]. */
     fun forCounting(currencies: Map<String, String>): CountingBook = countingBook(tables.sources, emptyMap(), currencies, counted)
@@ -80,14 +82,15 @@ internal fun JsonObject.flag(key: String): Boolean? = (this[key] as? JsonPrimiti
 
 internal fun JsonObject.amount(key: String): Double? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
 
-private val NAME_KEYS = listOf("account", "payee", "category", "category_group")
+private val NAME_KEYS = listOf("account", "payee", "category", "category_group", ACCOUNT_GROUP_FIELD)
 
-/** A transaction's account, payee, category and group names, looked up when a filter asks and kept as four references. */
+/** A transaction's account, payee, category and group names, looked up when a filter asks and kept as five references. */
 internal class RowNames(
     private val account: String?,
     private val payee: String?,
     private val category: String?,
     private val group: String?,
+    private val accountGroup: String?,
 ) : AbstractMap<String, String?>() {
     override val size: Int get() = NAME_KEYS.size
 
@@ -102,6 +105,7 @@ internal class RowNames(
             "payee" -> payee
             "category" -> category
             "category_group" -> group
+            ACCOUNT_GROUP_FIELD -> accountGroup
             else -> null
         }
 }
@@ -115,6 +119,7 @@ internal class FormulaTables(
     private val categoryGroups: List<JsonObject>,
     payees: List<JsonObject>,
     accounts: List<JsonObject>,
+    accountGroups: List<JsonObject>,
     val waitingTransfers: MutableMap<String, Boolean> = HashMap(),
 ) {
     val categories = categories
@@ -127,6 +132,7 @@ internal class FormulaTables(
     private val categoryNames = categories.associate { it.field("id") to it.field("name") }
     private val accountById = accounts.associateBy { it.field("id") }
     private val transferAccountOf = transferAccountsByPayee(payees)
+    val accountGroupNames = accountGroups.associate { it.field("id") to it.field("name") }
     private val shared = HashMap<String, String>()
 
     /** [text] as one string shared by every row that holds it. */
@@ -144,6 +150,7 @@ internal class FormulaTables(
         val payee = share(json.field("payee"))
         val group = groupOf[category]
         val transferId = share(json.field("transferId") ?: json.field("transfer_id"))
+        val accountGroup = accountById[account]?.field("account_group_id")
         return ReportTransaction(
             account = account,
             amount = json.amount("amount")?.toLong() ?: 0L,
@@ -158,11 +165,19 @@ internal class FormulaTables(
             transfer = waitingTransfer ?: (transferId != null),
             parent = false,
             accountOffBudget = accountById[account]?.flag("offbudget"),
-            names = RowNames(accountById[account]?.field("name"), payeeNames[payee], categoryNames[category], groupNames[group]),
+            names =
+                RowNames(
+                    accountById[account]?.field("name"),
+                    payeeNames[payee],
+                    categoryNames[category],
+                    groupNames[group],
+                    accountGroupNames[accountGroup],
+                ),
             id = json.field("id"),
             transferId = transferId,
             sortOrder = json.amount(TRANSACTION_SORT_ORDER_FIELD) ?: 0.0,
             startingBalance = json.flag("startingBalance") == true,
+            accountGroup = accountGroup,
         )
     }
 }
@@ -173,11 +188,12 @@ internal class FormulaBudgetReader(
     categoryGroups: List<JsonObject>,
     payees: List<JsonObject>,
     accounts: List<JsonObject>,
+    accountGroups: List<JsonObject>,
     private val budgetMonths: List<JsonObject>,
     private val today: String,
     private val release: ActualRelease,
 ) {
-    private val tables = FormulaTables(categories, categoryGroups, payees, accounts)
+    private val tables = FormulaTables(categories, categoryGroups, payees, accounts, accountGroups)
     private val counting = JsonTransactionReader(payees)
     private val rows = ArrayList<ReportTransaction>()
     private val scheduled = ArrayList<Triple<String?, String, String>>()
@@ -217,8 +233,9 @@ fun FormulaBudget(
     today: String,
     waitingTransfers: Map<String, Boolean> = emptyMap(),
     release: ActualRelease = ActualRelease.newest,
+    accountGroups: List<JsonObject> = emptyList(),
 ): FormulaBudget {
-    val reader = FormulaBudgetReader(categories, categoryGroups, payees, accounts, budgetMonths, today, release)
+    val reader = FormulaBudgetReader(categories, categoryGroups, payees, accounts, accountGroups, budgetMonths, today, release)
     transactions.forEach { reader.add(it, waitingTransfers[it.field("id")]) }
     return reader.finish()
 }

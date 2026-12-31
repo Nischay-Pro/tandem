@@ -71,7 +71,7 @@ class FormulaCardDataTest {
                     {"field":"category_group","op":"is","value":"g2"},{"field":"category","op":"matches","value":"^f"},
                     {"field":"category","op":"matches","value":"("},
                     {"field":"category","op":"contains","value":"x","customName":"named"}],"conditionsOp":"or"},
-                "newField": {"conditions":[{"field":"category","op":"is","value":"c1"},{"field":"account_group","op":"is","value":"x"}]},
+                "newField": {"conditions":[{"field":"category","op":"is","value":"c1"},{"field":"account_type","op":"is","value":"x"}]},
                 "newOp": {"conditions":[{"field":"category","op":"soundsLike","value":"c1"}]}
                 }""",
             ),

@@ -64,6 +64,9 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.lastMonthEndsLastMonth]. */
     val lastMonthEndsLastMonth get() = legacy?.lastMonthEndsLastMonth != false
 
+    /** See [ActualLegacyRules.groupAndTagConditions]. */
+    val groupAndTagConditions get() = legacy?.groupAndTagConditions != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

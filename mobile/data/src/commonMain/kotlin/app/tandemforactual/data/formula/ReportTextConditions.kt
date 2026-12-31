@@ -1,5 +1,7 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.ACCOUNT_GROUP_FIELD
+import app.tandemforactual.data.actual.HAS_NONE_OF_TAGS
 import app.tandemforactual.data.actual.extractTagsForFilter
 import app.tandemforactual.data.actual.tagFilterPattern
 import kotlinx.serialization.json.JsonArray
@@ -9,7 +11,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
 internal object ReportTextConditions {
-    private val NEEDS_TEXT = setOf("contains", "matches", "doesNotContain", "hasTags", "hasAnyTag")
+    private val NEEDS_TEXT = setOf("contains", "matches", "doesNotContain", "hasTags", "hasAnyTag", HAS_NONE_OF_TAGS)
 
     fun id(
         field: String,
@@ -69,6 +71,7 @@ internal object ReportTextConditions {
             "account" -> t.account
             "payee" -> t.payee
             "category" -> t.category
+            ACCOUNT_GROUP_FIELD -> t.accountGroup
             else -> t.categoryGroup
         }
 
@@ -96,7 +99,7 @@ internal object ReportTextConditions {
         raw: (ReportTransaction) -> String?,
         inherited: (ReportTransaction) -> String?,
     ): ReportMatch {
-        if (op == "hasTags" || op == "hasAnyTag") return tags(op, text, raw, inherited)
+        if (op.startsWith("has")) return tags(op, text, raw, inherited)
         val test = valueTest(op, text.lowercase())
         val own: ReportMatch = { t -> test(raw(t)?.lowercase()) }
         val split: (ReportTransaction) -> Boolean? = { t -> inherited(t)?.let { test(it.lowercase()) } }
@@ -131,9 +134,11 @@ internal object ReportTextConditions {
             pattern: String,
             t: ReportTransaction,
         ) = ReportConditions.regexp(pattern, raw(t)) || ReportConditions.regexp(pattern, inherited(t))
+        // As Actual, "has none of tags" never takes a split itself, whose own note can lack what every part has.
         return when {
             patterns.isEmpty() -> { _ -> false }
             op == "hasTags" -> { t -> patterns.all { found(it, t) } }
+            op == HAS_NONE_OF_TAGS -> { t -> !t.parent && patterns.none { found(it, t) } }
             else -> { t -> patterns.any { found(it, t) } }
         }
     }

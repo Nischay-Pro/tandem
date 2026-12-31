@@ -73,7 +73,7 @@ class ReportConditionsTest {
     fun aConditionTandemDoesNotKnowIsNeverLeftOut() {
         val unknown =
             listOf(
-                """{"field":"account_group","op":"is","value":"g1"}""",
+                """{"field":"account_type","op":"is","value":"g1"}""",
                 """{"field":"payee_name","op":"is","value":"x"}""",
                 """{"field":"payee","op":"soundsLike","value":"p1"}""",
                 """{"field":"amount","op":"contains","value":1}""",

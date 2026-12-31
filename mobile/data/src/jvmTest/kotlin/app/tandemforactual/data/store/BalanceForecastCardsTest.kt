@@ -83,6 +83,45 @@ class BalanceForecastCardsTest {
     }
 
     @Test
+    fun accountGroupFiltersPickTheAccountsAForecastCovers() {
+        fun balance(
+            op: String,
+            value: String,
+        ) = card(
+            ActualRelease.ACTUAL_26_12,
+            """{"conditions":[{"field":"account_group","op":"$op","value":$value}]}""",
+            MARCH,
+        ).lines.single().values.firstOrNull()
+
+        assertEquals(100_000L, balance("is", "\"daily\""))
+        assertEquals(-200_000L, balance("is", "null"))
+        assertEquals(-150_000L, balance("isNot", "\"daily\""))
+        assertEquals(150_000L, balance("oneOf", """["daily","long"]"""))
+        assertEquals(-200_000L, balance("notOneOf", """["daily","long"]"""))
+        assertEquals(100_000L, balance("contains", "\"EVERY\""))
+        assertEquals(-150_000L, balance("doesNotContain", "\"every\""))
+        assertEquals(50_000L, balance("matches", "\"^long\""))
+    }
+
+    @Test
+    fun aForecastRuleSeesTheGroupOfTheAccountAnEarlierRuleMovedTo() {
+        fun rule(
+            id: String,
+            group: String,
+            field: String,
+            value: String,
+        ) = """
+            {"id":"$id","stage":null,"conditionsOp":"and","conditions":[{"op":"is","field":"account_group","value":"$group","type":"id"}],
+            "actions":[{"op":"set","field":"$field","value":"$value","type":"string"}]}
+            """
+        val rules = "[${rule("r1", "daily", "account", "sav")},${rule("r2", "long", "notes", "moved")}]"
+        val loaded = Json.parseToJsonElement(rules).jsonArray.map { it.jsonObject }
+        val engine = ForecastRules(loaded, emptyList(), budget(), percentSplitsAddUp = true)
+        val run = engine.run(mapOf("account" to "chk", "amount" to -1L))
+        assertEquals(listOf<Any?>("sav", "moved", "long"), listOf(run["account"], run["notes"], run["account_group"]))
+    }
+
+    @Test
     fun aRuleThatNamesAPayeeReusesAnExistingOneAndNeverAddsOne() {
         val rules =
             """
@@ -119,7 +158,7 @@ class BalanceForecastCardsTest {
     fun aFilterOrRuleTandemCannotRunMarksTheCardUnsupported() {
         val filter = card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"payee_name","op":"is","value":"x"}]}""")
         assertTrue(filter.unsupported)
-        assertTrue(card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"account_group","op":"is","value":"g"}]}""").unsupported)
+        assertTrue(card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"account_type","op":"is","value":"g"}]}""").unsupported)
         assertTrue(card(ActualRelease.ACTUAL_26_12, """{"conditions":[{"field":"account","op":"soundsLike","value":"chk"}]}""").unsupported)
         assertTrue(filter.lines.isEmpty())
         assertEquals(0, filter.scheduled)
@@ -221,12 +260,14 @@ class BalanceForecastCardsTest {
             ),
             json(
                 """
-                [{"id":"chk","name":"Everyday Checking","offbudget":false},{"id":"sav","name":"Savings","offbudget":false},
+                [{"id":"chk","name":"Everyday Checking","offbudget":false,"account_group_id":"daily"},
+                {"id":"sav","name":"Savings","offbudget":false,"account_group_id":"long"},
                 {"id":"loan","name":"Car Loan","offbudget":true}]
                 """,
             ),
             emptyList(),
             "2026-03-10",
+            accountGroups = json("""[{"id":"daily","name":"Everyday"},{"id":"long","name":"Long term"}]"""),
         )
     }
 

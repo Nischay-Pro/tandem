@@ -55,7 +55,7 @@ class UnreadableScheduleRuleTest {
 
     @Test
     fun aRuleWithANewerConditionSaysTandemCannotAddIt() {
-        showAccount(extraCondition = """{"op":"is","field":"account_group","value":"g1"}""")
+        showAccount(extraCondition = """{"op":"is","field":"account_type","value":"g1"}""")
         assertEquals(0, shown("Adds automatically"))
         assertEquals(1, shown("Tandem can’t add it automatically"))
     }

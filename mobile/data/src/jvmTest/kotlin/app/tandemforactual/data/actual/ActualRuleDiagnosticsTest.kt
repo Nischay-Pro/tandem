@@ -77,6 +77,7 @@ class ActualRuleDiagnosticsTest {
             """[{"op":"set","field":"category","value":"gone"}]""",
         )
         b.rule("missing-group", all(cond("category_group", "isNot", "\"gone\""), cond("category_group", "contains", "\"x\"")))
+        b.rule("missing-account-group", all(cond("account_group", "is", "\"gone\"")))
         b.rule(
             "present",
             all(cond("description", "is", "\"${b.market}\""), cond("category_group", "is", "\"${b.group}\"")),
@@ -85,6 +86,7 @@ class ActualRuleDiagnosticsTest {
         val found = b.of(RuleFindingKind.MISSING_REFERENCE).associate { it.ruleId to (it.severity to it.fields) }
         assertEquals(
             mapOf(
+                "missing-account-group" to (RuleSeverity.WARNING to listOf("account_group")),
                 "missing-action" to (RuleSeverity.PROBLEM to listOf("account", "category")),
                 "missing-cafe" to (RuleSeverity.WARNING to listOf("payee")),
                 "missing-condition" to (RuleSeverity.WARNING to listOf("payee")),

@@ -108,7 +108,7 @@ private fun formulaBudget() {
     val sources = sources()
     val reader =
         with(sources) {
-            FormulaBudgetReader(categories, groups, payees, accounts, emptyList(), TODAY, ActualRelease.newest)
+            FormulaBudgetReader(categories, groups, payees, accounts, emptyList(), emptyList(), TODAY, ActualRelease.newest)
         }
     repeat(PROBE_TRANSACTIONS) { reader.add(Json.parseToJsonElement(body(it)) as JsonObject, null) }
     val budget = reader.finish()

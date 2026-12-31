@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
@@ -137,9 +138,9 @@ class ActualRuleEngineTest {
                 .parseToJsonElement(
                     """{"conditionsOp":"and","conditions":[{"op":"is","field":"amount","type":"number","value":${row["amount"]}}]}""",
                 ).jsonObject
-        assertTrue(row["id"] in engine.preview(rule))
-        assertEquals(emptyList(), engine.preview(kotlinx.serialization.json.JsonObject(emptyMap())))
-        assertEquals(1, engine.preview(rule, limit = 1).size)
+        assertTrue(row["id"] in engine.preview(rule, ActualRelease.newest))
+        assertEquals(emptyList(), engine.preview(kotlinx.serialization.json.JsonObject(emptyMap()), ActualRelease.newest))
+        assertEquals(1, engine.preview(rule, ActualRelease.newest, limit = 1).size)
         val wire =
             kotlinx.serialization.json.Json
                 .parseToJsonElement(
@@ -147,7 +148,7 @@ class ActualRuleEngineTest {
                         """{"field":"notes","op":"is","ids":["x"]},""" +
                         """{"field":"notes","op":"contains","range":{"num1":1,"num2":2},"inflow":true},{"field":"notes","op":"is"}]}""",
                 ).jsonObject
-        assertTrue("preview-1" in engine.preview(wire))
+        assertTrue("preview-1" in engine.preview(wire, ActualRelease.newest))
         val health = ActualDataHealth(db).rows(listOf(row["id"] as String))
         assertEquals(row["amount"], health.single().amount)
     }
@@ -174,8 +175,8 @@ class ActualRuleEngineTest {
         val matching = """{"op":"is","field":"amount","value":-777}"""
         val unknown =
             listOf(
-                """{"op":"is","field":"account_group","value":"g1"}""",
-                """{"op":"isNot","field":"account_group","value":"g1"}""",
+                """{"op":"is","field":"account_type","value":"g1"}""",
+                """{"op":"isNot","field":"account_type","value":"g1"}""",
                 """{"op":"soundsLike","field":"notes","value":"x"}""",
             )
         val rules = unknown.flatMap { condition -> listOf("and", "or").map { op -> op to "[$matching,$condition]" } }
@@ -188,10 +189,55 @@ class ActualRuleEngineTest {
                 """[{"op":"set","field":"notes","value":"Matched"}]""",
             )
             val preview = Json.parseToJsonElement("""{"conditionsOp":"$op","conditions":$conditions}""").jsonObject
-            assertEquals(emptyList(), engine.preview(preview), conditions)
+            assertEquals(emptyList(), engine.preview(preview, ActualRelease.newest), conditions)
         }
         assertEquals(null, engine.run(mapOf("id" to "t", "date" to "2026-11-02", "amount" to -777L)) { "generated" }["notes"])
         assertTrue(engine.rankedIds().none { it.startsWith("unknown-") })
+    }
+
+    @Test
+    fun rulesReadTheAccountGroupAndTagExclusions() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        val account = db.first("SELECT id FROM accounts WHERE tombstone = 0")!!["id"] as String
+        db.execute("INSERT INTO account_groups (id, name, sort_order, tombstone) VALUES ('g1', 'Everyday', 1, 0)")
+        db.execute("UPDATE accounts SET account_group_id = 'g1' WHERE id = ?", account)
+
+        fun rule(
+            id: String,
+            stage: String,
+            conditions: String,
+            action: String,
+        ) = db.execute(
+            "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES (?, ?, 'and', ?, ?, 0)",
+            id,
+            stage,
+            conditions,
+            "[$action]",
+        )
+        rule(
+            "move",
+            "pre",
+            """[{"op":"is","field":"amount","value":-777}]""",
+            """{"op":"set","field":"acct","value":"$account"}""",
+        )
+        rule(
+            "grouped",
+            "post",
+            """[{"op":"is","field":"account_group","value":"g1"},{"op":"hasNoneOfTags","field":"notes","value":"#done"}]""",
+            """{"op":"set","field":"notes","value":"Matched"}""",
+        )
+
+        fun run(
+            amount: Long,
+            notes: String?,
+        ) = engine.run(mapOf("id" to "t", "date" to "2026-11-02", "amount" to amount, "account" to "other", "notes" to notes)) {
+            "generated"
+        }
+        assertEquals("Matched", run(-777L, null)["notes"])
+        assertEquals("#done", run(-777L, "#done")["notes"])
+        assertEquals("#other", run(-1L, "#other")["notes"])
+        assertTrue("account_group" !in run(-777L, null))
     }
 
     @Test
@@ -344,6 +390,7 @@ class ActualRuleEngineTest {
                     Json
                         .parseToJsonElement("""{"conditions":[{"field":"date","op":"isbetween","range":$range}]}""")
                         .jsonObject,
+                    ActualRelease.newest,
                 ).filter { it.startsWith("range-") }
         assertEquals(listOf("range-end", "range-start"), preview("""{"num1":"2026-11-01","num2":"2026-11-30"}"""))
         listOf(
@@ -370,7 +417,7 @@ class ActualRuleEngineTest {
 
         fun preview(condition: String) =
             engine
-                .preview(Json.parseToJsonElement("""{"conditions":[$condition]}""").jsonObject)
+                .preview(Json.parseToJsonElement("""{"conditions":[$condition]}""").jsonObject, ActualRelease.newest)
                 .filter { it.startsWith("ops-") }
         assertEquals(listOf("ops-on"), preview("""{"field":"account","op":"onBudget"}"""))
         assertEquals(listOf("ops-off-1"), preview("""{"field":"account","op":"offBudget"}"""))
@@ -380,6 +427,70 @@ class ActualRuleEngineTest {
         assertEquals(listOf("ops-off-1"), preview("""{"field":"imported_payee","op":"oneOf","text":["cafe two","Cafe Three"]}"""))
         assertEquals(listOf("ops-on"), preview("""{"field":"imported_payee","op":"notOneOf","text":["Cafe Two"]}"""))
         assertEquals(emptyList(), preview("""{"field":"imported_payee","op":"hasTags","text":"#food"}"""))
+    }
+
+    @Test
+    fun thePreviewReadsASplitsNoteFrom271() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        val account = db.first("SELECT id FROM accounts WHERE tombstone = 0")!!["id"]
+        db.execute(
+            "INSERT INTO transactions (id, acct, amount, date, isParent, isChild, tombstone, cleared, sort_order, notes, parent_id) " +
+                "VALUES ('split', ?, -2, 20261220, 1, 0, 0, 1, 2, '#work trip', NULL), " +
+                "('split-part', ?, -2, 20261220, 0, 1, 0, 1, 1, NULL, 'split')",
+            account,
+            account,
+        )
+
+        fun listed(
+            release: ActualRelease,
+            condition: String,
+        ) = "split-part" in
+            engine.preview(Json.parseToJsonElement("""{"conditions":[$condition]}""").jsonObject, release, Int.MAX_VALUE)
+
+        val found =
+            listOf(
+                """{"field":"notes","op":"is","text":"#work trip"}""",
+                """{"field":"notes","op":"contains","text":"trip"}""",
+                """{"field":"notes","op":"matches","text":"tr.p"}""",
+                """{"field":"notes","op":"hasTags","text":"#work"}""",
+                """{"field":"notes","op":"hasAnyTag","text":"#work #home"}""",
+            )
+        val excluded =
+            listOf(
+                """{"field":"notes","op":"doesNotContain","text":"trip"}""",
+                """{"field":"notes","op":"hasNoneOfTags","text":"#work"}""",
+            )
+        listOf(ActualRelease.ACTUAL_26_11, ActualRelease.ACTUAL_26_12).forEach { release ->
+            found.forEach { assertFalse(listed(release, it), it) }
+            excluded.forEach { assertTrue(listed(release, it), it) }
+        }
+        found.forEach { assertTrue(listed(ActualRelease.ACTUAL_27_1, it), it) }
+        excluded.forEach { assertFalse(listed(ActualRelease.ACTUAL_27_1, it), it) }
+        assertTrue(listed(ActualRelease.ACTUAL_27_1, """{"field":"notes","op":"is","text":""}"""))
+    }
+
+    @Test
+    fun thePreviewListsAccountsInNoGroupAsNotOneOfTheGroups() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        db.execute(
+            "INSERT INTO transactions (id, acct, amount, date, isParent, isChild, tombstone, cleared, sort_order) " +
+                "VALUES ('ungrouped', ?, -1, 20261220, 0, 0, 0, 1, 1)",
+            db.first("SELECT id FROM accounts WHERE tombstone = 0")!!["id"],
+        )
+
+        fun listed(groups: String) =
+            "ungrouped" in
+                engine.preview(
+                    Json
+                        .parseToJsonElement("""{"conditions":[{"field":"account_group","op":"notOneOf","ids":[$groups]}]}""")
+                        .jsonObject,
+                    ActualRelease.newest,
+                    Int.MAX_VALUE,
+                )
+        assertTrue(listed("\"g1\""))
+        assertFalse(listed(""))
     }
 
     @Test

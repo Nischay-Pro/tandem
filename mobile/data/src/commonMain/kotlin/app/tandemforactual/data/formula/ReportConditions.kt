@@ -1,6 +1,8 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.actual.HAS_NONE_OF_TAGS
 import app.tandemforactual.data.actual.normalisedText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -31,12 +33,14 @@ internal data class ReportTransaction(
     val startingBalance: Boolean = false,
     /** The split's own note, on a part whose filters read it too. */
     val parentNotes: String? = null,
+    val accountGroup: String? = null,
 )
 
 internal typealias ReportMatch = (ReportTransaction) -> Boolean
 
 /** Actual's report filters (`conditionsToAQL`): a saved filter's conditions as a test on each transaction. */
 internal object ReportConditions {
+    private val TAG_OPS = setOf("hasTags", "hasAnyTag", HAS_NONE_OF_TAGS)
     private val FIELD_TYPES =
         mapOf(
             "imported_payee" to "string",
@@ -47,6 +51,7 @@ internal object ReportConditions {
             "category" to "id",
             "category_group" to "id",
             "account" to "id",
+            ACCOUNT_GROUP_FIELD to "id",
             "cleared" to "boolean",
             "reconciled" to "boolean",
             "transfer" to "boolean",
@@ -57,16 +62,17 @@ internal object ReportConditions {
             "date" to setOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte"),
             "number" to setOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte"),
             "id" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf", "onBudget", "offBudget"),
-            "string" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf", "hasTags", "hasAnyTag"),
+            "string" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf") + TAG_OPS,
             "boolean" to setOf("is"),
         )
     private val DISALLOWED =
         mapOf(
-            "imported_payee" to setOf("hasTags", "hasAnyTag"),
+            "imported_payee" to TAG_OPS,
             "payee" to setOf("onBudget", "offBudget"),
             "notes" to setOf("oneOf", "notOneOf"),
             "category" to setOf("onBudget", "offBudget"),
             "category_group" to setOf("onBudget", "offBudget"),
+            ACCOUNT_GROUP_FIELD to setOf("onBudget", "offBudget"),
         )
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
 

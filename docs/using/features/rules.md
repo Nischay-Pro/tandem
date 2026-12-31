@@ -60,6 +60,8 @@ Pick one or more items from your budget. Comparisons:
 
 **Account** also has **is on budget** and **is off budget**, which match any transaction in an on-budget or off-budget account. They need no value.
 
+From Actual 27.1, **Account group** compares the group the transaction's account is in, with the same comparisons as **Payee**. A rule that already uses it shows, and runs, whatever your server's version.
+
 ### Imported payee and Notes
 
 **Imported payee** is the text your bank or import sent before any renaming. Comparisons:
@@ -70,7 +72,7 @@ Pick one or more items from your budget. Comparisons:
 
 **Imported payee** also has **is one of** and **is not one of**: type each text on its own line, and the whole imported payee is compared with each.
 
-**Notes** also has **has all tags** and **has any tag**: type the tags, such as `#food #drink`. The `#` is optional. **has all tags** needs every tag in the notes, and **has any tag** needs at least one. A tag only matches whole, so `#food` doesn’t match `#foodie`.
+**Notes** also has **has all tags** and **has any tag**: type the tags, such as `#food #drink`. The `#` is optional. **has all tags** needs every tag in the notes, and **has any tag** needs at least one. A tag only matches whole, so `#food` doesn’t match `#foodie`. From Actual 27.1, **has none of tags** needs every one of the tags to be missing; a rule that already uses it shows, and runs, whatever your server’s version. Also from 27.1, the matches Tandem lists for a rule count a split’s note for each of its parts, though the rule itself still reads only the part’s own note when it runs.
 
 Text comparisons ignore upper and lower case.
 
