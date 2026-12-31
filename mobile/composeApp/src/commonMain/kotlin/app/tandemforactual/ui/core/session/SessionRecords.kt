@@ -88,6 +88,7 @@ internal fun TandemMobileSession.clearCachedBudgetRecords() {
     abandonedBudgetIds = emptySet()
     hiddenSyncFailures = emptySet()
     unsentInCopy = emptyMap()
+    unreadableCopies = emptySet()
     notInCopy = emptyMap()
     budgetCatalogLoaded = false
     budgetCatalogVersion += 1

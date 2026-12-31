@@ -11,6 +11,7 @@ import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.planning.PlanningHistory
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.planning.changeHistory
 import app.tandemforactual.ui.core.session.transactions.waitingBulkGroups
 import app.tandemforactual.ui.core.state.AppState
@@ -43,6 +44,8 @@ internal fun rememberLoadedHistory(
     LaunchedEffect(state.selectedBudgetId, reload) {
         val budgetId = state.selectedBudgetId
         var reached by mutableStateOf<Boolean?>(null)
+        // Beside the load, so the waiting list fills as soon as the stored queue is read.
+        launch { mobileSession.budgetQueue.restoreBudgetReorderQueue() }
 
         suspend fun read(
             waiting: WaitingChanges,

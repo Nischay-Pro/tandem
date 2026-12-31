@@ -265,6 +265,8 @@ private fun rememberBudgetSyncOverview(
         mobileSession.localSyncState,
         mobileSession.hiddenSyncFailures,
         mobileSession.unsentInCopy[state.selectedBudgetId],
+        mobileSession.budgetQueue.budgetQueueLoaded,
+        mobileSession.unreadableCopies,
         state.selectedBudgetId,
     ) { value = mobileSession.budgetSyncOverview(state.selectedBudgetId) { value = it } }
 

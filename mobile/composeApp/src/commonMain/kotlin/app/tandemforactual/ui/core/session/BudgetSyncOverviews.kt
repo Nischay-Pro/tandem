@@ -60,7 +60,13 @@ private suspend fun TandemMobileSession.syncRow(
             } else {
                 REVIEW_STATUSES.sumOf { main?.countWrites(budget.budgetId, it) ?: 0 }
             },
-        counted = budget.budgetId in unsentInCopy,
+        counted =
+            if (open) {
+                unsentRead(budget.budgetId) == UnsentRead.DONE
+            } else {
+                budget.budgetId in unsentInCopy && budget.budgetId !in unreadableCopies
+            },
+        checking = open && unsentRead(budget.budgetId) == UnsentRead.UNDER_WAY,
     )
 }
 

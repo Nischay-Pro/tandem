@@ -4,10 +4,15 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performSemanticsAction
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.SyncRecovery
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.UnsentRead
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.sync.SyncCenterBudgets
 import app.tandemforactual.ui.feature.sync.SyncConnection
 import app.tandemforactual.ui.feature.sync.SyncOverviewCard
 import kotlin.test.assertEquals
@@ -86,8 +91,50 @@ class SyncOverviewCardTest {
     }
 
     @Test
+    fun noRowSaysNothingWaitsBeforeThatIsKnown() {
+        show(sample = false, SyncConnection(serverReachable = false, deviceOnline = false), unsentRead = UnsentRead.UNDER_WAY)
+
+        composeTestRule.onNodeWithText("Checking…").assertExists()
+        composeTestRule.onNodeWithText("No changes waiting to upload").assertDoesNotExist()
+    }
+
+    @Test
+    fun aCopyThatCannotBeReadHasNoCountInTheSummary() {
+        show(sample = false, SyncConnection(serverReachable = true), lastSyncedAtEpochMs = 0L, unsentRead = UnsentRead.FAILED)
+
+        composeTestRule.onNodeWithText("Couldn’t read the changes on this device.").assertExists()
+        composeTestRule.onNodeWithText("No changes waiting to upload").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Checking…").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Up to date.").assertDoesNotExist()
+    }
+
+    @Test
+    fun theOpenBudgetsRowSaysCheckingBeforeItsCountIsKnown() {
+        val row =
+            BudgetSyncOverview(
+                budgetId = "budget-1",
+                name = "Household",
+                open = true,
+                locked = false,
+                lastSyncedAtEpochMs = 0L,
+                failed = false,
+                waiting = 0,
+                needsReview = 0,
+                counted = false,
+            )
+
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.entries.first()) {
+                SyncCenterBudgets(listOf(row), TandemMobileSession(TandemApiClient(), null, { 0L })) {}
+            }
+        }
+
+        composeTestRule.onNodeWithText("Checking…", substring = true).assertExists()
+    }
+
+    @Test
     fun nothingSaysUpToDateBeforeTheCopyIsRead() {
-        show(sample = false, SyncConnection(serverReachable = true), lastSyncedAtEpochMs = 0L, waitingKnown = false)
+        show(sample = false, SyncConnection(serverReachable = true), lastSyncedAtEpochMs = 0L, unsentRead = UnsentRead.UNDER_WAY)
 
         composeTestRule.onNodeWithText("Up to date.").assertDoesNotExist()
         composeTestRule.onNodeWithText("Ready to sync.").assertExists()
@@ -100,7 +147,7 @@ class SyncOverviewCardTest {
         recovery: SyncRecovery = SyncRecovery.RETRY,
         onRecover: () -> Unit = {},
         lastSyncedAtEpochMs: Long? = null,
-        waitingKnown: Boolean = true,
+        unsentRead: UnsentRead = UnsentRead.DONE,
         syncError: String? = null,
     ) {
         composeTestRule.setContent {
@@ -116,7 +163,7 @@ class SyncOverviewCardTest {
                     syncRecovery = recovery,
                     onRecover = onRecover,
                     lastSyncedAtEpochMs = lastSyncedAtEpochMs,
-                    waitingKnown = waitingKnown,
+                    unsentRead = unsentRead,
                     nowEpochMilliseconds = 0L,
                     onSyncNow = {},
                     onPendingClick = {},

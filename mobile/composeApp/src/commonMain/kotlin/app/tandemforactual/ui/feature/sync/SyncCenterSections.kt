@@ -56,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.sync_center_retry_detail
 import app.tandemforactual.ui.generated.resources.sync_center_start_over
 import app.tandemforactual.ui.generated.resources.sync_center_start_over_detail
 import app.tandemforactual.ui.generated.resources.sync_changes_waiting
+import app.tandemforactual.ui.generated.resources.sync_conflict_checking
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
 import app.tandemforactual.ui.generated.resources.sync_open_label
 import app.tandemforactual.ui.generated.resources.sync_synced_at
@@ -169,6 +170,7 @@ private fun budgetSyncSubtitle(
                     formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now, momentTemplates),
                 ),
                 budget.waiting.takeIf { it > 0 }?.let { stringResource(Res.string.sync_waiting_count, it) },
+                stringResource(Res.string.sync_conflict_checking).takeIf { budget.open && budget.checking && budget.waiting == 0 },
                 budget.needsReview.takeIf { it > 0 }?.let { stringResource(Res.string.sync_to_review_count, it) },
             ).joinToString(" · ")
         }

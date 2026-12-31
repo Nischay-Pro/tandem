@@ -35,10 +35,20 @@ internal suspend fun TandemMobileSession.queuedOperations(budgetId: String): Set
 
 /** Reads again what only the copy of [budgetId] holds; an earlier count stays when the copy can't be read. */
 internal suspend fun TandemMobileSession.refreshUnsentInCopy(budgetId: String) {
-    val queued = expectedResult { queuedOperations(budgetId) }.getOrNull() ?: return
-    val changes = copyOnlyChanges(budgetId, password = null, queued) ?: return
+    // Once more at once: a download or switch may have replaced the copy under the first read.
+    val changes = readCopyChanges(budgetId) ?: readCopyChanges(budgetId)
+    if (changes == null) {
+        unreadableCopies = unreadableCopies + budgetId
+        return
+    }
+    unreadableCopies = unreadableCopies - budgetId
     unsentInCopy = unsentInCopy + (budgetId to changes.count)
     notInCopy = notInCopy + (budgetId to changes.notApplied)
+}
+
+private suspend fun TandemMobileSession.readCopyChanges(budgetId: String): DeviceCopyChanges? {
+    val queued = expectedResult { queuedOperations(budgetId) }.getOrNull() ?: return null
+    return copyOnlyChanges(budgetId, password = null, queued)
 }
 
 /** What only the copy holds changes with a sync, or with an edit that reached it. */

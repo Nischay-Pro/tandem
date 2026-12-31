@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
@@ -33,6 +34,18 @@ internal fun TandemMobileSession.waitingEditCount(
     val uncertain = sent.count { it.status == UNCERTAIN_STATUS }
     return unsentTotal(saved.size + moves.size, outside, unsentInCopy[budgetId] ?: 0, uncertain) + extensionRecords
 }
+
+/** How far the reads that could find an unsent edit have got. Only [DONE] lets a screen say none wait. */
+internal enum class UnsentRead { UNDER_WAY, FAILED, DONE }
+
+internal fun TandemMobileSession.unsentRead(budgetId: String): UnsentRead =
+    when {
+        budgetId.isBlank() || isDemoBudgetId(budgetId) -> UnsentRead.DONE
+        !budgetQueue.budgetQueueLoaded -> UnsentRead.UNDER_WAY
+        budgetId in unreadableCopies -> UnsentRead.FAILED
+        budgetId in unsentInCopy -> UnsentRead.DONE
+        else -> UnsentRead.UNDER_WAY
+    }
 
 /**
  * The copy's changes include the [queued] edits it has applied, so the larger of the two is taken, never their sum, and

@@ -12,7 +12,7 @@ import app.tandemforactual.data.database.SetAsideCopy
 internal class ChangedCopy(
     var changes: Int = 2,
     private val exact: Boolean = true,
-    private val readable: Boolean = true,
+    var readable: Boolean = true,
     private val setAside: Boolean = false,
     /** Whether the changes were saved at separate moments, so each counts; those of one moment are one. */
     private val apart: Boolean = false,

@@ -15,11 +15,13 @@ import app.tandemforactual.ui.core.session.answeredBy
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
 import app.tandemforactual.ui.core.session.enqueue
+import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.session.save
 import app.tandemforactual.ui.core.session.unlessSending
 import app.tandemforactual.ui.core.session.withCreatedIds
+import app.tandemforactual.ui.core.session.withoutBudget
 import app.tandemforactual.ui.core.session.withoutChoice
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_category_change_saving
@@ -41,7 +43,9 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
             val read =
                 recoverExpected({
                     // Runs for each storage bound, so a `sending` row no send holds was left behind.
-                    sendMutex.unlessSending { repository?.recoverInterruptedBudgetMutations { editSavedOnDevice(it) } }
+                    val idle = sendMutex.unlessSending { repository?.recoverInterruptedBudgetMutations { editSavedOnDevice(it) } }
+                    // A send held the lock, so what was left behind is recovered once it's over.
+                    if (!idle) host.sessionScope.launch { expectedResult { recoverUnownedSends() } }
                     // Storage opened meanwhile is recovered before it's read.
                     budgetQueuePersistenceMutex.withLock { if (host.repository === repository) loadStoredQueue() }
                     if (host.budgetActionMessage == BUDGET_QUEUE_RESTORE_ERROR) host.feedback.clearBudgetActionMessage()
@@ -113,6 +117,12 @@ private fun BudgetEditQueue.offerRestoreRetry(): Boolean {
 internal suspend fun BudgetEditQueue.updateBudgetReorderQueue(transform: (BudgetReorderQueueState) -> BudgetReorderQueueState) {
     budgetQueuePersistenceMutex.withLock { budgetReorderQueueState = transform(budgetReorderQueueState) }
     persistBudgetReorderQueue()
+}
+
+internal suspend fun BudgetEditQueue.dropQueuedChanges(budgetId: String) {
+    // Read first: a read that came after would bring them back.
+    restoreBudgetReorderQueue()
+    if (budgetReorderQueue.moves.any { it.budgetId == budgetId }) updateBudgetReorderQueue { it.withoutBudget(budgetId) }
 }
 
 internal fun BudgetEditQueue.persistBudgetReorderQueue() {

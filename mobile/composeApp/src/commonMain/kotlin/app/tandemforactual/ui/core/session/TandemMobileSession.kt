@@ -386,6 +386,9 @@ internal class TandemMobileSession(
     var unsentInCopy by mutableStateOf<Map<String, Int>>(emptyMap())
         internal set
 
+    /** Budgets whose copy failed to read last, so what only it holds is unknown. */
+    internal var unreadableCopies by mutableStateOf<Set<String>>(emptySet())
+
     /** Per budget, the queued operations its copy didn't hold when it was last read. */
     var notInCopy by mutableStateOf<Map<String, Set<String>>>(emptyMap())
         internal set

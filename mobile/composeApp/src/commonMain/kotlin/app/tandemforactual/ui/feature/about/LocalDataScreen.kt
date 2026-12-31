@@ -27,12 +27,14 @@ import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.UnsentRead
 import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.mayLoseChanges
 import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
+import app.tandemforactual.ui.core.session.unsentRead
 import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
 import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -88,9 +90,11 @@ import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_some_changes
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
+import app.tandemforactual.ui.generated.resources.sync_conflict_checking
 import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
 import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_pending_unreadable
 import app.tandemforactual.ui.generated.resources.sync_summary_pending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
 import com.composables.icons.lucide.CalendarDays
@@ -221,10 +225,18 @@ private fun LocalDataDeviceSection(
     SectionCard(stringResource(Res.string.local_data_on_device), stringResource(syncStatus), animateDetail = true) {
         LocalRecordRows(mobileSession)
         DividerLine()
+        val read = mobileSession.unsentRead(state.selectedBudgetId)
+        val counted = queuedCount > 0 || read == UnsentRead.DONE
         ListRow(
             stringResource(Res.string.sync_summary_pending),
+            subtitle = stringResource(Res.string.sync_pending_unreadable).takeIf { !counted && read == UnsentRead.FAILED },
             leading = RowLeading.Icon(Lucide.CloudSync),
-            trailing = formatInteger(queuedCount),
+            trailing =
+                when {
+                    counted -> formatInteger(queuedCount)
+                    read == UnsentRead.UNDER_WAY -> stringResource(Res.string.sync_conflict_checking)
+                    else -> null
+                },
         )
         DividerLine()
         ListRow(

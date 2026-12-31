@@ -6989,6 +6989,7 @@
     <string name="sync_pending_title_caught_up">All caught up.</string>
     <string name="sync_pending_title_nothing_waiting">Nothing waiting to sync.</string>
     <string name="sync_pending_title_pending">Pending changes.</string>
+    <string name="sync_pending_unreadable">Couldn’t read the changes on this device.</string>
     <string name="sync_pending_waiting_count">%1$d waiting to sync</string>
     <string name="sync_receipts_almost_full_detail">%1$s of %2$s used. The oldest photos are deleted once the limit is reached.</string>
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
