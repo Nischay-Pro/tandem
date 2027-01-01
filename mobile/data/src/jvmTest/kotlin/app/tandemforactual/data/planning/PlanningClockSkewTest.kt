@@ -3,6 +3,8 @@ package app.tandemforactual.data.planning
 import app.tandemforactual.data.actual.ActualTimestamp
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 
 private const val YEAR = 365L * 86_400_000L
 
@@ -110,5 +112,116 @@ class PlanningClockSkewTest {
             val first = phone.dao.allMessages("b").minOf { it.timestamp }
             assertEquals(ActualTimestamp(2 * YEAR + 1, 0, node).toString(), first)
             assertEquals(listOf("Saved"), phone.goals().map { it.name })
+        }
+
+    @Test
+    fun eachSaveWhileTheClockIsAheadIsItsOwnChangeAlsoAfterReopening() =
+        devices(1) { _, (phone) ->
+            phone.time = 2 * YEAR
+            phone.store.save(goal("One"))
+            phone.store.save(SavingsGoal("h", "Two", 1_000, "USD"))
+            phone.time = YEAR
+
+            phone.store.save(goal("One renamed"))
+            phone.store.save(SavingsGoal("h", "Two renamed", 1_000, "USD"))
+            val first =
+                phone.store
+                    .history(10)
+                    .changes[1]
+            phone.store.undo(first.id)
+            assertEquals(listOf("One", "Two renamed"), phone.goals().map { it.name })
+
+            phone.store.save(goal("Before"))
+            val reopened = PlanningStore(phone.dao, "b", phone.cipher) { YEAR }
+            reopened.save(SavingsGoal("h", "After", 1_000, "USD"))
+            reopened.undo(
+                reopened
+                    .history(10)
+                    .changes
+                    .first()
+                    .id,
+            )
+            assertEquals(listOf("Before", "Two renamed"), phone.goals().map { it.name })
+        }
+
+    @Test
+    fun aLongRunOfSavesGetsAheadOneMillisecondASave() =
+        devices(1) { _, (phone) ->
+            phone.time = 2 * YEAR
+            phone.store.save(goal("Start"))
+            phone.time = YEAR
+
+            repeat(200) { phone.store.save(goal("Save $it")) }
+
+            val last = checkNotNull(ActualTimestamp.parse(phone.store.changeMark()))
+            assertEquals(2 * YEAR + 200, last.millis)
+            assertEquals(
+                50,
+                phone.store
+                    .history(50)
+                    .changes.size,
+            )
+        }
+
+    @Test
+    fun anUndoOrARestoreOfSeveralRecordsIsOneChange() =
+        devices(1) { _, (phone) ->
+            phone.time = 2 * YEAR
+            phone.store.save(goal("One"))
+            phone.store.save(SavingsGoal("h", "Two", 1_000, "USD"))
+            phone.time = YEAR
+
+            val mark = phone.store.changeMark()
+            phone.store.save(goal("One renamed"))
+            phone.store.save(SavingsGoal("h", "Two renamed", 1_000, "USD"))
+            phone.store.undoSince(mark)
+            val undo =
+                phone.store
+                    .history(10)
+                    .changes
+                    .first()
+            assertEquals(2, undo.rows.size)
+            phone.store.undo(undo.id)
+            assertEquals(listOf("One renamed", "Two renamed"), phone.goals().map { it.name })
+
+            phone.store.putAll(
+                phone.db,
+                listOf("g", "h").map { id ->
+                    Triple(
+                        id,
+                        SavingsGoal.TYPE,
+                        JsonObject(checkNotNull(phone.store.find(id)) + ("name" to JsonPrimitive("Restored"))),
+                    )
+                },
+            ) {}
+            assertEquals(
+                2,
+                phone.store
+                    .history(10)
+                    .changes
+                    .first()
+                    .rows.size,
+            )
+        }
+
+    @Test
+    fun aFullCounterInsideASaveOfSeveralRecordsMovesOn() =
+        devices(1) { _, (phone) ->
+            val node = "0123456789abcdef"
+            phone.dao.saveClock(PlanningClockEntity("b", ActualTimestamp(YEAR, ActualTimestamp.MAX_COUNTER, node).toString(), 0))
+
+            withPlanningLock {
+                phone.store.log.writeLocked(
+                    phone.cipher,
+                    SavingsGoal.TYPE,
+                    "g",
+                    JsonObject(mapOf("name" to JsonPrimitive("Full"))),
+                    false,
+                    YEAR,
+                )
+            }
+
+            val first = phone.dao.allMessages("b").minOf { it.timestamp }
+            assertEquals(ActualTimestamp(YEAR + 1, 0, node).toString(), first)
         }
 }

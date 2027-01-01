@@ -69,10 +69,11 @@ internal class PlanningLog(
         recordId: String,
         body: JsonObject,
         deleted: Boolean,
+        moment: Long? = null,
     ) {
         dao.replacement()?.let { replacedBy ->
             val log = PlanningLog(replacedBy, budgetId, historyLimit, now)
-            return log.writeLocked(cipher, recordType, recordId, body, deleted)
+            return log.writeLocked(cipher, recordType, recordId, body, deleted, moment)
         }
         val rows = dao.messagesFor(budgetId, recordId)
         val shared = cells.values(cipher, rows.filter { it.shared })
@@ -80,7 +81,30 @@ internal class PlanningLog(
         if ((deleted || !isPrivate(body)) && local.isNotEmpty()) dao.forgetLocalMessages(budgetId, recordId)
         val changes = fieldChanges(shared, local, body, deleted)
         if (changes.isEmpty() && local.isEmpty()) return
-        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes, rows)
+        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes, rows, moment)
+    }
+
+    /**
+     * The millisecond for one save of [recordIds], to pass to each of its writes: history and Undo take what shares a
+     * millisecond as one change.
+     */
+    suspend fun momentFor(recordIds: Collection<String>): Long {
+        dao.replacement()?.let { return PlanningLog(it, budgetId, historyLimit, now).momentFor(recordIds) }
+        val held = recordIds.flatMap { dao.messagesFor(budgetId, it) }
+        return momentAfter(cells.clock().first, held)
+    }
+
+    /**
+     * After the clock's last millisecond, so no two saves share one, and after every timestamp in [held], so the save wins
+     * even over a clock far ahead. A clock ahead of [now], as after this device's was set back, carries on from where it
+     * is, a millisecond a save.
+     */
+    private fun momentAfter(
+        clock: HybridLogicalClock,
+        held: List<PlanningMessageEntity>,
+    ): Long {
+        val replaced = held.maxOfOrNull { ActualTimestamp.parse(it.timestamp)?.millis ?: 0L } ?: 0L
+        return maxOf(now(), maxOf(clock.timestamp.millis, replaced) + 1)
     }
 
     private suspend fun send(
@@ -89,17 +113,23 @@ internal class PlanningLog(
         recordId: String,
         changes: List<FieldChange>,
         held: List<PlanningMessageEntity>,
+        shared: Long?,
     ) {
         val (clock, saved) = cells.clock()
         val replaced = changes.mapNotNull { change -> held.firstOrNull { it.field == change.field && it.shared == change.shared } }
-        val at = clock.raiseAbove(replaced.map { it.timestamp }, now(), changes.size)
-        for (field in changes) {
-            val timestamp = clock.send(at).toString()
+        val moment = shared ?: momentAfter(clock, replaced)
+        val stamps =
+            changes.map {
+                val next = if (clock.timestamp.counter >= ActualTimestamp.MAX_COUNTER) clock.timestamp.millis + 1 else 0L
+                clock.send(maxOf(moment, next)).toString()
+            }
+        // Saved before anything is stored, so a save cut short never lends its millisecond to the next.
+        cells.saveClock(clock, saved?.cursor ?: 0)
+        for ((field, timestamp) in changes.zip(stamps)) {
             val change = PlanningChange(recordType, recordId, field.field, field.value)
             if (field.stored) cells.store(cipher, timestamp, change, field.shared)
             if (recordType !in UNTRACKED) dao.insertHistory(cipher.sealHistory(budgetId, timestamp, change, field.before, field.shared))
         }
-        cells.saveClock(clock, saved?.cursor ?: 0)
         dao.trimHistory(budgetId, historyLimit)
         cells.rebuild(cipher, recordId)
     }
@@ -182,24 +212,6 @@ internal class PlanningLog(
             if (saved == null) cells.saveClock(clock, 0)
             clock.timestamp
         }
-}
-
-/**
- * Raises the clock above all the [held] timestamps a save replaces, so the save wins even over a clock far ahead, and
- * returns the time to stamp its [count] changes with: one millisecond for all, as history and undo group by it. A clock
- * ahead of [physicalMillis], as after this device's was set back, carries on from where it is rather than failing.
- */
-private fun HybridLogicalClock.raiseAbove(
-    held: List<String>,
-    physicalMillis: Long,
-    count: Int,
-): Long {
-    val highest = held.mapNotNull(ActualTimestamp::parse).maxOrNull()
-    if (highest != null && compareValuesBy(highest, timestamp, { it.millis }, { it.counter }) > 0) {
-        timestamp = timestamp.copy(millis = highest.millis, counter = highest.counter)
-    }
-    val full = timestamp.counter + count > ActualTimestamp.MAX_COUNTER
-    return maxOf(physicalMillis, if (full) timestamp.millis + 1 else timestamp.millis)
 }
 
 private class FieldChange(
