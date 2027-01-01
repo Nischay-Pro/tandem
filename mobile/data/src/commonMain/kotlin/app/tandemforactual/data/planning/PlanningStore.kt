@@ -108,13 +108,26 @@ class PlanningStore(
         return undoLog.undo(cipher, changeId).also { it.wrote = before to changeMark() }
     }
 
-    /** Records with changes extension sync hasn't stored yet. */
+    /** Records with changes extension sync hasn't stored yet; a receipt photo counts while any of its parts waits. */
     fun pendingChanges(): Flow<List<PendingPlanningChange>> =
-        combine(dao.observePendingBut(budgetId, ReceiptPhotos.PART_TYPE), dao.observeRecordIds(budgetId)) { rows, _ ->
+        combine(
+            dao.observePendingBut(budgetId, ReceiptPhotos.PART_TYPE),
+            dao.observePendingIds(budgetId, ReceiptPhotos.PART_TYPE),
+            dao.observeRecordIds(budgetId),
+        ) { rows, partIds, _ ->
             // Year in review choices show there, and marks of what was undone follow from another change.
-            rows.filter { it.recordType !in UNLISTED_TYPES }.groupBy { it.recordId }.map { (recordId, cells) ->
-                PendingPlanningChange(cells.first().recordType, recordId, cells.map { it.field }.filter { it != TOMBSTONE }, find(recordId))
-            }
+            val listed =
+                rows.filter { it.recordType !in UNLISTED_TYPES }.groupBy { it.recordId }.map { (recordId, cells) ->
+                    val fields = cells.map { it.field }.filter { it != TOMBSTONE }
+                    PendingPlanningChange(cells.first().recordType, recordId, fields, find(recordId))
+                }
+            // The small photo record can be stored while its parts are refused, as when storage is full.
+            val photos = partIds.map(ReceiptPhotos::keyOfPart).toSet() - listed.map { it.recordId }.toSet()
+            listed +
+                photos.map { key ->
+                    val record = find(key)
+                    PendingPlanningChange(ReceiptPhotos.TYPE, key, record?.keys?.toList().orEmpty(), record)
+                }
         }
 
     companion object {

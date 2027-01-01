@@ -190,6 +190,16 @@ interface PlanningOutboxReads {
         budgetId: String,
         recordType: String,
     ): Flow<List<PlanningMessageEntity>>
+
+    /** The records of [recordType] with messages waiting, without their contents. */
+    @Query(
+        "SELECT DISTINCT recordId FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 " +
+            "AND recordType = :recordType",
+    )
+    fun observePendingIds(
+        budgetId: String,
+        recordType: String,
+    ): Flow<List<String>>
 }
 
 data class PendingMessageSize(
