@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.CONFLICT_STATUS
 import app.tandemforactual.ui.core.QUEUED_STATUS
@@ -12,6 +14,7 @@ import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 
 /**
  * The edits of [budgetId] waiting to be sent, as a person counts them: one per edit made, never one per message Actual
@@ -57,6 +60,12 @@ internal fun unsentTotal(
     inCopy: Int,
     uncertain: Int = 0,
 ): Int = maxOf(queued - outside, (inCopy - uncertain).coerceAtLeast(minOf(inCopy, 1))) + outside
+
+/** The saved edits of [budgetId] in [stores] that Actual doesn't have yet. */
+internal suspend fun unsyncedWriteCount(
+    stores: List<LocalBudgetRepository>,
+    budgetId: String,
+): Int = stores.sumOf { store -> UNSYNCED_TRANSACTION_WRITE_STATUSES.sumOf { store.countWrites(budgetId, it) } }
 
 /** The edits of [budgetId] that Actual has set aside for a decision: unknown, conflicting or rejected ones. */
 internal fun TandemMobileSession.reviewEditCount(budgetId: String): Int {

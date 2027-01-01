@@ -108,6 +108,19 @@ class BackupFixturesTest {
         )
     }
 
+    /** Holds the format still: writer and reader changed together would pass every other test. */
+    @Test
+    fun aChunkedBackupMadeOutsideTheAppOpens() {
+        assertEquals(
+            sameContents(contents(BackupFixtures.PLAIN_ZIP)),
+            sameContents(contents(BackupFixtures.SEALED_CHUNKED, FIXTURE_PASSPHRASE)),
+        )
+        assertContentEquals(
+            databaseOf(bytes(BackupFixtures.PLAIN_ZIP)),
+            databaseOf(bytes(BackupFixtures.SEALED_CHUNKED), FIXTURE_PASSPHRASE),
+        )
+    }
+
     @Test
     fun aSealedBackupOfAnEndToEndEncryptedBudgetKeepsItsKeyDetails() {
         val opened = contents(BackupFixtures.SEALED_E2E, FIXTURE_PASSPHRASE)
@@ -143,7 +156,7 @@ class BackupFixturesTest {
         val source = contents(BackupFixtures.PLAIN_ZIP)
         val sourceDatabase = databaseOf(bytes(BackupFixtures.PLAIN_ZIP))
         val written =
-            BudgetBackupFile.build(
+            backupBytes(
                 sourceDatabase,
                 checkNotNull(source.metadataJson),
                 """{"format":"tandem-planning-backup","budgetId":"b","budgetName":"é","createdOn":"2026-12-01","records":[]}""",
@@ -159,7 +172,7 @@ class BackupFixturesTest {
     fun aPassphraseOpensTheBackupWhicheverWayItsAccentsAreComposed() {
         val composed = "caf\u00e9"
         val decomposed = "cafe\u0301"
-        val backup = BudgetBackupFile.build(databaseOf(bytes(BackupFixtures.PLAIN_ZIP)), "{}", null, composed)
+        val backup = backupBytes(databaseOf(bytes(BackupFixtures.PLAIN_ZIP)), "{}", null, composed)
         val planning = PlanningBackupSeal.seal("""{"format":"tandem-planning-backup","records":[]}""", decomposed)
 
         assertIs<OpenedBackup.Contents>(open(backup, composed))

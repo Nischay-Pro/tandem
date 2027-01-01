@@ -1,5 +1,8 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.BACKUP_NO_STORAGE_ERROR
+import app.tandemforactual.api.client.BACKUP_TOO_LARGE_ERROR
+import app.tandemforactual.api.client.BACKUP_UNREADABLE_ERROR
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.restoreStoredSession
@@ -7,6 +10,8 @@ import app.tandemforactual.api.client.storedCopyEncrypted
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.stopIfErasedSince
@@ -30,6 +35,12 @@ interface BackupFolderAccess {
     )
 
     fun names(): List<String>
+
+    /** Whether the file [name] now reads back as exactly [bytes]. */
+    fun holds(
+        name: String,
+        bytes: ByteArray,
+    ): Boolean
 
     fun delete(name: String)
 }
@@ -55,6 +66,9 @@ interface AutomaticBackupPlatform {
         password: String,
     ): TandemDatabase?
 
+    /** Whether [budgetId] has a vault, which then has to open for its plans to be backed up. */
+    fun hasVault(budgetId: String): Boolean = false
+
     /** The folder [location] names, as stored in [AutomaticBackupSettings.folder]. */
     fun folder(location: String): BackupFolderAccess
 
@@ -70,7 +84,7 @@ interface AutomaticBackupPlatform {
     fun progress(percent: Int) {}
 }
 
-private data class BackupBudget(
+internal data class BackupBudget(
     val id: String,
     val name: String,
     val encrypted: Boolean,
@@ -209,47 +223,60 @@ private suspend fun buildAndDeliver(
     now: Long,
 ): AutomaticBackupResult {
     platform.progress(PROGRESS_BUILDING)
-    val built =
-        try {
-            backup(database, client, platform, ready.budget, ready.password, ready.passphrase)
-        } catch (error: TandemApiException) {
-            if (error.errorCode != "no_device_copy") throw error
-            null
-        }
-    return when {
-        built == null -> {
-            AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
-        }
-
-        !AutomaticBackups.mayWrite(ready.budget.encrypted, BudgetBackupFile.isSealed(built.first)) -> {
+    return try {
+        val built = backup(database, client, platform, ready.budget, ready.password, ready.passphrase)
+        if (!AutomaticBackups.mayWrite(ready.budget.encrypted, BudgetBackupFile.isSealed(built.bytes))) {
             AutomaticBackupResult.skipped(BackupProblem.NEEDS_PASSPHRASE)
-        }
-
-        else -> {
+        } else {
             platform.progress(PROGRESS_SAVING)
             stopIfErasedSince(ready.began)
-            deliver(settings, ready.budget, built.first, AutomaticBackups.staleSince(built.second, now), platform)
+            deliver(settings, ready.budget, built.bytes, AutomaticBackups.staleSince(built.syncedAt, now), platform)
+                .copy(photosLeftOut = built.photosLeftOut, unsent = built.unsent)
                 .also { platform.progress(PROGRESS_DONE) }
         }
+    } catch (error: TandemApiException) {
+        notMade(error.errorCode) ?: throw error
+    } catch (error: BackupProblemException) {
+        AutomaticBackupResult.failed(error.problem)
     }
 }
 
+/** What a run that couldn't make the backup reports for [code], or null when the code isn't one it names. */
+private fun notMade(code: String): AutomaticBackupResult? =
+    when (code) {
+        "no_device_copy" -> AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
+        BACKUP_TOO_LARGE_ERROR -> AutomaticBackupResult.failed(BackupProblem.TOO_LARGE)
+        BACKUP_UNREADABLE_ERROR -> AutomaticBackupResult.failed(BackupProblem.CHECK)
+        BACKUP_NO_STORAGE_ERROR -> AutomaticBackupResult.failed(BackupProblem.STORAGE)
+        else -> null
+    }
+
+internal class MadeFromCopy(
+    val bytes: ByteArray,
+    val photosLeftOut: Int,
+    val unsent: Int,
+    val syncedAt: Long?,
+)
+
 /**
- * The backup bytes from the device's copy, with planning records from the encrypted budget's vault when the budget
- * has one, and when the copy last synced.
+ * The backup from the device's copy, with planning records from the encrypted budget's vault when the budget has one,
+ * and when the copy last synced.
  */
-private suspend fun backup(
+internal suspend fun backup(
     database: TandemDatabase,
     client: TandemApiClient,
     platform: AutomaticBackupPlatform,
     budget: BackupBudget,
     password: String?,
     passphrase: String?,
-): Pair<ByteArray, Long?> {
+): MadeFromCopy {
     val vault = password?.let { platform.openVault(budget.id, it) }
+    if (password != null && vault == null && platform.hasVault(budget.id)) {
+        throw BackupProblemException(BackupProblem.PLANS)
+    }
     try {
         val source = vault ?: database
-        val bytes =
+        val built =
             AutomaticBackups.build(
                 client,
                 source,
@@ -265,21 +292,22 @@ private suspend fun backup(
                     .toEpochMilliseconds()
             }
         val syncedAt = runCatching { source.budgetSyncStateDao().find(budget.id)?.lastSyncedAtEpochMs }.getOrNull()
-        return bytes to syncedAt
+        val stores = listOfNotNull(database, vault).map { LocalBudgetRepository(it, writeLock = ReadingOnly) { 0L } }
+        return MadeFromCopy(built.bytes, built.photosLeftOut, unsyncedWriteCount(stores, budget.id), syncedAt)
     } finally {
         vault?.close()
     }
 }
 
 /** Saves the backup to the folder, trimming old copies, and queues the WebDAV copy. */
-private suspend fun deliver(
+internal suspend fun deliver(
     settings: AutomaticBackupSettings,
     budget: BackupBudget,
     bytes: ByteArray,
     staleSince: Long?,
     platform: AutomaticBackupPlatform,
 ): AutomaticBackupResult {
-    val name = AutomaticBackups.fileName(budget.name, budget.id, platform.stamp(), BudgetBackupFile.isSealed(bytes))
+    var name = AutomaticBackups.fileName(budget.name, budget.id, platform.stamp(), BudgetBackupFile.isSealed(bytes))
     if (settings.webDavUrl == null) platform.clearWebDav()
     val queue = platform.queueWebDav
     return AutomaticBackupResult.deliver(
@@ -287,7 +315,14 @@ private suspend fun deliver(
             settings.folder?.let { location ->
                 {
                     platform.folder(location).apply {
+                        // Never over an earlier backup of the same minute, which is good until this one is checked.
+                        name = unusedBackupName(name, names())
                         save(name, bytes)
+                        // Older backups go only once the new one is known to be readable.
+                        if (!holds(name, bytes)) {
+                            delete(name)
+                            throw BackupProblemException(BackupProblem.CHECK)
+                        }
                         AutomaticBackups.toDelete(names(), budget.id, settings.keep).forEach(::delete)
                     }
                     platform.progress(PROGRESS_SAVED)

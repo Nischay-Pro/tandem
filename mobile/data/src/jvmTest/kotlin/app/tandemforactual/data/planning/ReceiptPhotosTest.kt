@@ -199,9 +199,10 @@ class ReceiptPhotosTest {
     fun backupsLeavePhotosOutOnlyWhenTheSettingsSaySo() =
         photosTest {
             photos.save("txn", bytes(3))
-            assertEquals(2, store.backupRecords().size)
+            // The parts stay out: a backup holds each photo as a file of its own.
+            assertEquals(listOf(ReceiptPhotos.TYPE), store.backupRecords().map { it.second })
             photos.save(ReceiptPhotoSettings(includeInBackups = true))
-            assertEquals(3, store.backupRecords().size)
+            assertEquals(2, store.backupRecords().size)
             photos.save(ReceiptPhotoSettings(includeInBackups = false))
             assertEquals(listOf(ReceiptPhotos.SETTINGS_TYPE), store.backupRecords().map { it.second })
         }

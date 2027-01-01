@@ -40,7 +40,9 @@ object ZipArchive {
     private const val ZIP_VERSION_2_0 = 20
     private const val UTF8_NAMES = 0x0800
     private const val DOS_DATE_1980_01_01 = 0x21
-    private const val WRITE_SLACK_BYTES = 1024
+    private const val LOCAL_BYTES = 30
+    private const val CENTRAL_BYTES = 46
+    private const val END_BYTES = 22
     private const val CENTRAL_START_BYTES = 256
     private const val TAIL_BYTES = 1L shl 17
 
@@ -55,7 +57,7 @@ object ZipArchive {
         maxTotalBytes: Long = MAX_UNPACKED_BYTES,
     ): Map<String, ByteArray> {
         val entries = LinkedHashMap<String, Buffer>()
-        ZipUnpacker.unpack(bytes, 0L, maxTotalBytes, {}, { ZipUnpacker.BytesSource(bytes).buffered() }) { name ->
+        ZipUnpacker.unpack(bytes, 0L, maxTotalBytes, {}, { false }, { ZipUnpacker.BytesSource(bytes).buffered() }) { name ->
             Buffer().also { entries[name] = it }
         }
         return entries.mapValues { it.value.readByteArray() }
@@ -70,48 +72,79 @@ object ZipArchive {
         path: String,
         maxTotalBytes: Long = MAX_FILE_UNPACKED_BYTES,
         checkpoint: () -> Unit = {},
+        tailBytes: Long = TAIL_BYTES,
+        damaged: (name: String) -> Boolean = { false },
         open: (name: String) -> Sink?,
     ) {
         val file = Path(path)
         val size = SystemFileSystem.metadataOrNull(file)?.size ?: throw ZipFormatException("not a zip file")
-        val tailStart = maxOf(0L, size - TAIL_BYTES)
+        val tailStart = maxOf(0L, size - tailBytes)
         val tail =
             SystemFileSystem.source(file).buffered().use {
                 it.skip(tailStart)
                 it.readByteArray()
             }
-        ZipUnpacker.unpack(tail, tailStart, maxTotalBytes, checkpoint, { SystemFileSystem.source(file).buffered() }, open)
+        ZipUnpacker.unpack(tail, tailStart, maxTotalBytes, checkpoint, damaged, { SystemFileSystem.source(file).buffered() }, open)
     }
 
     /** A zip of [entries] stored without compression, which every unzip tool and Actual's import can read. */
     fun write(entries: Map<String, ByteArray>): ByteArray {
-        val out = ByteSink(entries.values.sumOf { it.size } + WRITE_SLACK_BYTES)
-        val central = ByteSink(CENTRAL_START_BYTES)
-        for ((name, data) in entries) {
-            val nameBytes = name.encodeToByteArray()
-            val crc = crc32(data)
-            val offset = out.size.toLong()
-            out.header(LOCAL_SIGNATURE, crc, data.size, nameBytes.size, central = false)
-            out.bytes(nameBytes)
-            out.bytes(data)
-            central.header(CENTRAL_SIGNATURE, crc, data.size, nameBytes.size, central = true)
-            central.u32(offset)
-            central.bytes(nameBytes)
-        }
-        val centralStart = out.size.toLong()
-        out.bytes(central.toByteArray())
-        out.u32(END_SIGNATURE)
-        out.u16(0)
-        out.u16(0)
-        out.u16(entries.size)
-        out.u16(entries.size)
-        out.u32(central.size.toLong())
-        out.u32(centralStart)
-        out.u16(0)
+        val out = ByteSink(entries.entries.sumOf { storedSize(it.key, it.value.size) } + END_BYTES)
+        val zip = Writer(out::bytes)
+        entries.forEach { (name, data) -> zip.entry(name, data) }
+        zip.finish()
         return out.toByteArray()
     }
 
-    private class ByteSink(
+    /** The most a stored entry of [size] bytes adds to a zip, its headers included. */
+    fun storedSize(
+        name: String,
+        size: Int,
+    ): Int = LOCAL_BYTES + CENTRAL_BYTES + 2 * name.encodeToByteArray().size + size
+
+    /** Writes a zip of stored entries to [out] one at a time, so no more than one entry need be in memory. */
+    class Writer(
+        private val out: (ByteArray) -> Unit,
+    ) {
+        private val central = ByteSink(CENTRAL_START_BYTES)
+        private var offset = 0L
+        private var count = 0
+
+        fun entry(
+            name: String,
+            data: ByteArray,
+        ) {
+            val nameBytes = name.encodeToByteArray()
+            val crc = crc32(data)
+            val local = ByteSink(LOCAL_BYTES + nameBytes.size)
+            local.header(LOCAL_SIGNATURE, crc, data.size, nameBytes.size, central = false)
+            local.bytes(nameBytes)
+            central.header(CENTRAL_SIGNATURE, crc, data.size, nameBytes.size, central = true)
+            central.u32(offset)
+            central.bytes(nameBytes)
+            out(local.toByteArray())
+            out(data)
+            offset += local.size + data.size
+            count++
+        }
+
+        fun finish() {
+            val end = ByteSink(END_BYTES)
+            end.u32(END_SIGNATURE)
+            end.u16(0)
+            end.u16(0)
+            end.u16(count)
+            end.u16(count)
+            end.u32(central.size.toLong())
+            end.u32(offset)
+            end.u16(0)
+            out(central.toByteArray())
+            out(end.toByteArray())
+        }
+    }
+
+    /** A byte array that grows as it is written to. */
+    class ByteSink(
         capacity: Int,
     ) {
         private var buffer = ByteArray(capacity)
@@ -156,7 +189,8 @@ object ZipArchive {
             }
         }
 
-        fun toByteArray(): ByteArray = buffer.copyOf(size)
+        /** The bytes written, without a copy when they fill the array exactly. */
+        fun toByteArray(): ByteArray = if (size == buffer.size) buffer else buffer.copyOf(size)
     }
 
     private val crcTable =

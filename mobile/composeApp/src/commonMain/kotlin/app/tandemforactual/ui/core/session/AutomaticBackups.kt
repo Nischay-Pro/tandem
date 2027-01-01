@@ -5,8 +5,11 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.budgetBackup
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.BackupArchive
+import app.tandemforactual.data.planning.BuiltBackup
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.ReceiptPhotos
+import app.tandemforactual.data.planning.backupPhotos
 import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.ui.core.BUDGET_ID_FIELD
 import app.tandemforactual.ui.core.BYTE_MASK
@@ -169,7 +172,7 @@ object AutomaticBackups {
         // Only files named with this budget's ID are trimmed; anything else in the folder is left untouched.
         val backup =
             Regex(
-                """${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\d{4}-\d{2}-\d{2}-\d{4})\.(zip|tandembackup)""",
+                """${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\d{4}-\d{2}-\d{2}-\d{4}(?:-\d+)?)\.(zip|tandembackup)""",
             )
         val finished =
             names
@@ -233,22 +236,34 @@ object AutomaticBackups {
         passphrase: String?,
         planningInputs: JsonObject? = null,
         now: () -> Long,
-    ): ByteArray {
-        val key = PlanningKeyring(planningKeys).existingKey(budgetId)
-        val records =
-            key?.let {
+    ): BuiltBackup {
+        val store =
+            PlanningKeyring(planningKeys).existingKey(budgetId)?.let {
                 PlanningStore(
                     planningDatabase.planningRecordDao(),
                     budgetId,
                     PlanningCipher(it),
                     writeLock = ReadingOnly,
                     now = now,
-                ).backupRecords()
+                )
             }
+        // Plans there are no key for would be left out without a word, and older backups that hold them deleted.
+        if (store == null && planningDatabase.planningRecordDao().liveBut(budgetId, ReceiptPhotos.PART_TYPE).isNotEmpty()) {
+            throw BackupProblemException(BackupProblem.PLANS)
+        }
+        val records = store?.backupRecords()
         val planning =
             planningBackupJson(records.orEmpty(), PlanningBackupSource(budgetId, budgetName, platformTodayIsoDate()), planningInputs)
                 .takeIf { records != null || planningInputs != null }
-        return client.budgetBackup(budgetId, encryptionPassword, budgetName, planning, passphrase, download = false)
+        return client.budgetBackup(
+            budgetId,
+            encryptionPassword,
+            budgetName,
+            planning,
+            passphrase,
+            download = false,
+            photos = store?.backupPhotos(records.orEmpty()).orEmpty(),
+        )
     }
 }
 
@@ -267,7 +282,7 @@ internal fun planningBackupJson(
 ): String =
     buildJsonObject {
         put(FORMAT_FIELD, PLANNING_BACKUP_FORMAT)
-        put("version", 1)
+        put("version", BackupArchive.PLANNING_VERSION)
         put(BUDGET_ID_FIELD, source.budgetId)
         put("budgetName", source.budgetName)
         put("createdOn", source.createdOn)
@@ -287,3 +302,15 @@ internal fun planningBackupJson(
     }.toString()
 
 internal const val PLANNING_BACKUP_FORMAT = "tandem-planning-backup"
+
+/** [name], or the next numbered one when a backup or partial copy already has it. */
+internal fun unusedBackupName(
+    name: String,
+    names: List<String>,
+): String {
+    val stem = name.substringBeforeLast('.')
+    val extension = name.substringAfterLast('.')
+    val numbered = Regex("""${Regex.escape(stem)}(?:-(\d+))?\.$extension(?:${Regex.escape(AutomaticBackups.PARTIAL_SUFFIX)})?""")
+    val taken = names.mapNotNull { numbered.matchEntire(it)?.let { match -> match.groupValues[1].toIntOrNull() ?: 1 } }
+    return taken.maxOrNull()?.let { "$stem-${it + 1}.$extension" } ?: name
+}

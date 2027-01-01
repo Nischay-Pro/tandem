@@ -19,13 +19,16 @@ import kotlin.io.encoding.Base64
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
+import platform.Foundation.NSDataReadingMappedIfSafe
 import platform.Foundation.NSDate
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSLocale
 import platform.Foundation.NSURL
 import platform.Foundation.create
+import platform.Foundation.dataWithContentsOfFile
 import platform.Foundation.writeToFile
+import platform.posix.memcmp
 import platform.posix.memcpy
 
 /**
@@ -53,6 +56,8 @@ internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
         budgetId: String,
         password: String,
     ): TandemDatabase? = IosEncryptedBudgetVault().open(budgetId, password)
+
+    override fun hasVault(budgetId: String): Boolean = IosEncryptedBudgetVault().hasStore(budgetId)
 
     override fun folder(location: String): BackupFolderAccess = IosBackupFolder(location)
 
@@ -107,6 +112,19 @@ internal class IosBackupFolder(
                 .contentsOfDirectoryAtPath(path, error = null)
                 .orEmpty()
                 .filterIsInstance<String>()
+        }
+
+    override fun holds(
+        name: String,
+        bytes: ByteArray,
+    ): Boolean =
+        inFolderNow {
+            // Mapped, so the file is compared without being read into memory.
+            val data =
+                child(name).path?.let { NSData.dataWithContentsOfFile(it, options = NSDataReadingMappedIfSafe, error = null) }
+                    ?: return@inFolderNow false
+            data.length == bytes.size.toULong() &&
+                (bytes.isEmpty() || bytes.usePinned { memcmp(data.bytes, it.addressOf(0), bytes.size.toULong()) == 0 })
         }
 
     override fun delete(name: String) {

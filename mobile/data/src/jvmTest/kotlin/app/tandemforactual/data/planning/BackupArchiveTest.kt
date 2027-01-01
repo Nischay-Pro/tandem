@@ -82,8 +82,8 @@ class BackupArchiveTest {
 
     @Test
     fun opensPlainBudgetBackups() {
-        assertEquals(opened, read(BudgetBackupFile.build(database, metadata, planning, null), null))
-        val budgetOnly = read(BudgetBackupFile.build(database, metadata, null, null), "ignored")
+        assertEquals(opened, read(backupBytes(database, metadata, planning, null), null))
+        val budgetOnly = read(backupBytes(database, metadata, null, null), "ignored")
         assertEquals(opened.copy(planningRecords = null, createdOn = null), budgetOnly)
     }
 
@@ -95,20 +95,23 @@ class BackupArchiveTest {
         val inputs = JsonObject(mapOf("goalMonthly" to JsonPrimitive("300")))
 
         assertEquals(inputs, inputsOf(withInputs.toByteArray()))
-        assertEquals(inputs, inputsOf(BudgetBackupFile.build(database, metadata, withInputs, null)))
+        assertEquals(inputs, inputsOf(backupBytes(database, metadata, withInputs, null)))
         assertNull(inputsOf(planning.toByteArray()))
-        assertNull(inputsOf(BudgetBackupFile.build(database, metadata, planning, null)))
+        assertNull(inputsOf(backupBytes(database, metadata, planning, null)))
         assertNotEquals(opened, opened.copy(planningInputs = inputs))
         assertNull(inputsOf(planning.replace(""""records":""", """"inputs":[1],"records":""").toByteArray()))
     }
 
     @Test
     fun opensSealedBudgetBackupsWithTheirPassphrase() {
-        val sealed = BudgetBackupFile.build(database, metadata, planning, "correct horse")
+        val sealed = backupBytes(database, metadata, planning, "correct horse")
         assertEquals(OpenedBackup.NeedsPassphrase, read(sealed, null))
         assertEquals(OpenedBackup.NeedsPassphrase, read(sealed, ""))
         assertEquals(OpenedBackup.WrongPassphrase, read(sealed, "wrong"))
-        assertEquals(OpenedBackup.WrongPassphrase, read(sealed.copyOf(sealed.size - 1), "correct horse"))
+        assertEquals(
+            OpenedBackup.Rejected(BackupFileProblem.DAMAGED),
+            read(sealed.copyOf(sealed.size - 1), "correct horse"),
+        )
         val contents = read(sealed, "correct horse") as OpenedBackup.Contents
         assertEquals(opened, contents)
     }
@@ -157,18 +160,18 @@ class BackupArchiveTest {
     @Test
     fun rejectsDamagedZips() {
         val damaged = OpenedBackup.Rejected(BackupFileProblem.DAMAGED)
-        val zip = BudgetBackupFile.build(database, metadata, planning, null)
+        val zip = backupBytes(database, metadata, planning, null)
         assertEquals(damaged, read(zip.copyOf(zip.size / 2), null))
         assertEquals(damaged, read(zip.copyOf().also { it[200] = (it[200] + 1).toByte() }, null))
-        assertEquals(damaged, read(BudgetBackupFile.build(database, "not json", null, null), null))
-        assertEquals(damaged, read(BudgetBackupFile.build(database, metadata, "[]", null), null))
+        assertEquals(damaged, read(backupBytes(database, "not json", null, null), null))
+        assertEquals(damaged, read(backupBytes(database, metadata, "[]", null), null))
     }
 
     @Test
     fun rejectsDatabasesThatAreNotSqlite() {
         val notSqlite = OpenedBackup.Rejected(BackupFileProblem.NOT_A_BUDGET_DATABASE)
-        assertEquals(notSqlite, read(BudgetBackupFile.build(Random(1).nextBytes(4096), metadata, null, null), null))
-        assertEquals(notSqlite, read(BudgetBackupFile.build(ByteArray(0), metadata, null, "correct horse"), "correct horse"))
+        assertEquals(notSqlite, read(backupBytes(Random(1).nextBytes(4096), metadata, null, null), null))
+        assertEquals(notSqlite, read(backupBytes(ByteArray(0), metadata, null, "correct horse"), "correct horse"))
     }
 
     @Test
@@ -196,14 +199,14 @@ class BackupArchiveTest {
 
     @Test
     fun theDatabaseIsUnpackedOnlyWhenAskedForAndLeavesNothingElseBehind() {
-        assertDatabaseUnpacked(unpacked(BudgetBackupFile.build(database, metadata, planning, null), null))
-        assertDatabaseUnpacked(unpacked(BudgetBackupFile.build(database, metadata, planning, "correct horse"), "correct horse"))
+        assertDatabaseUnpacked(unpacked(backupBytes(database, metadata, planning, null), null))
+        assertDatabaseUnpacked(unpacked(backupBytes(database, metadata, planning, "correct horse"), "correct horse"))
     }
 
     @Test
     fun aDatabaseThatCantBeUnpackedIsReportedAndNothingIsLeft() {
-        val plain = BudgetBackupFile.build(database, metadata, planning, null)
-        val sealed = BudgetBackupFile.build(database, metadata, planning, "correct horse")
+        val plain = backupBytes(database, metadata, planning, null)
+        val sealed = backupBytes(database, metadata, planning, "correct horse")
         val size = database.size.toLong()
 
         fun failed(problem: BackupFileProblem) = UnpackedDatabase.Failed(problem)
@@ -217,7 +220,9 @@ class BackupArchiveTest {
 
         assertEquals(failed(BackupFileProblem.NOT_ENOUGH_STORAGE), unpack(plain, free = size - 1))
         assertEquals(failed(BackupFileProblem.NOT_ENOUGH_STORAGE), unpack(sealed, "correct horse", free = size))
-        assertEquals(failed(BackupFileProblem.TOO_LARGE), unpack(sealed, "correct horse", memory = sealed.size * 4L - 1))
+        // A file of the first version is one block, which has to fit in memory to be opened.
+        val first = "TNDMBK01".toByteArray() + ByteArray(64)
+        assertEquals(failed(BackupFileProblem.TOO_LARGE), unpack(first, "correct horse", memory = first.size * 4L - 1))
         assertEquals(failed(BackupFileProblem.DAMAGED), unpack(sealed, "wrong"))
         assertEquals(failed(BackupFileProblem.DAMAGED), unpack(sealed, null))
         assertEquals(failed(BackupFileProblem.DAMAGED), unpack(plain.copyOf(plain.size / 2)))
@@ -231,12 +236,14 @@ class BackupArchiveTest {
 
     @Test
     fun aBackupIsOpenedFromItsFileAndAnythingTooBigForMemoryOrItsCapIsRefusedBeforeItIsRead() {
-        val sealed = File(input, "picked.tandembackup").also { it.writeBytes(BudgetBackupFile.build(database, metadata, planning, "pw")) }
+        val sealed = File(input, "picked.tandembackup").also { it.writeBytes(backupBytes(database, metadata, planning, "pw")) }
         val tooLarge = OpenedBackup.Rejected(BackupFileProblem.TOO_LARGE)
-        assertEquals(tooLarge, BackupArchive.openFile(sealed.path, "pw", scratch.path, memory = sealed.length() * 4 - 1))
+        val first = File(input, "older.tandembackup").also { it.writeBytes("TNDMBK01".toByteArray() + ByteArray(64)) }
+        assertEquals(tooLarge, BackupArchive.openFile(first.path, "pw", scratch.path, memory = first.length() * 4 - 1))
+        assertTrue(BackupArchive.openFile(sealed.path, "pw", scratch.path, memory = 1L) is OpenedBackup.Contents)
         assertEquals(OpenedBackup.NeedsPassphrase, BackupArchive.openFile(sealed.path, null, scratch.path, memory = 1L))
         val text = File(input, "plan.json").also { it.writeBytes(ByteArray((8 shl 20) + 1) { ' '.code.toByte() }) }
-        assertEquals(tooLarge, BackupArchive.openFile(text.path, null, scratch.path))
+        assertEquals(tooLarge, BackupArchive.openFile(text.path, null, scratch.path, memory = 1L))
         assertEquals(
             OpenedBackup.Rejected(BackupFileProblem.NOT_A_BACKUP),
             BackupArchive.openFile(File(scratch, "gone").path, null, scratch.path),
@@ -246,7 +253,7 @@ class BackupArchiveTest {
 
     @Test
     fun aZipClaimingMoreThanTheLimitIsTooLargeToOpenOrUnpackAndAMissingFileIsAnIoFailure() {
-        val zip = BudgetBackupFile.build(database, metadata, planning, null)
+        val zip = backupBytes(database, metadata, planning, null)
         val signature = byteArrayOf(0x50, 0x4b, 1, 2)
         val central = zip.indices.first { zip.copyOfRange(it, it + 4).contentEquals(signature) }
         zip[central + 27] = 0x50
@@ -271,8 +278,8 @@ class BackupArchiveTest {
 
         val blocker = File(scratch, "blocker").also { it.writeText("x") }
         val under = File(blocker, "inside").path
-        val zip = BudgetBackupFile.build(database, metadata, planning, null)
-        val sealed = BudgetBackupFile.build(database, metadata, planning, "pw")
+        val zip = backupBytes(database, metadata, planning, null)
+        val sealed = backupBytes(database, metadata, planning, "pw")
         assertEquals(OpenedBackup.Rejected(BackupFileProblem.DAMAGED), BackupArchive.openFile(fileOf(sealed), "pw", under))
         assertEquals(UnpackedDatabase.Failed(BackupFileProblem.DAMAGED), BackupArchive.unpackDatabase(fileOf(zip), null, under, 1L))
         assertEquals(UnpackedDatabase.Failed(BackupFileProblem.DAMAGED), BackupArchive.unpackDatabase(fileOf(sealed), "pw", under, 1L))
@@ -285,7 +292,7 @@ class BackupArchiveTest {
 
     @Test
     fun anOpenFileLeavesNoDatabaseOnDiskAndTheZipIsOnlyRead() {
-        val zip = fileOf(BudgetBackupFile.build(database, metadata, planning, null))
+        val zip = fileOf(backupBytes(database, metadata, planning, null))
         val contents = BackupArchive.openFile(zip, null, scratch.path) as OpenedBackup.Contents
         assertEquals(zip, contents.backupPath)
         assertTrue(contents.hasDatabase)

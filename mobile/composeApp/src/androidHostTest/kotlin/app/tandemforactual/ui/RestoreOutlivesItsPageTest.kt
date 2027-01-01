@@ -174,7 +174,7 @@ class RestoreOutlivesItsPageTest {
                 val goals = listOf(Triple("Holiday", "planning.savings_goal", buildJsonObject { put("name", "Holiday") }))
                 val restores = RestoreRun(state, session, session.pickedBackup, this) {}
                 restores.start(goals.size, stoppable = false) {
-                    restores.extrasOnly("b1", OpenedBackup.Contents(null, null, goals, "b1", "Home", null, null))
+                    restores.extrasOnly("b1", OpenedBackup.Contents(null, null, goals, "b1", "Home", null, null), 0)
                 }
             }
 
@@ -244,7 +244,7 @@ class RestoreOutlivesItsPageTest {
             restores.start(goals.size, stoppable = false) {
                 uploading.complete(Unit)
                 upload.await()
-                restores.intoNewBudget(RestoredBudget("restored", "Home", false), backup, "")
+                restores.intoNewBudget(RestoredBudget("restored", "Home", false), backup, "", 0)
             }
             uploading.await()
             duringTheUpload()

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.automaticBackupSummary
 import app.tandemforactual.ui.core.session.staleBackupNote
+import app.tandemforactual.ui.core.session.unusedBackupName
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_backup_problem_folder
@@ -40,6 +41,18 @@ import kotlinx.coroutines.runBlocking
 class AutomaticBackupsTest {
     private val on = AutomaticBackupSettings(enabled = true, intervalHours = 24, folder = "content://tree/Documents")
     private val hour = 3_600_000L
+
+    @Test
+    fun aNameAlreadyInTheFolderGetsTheNextNumber() {
+        val name = "tandem-backup-home-0a0a0a0a-2026-12-31-0900.zip"
+        val stem = name.removeSuffix(".zip")
+        assertEquals(name, unusedBackupName(name, listOf("other.zip")))
+        assertEquals("$stem-2.zip", unusedBackupName(name, listOf(name)))
+        assertEquals("$stem-4.zip", unusedBackupName(name, listOf(name, "$stem-3.zip.partial")))
+        val numbered = AutomaticBackups.fileName("Home", "a", "2026-12-31-0900", sealed = false)
+        val second = unusedBackupName(numbered, listOf(numbered))
+        assertEquals(listOf(numbered), AutomaticBackups.toDelete(listOf(numbered, second), "a", keep = 1))
+    }
 
     @Test
     fun backsUpOnceTheIntervalPassesAndOnlyWithAFolder() {

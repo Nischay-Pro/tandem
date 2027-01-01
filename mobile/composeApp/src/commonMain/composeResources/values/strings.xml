@@ -880,6 +880,7 @@
     <string name="backup_network_title">Back up using</string>
     <string name="backup_network_webdav">%1$s for WebDAV uploads</string>
     <string name="backup_network_wifi">Wi-Fi only</string>
+    <string name="backup_newer_version">This backup was made by a newer Tandem. Update to open it.</string>
     <string name="backup_next">Next backup after %1$s</string>
     <string name="backup_next_soon">Next backup soon</string>
     <string name="backup_none_yet">No backup yet</string>
@@ -900,6 +901,14 @@
         <item quantity="other">Use at least %1$d characters.</item>
     </plurals>
     <string name="backup_passphrase_unreadable">Couldn’t read the passphrase. Nothing was backed up.</string>
+    <plurals name="backup_photos_left_out">
+        <item quantity="one">%1$s receipt photo didn’t fit in this backup.</item>
+        <item quantity="other">%1$s receipt photos didn’t fit in this backup.</item>
+    </plurals>
+    <plurals name="backup_photos_not_restored">
+        <item quantity="one">%1$s receipt photo couldn’t be restored.</item>
+        <item quantity="other">%1$s receipt photos couldn’t be restored.</item>
+    </plurals>
     <string name="backup_restore_as_new">Restore as a new budget</string>
     <string name="backup_restore_as_new_action">Restore as new budget</string>
     <string name="backup_restore_as_new_detail">Uploads a copy to your Actual server and opens it here</string>
@@ -942,6 +951,11 @@
     <string name="backup_stop_encrypting_message">New backups can be opened by anyone who has the file. Backups you’ve already made stay encrypted.</string>
     <string name="backup_stop_encrypting_title">Stop encrypting backups?</string>
     <string name="backup_too_large">This backup is too large to open on this device.</string>
+    <string name="backup_two_sentences">%1$s %2$s</string>
+    <plurals name="backup_unsent_changes">
+        <item quantity="one">%1$s change not sent yet isn’t in this backup.</item>
+        <item quantity="other">%1$s changes not sent yet aren’t in this backup.</item>
+    </plurals>
     <string name="backup_webdav_check_and_save">Check and save</string>
     <string name="backup_webdav_create_folder_failed">Couldn’t create the backup folder.</string>
     <string name="backup_webdav_delete_failed">Couldn’t delete an old backup.</string>
@@ -5286,13 +5300,17 @@
     <string name="session_backup_choose_folder">Choose a folder for automatic backups</string>
     <string name="session_backup_paused_passphrase">Automatic backups paused until a passphrase is set</string>
     <string name="session_backup_problem_backup">Tandem couldn’t make the backup</string>
+    <string name="session_backup_problem_check">The backup didn’t pass its check. Older backups are kept</string>
     <string name="session_backup_problem_folder">Tandem can’t reach the backup folder</string>
     <string name="session_backup_problem_needs_passphrase">set a backup passphrase for this encrypted budget</string>
     <string name="session_backup_problem_no_background_key">allow background sync for this encrypted budget</string>
     <string name="session_backup_problem_no_budget">open a budget to back it up</string>
     <string name="session_backup_problem_no_device_copy">open the budget in Tandem once so there’s a copy to back up</string>
     <string name="session_backup_problem_passphrase_lost">set your backup passphrase again</string>
+    <string name="session_backup_problem_plans">Goals and debts couldn’t be read. Unlock the budget</string>
     <string name="session_backup_problem_signed_out">sign in to back up</string>
+    <string name="session_backup_problem_storage">Not enough free storage to check the backup. Older backups are kept</string>
+    <string name="session_backup_problem_too_large">The budget is too large to back up on this device</string>
     <string name="session_backup_problem_webdav">the WebDAV upload failed</string>
     <string name="session_backup_problem_webdav_password">Tandem can’t read the WebDAV password. Set up WebDAV again.</string>
     <string name="session_backup_stale_note">Backed up the budget as last synced %1$s</string>

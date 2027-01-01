@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.AutomaticBackups
 import app.tandemforactual.ui.core.session.automaticBackupSummary
+import app.tandemforactual.ui.core.session.backupGaps
 import app.tandemforactual.ui.core.session.staleBackupNote
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.backupLog
@@ -61,7 +62,7 @@ internal fun BackupNowCard(
                 } else {
                     null
                 },
-            ).joinToString(" · "),
+            ).plus(automaticBackupGaps(state)).joinToString(" · "),
             leading = RowLeading.Icon(Lucide.History),
             options = ListRowOptions(showChevron = false),
         )
@@ -153,4 +154,10 @@ internal fun automaticBackupProblem(
             null
         }
     }
+}
+
+@Composable
+private fun automaticBackupGaps(state: AppState): List<String> {
+    val result = state.automaticBackupResult?.takeIf { state.automaticBackup.enabled } ?: return emptyList()
+    return backupGaps(result.photosLeftOut, result.unsent).map { it.resolve() }
 }

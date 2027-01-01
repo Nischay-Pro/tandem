@@ -623,7 +623,7 @@ class DirectBudgetSyncRemoteTest {
             client.signInWithPassword("https://budget.example", "test", "Phone")
             client.budget("group").sync()
             val planning = """{"format":"tandem-planning-backup","version":1,"records":[]}"""
-            val plain = client.budgetBackup("group", null, "Household", planning, passphrase = null)
+            val plain = client.budgetBackup("group", null, "Household", planning, passphrase = null).bytes
             val opened =
                 openBackupBytes(plain, null)
             opened as app.tandemforactual.data.planning.OpenedBackup.Contents
@@ -651,7 +651,7 @@ class DirectBudgetSyncRemoteTest {
             restored.close()
             copy.delete()
 
-            val sealed = client.budgetBackup("group", null, "Household", null, passphrase = "secret")
+            val sealed = client.budgetBackup("group", null, "Household", null, passphrase = "secret").bytes
             assertEquals(
                 app.tandemforactual.data.planning.OpenedBackup.WrongPassphrase,
                 openBackupBytes(sealed, "nope"),

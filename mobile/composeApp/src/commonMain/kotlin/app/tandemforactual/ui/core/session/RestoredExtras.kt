@@ -14,6 +14,7 @@ internal suspend fun TandemMobileSession.restoreIntoNewVault(
     budgetId: String,
     password: String,
     records: List<Triple<String, String, JsonObject>>,
+    photoFiles: Map<String, String>,
     saved: (Int) -> Unit,
 ): Int {
     val vault = budgetVault ?: return 0
@@ -21,7 +22,8 @@ internal suspend fun TandemMobileSession.restoreIntoNewVault(
     val pending = withContext(NonCancellable) { vault.create(budgetId, password) }
     var kept = false
     try {
-        val count = withContext(PinnedPlanningDatabase(budgetId, pending.database)) { planning.restore(budgetId, records, saved) }
+        val count =
+            withContext(PinnedPlanningDatabase(budgetId, pending.database)) { planning.restore(budgetId, records, photoFiles, saved) }
         if (count > 0) {
             pending.commit()
             kept = true

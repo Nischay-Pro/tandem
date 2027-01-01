@@ -2,9 +2,13 @@ package app.tandemforactual.ui
 
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.api.client.BACKUP_TOO_LARGE_ERROR
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.BudgetBackupFile
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -13,6 +17,9 @@ import app.tandemforactual.ui.core.state.backupLog
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.feature.export.BackupEncryption
 import app.tandemforactual.ui.feature.export.BackupFlow
+import app.tandemforactual.ui.feature.export.MadeBackup
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_backup_problem_too_large
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -51,7 +58,8 @@ class PlanningBackupShareTest {
         encrypted: Boolean,
         stored: String?,
         passphraseStore: DeviceCredentialStore = MemoryCredentialStore(stored),
-        build: (String?) -> ByteArray = { BudgetBackupFile.build(TEST_DATABASE, "{}", null, it) },
+        build: (String?) -> MadeBackup = { MadeBackup(backupBytes(TEST_DATABASE, "{}", null, it)) },
+        messages: MutableList<UiText> = mutableListOf(),
         afterAsking: (BackupEncryption) -> Unit = {},
     ): Triple<List<Shared>, List<InlineMessageKind>, AppState> =
         runBlocking {
@@ -67,7 +75,10 @@ class PlanningBackupShareTest {
             coroutineScope {
                 val session = TandemMobileSession(TandemApiClient(), null, { 100L })
                 val flow =
-                    BackupFlow(state, session, this, encryption, { n, m, b -> shared += Shared(n, m, b) }, { reports += it.second }) {
+                    BackupFlow(state, session, this, encryption, { n, m, b -> shared += Shared(n, m, b) }, {
+                        messages += it.first
+                        reports += it.second
+                    }) {
                         build(it)
                     }
                 flow.backUpNow()
@@ -84,6 +95,25 @@ class PlanningBackupShareTest {
         assertEquals("application/zip", file.mimeType)
         assertTrue(reports.isEmpty())
         assertTrue(state.backupLog.sharedOn != null)
+    }
+
+    @Test
+    fun aBackupSaysWhatItDoesntHold() {
+        val partial = { _: String? -> MadeBackup(backupBytes(TEST_DATABASE, "{}", null, null), photosLeftOut = 2, unsent = 1) }
+        val (shared, reports) = backUp(encrypted = false, stored = null, build = partial)
+        assertEquals(1, shared.size)
+        assertEquals(listOf(InlineMessageKind.WARNING), reports)
+    }
+
+    @Test
+    fun aBudgetTooLargeToBackUpSaysSoAndNothingIsShared() {
+        val refused = { _: String? -> throw TandemApiException(BACKUP_TOO_LARGE_ERROR) }
+        val messages = mutableListOf<UiText>()
+        val (shared, reports, state) = backUp(encrypted = false, stored = null, build = refused, messages = messages)
+        assertTrue(shared.isEmpty())
+        assertEquals(listOf(InlineMessageKind.ERROR), reports)
+        assertEquals(listOf(uiText(Res.string.session_backup_problem_too_large)), messages)
+        assertNull(state.backupLog.sharedOn)
     }
 
     @Test
@@ -107,7 +137,7 @@ class PlanningBackupShareTest {
 
     @Test
     fun anEncryptedBudgetIsNeverSharedUnencrypted() {
-        val unsealed = { _: String? -> BudgetBackupFile.build(TEST_DATABASE, "{}", null, null) }
+        val unsealed = { _: String? -> MadeBackup(backupBytes(TEST_DATABASE, "{}", null, null)) }
         val (shared, reports, state) = backUp(encrypted = true, stored = "correct horse", build = unsealed)
         assertTrue(shared.isEmpty())
         assertEquals(listOf(InlineMessageKind.ERROR), reports)

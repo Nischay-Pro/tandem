@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.session.QueuedWebDavBackup
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.readUnlessLost
 import app.tandemforactual.ui.core.session.runAutomaticBackup
+import java.io.InputStream
 import java.time.LocalDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
@@ -173,6 +174,8 @@ private class AndroidAutomaticBackupPlatform(
         password: String,
     ): TandemDatabase? = AndroidEncryptedBudgetVault(context).open(budgetId, password)
 
+    override fun hasVault(budgetId: String): Boolean = AndroidEncryptedBudgetVault(context).hasStore(budgetId)
+
     override fun folder(location: String): BackupFolderAccess = BackupFolder(context, location.toUri())
 
     override val queueWebDav: suspend (String, String, String, ByteArray) -> Unit = { name, budgetId, budgetName, bytes ->
@@ -248,6 +251,11 @@ private class BackupFolder(
 
     override fun names(): List<String> = entries().keys.toList()
 
+    override fun holds(
+        name: String,
+        bytes: ByteArray,
+    ): Boolean = entries()[name]?.let { resolver.openInputStream(it) }?.use { it.holds(bytes) } == true
+
     override fun delete(name: String) {
         entries()[name]?.let { runCatching { DocumentsContract.deleteDocument(resolver, it) } }
     }
@@ -260,3 +268,21 @@ private class BackupProgress(
 
     fun clear() = notification.clear()
 }
+
+/** Whether the stream gives exactly [bytes], read a piece at a time. */
+private fun InputStream.holds(bytes: ByteArray): Boolean {
+    val piece = ByteArray(DEFAULT_BUFFER_SIZE)
+    var at = 0
+    while (true) {
+        val read = read(piece)
+        if (read < 0) return at == bytes.size
+        if (at + read > bytes.size || !piece.sameAs(read, bytes, at)) return false
+        at += read
+    }
+}
+
+private fun ByteArray.sameAs(
+    length: Int,
+    other: ByteArray,
+    from: Int,
+): Boolean = (0 until length).all { this[it] == other[from + it] }
