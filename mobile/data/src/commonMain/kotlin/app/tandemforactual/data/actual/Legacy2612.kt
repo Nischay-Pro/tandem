@@ -28,6 +28,7 @@ internal object Legacy2612 : ActualLegacyRules {
     override val sankeyGroupsByShare = false
     override val roundingNoiseIgnored = false
     override val literalWildcards = false
+    override val formulaRegex = false
     override val groupAndTagConditions = false
     override val lastMonthEndsLastMonth = false
     override val splitNoteFilters = false

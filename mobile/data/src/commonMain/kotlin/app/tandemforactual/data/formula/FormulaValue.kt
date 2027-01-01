@@ -33,6 +33,11 @@ sealed interface FormulaValue {
         val values: List<FormulaValue>,
     ) : FormulaValue
 
+    /** The two or more texts REGEXEXTRACT found, which only CONCATENATE is known to read as Actual does. */
+    data class Matches(
+        val values: List<String>,
+    ) : FormulaValue
+
     data object Empty : FormulaValue
 }
 

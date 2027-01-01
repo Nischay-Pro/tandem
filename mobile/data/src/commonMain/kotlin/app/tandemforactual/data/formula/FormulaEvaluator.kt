@@ -16,6 +16,9 @@ interface FormulaData {
 
     fun balanceOf(account: String): Double
 
+    /** False on a server whose Actual has no REGEX functions. */
+    val regexFunctions: Boolean get() = true
+
     /** Throws [IllegalArgumentException] for a dimension Actual doesn't know. */
     fun budget(
         dimension: String,
@@ -78,6 +81,8 @@ class FormulaEvaluator(
     }
 
     private fun outcome(value: FormulaValue): FormulaOutcome {
+        // A list can't fill the card's one cell.
+        if (value is FormulaValue.Matches) return FormulaOutcome.Failed(FormulaErrorType.VALUE)
         val single = (value as? FormulaValue.Range)?.values?.firstOrNull() ?: value
         val result = if (single is FormulaValue.Number) FormulaCoercion.finite(FormulaArithmetic.rounded(single.value)) else single
         return if (result is FormulaValue.Error) FormulaOutcome.Failed(result.type) else FormulaOutcome.Value(result)
@@ -103,6 +108,7 @@ class FormulaEvaluator(
         operand: FormulaValue,
     ): FormulaValue {
         if (op == '+') return operand
+        listUnread(operand)
         val number = FormulaCoercion.number(operand) as? FormulaValue.Number ?: return FormulaCoercion.number(operand)
         return FormulaValue.Number(if (op == '-') -number.value else number.value / PERCENT)
     }
@@ -112,6 +118,7 @@ class FormulaEvaluator(
         rawLeft: FormulaValue,
         rawRight: FormulaValue,
     ): FormulaValue {
+        listUnread(rawLeft, rawRight)
         val left = FormulaCoercion.scalar(rawLeft)
         val right = FormulaCoercion.scalar(rawRight)
         val comparison = COMPARISONS[op]
@@ -152,13 +159,22 @@ class FormulaEvaluator(
         name: String,
         args: List<FormulaValue>,
     ): FormulaValue {
-        val function = FormulaFunctions.BUILT_IN[name] ?: FormulaActualFunctions.ALL[name]
+        val regex = FormulaRegexFunctions.ALL[name].takeIf { data.regexFunctions }
+        val function = FormulaFunctions.BUILT_IN[name] ?: FormulaActualFunctions.ALL[name] ?: regex
         if (function == null) {
             if (name in ACTUAL_ONLY) throw UnsupportedFormulaException(name)
             return FormulaValue.Error(FormulaErrorType.NAME)
         }
         if (args.size < function.minArgs || args.size > function.maxArgs) return FormulaValue.Error(FormulaErrorType.NA)
-        return function.body(this, args)
+        if (name != "CONCATENATE") {
+            listUnread(*args.toTypedArray())
+            return function.body(this, args)
+        }
+        return function.body(this, args.flatMap { (it as? FormulaValue.Matches)?.values?.map(FormulaValue::Text) ?: listOf(it) })
+    }
+
+    private fun listUnread(vararg values: FormulaValue) {
+        if (values.any { it is FormulaValue.Matches }) throw UnsupportedFormulaException(FormulaRegexFunctions.EXTRACT)
     }
 }
 
@@ -183,8 +199,7 @@ private val ACTUAL_ONLY =
         "FLOOR CEILING SIN COS TAN LN LOG LOG10 EXP IFS XOR IFNA SWITCH PROPER MID SUBSTITUTE REPLACE FIND SEARCH TEXT " +
             "REPT CHAR CODE EXACT DATE TODAY NOW YEAR MONTH DAY WEEKDAY EDATE EOMONTH DAYS DATEDIF NETWORKDAYS WEEKNUM " +
             "CHOOSE ISBLANK ISERROR ISNA ISNUMBER ISTEXT ISLOGICAL ISREF PMT FV PV NPV IRR RATE IPMT PPMT NPER CUMIPMT " +
-            "CUMPRINC MIRR XNPV FVSCHEDULE CLEAN SPLIT DATEVALUE ISOWEEKNUM ISEVEN ISODD VALUE T N " +
-            "REGEXEXTRACT REGEXMATCH REGEXREPLACE"
+            "CUMPRINC MIRR XNPV FVSCHEDULE CLEAN SPLIT DATEVALUE ISOWEEKNUM ISEVEN ISODD VALUE T N"
     ).split(' ').toSet()
 
 /** One function a formula can call: how many arguments it takes and what it returns for them. */

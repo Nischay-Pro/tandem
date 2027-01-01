@@ -374,12 +374,13 @@ Tandem can calculate:
 
 - The card's named queries with `QUERY`, `QUERY_COUNT` and `BALANCE_OF`, plus `BUDGET_QUERY`, `QUERY_EXTRACT_TIMEFRAME_START`, `QUERY_EXTRACT_TIMEFRAME_END`, `QUERY_EXTRACT_CATEGORIES` and `INTEGER_TO_AMOUNT`. As in Actual, `BUDGET_QUERY` reads an income category's spent amount as what it received, and counts its budgeted amount, balance and goal as 0, in tracking budgets too. Its `goal` adds up the goal that each category's templates set for each month.
 - Common spreadsheet functions: `SUM`, `PRODUCT`, `MIN`, `MAX`, `AVERAGE`, `ABS`, `SQRT`, `POWER`, `MOD`, `SIGN`, `INT`, `PI`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `TRUE`, `FALSE`, `CONCATENATE`, `LEN`, `UPPER`, `LOWER`, `TRIM`, `LEFT`, `RIGHT`, `FIXED`, `FORMATNUMBER` and `FORMATCURRENCY`.
+- `REGEXMATCH`, `REGEXEXTRACT` and `REGEXREPLACE`, with a server on Actual 27.1 or newer. Tandem leaves the result to Actual rather than guess when a pattern uses something it doesn't support, such as look-behind or the `u` flag, takes too long, or when `REGEXEXTRACT` finds a list that goes anywhere but `CONCATENATE`.
 
 A number shows as money in the budget's currency. The card keeps the title setting, text size and colour chosen in Actual.
 
 When a card can't show a result, it says why:
 
-- "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date, finance or `REGEX` functions.
+- "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date or finance functions.
 - "This card uses a filter Tandem can’t apply yet. See it in Actual." when a query it reads has a filter Tandem doesn't know, such as one a newer Actual added.
 - "Formula error: ..." when the formula can't be worked out.
 - "Formula must start with =" when it doesn't.
