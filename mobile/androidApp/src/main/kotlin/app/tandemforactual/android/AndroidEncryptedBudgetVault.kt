@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
 import app.tandemforactual.data.database.DatabaseProblem
 import app.tandemforactual.data.database.TandemDatabase
@@ -151,6 +152,12 @@ class AndroidEncryptedBudgetVault(
         }
         entries.edit(commit = true) { clear() }
     }
+}
+
+/** Keeps the budget's vault under a name of its own, leaving the budget without one. */
+internal fun SharedPreferences.setAside(budgetId: String) {
+    val current = getString(budgetId, null) ?: return
+    saveOrRestore(mapOf("${asidePrefix(budgetId)}${UUID.randomUUID()}" to current, budgetId to null))
 }
 
 private fun openDatabase(

@@ -29,11 +29,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
 import app.tandemforactual.android.watch.PhoneWatch
-import app.tandemforactual.data.database.DatabaseProblem
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.databaseProblem
-import app.tandemforactual.data.database.keepDatabaseAside
-import app.tandemforactual.ui.app.DatabaseProblemScreen
 import app.tandemforactual.ui.app.KeyboardCommands
 import app.tandemforactual.ui.app.TandemApp
 import app.tandemforactual.ui.app.WindowHinge
@@ -136,23 +133,8 @@ class MainActivity : FragmentActivity() {
         if (problem == null) {
             showApp(TandemProcess.database(applicationContext))
         } else {
+            appStartupComplete = true
             showDatabaseProblem(problem, path)
-        }
-    }
-
-    private fun showDatabaseProblem(
-        problem: DatabaseProblem,
-        path: String,
-    ) {
-        appStartupComplete = true
-        setContent {
-            DatabaseProblemScreen(
-                problem,
-                onStartFresh = {
-                    keepDatabaseAside(path)
-                    recreate()
-                },
-            )
         }
     }
 

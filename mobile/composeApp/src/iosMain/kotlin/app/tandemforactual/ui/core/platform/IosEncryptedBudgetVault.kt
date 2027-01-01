@@ -55,7 +55,8 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
             val path = encryptedTandemDatabasePath(entry.fileName)
             if (encryptedDatabaseProblem(path, key) == DatabaseProblem.TOO_OLD) {
                 // No migration leads from it: it is kept, and the budget gets a new vault.
-                setAside(budgetId)
+                val aside = "${asidePrefix(budgetId)}${NSUUID().UUIDString}"
+                save(entries() - budgetId + (aside to entry))
                 null
             } else {
                 unlockEncryptedTandemDatabase(path, key)
@@ -130,12 +131,6 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         deleteVaultFiles()
         entries().values.forEach { deleteEncryptedTandemDatabase(encryptedTandemDatabasePath(it.fileName)) }
         defaults.removeObjectForKey(VAULT_KEY)
-    }
-
-    private fun setAside(budgetId: String) {
-        val current = entries()
-        val entry = current[budgetId] ?: return
-        save(current - budgetId + ("${asidePrefix(budgetId)}${NSUUID().UUIDString}" to entry))
     }
 
     private fun entries(): Map<String, IosVaultEntry> =

@@ -19,13 +19,13 @@ internal val TANDEM_MIGRATIONS: Array<Migration>
         )
 
 /** Version 13 only renumbered version 12. */
-internal val SAME_SCHEMA_12_TO_13: Migration =
+private val SAME_SCHEMA_12_TO_13: Migration =
     object : Migration(12, 13) {
         override suspend fun migrate(connection: SQLiteConnection) = Unit
     }
 
 /** Adds each transaction's place within its day, read from its stored body, and the indexes that list in that order. */
-internal val ADD_SAME_DAY_ORDER_13_TO_14: Migration =
+private val ADD_SAME_DAY_ORDER_13_TO_14: Migration =
     object : Migration(13, 14) {
         override suspend fun migrate(connection: SQLiteConnection) {
             connection.execSQL("ALTER TABLE budget_records ADD COLUMN sortOrder REAL NOT NULL DEFAULT 0")
