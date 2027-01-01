@@ -88,7 +88,8 @@ internal abstract class InterruptedSendFixtures {
                 itemId,
                 null,
                 emptyList(),
-                SEALED_COPY_PASSWORD,
+                // As in the app, which has no password for an unencrypted budget to wait for after a restart.
+                SEALED_COPY_PASSWORD.takeIf { encrypted },
                 name = name,
                 parentGroupId = parentGroupId,
                 payloadJson = payload,
@@ -183,7 +184,7 @@ internal abstract class InterruptedSendFixtures {
     }
 
     protected class Rig(
-        private val encrypted: Boolean,
+        val encrypted: Boolean,
         val main: TandemDatabase,
         val server: EncryptedActualServer,
         val tablet: TandemApiClient,

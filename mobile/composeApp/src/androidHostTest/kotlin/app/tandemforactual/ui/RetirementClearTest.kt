@@ -46,9 +46,14 @@ class RetirementClearTest {
             planning.saveSpouseBenefit(BUDGET, SpouseBenefit(63_480, 1968))
             planning.saveRetirementSetup(BUDGET, listOf("CA"), listOf(profile), MaritalStatus.MARRIED)
             planning.saveRetirementTargets(BUDGET, targets)
-            waitFor { planning.retirementProfiles.isNotEmpty() && planning.pensionEstimates.isNotEmpty() && planning.spouseBenefit != null }
+            waitFor { isSetUp() && planning.spouseBenefit != null }
         }
     }
+
+    private fun isSetUp() =
+        planning.retirementProfiles == listOf(profile) &&
+            planning.pensionEstimates == listOf(pension) &&
+            planning.maritalStatus == MaritalStatus.MARRIED
 
     private suspend fun waitFor(done: () -> Boolean) = withTimeout(5_000) { while (!done()) delay(10) }
 
@@ -57,13 +62,18 @@ class RetirementClearTest {
         setUp()
         runBlocking {
             assertTrue(session.clearRetirementSetup(BUDGET))
-            waitFor { planning.retirementProfiles.isEmpty() && planning.pensionEstimates.isEmpty() && planning.spouseBenefit == null }
+            waitFor {
+                planning.retirementProfiles.isEmpty() &&
+                    planning.pensionEstimates.isEmpty() &&
+                    planning.spouseBenefit == null &&
+                    planning.maritalStatus == null
+            }
             assertNull(planning.maritalStatus)
             assertEquals(RetirementTargets(), planning.retirementTargets(BUDGET).first())
 
             val undo = session.transactions.undoNotice!!.undo!!
             undo.invoke()
-            waitFor { planning.retirementProfiles.isNotEmpty() && planning.pensionEstimates.isNotEmpty() }
+            waitFor { isSetUp() }
             assertEquals(listOf(profile), planning.retirementProfiles)
             assertEquals(listOf(pension), planning.pensionEstimates)
             assertEquals(MaritalStatus.MARRIED, planning.maritalStatus)
