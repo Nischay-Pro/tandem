@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.calendar.CivilCalendar
+import app.tandemforactual.data.formula.ReportTimeFrame
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -40,6 +41,12 @@ data class FormulaQuery(
     val start: String? get() = timeFrame?.text("start")
 
     val end: String? get() = timeFrame?.text("end")
+
+    /** The dates to edit: what a live range covers on [today], as Actual 27.1 shows it, and otherwise the saved ones. */
+    fun datesOn(today: String): Pair<String?, String?> {
+        val live = timeFrame?.takeIf { mode == FormulaTimeFrameMode.SLIDING_WINDOW && start != null && end != null }
+        return live?.let { ReportTimeFrame(today).days(it) } ?: (start to end)
+    }
 
     val filterCount: Int get() = (body["conditions"] as? JsonArray)?.size ?: 0
 
