@@ -1,6 +1,5 @@
 package app.tandemforactual.api.client
 
-import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.GoalTemplateStatus
 import app.tandemforactual.data.actual.applyGoalTemplates
@@ -16,7 +15,7 @@ suspend fun TandemApiClient.previewBudgetGoalTemplates(
     waitingNotes: Map<String, String> = emptyMap(),
 ): GoalTemplateOutcome =
     call {
-        budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease(), waitingNotes) {
+        budget(budgetId, encryptionPassword).goalTemplates(today(), waitingNotes) {
             it.preview(month, force, categoryIds, skipped)
         }
     }
@@ -26,7 +25,7 @@ suspend fun TandemApiClient.checkBudgetGoalTemplates(
     budgetId: String,
     encryptionPassword: String?,
     waitingNotes: Map<String, String> = emptyMap(),
-): List<String> = call { budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease(), waitingNotes) { it.check() } }
+): List<String> = call { budget(budgetId, encryptionPassword).goalTemplates(today(), waitingNotes) { it.check() } }
 
 /**
  * Actual's "Apply budget templates" for [month]; [force] overwrites amounts, [categoryIds] limits it to those categories
@@ -41,9 +40,11 @@ suspend fun TandemApiClient.applyBudgetGoalTemplates(
     encryptionPassword: String?,
     idempotencyKeyOverride: String? = null,
 ): GoalTemplateOutcome {
-    val release = actualRelease()
-    return edit(budgetId, encryptionPassword, templatesApplied(idempotencyKeyOverride)) {
-        it.applyGoalTemplates(month, force, categoryIds, release, skipped)
+    val budget = budget(budgetId, encryptionPassword)
+    return call {
+        budget.edit(today(), templatesApplied(idempotencyKeyOverride)) {
+            it.applyGoalTemplates(month, force, categoryIds, budget.releaseForEdits, skipped)
+        }
     }
 }
 
@@ -53,8 +54,4 @@ suspend fun TandemApiClient.budgetGoalTemplateStatus(
     month: String,
     categoryId: String,
     encryptionPassword: String?,
-): GoalTemplateStatus =
-    call { budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease()) { it.status(month, categoryId) } }
-
-/** The template rules of the Actual release the signed-in server runs. */
-internal suspend fun TandemApiClient.actualRelease(): ActualRelease = requireServer().actualRelease()
+): GoalTemplateStatus = call { budget(budgetId, encryptionPassword).goalTemplates(today()) { it.status(month, categoryId) } }

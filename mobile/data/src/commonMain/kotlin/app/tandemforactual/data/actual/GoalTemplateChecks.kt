@@ -31,7 +31,25 @@ internal class GoalTemplateChecks(
         if (templates.any { it.type == "periodic" && it.periodCount < 1 }) {
             throw GoalTemplateException("Template repeat interval must be a whole number greater than 0")
         }
-        checkTimed(budget, templates)
+        val timed = checkSchedules(templates)
+        if (timed && legacy?.passedTargetsFail == true && templates.any { isPassed(it, budget.month) }) {
+            throw GoalTemplateException("Target month has passed, remove or update the target month")
+        }
+        checkPercentages(templates)
+        return templates
+    }
+
+    /** `checkStoredTemplates`: the first thing wrong with templates made in Actual's editor, or null. */
+    fun storedProblem(templates: List<GoalTemplate>): String? =
+        try {
+            checkSchedules(templates)
+            checkPercentages(templates)
+            null
+        } catch (error: GoalTemplateException) {
+            error.message
+        }
+
+    private fun checkPercentages(templates: List<GoalTemplate>) {
         val incomes = incomeCategories(db)
         templates.filter { it.type == "percentage" }.forEach { template ->
             val name = template.category.lowercase()
@@ -39,15 +57,12 @@ internal class GoalTemplateChecks(
                 name in setOf("all income", "available funds") || incomes.any { it.name.lowercase() == name || it.id == template.category }
             if (!known) throw GoalTemplateException("Category \"${template.category}\" is not found in available income categories")
         }
-        return templates
     }
 
-    private fun checkTimed(
-        budget: GoalTemplateBudget,
-        templates: List<GoalTemplate>,
-    ) {
+    /** Checks the `schedule` and `by` templates, and says whether there are any. */
+    private fun checkSchedules(templates: List<GoalTemplate>): Boolean {
         val timed = templates.filter { it.type == "schedule" || it.type == "by" }
-        if (timed.isEmpty()) return
+        if (timed.isEmpty()) return false
         val active = activeSchedules()
         val ids = active.map { it["id"] }.toSet()
         val names = active.mapNotNull { (it["name"] as String?)?.trim() }.toSet()
@@ -55,9 +70,7 @@ internal class GoalTemplateChecks(
             missingSchedule(template, ids, names)?.let { throw GoalTemplateException(it) }
         }
         checkSamePriority(timed)
-        if (legacy?.passedTargetsFail == true && templates.any { isPassed(it, budget.month) }) {
-            throw GoalTemplateException("Target month has passed, remove or update the target month")
-        }
+        return true
     }
 
     private fun missingSchedule(

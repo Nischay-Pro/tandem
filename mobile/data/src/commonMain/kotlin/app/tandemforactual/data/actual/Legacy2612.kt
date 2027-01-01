@@ -8,6 +8,7 @@ internal object Legacy2612 : ActualLegacyRules {
     override val shortMonths = ShortMonths.SKIP
     override val percentSplitsAddUp = false
     override val tooEarlyPaymentsIgnored = false
+    override val checksAutomations = false
 
     override val negativeTargets = false
     override val sankeyAccountTotals = false

@@ -13,7 +13,7 @@ import { fileURLToPath, URL } from "node:url";
 // its commit and the file's SHA-256, and a file that differs stops the script before anything runs.
 const releases = {
   "v27.1.0": {
-    commit: "2892f3449f885afd4880ad5b6104c249ab0cdcda",
+    commit: "c48ca7a8de21d94e6e23f36ea536993189a5132f",
     sha256: "68e560a974bd165300835f79540d6ea605f7f2b15b78a3ee4a2e238145338a70",
   },
 };

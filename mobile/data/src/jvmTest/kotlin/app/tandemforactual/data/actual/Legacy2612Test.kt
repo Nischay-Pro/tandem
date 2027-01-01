@@ -62,4 +62,9 @@ class Legacy2612Test {
     fun sankeyCardsGroupByShareFrom271() {
         assertEquals(listOf(false, false, true), each { sankeyGroupsByShare })
     }
+
+    @Test
+    fun automationsAreCheckedFrom27_1() {
+        assertEquals(listOf(false, false, true), each { checksAutomations })
+    }
 }

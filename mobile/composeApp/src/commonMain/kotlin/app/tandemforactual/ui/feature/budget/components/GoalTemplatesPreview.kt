@@ -10,7 +10,7 @@ import app.tandemforactual.ui.generated.resources.budget_templates_fix_notes
 import app.tandemforactual.ui.generated.resources.budget_templates_none_in_notes
 import app.tandemforactual.ui.generated.resources.budget_templates_still_empty
 
-/** The `#template` lines in category notes, applied the way Actual's "Apply budget templates" applies them. */
+/** Category templates, applied the way Actual's "Apply budget templates" applies them. */
 internal data class GoalTemplatesPreview(
     val fill: GoalTemplateOutcome,
     val overwrite: GoalTemplateOutcome,

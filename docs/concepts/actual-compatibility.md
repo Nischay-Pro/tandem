@@ -44,6 +44,20 @@ Actual 27.1 also changed two amounts Tandem saves, and Tandem follows your serve
 - In [goal templates](../using/features/goal-templates.md), a payment linked to a schedule more
   than half an interval before its first date no longer pays that date.
 
+## Reports, filters and rules
+
+Actual 27.1 also changed these, and Tandem follows your server's release:
+
+- A note or tag filter also reads the note of the split a part belongs to.
+- `%` and `?` in **contains** and **does not contain** stand for themselves.
+- [Rules](../using/features/rules.md) offer **Account group** and **has none of tags**. A rule that
+  already uses one shows, and runs, on any release.
+- The **Last month** [report](../using/features/reports.md) period is always last month alone.
+- [Sankey cards](../using/features/reports.md) group small nodes by their share of a column, and
+  **Spent** cards leave out off-budget accounts.
+- Sankey and Monte Carlo cards no longer need an experimental feature.
+- Monte Carlo cards treat rounding leftovers as no money.
+
 ## Budgets in yen, won or rial
 
 :::warning[Update Actual to 26.12 first]

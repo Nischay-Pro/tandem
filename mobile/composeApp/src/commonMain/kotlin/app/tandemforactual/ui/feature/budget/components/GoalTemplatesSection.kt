@@ -43,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.budget_overwrite_amounts
 import app.tandemforactual.ui.generated.resources.budget_replace_amounts_title
 import app.tandemforactual.ui.generated.resources.budget_templates_fill_empty
 import app.tandemforactual.ui.generated.resources.budget_templates_in_notes
-import app.tandemforactual.ui.generated.resources.budget_templates_more_messages
 import app.tandemforactual.ui.generated.resources.budget_templates_overwrite
 import app.tandemforactual.ui.generated.resources.budget_templates_reading
 import com.composables.icons.lucide.Lucide
@@ -174,11 +173,7 @@ private fun GoalTemplatesCard(
                 subtitle = preview?.let(::goalTemplateSummary)?.resolve() ?: stringResource(Res.string.budget_templates_reading),
                 leading = RowLeading.Icon(Lucide.NotebookPen),
             )
-            preview?.let(::goalTemplateMessages)?.takeIf { it.isNotEmpty() }?.let { messages ->
-                val more = messages.size - MAX_MESSAGES
-                val moreLine = if (more > 0) "\n" + pluralStringResource(Res.plurals.budget_templates_more_messages, more, more) else ""
-                InlineMessage(messages.take(MAX_MESSAGES).joinToString("\n") + moreLine, InlineMessageKind.WARNING)
-            }
+            preview?.let(::goalTemplateMessages)?.takeIf { it.isNotEmpty() }?.let { GoalTemplateProblems(it) }
             InlineMessage(stringResource(Res.string.budget_goal_templates_source), InlineMessageKind.INFO)
             val ready =
                 preview != null && preview.overwrite.errors.isEmpty() && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
@@ -199,5 +194,3 @@ private fun GoalTemplatesCard(
         }
     }
 }
-
-private const val MAX_MESSAGES = 4

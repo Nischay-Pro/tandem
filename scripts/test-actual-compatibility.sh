@@ -9,10 +9,11 @@ set -Eeuo pipefail
 repository_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$repository_root"
 
-actual_image="ghcr.io/actualbudget/actual:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316"
-previous_actual_image="ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6"
+actual_image="ghcr.io/actualbudget/actual:27.1.0@sha256:aba87f6e8ab3461654e1b634806fc46ff45358d39b27e00af8ba9a06c086ae89"
+previous_actual_image="ghcr.io/actualbudget/actual:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316"
+oldest_actual_image="ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6"
 node_image="node:26.15.1-trixie-slim@sha256:a74d637856659a6f5bb7e8e815a0c9c0be1901711ae0d0279c1e8a53e8d0c27e"
-openid_images=("$actual_image" "$previous_actual_image")
+openid_images=("$actual_image" "$previous_actual_image" "$oldest_actual_image")
 if [ "${1:-}" = "--edge" ]; then
   actual_image="ghcr.io/actualbudget/actual:edge"
   openid_images=("$actual_image")
@@ -125,7 +126,10 @@ docker run --rm --network host --volume "$repository_root:/workspace" --workdir 
     node scripts/actual-fixtures/twin-run.mjs before /twins
     cd services/api && node scripts/encrypt-budget.ts
     node scripts/encrypt-budget.ts "Encrypted household, newer key"
-    node scripts/rekey-budget.ts "Encrypted household, newer key"
+    node scripts/rekey-budget.ts "Encrypted household" older
+    node scripts/rekey-budget.ts "Encrypted household, newer key" newer
+    node scripts/rekey-budget.ts "Encrypted household" expect-older
+    node scripts/rekey-budget.ts "Encrypted household, newer key" expect-newer
   '
 
 # A failed test still gets the twins compared, which says more about what went wrong.

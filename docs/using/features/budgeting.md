@@ -183,7 +183,7 @@ Hidden categories are skipped. In an envelope budget, income categories are skip
 
 Tap **Plan templates** on Budget to open a sheet with two tools.
 
-**Templates in category notes** applies the goal templates written in your category notes to the whole month. See [Goal templates](goal-templates.md#apply-templates-to-the-whole-month).
+**Category templates** applies your categories' goal templates to the whole month. See [Goal templates](goal-templates.md#apply-templates-to-the-whole-month).
 
 Saved plans let you reuse a whole month's amounts:
 

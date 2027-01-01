@@ -117,6 +117,17 @@ internal const val TEMPLATE_PREFIX = "#template"
 internal const val GOAL_PREFIX = "#goal"
 private const val CLEANUP_PREFIX = "#cleanup"
 
+private fun directive(line: String) = line.substring(maxOf(line.indexOf('#'), 0)).trim()
+
+private fun isTemplate(directive: String) = directive.startsWith(TEMPLATE_PREFIX) || directive.startsWith(GOAL_PREFIX)
+
+/** Lines Actual would read as templates or cleanup rules, trimmed. */
+internal fun instructionLines(note: String): List<String> =
+    note.split("\n").map { it.trim() }.filter { line ->
+        isTemplate(directive(line)) ||
+            (line.startsWith(CLEANUP_PREFIX, ignoreCase = true) && line.getOrNull(CLEANUP_PREFIX.length)?.isWhitespace() != false)
+    }
+
 /**
  * `getCategoriesWithTemplates` in Actual's `template-notes.ts`: every line whose text from its first `#` starts with
  * `#template` or `#goal` becomes a template, and lines that don't parse become `error` templates. Plain lines just
@@ -129,8 +140,8 @@ fun goalTemplatesFromNote(
     val parsed = mutableListOf<GoalTemplate>()
     var description = mutableListOf<String>()
     note.split("\n").forEach { line ->
-        val trimmed = line.substring(maxOf(line.indexOf('#'), 0)).trim()
-        if (!trimmed.startsWith(TEMPLATE_PREFIX) && !trimmed.startsWith(GOAL_PREFIX)) {
+        val trimmed = directive(line)
+        if (!isTemplate(trimmed)) {
             if (line.trim().isEmpty() ||
                 trimmed.startsWith(CLEANUP_PREFIX)
             ) {

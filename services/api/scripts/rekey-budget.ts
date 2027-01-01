@@ -1,5 +1,10 @@
-// Gives an encrypted budget the key a newer Actual makes: more PBKDF2 rounds, saved as `kdf` in the key's test message.
-// The pinned client can't make one yet, so this repeats its `key-make` steps with Node's crypto.
+// Gives an encrypted budget the key an older or a newer Actual makes: a newer one uses more PBKDF2 rounds and saves them
+// as `kdf` in the key's test message. A client only makes its own release's kind, so this repeats its `key-make` steps
+// with Node's crypto, whichever kind the budget has now.
+//
+// `expect-older` and `expect-newer` change nothing and fail when the budget's key is of the other kind.
+//
+//   node scripts/rekey-budget.ts "<budget name>" older|newer|expect-older|expect-newer
 import crypto from "node:crypto";
 import process from "node:process";
 
@@ -7,8 +12,13 @@ const url = process.env.ACTUAL_URL ?? "http://localhost:5006";
 const password = process.env.ACTUAL_PASSWORD ?? "demo-password";
 const budgetPassword = process.env.BUDGET_PASSWORD ?? "budget-secret";
 const name = process.argv[2] ?? "Encrypted household, newer key";
-const legacyIterations = 10_000;
-const iterations = 220_000;
+const kind = process.argv[3];
+const kinds = ["older", "newer", "expect-older", "expect-newer"];
+if (!kind || !kinds.includes(kind)) {
+  throw new Error(`Say which key: ${kinds.join(", ")}`);
+}
+const olderIterations = 10_000;
+const newerIterations = 220_000;
 
 interface SealedMeta {
   keyId: string;
@@ -73,10 +83,19 @@ if (!file?.encryptKeyId) throw new Error(`No encrypted budget named ${name}`);
 const fileId = file.fileId;
 const fileHeaders = { ...auth, "x-actual-file-id": fileId };
 
-const oldKey = await data<{ salt: string }>(
+const oldKey = await data<{ salt: string; test: string }>(
   "/sync/user-get-key",
   json({ fileId }, auth),
 );
+const { kdf } = JSON.parse(oldKey.test) as { kdf?: { iterations: number } };
+if (kind.startsWith("expect-")) {
+  const rounds = kind === "expect-newer" ? newerIterations : undefined;
+  if (kdf?.iterations !== rounds) {
+    throw new Error(`${name}: not the ${kind.slice("expect-".length)} kind`);
+  }
+  console.log(`${name}: ${kind.slice("expect-".length)} key`);
+  process.exit();
+}
 const info = await data<{ encryptMeta: SealedMeta }>(
   "/sync/get-user-file-info",
   { headers: fileHeaders },
@@ -85,19 +104,20 @@ const sealed = await request("/sync/download-user-file", {
   headers: fileHeaders,
 });
 const archive = open(
-  derive(oldKey.salt, legacyIterations),
+  derive(oldKey.salt, kdf?.iterations ?? olderIterations),
   info.encryptMeta,
   Buffer.from(await sealed.arrayBuffer()),
 );
 
 const keyId = crypto.randomUUID();
 const keySalt = crypto.randomBytes(32).toString("base64");
+const iterations = kind === "newer" ? newerIterations : olderIterations;
 const key = derive(keySalt, iterations);
 const test = seal(key, keyId, crypto.randomBytes(48));
 const testContent = JSON.stringify({
   ...test,
   value: test.value.toString("base64"),
-  kdf: { algorithm: "pbkdf2-sha512", iterations },
+  ...(kind === "newer" && { kdf: { algorithm: "pbkdf2-sha512", iterations } }),
 });
 await request(
   "/sync/user-create-key",
@@ -116,4 +136,4 @@ await request("/sync/upload-user-file", {
   },
   body: new Uint8Array(upload.value),
 });
-console.log(`rekeyed ${name}`);
+console.log(`rekeyed ${name}: ${kind} key`);

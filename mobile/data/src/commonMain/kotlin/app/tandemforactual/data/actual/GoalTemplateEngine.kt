@@ -1,12 +1,7 @@
 package app.tandemforactual.data.actual
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.contentOrNull
-
 /** Marks a category whose templates live in `goal_def`, where Actual ignores template lines in its note. */
-private const val AUTOMATIONS_SOURCE = "ui"
+internal const val AUTOMATIONS_SOURCE = "ui"
 private const val WAITING_CATEGORY_SQL =
     "SELECT id, name, '' AS note, template_settings AS settings FROM categories WHERE id = ? AND tombstone = 0"
 
@@ -71,30 +66,29 @@ class GoalTemplateEngine(
                 .filter { id -> saved.none { it["id"] == id } }
                 .flatMap { id -> db.query(WAITING_CATEGORY_SQL, id) }
         return (saved + added)
-            .filter { source(it["settings"]) != AUTOMATIONS_SOURCE }
+            .filter { templateSource(it["settings"]) != AUTOMATIONS_SOURCE }
             .map {
                 val id = it["id"] as String
                 NoteTemplates(id, it["name"] as String, goalTemplatesFromNote(waitingNotes[id] ?: it["note"] as String, release))
             }.filter { it.templates.isNotEmpty() }
     }
 
-    private fun source(settings: Any?): String? =
-        (settings as? String)
-            ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
-            ?.let { (it["source"] as? JsonPrimitive)?.contentOrNull }
-
     /** Each category's templates: from its note, or from `goal_def` when Actual's automations editor manages it. */
     fun templates(): Map<String, List<GoalTemplate>> {
         val fromEditor =
             db
                 .query("SELECT * FROM categories WHERE tombstone = 0")
-                .filter { source(it["template_settings"]) == AUTOMATIONS_SOURCE }
+                .filter { templateSource(it["template_settings"]) == AUTOMATIONS_SOURCE }
                 .mapNotNull { row -> GoalTemplate.fromGoalDef(row["goal_def"] as String?)?.let { row["id"] as String to it } }
         return noteTemplates().associate { it.id to it.templates } + fromEditor
     }
 
-    /** `checkTemplateNotes`: lines that don't parse and schedules that don't exist, as Actual words them. */
-    fun check(): List<String> {
+    /** `checkTemplates`: what's wrong with the templates in notes and, from 27.1, in the automations editor. */
+    fun check(): List<String> =
+        noteProblems() + if (release.checksAutomations) automationProblems(db, checks, waitingNotes) else emptyList()
+
+    /** `checkNoteTemplates`: lines that don't parse and schedules that don't exist, as Actual words them. */
+    private fun noteProblems(): List<String> {
         val schedules = checks.activeSchedules().mapNotNull { it["name"] as String? }.toSet()
         return noteTemplates().flatMap { category ->
             category.templates.mapNotNull { template ->
@@ -164,7 +158,7 @@ class GoalTemplateEngine(
             stored ?: values?.goal,
             if (stored != null) truthy(row["long_goal"]) else values?.longGoal == true,
             preview?.errors.orEmpty(),
-            source(settings) == AUTOMATIONS_SOURCE,
+            templateSource(settings) == AUTOMATIONS_SOURCE,
         )
     }
 

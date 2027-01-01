@@ -164,4 +164,13 @@ class FormulaEvaluatorTest {
         assertEquals(FormulaErrorType.NAME, error("=VLOOKUP(1)"))
         assertEquals(true, bool("=\tTRUE( )"))
     }
+
+    @Test
+    fun patternFunctionsAreNotAnErrorIfErrorCanSwallow() {
+        for (name in listOf("REGEXEXTRACT", "REGEXMATCH", "REGEXREPLACE")) {
+            val call = """$name("Rent 2027","x")"""
+            assertEquals(FormulaOutcome.Unsupported(name), evaluate("=$call"))
+            assertEquals(FormulaOutcome.Unsupported(name), evaluate("=IFERROR(IF($call,100,0),0)"))
+        }
+    }
 }

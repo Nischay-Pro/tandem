@@ -3,10 +3,7 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.LocalTextStyle
@@ -22,7 +19,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.Placeholder
@@ -35,19 +31,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.NoteTagChip
 import app.tandemforactual.ui.design.inputs.noteTagChipSize
 import app.tandemforactual.ui.design.theme.TandemMotion
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.note_show_less
-import app.tandemforactual.ui.generated.resources.note_show_more
-import org.jetbrains.compose.resources.stringResource
 
 private val noteUrl = Regex("""(?i)\b(?:https?://|www\.)[^\s<>"]+""")
 
@@ -157,17 +147,7 @@ internal fun NoteText(
             inlineContent = chips,
         )
         if (overflows) {
-            Text(
-                stringResource(if (expanded) Res.string.note_show_less else Res.string.note_show_more),
-                color = tandemPalette.accent,
-                fontSize = TandemTypography.caption,
-                fontWeight = FontWeight.SemiBold,
-                modifier =
-                    Modifier
-                        .defaultMinSize(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
-                        .clickable(role = Role.Button) { expanded = !expanded }
-                        .padding(top = TandemSpacing.small, bottom = TandemSpacing.extraSmall),
-            )
+            ShowMoreToggle(expanded) { expanded = !expanded }
         }
     }
 }
