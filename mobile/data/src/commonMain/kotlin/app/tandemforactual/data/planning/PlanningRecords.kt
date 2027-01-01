@@ -154,8 +154,15 @@ interface PlanningMessageReads {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
     suspend fun pendingMessages(budgetId: String): List<PlanningMessageEntity>
 
-    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
-    fun observePending(budgetId: String): Flow<List<PlanningMessageEntity>>
+    /** The waiting messages but those of [recordType], whose bytes are too many to hold for a list. */
+    @Query(
+        "SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 AND recordType != :recordType " +
+            "ORDER BY timestamp",
+    )
+    fun observePendingBut(
+        budgetId: String,
+        recordType: String,
+    ): Flow<List<PlanningMessageEntity>>
 
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared")
     suspend fun message(

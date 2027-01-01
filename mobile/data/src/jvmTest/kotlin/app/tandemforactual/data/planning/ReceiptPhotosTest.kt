@@ -61,6 +61,34 @@ class ReceiptPhotosTest {
         }
 
     @Test
+    fun listingUnsentChangesNeverOpensThePartsOfAPhoto() =
+        photosTest {
+            photos.save("txn", bytes(ReceiptPhotos.PART_BYTES * 2 + 10))
+            val opened = mutableListOf<String>()
+            val counting =
+                object : PlanningRecordDao by dao {
+                    override suspend fun find(
+                        budgetId: String,
+                        recordId: String,
+                    ) = dao.find(budgetId, recordId).also { opened += recordId }
+                }
+
+            val listed = PlanningStore(counting, "budget", store.cipher) { clock }.pendingChanges().first()
+
+            assertEquals(listOf("txn"), opened)
+            assertEquals(listOf(ReceiptPhotos.TYPE), listed.map { it.recordType })
+            assertEquals(
+                3,
+                dao
+                    .pendingMessages("budget")
+                    .map { it.recordId }
+                    .filter { it != "txn" }
+                    .distinct()
+                    .size,
+            )
+        }
+
+    @Test
     fun replacingAPhotoRemovesTheOldParts() =
         photosTest {
             photos.save("txn", bytes(ReceiptPhotos.PART_BYTES + 1))
