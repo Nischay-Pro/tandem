@@ -51,7 +51,7 @@ internal class IosDeviceErasure(
 
     private fun deleteAll(): Boolean {
         val forgotten = forgetSecrets()
-        val vaults = named { it.startsWith(VAULT_PREFIX) }
+        val vaults = named { it.startsWith(VAULT_PREFIX) || it.startsWith("$MAIN_DATABASE.kept") }
         val kept = FOLDERS.flatMap { folder -> namesIn("$support/$folder").map { "$support/$folder/$it" } }
         val deleted = (kept + vaults + shared()).map(::delete)
         return forgotten && deleted.all { it }

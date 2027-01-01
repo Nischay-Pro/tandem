@@ -89,6 +89,7 @@ class AndroidDeviceErasureTest {
             write(File(noBackup, "inbox"), "budget-2.inbox"),
             write(databases, "budget-0a1b.db"),
             write(databases, "budget-0a1b.db-wal"),
+            write(databases, "tandem.db.kept-1"),
             write(context.filesDir.resolve("bank-icons"), "bank.example.png"),
             write(context.filesDir.resolve("crash-reports"), "crash-1.txt"),
             write(context.cacheDir.resolve("exports"), "Home.csv"),

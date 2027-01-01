@@ -72,7 +72,8 @@ internal class AndroidDeviceErasure(
     private fun deleteAll(): Boolean {
         val forgotten = stores.map(::forget)
         val emptied = PREFERENCES.map(::emptyPreferences)
-        val files = folders().flatMap { it.listFiles().orEmpty().toList() } + databases { it.startsWith(VAULT_PREFIX) }
+        val databases = databases { it.startsWith(VAULT_PREFIX) || it.startsWith("$MAIN_DATABASE.kept") }
+        val files = folders().flatMap { it.listFiles().orEmpty().toList() } + databases
         val deleted = files.map { it.deleteRecursively() }
         return (forgotten + emptied + deleted + unlink(appContext)).all { it }
     }

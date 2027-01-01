@@ -30,6 +30,7 @@ import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
 import app.tandemforactual.android.watch.PhoneWatch
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.databaseProblem
 import app.tandemforactual.ui.app.KeyboardCommands
 import app.tandemforactual.ui.app.TandemApp
 import app.tandemforactual.ui.app.WindowHinge
@@ -127,8 +128,14 @@ class MainActivity : FragmentActivity() {
         }
         if (isFreshLaunchIntent(savedInstanceState != null, intent?.flags ?: 0)) handleQuickAction(intent)
         PhoneWatch.start(applicationContext)
-        val database = TandemProcess.database(applicationContext)
-        showApp(database)
+        val path = getDatabasePath("tandem.db").path
+        val problem = databaseProblem(path)
+        if (problem == null) {
+            showApp(TandemProcess.database(applicationContext))
+        } else {
+            appStartupComplete = true
+            showDatabaseProblem(problem, path)
+        }
     }
 
     private fun updateAutomaticBackup(settings: AutomaticBackupSettings) {

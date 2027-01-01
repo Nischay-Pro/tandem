@@ -71,6 +71,7 @@ fun mainViewController(
 ): UIViewController {
     val database =
         try {
+            iosDatabaseProblemViewController()?.let { return it }
             iosTandemDatabase
         } catch (_: ApplicationSupportUnavailableException) {
             return storageUnavailableViewController()

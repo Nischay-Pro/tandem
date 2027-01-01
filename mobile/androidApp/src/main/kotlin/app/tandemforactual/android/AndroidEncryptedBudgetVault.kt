@@ -1,8 +1,11 @@
 package app.tandemforactual.android
 
 import android.content.Context
+import android.content.SharedPreferences
 import androidx.core.content.edit
+import app.tandemforactual.data.database.DatabaseProblem
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.databaseProblem
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.database.tandemDatabaseBuilder
 import app.tandemforactual.data.inbox.InboxFile
@@ -47,6 +50,13 @@ class AndroidEncryptedBudgetVault(
                 vaultKey?.takeIf { keyOpens(appContext, entry.fileName, it) }?.copyOf()
                     ?: unwrap(entry, password)
                     ?: return@withContext null
+            val path = appContext.getDatabasePath(entry.fileName).path
+            if (databaseProblem(path, sqlCipherDriver(rawKey(databaseKey))) == DatabaseProblem.TOO_OLD) {
+                // No migration leads from it: it is kept, and the budget gets a new vault.
+                databaseKey.fill(0)
+                entries.setAside(budgetId)
+                return@withContext null
+            }
             val database = openDatabase(appContext, entry.fileName, databaseKey)
             opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
             database
@@ -142,6 +152,12 @@ class AndroidEncryptedBudgetVault(
         }
         entries.edit(commit = true) { clear() }
     }
+}
+
+/** Keeps the budget's vault under a name of its own, leaving the budget without one. */
+internal fun SharedPreferences.setAside(budgetId: String) {
+    val current = getString(budgetId, null) ?: return
+    saveOrRestore(mapOf("${asidePrefix(budgetId)}${UUID.randomUUID()}" to current, budgetId to null))
 }
 
 private fun openDatabase(

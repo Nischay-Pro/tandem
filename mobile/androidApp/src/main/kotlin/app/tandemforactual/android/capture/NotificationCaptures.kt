@@ -46,7 +46,8 @@ internal object NotificationCaptures {
     ) {
         lock.withLock {
             val main = TandemProcess.database(context)
-            val preferences = AppPreferencesStore(main).read()
+            // Data this version can't open takes no payment; the app says why when it's opened.
+            val preferences = runCatching { AppPreferencesStore(main).read() }.getOrNull() ?: return
             val budgetId = if (NotificationCapture.allows(preferences, packageName)) sharedBudgetId(preferences) else null
             val readOnly = budgetId?.let { readOnlyReason(preferences, it) }
             when {

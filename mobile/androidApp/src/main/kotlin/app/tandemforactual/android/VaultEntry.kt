@@ -53,8 +53,8 @@ internal fun SharedPreferences.setAside(
     saveOrRestore(listOfNotNull(aside).toMap() + (budgetId to entry.serialize()))
 }
 
-/** Saves [changes] in one write. When the device can't, puts back what was there, as memory already changed, and throws. */
-internal fun SharedPreferences.saveOrRestore(changes: Map<String, String>) {
+/** Saves [changes] in one write, removing what is null. When the device can't, puts back what was there, as memory already changed, and throws. */
+internal fun SharedPreferences.saveOrRestore(changes: Map<String, String?>) {
     val before = changes.keys.associateWith { getString(it, null) }
     val editor = edit()
     changes.forEach { (key, value) -> editor.putString(key, value) }

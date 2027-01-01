@@ -1948,6 +1948,12 @@
     <string name="currency_rates_fetched_detail">Fetched daily from %1$s, or entered by you</string>
     <string name="currency_save_rate">Save rate</string>
     <string name="currency_your_server">your server</string>
+    <string name="database_problem_new">A newer version of Tandem saved the data on this device. Install the newest version to open it. Nothing has been deleted.</string>
+    <string name="database_problem_new_title">Update Tandem</string>
+    <string name="database_problem_old">This version can’t read the data from the one you had. Start fresh and sign in again. The old data stays on this device.</string>
+    <string name="database_problem_old_title">Your old data can’t be opened</string>
+    <string name="database_problem_reopen">Close Tandem, then open it again.</string>
+    <string name="database_problem_start_fresh">Start fresh</string>
     <string name="date_field_clear">Clear %1$s</string>
     <string name="date_picker_choose_date">Choose date</string>
     <string name="date_picker_next_day">Next day</string>

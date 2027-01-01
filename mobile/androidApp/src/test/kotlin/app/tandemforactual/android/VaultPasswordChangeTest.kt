@@ -63,6 +63,20 @@ class VaultPasswordChangeTest {
     }
 
     @Test
+    fun aVaultNoMigrationReachesIsKeptAsideAndTheBudgetHasNone() {
+        context.getDatabasePath("old.db").apply { parentFile?.mkdirs() }.writeText("old vault")
+        val old = wrap("old.db", key, "other").serialize()
+        entries.edit().putString("b1", old).commit()
+
+        entries.setAside("b1")
+        entries.setAside("b2")
+
+        assertFalse(vault.hasStore("b1"))
+        assertEquals(setOf("b1"), vault.setAsideBudgetIds)
+        assertEquals(listOf(old), entries.all.values.toList())
+    }
+
+    @Test
     fun aVaultWhoseFileIsGoneDoesntCountAsSetAside() {
         entries.edit().putString("b1", wrap("gone.db", key, "other").serialize()).commit()
 

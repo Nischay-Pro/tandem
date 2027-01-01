@@ -26,6 +26,8 @@ private fun applicationSupportDirectory(): NSURL =
 
 private fun NSURL.requirePath(): String = path ?: throw ApplicationSupportUnavailableException()
 
+fun tandemDatabasePath(): String = "${applicationSupportDirectory().requirePath()}/tandem.db"
+
 @OptIn(ExperimentalForeignApi::class)
 fun tandemDatabaseBuilder(): RoomDatabase.Builder<TandemDatabase> {
     val supportDirectory = applicationSupportDirectory()
@@ -35,7 +37,7 @@ fun tandemDatabaseBuilder(): RoomDatabase.Builder<TandemDatabase> {
         forKey = "NSURLIsExcludedFromBackupKey",
         error = null,
     )
-    val databasePath = "$applicationSupportPath/tandem.db"
+    val databasePath = tandemDatabasePath()
     val fileProtectionAttributes =
         mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionCompleteUntilFirstUserAuthentication")
     NSFileManager.defaultManager.setAttributes(
@@ -97,6 +99,12 @@ fun unlockEncryptedTandemDatabase(
         else -> throw EncryptedDatabaseUnavailableException(code)
     }
 }
+
+/** Why this version can't open the encrypted budget at [path], or null; also null when [rawKey] doesn't unlock it. */
+fun encryptedDatabaseProblem(
+    path: String,
+    rawKey: String,
+): DatabaseProblem? = databaseProblem(path, SqlCipherDriver(rawKey))
 
 fun createEncryptedTandemDatabase(
     path: String,
