@@ -19,13 +19,14 @@ fun ActualBudgetEdits.createAccount(
             writer.insert(
                 "accounts",
                 linkedMapOf(
+                    "id" to writer.rowIds.created(name, "accounts"),
                     "name" to name,
                     "offbudget" to offBudget,
                     "closed" to false,
                     "sort_order" to sortOrder,
                 ),
             )
-        insertPayee(linkedMapOf("name" to "", "transfer_acct" to id))
+        insertPayee(linkedMapOf("id" to writer.rowIds.created(id, "payees"), "name" to "", "transfer_acct" to id))
         if (accountGroupId != null) writer.update("accounts", id, mapOf("account_group_id" to accountGroupId))
         if (balance != 0L) addStartingBalance(id, offBudget, balance)
         id
@@ -144,7 +145,7 @@ private fun ActualBudgetEdits.closeOpenAccount(
             added =
                 listOf(
                     linkedMapOf(
-                        "id" to writer.uuid(),
+                        "id" to writer.rowIds.created(id, "transactions"),
                         "payee" to payee,
                         "amount" to -balance,
                         "account" to id,

@@ -4,6 +4,7 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ActualSnapshot
+import app.tandemforactual.data.actual.EditOnce
 import app.tandemforactual.data.actual.ImportRow
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.closeAccount
@@ -302,7 +303,8 @@ private suspend fun addForFileImport(
             ImportRow(today, -74_004, "Statement row", FILE_IMPORT_NOTES, importedId = "bank--74004", cleared = true),
             ImportRow(today, -75_005, "Statement row", FILE_IMPORT_NOTES, cleared = true),
         )
-    val imported = budget.edit(today, null) { it.importTransactions(checking, rows, reviewed = true).added }
+    val once = EditOnce<List<String>>(UUID.randomUUID().toString(), { it.joinToString(",") }, { it.split(",") })
+    val imported = budget.edit(today, once) { it.importTransactions(checking, rows, reviewed = true).added }
     return ids + mapOf("import-ofx" to imported[0], "import-csv" to imported[1])
 }
 

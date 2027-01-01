@@ -40,6 +40,18 @@ internal class EncryptedActualServer(
     /** While set, the server takes what a sync sends, but the answer never arrives. */
     @Volatile var answersLost = false
 
+    /** While set, what a sync sends is kept back and no answer arrives, until [deliverLate]. */
+    @Volatile var holdsUploads = false
+
+    private val late = mutableListOf<ByteArray>()
+
+    /** The server takes what it was sent earlier, long after the device gave up on it. */
+    fun deliverLate() {
+        check(late.isNotEmpty())
+        late.forEach(::sync)
+        late.clear()
+    }
+
     /** The file's current sync group, which a sync reset replaces. */
     var group = "budget-1"
 
@@ -118,6 +130,10 @@ internal class EncryptedActualServer(
     private fun MockRequestHandleScope.synced(body: ByteArray): HttpResponseData {
         val uploading = SyncProtocol.decodeRequest(body).messages.isNotEmpty()
         if (uploading) uploads += 1
+        if (holdsUploads && uploading) {
+            late += body
+            throw IOException("no answer")
+        }
         val answer = if (syncFails || (uploadsFail && uploading)) null else sync(body)
         return if (answer == null || (answersLost && uploading)) respond("", HttpStatusCode.InternalServerError) else respond(answer)
     }

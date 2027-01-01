@@ -43,7 +43,9 @@ internal class ActualTransfers(
             )
         val ruled = transactions.runRules(counterpart)
         val schedule = ruled["schedule"] ?: transaction["schedule"]
-        val id = transactions.insert(counterpart + mapOf("notes" to ruled["notes"], "cleared" to ruled["cleared"], "schedule" to schedule))
+        val otherId = writer.rowIds.next(RowRole.OTHER_SIDE, transaction["id"] as String)
+        val fromRules = mapOf("notes" to ruled["notes"], "cleared" to ruled["cleared"], "schedule" to schedule)
+        val id = transactions.insert(counterpart + fromRules + ("id" to otherId))
         transactions.update(
             transaction["id"] as String,
             mapOf("transfer_id" to id) + (if (schedule != null) mapOf("schedule" to schedule) else emptyMap()),

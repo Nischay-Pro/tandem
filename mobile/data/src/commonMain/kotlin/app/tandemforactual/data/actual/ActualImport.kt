@@ -77,7 +77,9 @@ class ActualImport(
         val matching = ImportMatching(reimportDeleted, strictIdChecking, reviewed, runRules)
         val steps =
             transactions.batchRules(preview) {
-                rows.map { row ->
+                rows.mapIndexed { place, given ->
+                    // Sent again to a copy that has the first send, a row matches what that added.
+                    val row = given.copy(matchId = given.matchId ?: writer.rowIds.imported(place))
                     val (payeeName, payee) = payees.resolve(row.payeeName)
                     importStep(accountId, row, payeeName, payee, matched, matching)
                         .also { step ->
@@ -87,7 +89,7 @@ class ActualImport(
             }
         matchFuzzy(steps, matched, exactParents)
         val changes = ImportChanges(ImportOptions(defaultCleared, updateDates, reviewed, tagNewForReview))
-        val outcomes = steps.map(changes::outcome)
+        val outcomes = steps.mapIndexed(changes::outcome)
         val added = changes.addedIds.iterator()
         val read =
             rows.indices.mapNotNull { index ->
@@ -130,7 +132,7 @@ class ActualImport(
             val id =
                 name?.let {
                     toCreate[it.lowercase()]?.first ?: byName[it.lowercase()]
-                        ?: writer.uuid().also { id -> toCreate[it.lowercase()] = id to it }
+                        ?: writer.rowIds.payee(it).also { id -> toCreate[it.lowercase()] = id to it }
                 }
             return name to id
         }
@@ -150,7 +152,10 @@ class ActualImport(
         val addedIds = mutableListOf<String>()
         val updated = mutableListOf<Map<String, Any?>>()
 
-        fun outcome(step: Step): ImportOutcome {
+        fun outcome(
+            place: Int,
+            step: Step,
+        ): ImportOutcome {
             val match = step.match
             val trans = step.trans
             return when {
@@ -160,7 +165,7 @@ class ActualImport(
 
                 match == null -> {
                     val tagged = if (options.tagNewForReview) trans + ("notes" to markUnreviewed(trans["notes"] as String?)) else trans
-                    val rows = newRows(tagged, options.defaultCleared)
+                    val rows = newRows(place, tagged, options.defaultCleared)
                     addedIds += rows.first()["id"] as String
                     added += rows
                     ImportOutcome.ADD
@@ -202,13 +207,15 @@ class ActualImport(
 
     /** A new row, or a split parent and its children when a rule split it, as `addTransactions` writes them. */
     private fun newRows(
+        place: Int,
         trans: Map<String, Any?>,
         defaultCleared: Boolean,
     ): List<Map<String, Any?>> {
-        val row = trans - "subtransactions" + mapOf("id" to writer.uuid(), "cleared" to (trans["cleared"] ?: defaultCleared))
+        val id = writer.rowIds.next(RowRole.IMPORTED, "$place")
+        val row = trans - "subtransactions" + mapOf("id" to id, "cleared" to (trans["cleared"] ?: defaultCleared))
 
         @Suppress("UNCHECKED_CAST")
-        val split = trans["subtransactions"] as List<Map<String, Any?>>?
+        val split = (trans["subtransactions"] as List<Map<String, Any?>>?)?.map { it - "id" }
         return if (split.isNullOrEmpty()) listOf(row) else transactions.makeSplit(row, split)
     }
 

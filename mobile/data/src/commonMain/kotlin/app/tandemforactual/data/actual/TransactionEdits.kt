@@ -183,7 +183,7 @@ internal class TransactionEdits(
                 added +=
                     fields +
                     mapOf(
-                        "id" to writer.uuid(),
+                        "id" to writer.rowIds.next(RowRole.LINE, "$actualId:$index"),
                         "payee" to payee,
                         "account" to latest.value("account"),
                         "date" to latest.value("date"),
