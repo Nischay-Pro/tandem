@@ -60,12 +60,13 @@ class PlanningStore(
 
     /**
      * Every live planning record as id, type and body, for a backup; records this key can't open are left out, and so
-     * are receipt photos when the budget leaves them out of backups.
+     * are receipt photos when the budget leaves them out of backups. The photos' parts aren't here: [backupPhotos]
+     * reads each photo when its turn comes.
      */
     suspend fun backupRecords(): List<Triple<String, String, JsonObject>> =
         dao
-            .all(budgetId)
-            .filter { !it.deleted && isBackedUp(it.recordType) }
+            .liveBut(budgetId, ReceiptPhotos.PART_TYPE)
+            .filter { isBackedUp(it.recordType) }
             .mapNotNull { record -> runCatching { Triple(record.recordId, record.recordType, open(record)) }.getOrNull() }
             .let(ReceiptPhotos::forBackup)
             .sortedWith(compareBy({ it.second }, { it.first }))
@@ -123,12 +124,13 @@ class PlanningStore(
 }
 
 /**
- * Saves [records] in one write to [database], which holds this store, so an interruption leaves none of them. [saved]
- * hears how many are written so far.
+ * Saves [records] in one write to [database], which holds this store, so an interruption leaves none of them. A receipt
+ * photo among them is read from its file in [photoFiles]. [saved] hears how many are written so far.
  */
 suspend fun PlanningStore.putAll(
     database: TandemDatabase,
     records: List<Triple<String, String, JsonObject>>,
+    photoFiles: Map<String, String> = emptyMap(),
     saved: (Int) -> Unit,
 ) {
     writeLock.requireWritable(budgetId)
@@ -137,9 +139,27 @@ suspend fun PlanningStore.putAll(
         dao.requireNotReplaced()
         database.inOneWrite {
             records.forEachIndexed { index, (recordId, recordType, body) ->
-                log.writeLocked(cipher, recordType, recordId, body, deleted = false)
+                val photo = photoFiles[recordId].takeIf { recordType == ReceiptPhotos.TYPE }
+                if (photo != null) {
+                    writePhoto(recordId, body, photo)
+                } else {
+                    log.writeLocked(cipher, recordType, recordId, body, deleted = false)
+                }
                 saved(index + 1)
             }
         }
     }
+}
+
+/** Saves a restored photo's parts and then its record, reading the photo only now. */
+private suspend fun PlanningStore.writePhoto(
+    recordId: String,
+    body: JsonObject,
+    path: String,
+) {
+    val jpeg = restoredPhoto(path) ?: return
+    ReceiptPhotos.partsOf(recordId, body, jpeg).forEach { (id, part) ->
+        log.writeLocked(cipher, ReceiptPhotos.PART_TYPE, id, part, deleted = false)
+    }
+    log.writeLocked(cipher, ReceiptPhotos.TYPE, recordId, body, deleted = false)
 }

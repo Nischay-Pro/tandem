@@ -23,6 +23,28 @@ internal object BackupFixtures {
             "ZW0tcGxhbm5pbmcuanNvblBLBQYAAAAAAwADALQAAAB2AwAAAAA=",
         ).joinToString("")
 
+    /** PLAIN_ZIP sealed in three chunks in the second version of the format, made outside the app with Node's crypto. */
+    val SEALED_CHUNKED =
+        listOf(
+            "VE5ETUJLMDIAAzRQICEiIyQlJicoKSorLC0uLwAAAAF7AQIDBAUGBwgJCgsMeEF/kCP3R4BC+pvVosdUl59XXWaDwjSUhWQbgB27",
+            "c4iIAemM4Zs+jzPDb/eTRB4nJaAa7cOB9GcCrZGN4E1k0Ipttzp8J7+kzYppbYKmXJprZaIQ8riGTXwASd4UeA3TM+gvp2ToNAuV",
+            "itWxKClha/6uPhcUYFT7ivTNiWZIMKO2Px2+9Tn5n3Pg+ubl9gsbXYizvIDVAKqegJC152ZTQ6a1WqLGw5pJ4L6DejBFbcOfljU6",
+            "YsNrV4QATk/FKsYI8S0w3oTULFipUSXJlY2vPOJ2whTqjypFAZaReYFrprHSlZo4kAIhPciyoAhnTBVUe6+XlrjueOucKnj0Wyys",
+            "jq2/T/4WvsCJPtV9JPk6zry/WJ2lFylBF3fNEa3qSxMZrRXiBhHGgJ7ChhW/FHUDwVyiZ0sO7djCsq9wpO7qbCViKtTYlCg7idOs",
+            "YRtBbNy8AADnCk4Nhz0IwLMmpaeO5RuL6TNIYQ2tXN+rDvvP/6FbgfRr5r9rs0lkfgAAAAF7DQ4PEBESExQVFhcYqpmWqgyQ2Zi4",
+            "N7TFhxTuG5j2dUmdu92D8/1u3spP+xGy1XKGohYw6kFPjqz0JbxY16pXWugOvsrCw7C3P3u0XcdePVb5Yv1HWR/W48uSglIDsKaQ",
+            "4GK850KqGWgCNQo3IpjZ/XoTWTNS//cW7UNyhmRSYbbdBt+R78ukwcr82HvunS3bH+gEAAOUCthFkQ4GxtvOcmG7LQ2GU8tU5qnm",
+            "kkvWXNG7HVe681L1jo81QJ6v0NYtNQ5QzSfMJGntteJJPWEMBsRwQYhDN0+sEdQ/xiW1xxHu1JwO9QJU0gBMMMObIdWD9kVGT14G",
+            "czkc+i/yD1UWewxKfX2sjVqf+rbBzYykkDMNNRVzh8ogH9xd3ang5nb8skOWyre+GBvjDrUyxOCFVrKO/a2qMDQ8bUP4qQCPCJB9",
+            "HF+DJGZJMhk+05UGjYaUR9fHjcFvHZmMallbOh1tMidbhplbzg1TC9l5UxFigv6RjLAg1GItE3XnD6hIKLsiwI79mpqzkwEAAAF6",
+            "GRobHB0eHyAhIiMk4/0+JMnTNlGyTMA9D6k8sW648l8LlS/N3yaD/dEXG4aHf71erWd/YOR6c8eQ1JExC1RsdrmceI2idM43LEtq",
+            "2Xr351jOmCWhLE0saGYImG/X3ebWcOO9fqLakHZ5Q83qkeJmhUPo+4BiyLbdGo7g59hf1mhRiF7Ai4b+Uw4Hw7kLrYhGGPlXuW6n",
+            "8/6EXeNn8lQvR1hHZr/aBLpDNsbCZswIuHHoLi5og1HUWukbjxutyny6INlP5gBitw3wKkHRvEqeGX7E2nAzTghe03e0xU0NDU23",
+            "7h2i14mOkSCxRGonn7JvoT1bUL7hiD7MTmqXjrwANAK+kcD1ElYFWwo3oMgRxlQ59vh0v4CPvn6BvsVb0wkABy+E+7PFXO+UOF0S",
+            "pV2UtOTDiY9BLioA2bm1kECDZjq+aCsOhgE5F7N7VJv29On/mZ6M07MheDRmO94BKqhPn+fPqo42Xh3ALzdTzilQjUTQdBuXyO4T",
+            "xeVT/jbVnwoTLTg2FtMU",
+        ).joinToString("")
+
     val SEALED =
         listOf(
             "VE5ETUJLMDEAAzRQAAECAwQFBgcICQoLDA0OD2RlZmdoaWprbG1ub5mtkZx1XcqgTzJcfVfDxjTcw3KLCr4yj4sT3JF/3Gs/F6sB",

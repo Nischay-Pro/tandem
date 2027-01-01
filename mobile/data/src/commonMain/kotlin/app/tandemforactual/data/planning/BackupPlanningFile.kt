@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.json.intOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,6 +41,7 @@ internal object BackupPlanningFile {
     }
 
     private fun planningOnly(text: String): OpenedBackup? {
+        if (isNewer(text)) return rejected(BackupFileProblem.NEWER_VERSION)
         val planning = read(text) ?: return null
         return OpenedBackup.Contents(
             null,
@@ -51,6 +53,13 @@ internal object BackupPlanningFile {
             null,
             planning.inputs,
         )
+    }
+
+    /** Whether [text] is a planning backup of a later version, which this one would only half understand. */
+    fun isNewer(text: String): Boolean {
+        val root = jsonObject(text)?.takeIf { it.quotedText("format") == BackupArchive.PLANNING_FORMAT }
+        val version = (root?.get("version") as? JsonPrimitive)?.intOrNull ?: return false
+        return version > BackupArchive.PLANNING_VERSION
     }
 
     fun read(text: String): PlanningBackup? =

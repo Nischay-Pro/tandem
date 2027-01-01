@@ -5,9 +5,6 @@ import app.tandemforactual.api.client.RestoredBudget
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.planning.AccountCurrency
-import app.tandemforactual.data.planning.BackupArchive
-import app.tandemforactual.data.planning.BackupIntake
-import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.MoveMarks
@@ -23,17 +20,13 @@ import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.CopyingBackup
-import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.HELD_BACKUP_LOCKED_LIMIT_MILLIS
 import app.tandemforactual.ui.core.session.HeldBackup
 import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planningBackupJson
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
-import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.feature.export.BackupEncryption
-import app.tandemforactual.ui.feature.export.BackupFlow
 import app.tandemforactual.ui.feature.export.ExportRange
 import app.tandemforactual.ui.feature.export.RestoreTarget
 import app.tandemforactual.ui.feature.export.describeBackup
@@ -70,69 +63,15 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
-class PlanningBackupRestoreTest {
-    private val home =
-        AppState().apply {
-            selectedBudgetId = "b1"
-            selectedBudget = "Home"
-        }
-
-    private fun flow(
-        session: TandemMobileSession,
-        scope: CoroutineScope,
-        reports: MutableList<Pair<UiText, InlineMessageKind>>,
-        uploads: Boolean = false,
-        unpack: suspend (OpenedBackup.Contents, String?, (String) -> Unit) -> UnpackedDatabase = { backup, passphrase, made ->
-            BackupArchive
-                .unpackDatabase(checkNotNull(backup.backupPath), passphrase, BackupIntake.temporaryDirectory, backup.databaseSize)
-                .also { if (it is UnpackedDatabase.Ready) made(it.path) }
-        },
-        held: HeldBackup = session.pickedBackup,
-        restoreBudget: suspend (
-            OpenedBackup.Contents,
-            String,
-            String,
-            String?,
-        ) -> RestoredBudget = { _, _, _, _ -> error("Not restoring a budget") },
-    ) = BackupFlow(
-        home,
-        session,
-        scope,
-        BackupEncryption(
-            BackupSecrets(MemoryCredentialStore(), MemoryCredentialStore()),
-            false,
-        ),
-        { _, _, _ -> },
-        {
-            reports += it
-        },
-        lasting = scope,
-        restoreBudget = { backup, database, name, password, onUpload ->
-            if (uploads) onUpload()
-            restoreBudget(backup, database, name, password)
-        },
-        unpackDatabase = unpack,
-        held = held,
-    )
-
-    /** A pick of [bytes], which the file picker would have copied to a file. */
-    private fun BackupFlow.onPicked(bytes: ByteArray?) =
-        onPicked(
-            if (bytes == null) {
-                PickedBackup.Unreadable
-            } else {
-                PickedBackup.Copied(createTempFile(suffix = ".backup").toFile().apply { writeBytes(bytes) }.path)
-            },
-        )
-
+internal class PlanningBackupRestoreTest : PlanningBackupFlowTest() {
     @Test
     fun aPickThatFinishesWhileAnotherBackupIsOpeningIsDeletedAndACancelledCopyIsIgnored(): Unit =
         runBlocking {
@@ -144,7 +83,7 @@ class PlanningBackupRestoreTest {
                 flow.onPicked(PickedBackup.Cancelled)
                 assertSame(copying, flow.copying)
                 assertTrue(reports.isEmpty())
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, "correct horse"))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", null, "correct horse"))
                 assertTrue(flow.opening)
                 val second = createTempFile(suffix = ".backup").toFile().apply { writeBytes(byteArrayOf(1)) }
                 flow.copying = CopyingBackup(null)
@@ -163,7 +102,7 @@ class PlanningBackupRestoreTest {
             var now = 0L
             val held = HeldBackup { now }
             val session = TandemMobileSession(TandemApiClient(), null, { 100L })
-            val plain = BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null)
+            val plain = backupBytes(TEST_DATABASE, """{"id":"b1"}""", null, null)
             coroutineScope {
                 val flow = flow(session, this, reports, held = held)
                 flow.onPicked(plain)
@@ -205,7 +144,7 @@ class PlanningBackupRestoreTest {
             val session = TandemMobileSession(TandemApiClient(), null, { 100L })
             coroutineScope {
                 val flow = flow(session, this, reports, held = held)
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, "correct horse"))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", null, "correct horse"))
                 flow.settle()
                 flow.submit("correct horse")
                 flow.settle()
@@ -245,10 +184,6 @@ class PlanningBackupRestoreTest {
         assertTrue(CopyingBackup(CopyingBackup.SHOWN_FROM_BYTES).worthShowing(0L))
     }
 
-    private suspend fun BackupFlow.settle() {
-        while (restoring || opening) delay(5)
-    }
-
     private val extras =
         """{"format":"tandem-planning-backup","version":1,"budgetId":"b1","budgetName":"Home","createdOn":"2026-11-20",""" +
             """"records":[{"id":"g1","type":"planning.savings_goal","body":{}}]}"""
@@ -259,7 +194,7 @@ class PlanningBackupRestoreTest {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
                 flow.settle()
                 assertTrue(flow.askingPassphrase)
                 flow.submit("wrong horse")
@@ -289,7 +224,7 @@ class PlanningBackupRestoreTest {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
                 flow.settle()
                 flow.submit("correct horse")
                 assertTrue(flow.opening)
@@ -308,7 +243,7 @@ class PlanningBackupRestoreTest {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", null, null))
                 flow.settle()
                 assertEquals(RestoreTarget.NEW_BUDGET, flow.restoreTarget)
                 assertFalse(flow.openedWithPassphrase)
@@ -347,7 +282,7 @@ class PlanningBackupRestoreTest {
                         RestoredBudget("b9", name, encrypted = false)
                     }
                 flow.openBudget = { opened += it }
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", extras, null))
                 flow.settle()
                 assertTrue(uploads.isEmpty())
                 flow.confirmRestore()
@@ -385,7 +320,7 @@ class PlanningBackupRestoreTest {
                     }
                 flow.openBudget = {}
                 repeat(2) { round ->
-                    flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+                    flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", extras, null))
                     flow.settle()
                     assertNull(flow.restoreName)
                     flow.restoreName = if (round == 0) "  Family budget  " else "   "
@@ -419,7 +354,7 @@ class PlanningBackupRestoreTest {
                     }
                 }
             flow.openBudget = { opened += it }
-            flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1","budgetName":"Locked"}""", null, null))
+            flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1","budgetName":"Locked"}""", null, null))
             flow.settle()
             flow.confirmRestore()
             flow.settle()
@@ -460,7 +395,7 @@ class PlanningBackupRestoreTest {
                 val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
                 val session = TandemMobileSession(TandemApiClient(), null, { 100L })
                 val flow = flow(session, this, reports, uploads) { _, _, _, _ -> wait.await() }
-                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
+                flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", null, null))
                 flow.settle()
                 flow.confirmRestore("secret")
                 while (uploads && !flow.uploading) delay(5)
@@ -487,7 +422,7 @@ class PlanningBackupRestoreTest {
                 UnpackedDatabase.Ready(file.path)
             }
             val flow = flow(session, this, mutableListOf(), unpack = unpack)
-            flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
+            flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", null, null))
             flow.settle()
             flow.confirmRestore()
             assertTrue(flow.restoring)
@@ -509,7 +444,7 @@ class PlanningBackupRestoreTest {
                     RestoredBudget("b9", name, encrypted = false)
                 }
             flow.openBudget = { opened += it }
-            flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+            flow.onPicked(backupBytes(TEST_DATABASE, """{"id":"b1"}""", extras, null))
             flow.settle()
             flow.confirmRestore()
             flow.settle()
@@ -567,7 +502,7 @@ class PlanningBackupRestoreTest {
                 first.planning.saveExchangeRate("b1", ExchangeRate("EUR", "USD", "1.08", "2026-11-01"))
                 first.planning.saveJurisdictionPeriods("b1", listOf(period))
                 val json = planningBackupJson(first.planning.backupRecords("b1")!!, PlanningBackupSource("b1", "Home", "2026-11-20"))
-                val file = BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", json, null)
+                val file = backupBytes(TEST_DATABASE, """{"id":"b1"}""", json, null)
 
                 val second = TandemMobileSession(TandemApiClient(), target, { 100L })
                 val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()

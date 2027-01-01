@@ -1,9 +1,11 @@
 package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.BackupPhoto
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.planning.PlanningTransport
+import app.tandemforactual.data.planning.backupPhotos
 import app.tandemforactual.data.planning.putAll
 import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.data.store.WriteLock
@@ -36,6 +38,12 @@ internal interface PlanningStoreAccess {
     /** Every planning and profile record in the budget, or null when its planning store isn't open. */
     suspend fun backupRecords(budgetId: String): List<Triple<String, String, JsonObject>>?
 
+    /** The receipt photos [records] name, read one at a time as the backup takes them. */
+    fun backupPhotos(
+        budgetId: String,
+        records: List<Triple<String, String, JsonObject>>,
+    ): List<BackupPhoto>
+
     /**
      * Writes every planning record back from a backup, all or none; records already on the device with the same id are
      * replaced.
@@ -43,6 +51,7 @@ internal interface PlanningStoreAccess {
     suspend fun restore(
         budgetId: String,
         records: List<Triple<String, String, JsonObject>>,
+        photoFiles: Map<String, String> = emptyMap(),
         saved: (Int) -> Unit = {},
     ): Int
 }
@@ -109,14 +118,20 @@ internal class PlanningStores(
     override suspend fun backupRecords(budgetId: String): List<Triple<String, String, JsonObject>>? =
         planningStore(budgetId)?.backupRecords()
 
+    override fun backupPhotos(
+        budgetId: String,
+        records: List<Triple<String, String, JsonObject>>,
+    ): List<BackupPhoto> = planningStore(budgetId)?.backupPhotos(records).orEmpty()
+
     override suspend fun restore(
         budgetId: String,
         records: List<Triple<String, String, JsonObject>>,
+        photoFiles: Map<String, String>,
         saved: (Int) -> Unit,
     ): Int {
         if (writableStore(budgetId) == null) return 0
         val database = databaseToWrite(budgetId) ?: return 0
-        storeOn(database, budgetId).putAll(database, records, saved)
+        storeOn(database, budgetId).putAll(database, records, photoFiles, saved)
         return records.size
     }
 }

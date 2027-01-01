@@ -124,10 +124,7 @@ class ReceiptPhotos(
         require(jpeg.size in 1..MAX_PHOTO_BYTES) { "A receipt photo must be 1 to $MAX_PHOTO_BYTES bytes." }
         val previous = photo(key)
         val photo = KeptPhoto(key, newVersion(), (jpeg.size + PART_BYTES - 1) / PART_BYTES, jpeg.size, addedAt)
-        for (index in 0 until photo.parts) {
-            val part = jpeg.copyOfRange(index * PART_BYTES, minOf(jpeg.size, (index + 1) * PART_BYTES))
-            store.put(photo.partId(index), PART_TYPE, JsonObject(mapOf(DATA to JsonPrimitive(Base64.encode(part)))))
-        }
+        for (index in 0 until photo.parts) store.put(photo.partId(index), PART_TYPE, partBody(jpeg, index))
         store.put(key, TYPE, photo.toJson())
         previous?.let { deleteParts(it) }
     }
@@ -158,6 +155,24 @@ class ReceiptPhotos(
         /** Sealed, encoded and sent as text, a part this size stays under extension sync's limit for one record. */
         const val PART_BYTES = 32 * 1024
         private const val HEX_RADIX = 16
+
+        private fun partBody(
+            jpeg: ByteArray,
+            index: Int,
+        ): JsonObject {
+            val part = jpeg.copyOfRange(index * PART_BYTES, minOf(jpeg.size, (index + 1) * PART_BYTES))
+            return JsonObject(mapOf(DATA to JsonPrimitive(Base64.encode(part))))
+        }
+
+        /** The part records of the photo [body] describes, or none when [jpeg] isn't that photo. */
+        internal fun partsOf(
+            key: String,
+            body: JsonObject,
+            jpeg: ByteArray,
+        ): List<Pair<String, JsonObject>> {
+            val photo = body.toPhoto(key)?.takeIf { it.size == jpeg.size } ?: return emptyList()
+            return (0 until photo.parts).map { photo.partId(it) to partBody(jpeg, it) }
+        }
 
         /** [records] for a backup, without receipt photos when the budget's settings leave them out. */
         fun forBackup(records: List<Triple<String, String, JsonObject>>): List<Triple<String, String, JsonObject>> {

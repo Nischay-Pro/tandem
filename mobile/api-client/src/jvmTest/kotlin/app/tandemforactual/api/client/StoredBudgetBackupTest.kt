@@ -40,11 +40,32 @@ class StoredBudgetBackupTest {
             val client = offline(session, files)
             assertEquals(false, client.storedCopyEncrypted("group"))
             assertEquals(true, client.storedCopyEncrypted("locked"))
-            assertTrue(client.budgetBackup("group", null, "Direct", null, null, download = false).isNotEmpty())
-            val sealed = client.budgetBackup("locked", "secret", "Locked", null, "passphrase", download = false)
+            assertTrue(client.budgetBackup("group", null, "Direct", null, null, download = false).bytes.isNotEmpty())
+            val sealed = client.budgetBackup("locked", "secret", "Locked", null, "passphrase", download = false).bytes
             assertTrue(
                 app.tandemforactual.data.planning.BudgetBackupFile
                     .isSealed(sealed),
+            )
+        }
+
+    @Test
+    fun aBackupThatCantBeReadBackIsNotGivenOut(): Unit =
+        runBlocking {
+            val files = TempBudgetFiles()
+            val blocker = files.directory.resolve("blocker").also { it.writeText("x") }
+            val unwritable =
+                object : ActualBudgetFiles by files {
+                    override val scratchDirectory: String = blocker.resolve("inside").path
+                }
+            val online = signedIn(FakeActualServer(), files)
+            online.budget("group").closeNow()
+            val client = offline(online.exportStoredSession()!!, unwritable)
+
+            assertEquals(
+                BACKUP_UNREADABLE_ERROR,
+                assertFailsWith<TandemApiException> {
+                    client.budgetBackup("group", null, "Direct", null, null, download = false)
+                }.errorCode,
             )
         }
 

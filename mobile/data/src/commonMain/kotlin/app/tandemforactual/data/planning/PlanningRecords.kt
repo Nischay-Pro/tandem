@@ -119,6 +119,15 @@ interface PlanningRecordRows {
     suspend fun deleteAllRecords()
 }
 
+interface PlanningBackupReads {
+    /** The live records but those of [recordType], which a backup reads by their own route. */
+    @Query("SELECT * FROM planning_records WHERE budgetId = :budgetId AND recordType != :recordType AND deleted = 0")
+    suspend fun liveBut(
+        budgetId: String,
+        recordType: String,
+    ): List<PlanningRecordEntity>
+}
+
 interface PlanningMessageReads {
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND recordId = :recordId ORDER BY timestamp")
     suspend fun messagesFor(
@@ -282,6 +291,7 @@ interface PlanningClockRows {
 @Dao
 interface PlanningRecordDao :
     PlanningRecordRows,
+    PlanningBackupReads,
     PlanningMessageReads,
     PlanningMessageWrites,
     PlanningHistoryRows,

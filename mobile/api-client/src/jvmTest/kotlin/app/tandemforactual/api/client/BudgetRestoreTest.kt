@@ -33,7 +33,7 @@ class BudgetRestoreTest {
         budgetId: String,
         password: String?,
     ): OpenedBackup.Contents {
-        val file = budgetBackup(budgetId, password, "Household", null, null)
+        val file = budgetBackup(budgetId, password, "Household", null, null).bytes
         return openBackupBytes(file, null) as OpenedBackup.Contents
     }
 

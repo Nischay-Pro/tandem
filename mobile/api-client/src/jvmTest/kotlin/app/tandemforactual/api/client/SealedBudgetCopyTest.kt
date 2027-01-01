@@ -36,7 +36,7 @@ class SealedBudgetCopyTest {
             val reopened = signedIn(server, files)
             assertEquals("budget_password_incorrect", assertFailsWith<TandemApiException> { reopened.budget("locked", "nope") }.errorCode)
             assertTrue(reopened.hasPayee("Sealed"))
-            assertTrue(reopened.budgetBackup("locked", "secret", "Locked", null, null).isNotEmpty())
+            assertTrue(reopened.budgetBackup("locked", "secret", "Locked", null, null).bytes.isNotEmpty())
 
             reopened.budget("group").closeNow()
             assertNotNull(files.open("group")).close()

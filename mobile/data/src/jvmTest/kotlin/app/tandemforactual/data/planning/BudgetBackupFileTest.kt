@@ -39,17 +39,17 @@ class BudgetBackupFileTest {
 
     @Test
     fun recognisesOnlyItsOwnSealedFiles() {
-        assertTrue(BudgetBackupFile.isSealed(BudgetBackupFile.build(database, metadata, planning, "correct horse")))
-        assertFalse(BudgetBackupFile.isSealed(BudgetBackupFile.build(database, metadata, planning, null)))
+        assertTrue(BudgetBackupFile.isSealed(backupBytes(database, metadata, planning, "correct horse")))
+        assertFalse(BudgetBackupFile.isSealed(backupBytes(database, metadata, planning, null)))
         assertFalse(BudgetBackupFile.isSealed("TNDMBK01".encodeToByteArray()))
         assertNull(
-            BudgetBackupFile.unseal(BudgetBackupFile.build(database, metadata, planning, "correct horse").copyOf(20), "correct horse"),
+            BudgetBackupFile.unseal(backupBytes(database, metadata, planning, "correct horse").copyOf(20), "correct horse"),
         )
     }
 
     @Test
     fun refusesToWriteAnUnsealedBackupForAnEmptyPassphrase() {
-        assertFailsWith<IllegalArgumentException> { BudgetBackupFile.build(database, metadata, planning, "") }
+        assertFailsWith<IllegalArgumentException> { backupBytes(database, metadata, planning, "") }
     }
 
     @Test

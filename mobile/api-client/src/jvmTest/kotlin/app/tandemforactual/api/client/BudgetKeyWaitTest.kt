@@ -275,7 +275,7 @@ class BudgetKeyWaitTest {
     @Test
     fun aRestoreCancelledWhileItsKeyIsDerivedUploadsNothing(): Unit =
         runBlocking(Dispatchers.Default) {
-            val file = signedIn().budgetBackup("locked", "secret", "Locked", null, null)
+            val file = signedIn().budgetBackup("locked", "secret", "Locked", null, null).bytes
             val backup = openBackupBytes(file, null) as OpenedBackup.Contents
             val client = signedIn(keyWork = slow)
             var uploading = false

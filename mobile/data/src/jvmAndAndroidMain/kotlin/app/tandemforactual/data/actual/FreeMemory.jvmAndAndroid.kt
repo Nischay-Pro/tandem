@@ -4,6 +4,13 @@ import java.security.GeneralSecurityException
 
 internal actual fun maxHeapBytes(): Long = Runtime.getRuntime().maxMemory()
 
+internal actual fun <T> unlessOutOfMemory(allocate: () -> T): T? =
+    try {
+        allocate()
+    } catch (_: OutOfMemoryError) {
+        null
+    }
+
 internal actual fun <T> cipherFailureAsBrokenDownload(block: () -> T): T =
     try {
         block()

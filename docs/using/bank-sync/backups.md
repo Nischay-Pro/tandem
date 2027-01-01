@@ -13,6 +13,8 @@ A Tandem backup is one file with the budget open in Tandem and its Tandem extras
 
 A backup is for one budget. To back up another budget, switch to it first.
 
+The budget always goes in first. If receipt photos don't fit into what the device has free, the newest go in and Tandem says how many didn't, right after **Back up now** and beside the automatic backup's status. It also says how many changes haven't reached your Actual server yet: those aren't in the backup. Every backup is opened and checked before Tandem calls it saved. If the check fails, Tandem says so and deletes no older backup.
+
 At the top of the screen Tandem shows **Last backup** and its date, with _automatic_ after it when the newest one was made automatically (or **No backup yet**), when the next automatic backup is due, whether backups are **Encrypted** or **Not encrypted**, and any problem with automatic backups.
 
 ## Back up now
@@ -94,6 +96,15 @@ If the check fails, Tandem says what went wrong, such as _The WebDAV username or
 
 [Planning details sync](bank-connections.md#planning-details-sync) can use the same WebDAV folder and password, and can set it up from Sync preferences without a backup schedule. Changing the folder or password in either place changes it for both. **Stop uploading** also stops planning details from syncing through WebDAV until you set it up again.
 
+## Backup file format
+
+- An unencrypted backup is a zip: `db.sqlite` and `metadata.json` (Actual's export), `tandem-planning.json` (Tandem extras) and one `receipts/<id>` entry per receipt photo. Entries Tandem doesn't know are ignored.
+- An encrypted backup is that zip sealed in chunks of 1 MiB. All numbers are big-endian.
+- Header: `TNDMBK02` (the version), the PBKDF2 iteration count (4 bytes) and the salt (16 bytes).
+- Each chunk: a mark (`0` more follow, `1` last), the length of what follows the nonce (4 bytes), a fresh 12-byte nonce, then the AES-256-GCM ciphertext and tag.
+- The authenticated data is `tandem-budget-backup/v2|<the 28 header bytes in lowercase hex>|<chunk number from 0>|<mark>`, so a changed header and a cut off, moved or repeated chunk are refused.
+- The key comes from the passphrase by PBKDF2-HMAC-SHA512.
+
 ## Preview before restore
 
 Tap **Restore from a backup file** and pick a file. Tandem opens:
@@ -102,7 +113,7 @@ Tap **Restore from a backup file** and pick a file. Tandem opens:
 - A budget exported from Actual's web app.
 - A backup of Tandem extras only.
 
-Tandem copies the file to the device first, without loading it into memory. A large or slow file shows **Copying the backup** with the megabytes so far and a **Cancel** button, and Cancel stops the copy and removes what was copied. A backup over 1 GB shows _This backup is too large to open on this device._ When the free storage can't hold it, Tandem says _There isn't enough free storage to open this backup._ The picked file is deleted when you cancel, leave the screen, sign out or switch budget. While the app is locked it is kept for up to 10 minutes, so you can fetch a passphrase from a password manager. An encrypted backup then asks for its passphrase again.
+Tandem copies the file to the device first, without loading it into memory. A large or slow file shows **Copying the backup** with the megabytes so far and a **Cancel** button, and Cancel stops the copy and removes what was copied. A backup over 1 GB, or one that needs more memory than the device has free, shows _This backup is too large to open on this device._ When the free storage can't hold it, Tandem says _There isn't enough free storage to open this backup._ The picked file is deleted when you cancel, leave the screen, sign out or switch budget. While the app is locked it is kept for up to 10 minutes, so you can fetch a passphrase from a password manager. An encrypted backup then asks for its passphrase again.
 
 If the file is encrypted, Tandem asks for the **Backup passphrase** it was made with, then tap **Open**.
 
@@ -114,6 +125,8 @@ Then choose where it goes:
 - **Restore only the Tandem extras**: brings the extras into the budget you have open and replaces the matching ones on every device that shares it. It also replaces the amounts typed in this budget's plans on this device. The budget itself isn't changed. Tap **Restore extras**.
 
 A file with only Tandem extras offers only the second choice. Tandem doesn't replace a budget on this device only, because the next sync with Actual would undo it.
+
+A damaged receipt photo doesn't stop the restore: everything else comes back and Tandem says how many photos couldn't be restored. Damage inside an encrypted backup can't be skipped, and the file doesn't open.
 
 The extras are brought in all at once: if anything stops the restore, none of them are. The screen shows how far it got, and leaving it doesn't stop a restore that is already writing; a notice says how it ended and stays until you close it. If Tandem was closed during a restore, it says so when you next open it, until you close that message or a restore succeeds; restore the backup again.
 

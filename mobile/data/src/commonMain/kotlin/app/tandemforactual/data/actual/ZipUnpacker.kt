@@ -88,6 +88,7 @@ internal object ZipUnpacker {
         tailStart: Long,
         maxTotalBytes: Long,
         checkpoint: () -> Unit,
+        damaged: (String) -> Boolean,
         reopen: () -> Source,
         open: (String) -> Sink?,
     ) {
@@ -115,7 +116,7 @@ internal object ZipUnpacker {
                 position = enterEntry(source, entry, position) + entry.compressedSize
                 val sink = if (entry.name.endsWith("/")) null else open(entry.name)
                 try {
-                    if (sink == null) skipBytes(source, entry.compressedSize) else copyEntry(source, entry, sink, checkpoint)
+                    if (sink == null) skipBytes(source, entry.compressedSize) else copyEntry(source, entry, sink, checkpoint, damaged)
                 } finally {
                     sink?.close()
                 }
@@ -153,6 +154,7 @@ internal object ZipUnpacker {
         entry: CentralEntry,
         sink: Sink,
         checkpoint: () -> Unit,
+        damaged: (String) -> Boolean,
     ) {
         var crc = CRC_ALL_ONES
         var written = 0L
@@ -177,7 +179,8 @@ internal object ZipUnpacker {
             }
         }
         zipCheck(written == entry.size, "size mismatch")
-        zipCheck((crc xor CRC_ALL_ONES) == entry.crc, "crc mismatch")
+        // The entry has been read whole, so the next one can still be, if the caller does without this one.
+        zipCheck((crc xor CRC_ALL_ONES) == entry.crc || damaged(entry.name), "crc mismatch")
         sink.flush()
     }
 

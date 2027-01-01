@@ -114,7 +114,7 @@ class RestoredEncryptedBudgetTest {
         val unlocked = databases.open()
         runBlocking {
             session.bindEncryptedBudgetDatabase(RESTORED, unlocked)
-            coroutineScope { run(session, this).extrasOnly(RESTORED, backup) }
+            coroutineScope { run(session, this).extrasOnly(RESTORED, backup, 0) }
             assertEquals(2, unlocked.planningRecordDao().all(RESTORED).size)
             assertEquals(2, session.planning.backupRecords(RESTORED)?.size)
         }
@@ -150,7 +150,7 @@ class RestoredEncryptedBudgetTest {
         session: TandemMobileSession,
         password: String,
     ) = runBlocking {
-        coroutineScope { run(session, this).intoNewBudget(RestoredBudget(RESTORED, "Home", true), backup, password) }
+        coroutineScope { run(session, this).intoNewBudget(RestoredBudget(RESTORED, "Home", true), backup, password, 0) }
     }
 
     private fun inMain(budgetId: String): List<PlanningRecordEntity> = runBlocking { database.planningRecordDao().all(budgetId) }

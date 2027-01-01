@@ -1,16 +1,24 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_photos_left_out
+import app.tandemforactual.ui.generated.resources.backup_unsent_changes
 import app.tandemforactual.ui.generated.resources.session_backup_problem_backup
+import app.tandemforactual.ui.generated.resources.session_backup_problem_check
 import app.tandemforactual.ui.generated.resources.session_backup_problem_folder
 import app.tandemforactual.ui.generated.resources.session_backup_problem_needs_passphrase
 import app.tandemforactual.ui.generated.resources.session_backup_problem_no_background_key
 import app.tandemforactual.ui.generated.resources.session_backup_problem_no_budget
 import app.tandemforactual.ui.generated.resources.session_backup_problem_no_device_copy
 import app.tandemforactual.ui.generated.resources.session_backup_problem_passphrase_lost
+import app.tandemforactual.ui.generated.resources.session_backup_problem_plans
 import app.tandemforactual.ui.generated.resources.session_backup_problem_signed_out
+import app.tandemforactual.ui.generated.resources.session_backup_problem_storage
+import app.tandemforactual.ui.generated.resources.session_backup_problem_too_large
 import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav
 import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav_password
 import app.tandemforactual.ui.generated.resources.session_backup_stale_note
@@ -45,6 +53,10 @@ enum class BackupProblem(
     FOLDER(Res.string.session_backup_problem_folder),
     WEBDAV(Res.string.session_backup_problem_webdav),
     WEBDAV_PASSWORD(Res.string.session_backup_problem_webdav_password),
+    TOO_LARGE(Res.string.session_backup_problem_too_large),
+    CHECK(Res.string.session_backup_problem_check),
+    STORAGE(Res.string.session_backup_problem_storage),
+    PLANS(Res.string.session_backup_problem_plans),
 }
 
 /** Thrown by a backup step whose failure has a more specific reason than its destination. */
@@ -55,7 +67,7 @@ class BackupProblemException(
 /**
  * What the last automatic backup run did, saved next to [AutomaticBackupSettings.LAST_RUN]. [waiting] holds the
  * destinations whose copy is queued for the network, and [budgetSyncedAt] is set when the backup came from a copy of
- * the budget that hadn't synced for a while.
+ * the budget that hadn't synced for a while. [photosLeftOut] and [unsent] count what that backup doesn't hold.
  */
 data class AutomaticBackupResult(
     val outcome: Outcome,
@@ -63,6 +75,8 @@ data class AutomaticBackupResult(
     val savedTo: Set<BackupDestination> = emptySet(),
     val waiting: Set<BackupDestination> = emptySet(),
     val budgetSyncedAt: Long? = null,
+    val photosLeftOut: Int = 0,
+    val unsent: Int = 0,
 ) {
     enum class Outcome { SAVED, SKIPPED, FAILED }
 
@@ -70,8 +84,15 @@ data class AutomaticBackupResult(
     val retryLater: Boolean get() = outcome == Outcome.FAILED && problem == BackupProblem.BACKUP
 
     fun encode(): String =
-        listOf(outcome.name, savedTo.encode(), problem?.name.orEmpty(), waiting.encode(), budgetSyncedAt?.toString().orEmpty())
-            .joinToString(";")
+        listOf(
+            outcome.name,
+            savedTo.encode(),
+            problem?.name.orEmpty(),
+            waiting.encode(),
+            budgetSyncedAt?.toString().orEmpty(),
+            photosLeftOut.toString(),
+            unsent.toString(),
+        ).joinToString(";")
 
     /**
      * The preferences to write for this run. The last-run time moves only when a destination has the backup; the
@@ -119,6 +140,8 @@ data class AutomaticBackupResult(
             )
         private const val WAITING_FIELD = 3
         private const val SYNCED_AT_FIELD = 4
+        private const val PHOTOS_FIELD = 5
+        private const val UNSENT_FIELD = 6
 
         fun skipped(problem: BackupProblem) = AutomaticBackupResult(Outcome.SKIPPED, problem)
 
@@ -133,6 +156,8 @@ data class AutomaticBackupResult(
                     destinations(parts[1]),
                     destinations(parts.getOrElse(WAITING_FIELD) { "" }),
                     parts.getOrNull(SYNCED_AT_FIELD)?.toLongOrNull(),
+                    parts.getOrNull(PHOTOS_FIELD)?.toIntOrNull() ?: 0,
+                    parts.getOrNull(UNSENT_FIELD)?.toIntOrNull() ?: 0,
                 )
             }.getOrNull()
 
@@ -307,3 +332,13 @@ internal fun staleBackupNote(
     val syncedAt = result.budgetSyncedAt ?: return null
     return uiText(Res.string.session_backup_stale_note, format(syncedAt))
 }
+
+/** What a backup doesn't hold, one sentence each. */
+internal fun backupGaps(
+    photosLeftOut: Int,
+    unsent: Int,
+): List<UiText> =
+    listOfNotNull(
+        photosLeftOut.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.backup_photos_left_out, it, formatInteger(it)) },
+        unsent.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.backup_unsent_changes, it, formatInteger(it)) },
+    )

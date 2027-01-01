@@ -4,19 +4,31 @@ import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.actual.ZipTooLargeException
 import app.tandemforactual.data.actual.freeStorageBytes
+import app.tandemforactual.data.actual.memoryForBudgetFiles
 import app.tandemforactual.data.json.longOrNull
 import kotlin.uuid.Uuid
 import kotlinx.io.Buffer
 import kotlinx.io.IOException
 import kotlinx.io.RawSink
+import kotlinx.io.Sink
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import kotlinx.serialization.json.JsonPrimitive
 
-/** The most a backup's metadata, planning text or JSON file may hold, far above what ten years of planning writes. */
+/** What a backup's metadata, planning text or JSON file may always hold, far above what ten years of planning writes. */
 internal const val MAX_TEXT_BACKUP_BYTES = 8L shl 20
+
+/** Reading text takes several times its size, so beyond the usual limit it may only use this share of the memory. */
+private const val TEXT_MEMORY_SHARE = 8
+
+/** Room for the list of a zip's entries, one for each photo. */
+private const val BACKUP_TAIL_BYTES = 4L shl 20
+
+/** The largest planning text, which versions that kept photos in it wrote large, that [memory] can read. */
+internal fun textLimit(memory: Long): Long = maxOf(MAX_TEXT_BACKUP_BYTES, memory / TEXT_MEMORY_SHARE)
+
 private const val LOW_STORAGE_BYTES = 16L shl 20
 private val SQLITE_HEADER = "SQLite format 3\u0000".encodeToByteArray()
 
@@ -43,7 +55,7 @@ internal fun <T> withScratchFile(
     directory: String,
     purpose: String,
     failed: (BackupFileProblem) -> T,
-    free: Long = freeStorageBytes(directory),
+    free: Long,
     then: (Path) -> T,
 ): T {
     if (free < bytes.size) return failed(BackupFileProblem.NOT_ENOUGH_STORAGE)
@@ -71,10 +83,13 @@ internal object BackupZip {
         zip: Path,
         origin: String,
         scratchDirectory: String,
+        memory: Long = memoryForBudgetFiles(),
     ): OpenedBackup {
-        val entries = Entries()
+        val entries = Entries(textLimit(memory))
         return try {
-            ZipArchive.extract(zip.toString()) { entries.sinkFor(it) }
+            ZipArchive.extract(zip.toString(), tailBytes = BACKUP_TAIL_BYTES, damaged = entries::skipDamaged) {
+                entries.sinkFor(it)
+            }
             contentsOf(origin, entries)
         } catch (_: ZipTooLargeException) {
             rejected(BackupFileProblem.TOO_LARGE)
@@ -94,7 +109,7 @@ internal object BackupZip {
         var unpacked: UnpackedDatabase? = null
         try {
             SystemFileSystem.createDirectories(Path(scratchDirectory))
-            ZipArchive.extract(zip.toString()) { name ->
+            ZipArchive.extract(zip.toString(), tailBytes = BACKUP_TAIL_BYTES) { name ->
                 if (name == BudgetBackupFile.DATABASE) SystemFileSystem.sink(database).buffered() else null
             }
             unpacked =
@@ -115,6 +130,42 @@ internal object BackupZip {
         return unpacked
     }
 
+    /** The photos [ids] of the zip as files in [scratchDirectory], by id; null, after [failed] heard why, when it can't. */
+    fun unpackPhotos(
+        zip: Path,
+        scratchDirectory: String,
+        ids: Set<String>,
+        failed: (BackupFileProblem) -> Unit,
+    ): Map<String, String>? {
+        val files = mutableMapOf<String, String>()
+        var whole = false
+        return try {
+            SystemFileSystem.createDirectories(Path(scratchDirectory))
+            ZipArchive.extract(zip.toString(), tailBytes = BACKUP_TAIL_BYTES) { name ->
+                val id = name.removePrefix(BudgetBackupFile.PHOTO_FOLDER)
+                if (id == name || id !in ids) {
+                    null
+                } else {
+                    // The file is named here, never from the zip, so no entry can choose where it lands.
+                    val file = scratchFile(scratchDirectory, "photo")
+                    files[id] = file.toString()
+                    SystemFileSystem.sink(file).buffered()
+                }
+            }
+            whole = true
+            files
+        } catch (_: ZipFormatException) {
+            failed(BackupFileProblem.DAMAGED)
+            null
+        } catch (_: IOException) {
+            // Asked before the files are deleted, which frees what was missing.
+            failed(ioProblem(scratchDirectory))
+            null
+        } finally {
+            if (!whole) files.values.forEach(::deleteQuietly)
+        }
+    }
+
     private fun contentsOf(
         origin: String,
         entries: Entries,
@@ -126,9 +177,12 @@ internal object BackupZip {
                 else -> null
             }
         if (problem != null) return rejected(problem)
+        // Reading an entry's text empties it.
+        val planningText = entries.planning.text()
+        if (planningText?.let(BackupPlanningFile::isNewer) == true) return rejected(BackupFileProblem.NEWER_VERSION)
         val metadataJson = entries.metadata.text()
         val metadata = metadataJson?.let { BackupPlanningFile.jsonObject(it) }
-        val planning = entries.planning.text()?.let(BackupPlanningFile::read)
+        val planning = planningText?.let(BackupPlanningFile::read)
         val metadataBroken = metadataJson != null && metadata == null
         val planningBroken = entries.planning.present && planning == null
         if (metadataBroken || planningBroken) return rejected(BackupFileProblem.DAMAGED)
@@ -142,21 +196,50 @@ internal object BackupZip {
             exportedAt = (metadata?.get("exportedAt") as? JsonPrimitive)?.longOrNull,
             planningInputs = planning?.inputs,
             databaseSize = entries.database.size,
+            photoIds = entries.photos,
         )
     }
 
-    private class Entries {
+    private class Entries(
+        planningLimit: Long,
+    ) {
         val database = DatabaseHeader()
-        val metadata = CappedText()
-        val planning = CappedText()
+        val metadata = CappedText(MAX_TEXT_BACKUP_BYTES)
+        val planning = CappedText(planningLimit)
+        val photos = mutableSetOf<String>()
 
+        /** Entries this version doesn't know are passed over, so a later one can add some. */
         fun sinkFor(name: String) =
-            when (name) {
-                BudgetBackupFile.DATABASE -> database.entry()
-                BudgetBackupFile.METADATA -> metadata.entry()
-                BudgetBackupFile.PLANNING -> planning.entry()
+            when {
+                name == BudgetBackupFile.DATABASE -> database.entry()
+                name == BudgetBackupFile.METADATA -> metadata.entry()
+                name == BudgetBackupFile.PLANNING -> planning.entry()
+                name.startsWith(BudgetBackupFile.PHOTO_FOLDER) -> photo(name.removePrefix(BudgetBackupFile.PHOTO_FOLDER))
                 else -> null
             }
+
+        /** A photo is read through for its checksum and size and not kept; one larger than any kept is passed over. */
+        private fun photo(id: String): Sink {
+            photos += id
+            var size = 0L
+            return object : RawSink {
+                override fun write(
+                    source: Buffer,
+                    byteCount: Long,
+                ) {
+                    source.skip(byteCount)
+                    size += byteCount
+                    if (size > ReceiptPhotos.MAX_PHOTO_BYTES) photos -= id
+                }
+
+                override fun flush() = Unit
+
+                override fun close() = Unit
+            }.buffered()
+        }
+
+        fun skipDamaged(name: String): Boolean =
+            name.startsWith(BudgetBackupFile.PHOTO_FOLDER).also { if (it) photos -= name.removePrefix(BudgetBackupFile.PHOTO_FOLDER) }
     }
 
     /** The first bytes and the size of the database entry, which is checked as it streams past and never stored. */
@@ -187,7 +270,9 @@ internal object BackupZip {
     }
 
     /** A zip entry's text, which stops the unpacking if it grows past what a backup's metadata could be. */
-    private class CappedText : RawSink {
+    private class CappedText(
+        private val limit: Long,
+    ) : RawSink {
         private val buffer = Buffer()
         var present = false
             private set
@@ -198,7 +283,7 @@ internal object BackupZip {
             source: Buffer,
             byteCount: Long,
         ) {
-            if (buffer.size + byteCount > MAX_TEXT_BACKUP_BYTES) throw ZipTooLargeException("entry too large")
+            if (buffer.size + byteCount > limit) throw ZipTooLargeException("entry too large")
             buffer.write(source, byteCount)
         }
 

@@ -54,7 +54,7 @@ class BudgetKeySettingsTest {
                 assertTrue(JsonPrimitive("Sealed") in reopened.payees("locked", "secret"))
                 assertEquals(1, server.downloads.get(), "the saved copy opens without another download")
 
-                val file = reopened.budgetBackup("locked", "secret", "Locked", null, null)
+                val file = reopened.budgetBackup("locked", "secret", "Locked", null, null).bytes
                 val backup = openBackupBytes(file, null) as OpenedBackup.Contents
                 val restored = reopened.restoreBudgetAsNew(backup.database!!, null, "Restored", "secret")
                 val registered = Json.parseToJsonElement(server.createdKeys.single()).jsonObject

@@ -8,6 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.BACKUP_NO_STORAGE_ERROR
+import app.tandemforactual.api.client.BACKUP_TOO_LARGE_ERROR
+import app.tandemforactual.api.client.BACKUP_UNREADABLE_ERROR
 import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.RestoredBudget
@@ -40,6 +43,7 @@ import app.tandemforactual.ui.core.session.BackupProblem
 import app.tandemforactual.ui.core.session.BackupProblemException
 import app.tandemforactual.ui.core.session.HeldBackup
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.backupGaps
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.recoverExpected
 import app.tandemforactual.ui.core.state.AppState
@@ -52,6 +56,7 @@ import app.tandemforactual.ui.generated.resources.backup_default_budget_name
 import app.tandemforactual.ui.generated.resources.backup_failed
 import app.tandemforactual.ui.generated.resources.backup_file_unreadable
 import app.tandemforactual.ui.generated.resources.backup_needs_passphrase
+import app.tandemforactual.ui.generated.resources.backup_newer_version
 import app.tandemforactual.ui.generated.resources.backup_not_a_backup
 import app.tandemforactual.ui.generated.resources.backup_not_enough_storage
 import app.tandemforactual.ui.generated.resources.backup_passphrase_unreadable
@@ -69,6 +74,9 @@ import app.tandemforactual.ui.generated.resources.backup_too_large
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
 import app.tandemforactual.ui.generated.resources.session_api_budget_key_unsupported
+import app.tandemforactual.ui.generated.resources.session_backup_problem_check
+import app.tandemforactual.ui.generated.resources.session_backup_problem_storage
+import app.tandemforactual.ui.generated.resources.session_backup_problem_too_large
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -119,7 +127,11 @@ internal class BackupFlow(
         }
     },
     private val held: HeldBackup = session.pickedBackup,
-    private val build: suspend (passphrase: String?) -> ByteArray = { buildBackup(session, state, platformTodayIsoDate(), it) },
+    private val unpackPhotos: suspend (OpenedBackup.Contents, String?, (OpenedBackup) -> Unit) -> Unit = { backup, passphrase, made ->
+        // Handed over from the worker, so a restore cancelled right then still knows which files to delete.
+        withContext(Dispatchers.Default) { made(BackupArchive.unpackPhotos(backup, passphrase, scratchDirectory())) }
+    },
+    private val build: suspend (passphrase: String?) -> MadeBackup = { buildBackup(session, state, platformTodayIsoDate(), it) },
 ) {
     internal var openBudget: (BudgetCatalogItem) -> Unit = {}
     var backingUp by mutableStateOf(false)
@@ -178,7 +190,7 @@ internal class BackupFlow(
                         report(uiText(Res.string.backup_passphrase_unreadable) to InlineMessageKind.ERROR)
                         return@launch
                     }
-                val failure = recoverExpected<Exception?>({ shareBackup(state, build(passphrase), share) }) { it }
+                val failure = recoverExpected<Exception?>({ shareBackup(state, build(passphrase), share, report) }) { it }
                 failure?.let { report(backupFailure(it, uiText(Res.string.backup_failed)) to InlineMessageKind.ERROR) }
             } finally {
                 backingUp = false
@@ -313,9 +325,11 @@ internal class BackupFlow(
         }
         if (restoreTarget == RestoreTarget.EXTRAS_ONLY || !backup.hasDatabase) {
             val targetBudgetId = state.selectedBudgetId
+            val passphrase = held.passphrase
             pendingRestore = null
-            held.forget()
-            restores.start(backup.extras.size, stoppable = false) { restores.extrasOnly(targetBudgetId, backup) }
+            restores.start(backup.extras.size, stoppable = false) {
+                restores.extrasWithPhotos(targetBudgetId, backup) { made -> unpackPhotos(backup, passphrase, made) }
+            }
             return
         }
         restoring = true
@@ -325,15 +339,20 @@ internal class BackupFlow(
             uploading = false
         }
         restores.start(total = 0, stoppable = true, done) {
-            val restored = restoreAsNewBudget(backup, budgetPassword)
-            if (restored == null) {
-                if (!restores.onScreen) restoreError?.let { restores.tell(it, InlineMessageKind.ERROR) }
-            } else {
-                pendingRestore = null
-                held.forget()
-                needsBudgetPassword = false
-                restores.intoNewBudget(restored, backup, budgetPassword)
-                if (restores.onScreen) openBudget(BudgetCatalogItem(restored.budgetId, restored.name, restored.encrypted))
+            var photos: OpenedBackup? = null
+            try {
+                val restored = restoreAsNewBudget(backup, budgetPassword) { photos = it }
+                if (restored == null) {
+                    if (!restores.onScreen) restoreError?.let { restores.tell(it, InlineMessageKind.ERROR) }
+                } else {
+                    pendingRestore = null
+                    held.forget()
+                    needsBudgetPassword = false
+                    restores.intoNewBudget(restored, photos as OpenedBackup.Contents, budgetPassword, backup.photosMissing)
+                    if (restores.onScreen) openBudget(BudgetCatalogItem(restored.budgetId, restored.name, restored.encrypted))
+                }
+            } finally {
+                (photos as? OpenedBackup.Contents)?.let(BackupArchive::discardPhotos)
             }
         }
     }
@@ -342,11 +361,25 @@ internal class BackupFlow(
     private suspend fun restoreAsNewBudget(
         backup: OpenedBackup.Contents,
         budgetPassword: String,
+        photos: (OpenedBackup) -> Unit,
     ): RestoredBudget? {
         var unpackedPath: String? = null
         return try {
-            when (val unpacked = unpackDatabase(backup, held.passphrase) { unpackedPath = it }) {
+            // Read once: the app lock forgets it, which can happen while the database is unpacked.
+            val passphrase = held.passphrase
+            when (val unpacked = unpackDatabase(backup, passphrase) { unpackedPath = it }) {
                 is UnpackedDatabase.Ready -> {
+                    // Before the upload, so a file that can't give its photos back leaves nothing on the server.
+                    var ready: OpenedBackup? = null
+                    unpackPhotos(backup, passphrase) {
+                        ready = it
+                        photos(it)
+                    }
+                    val made = checkNotNull(ready)
+                    if (made !is OpenedBackup.Contents) {
+                        restoreError = unreadableText(made)
+                        return null
+                    }
                     val name = backup.nameFor(restoreName).load(maskNames = false)
                     restoreBudget(backup, unpacked.path, name, budgetPassword.ifEmpty { null }) { uploading = true }
                 }
@@ -401,6 +434,7 @@ private fun backupProblemText(problem: BackupFileProblem?): UiText =
         BackupFileProblem.DAMAGED -> uiText(Res.string.backup_damaged)
         BackupFileProblem.TOO_LARGE -> uiText(Res.string.backup_too_large)
         BackupFileProblem.NOT_ENOUGH_STORAGE -> uiText(Res.string.backup_not_enough_storage)
+        BackupFileProblem.NEWER_VERSION -> uiText(Res.string.backup_newer_version)
         else -> uiText(Res.string.backup_not_a_backup)
     }
 
@@ -410,6 +444,10 @@ private fun backupProblemText(picked: PickedBackup): UiText =
         PickedBackup.NotEnoughStorage -> uiText(Res.string.backup_not_enough_storage)
         else -> uiText(Res.string.backup_file_unreadable)
     }
+
+/** Why a file that opened before gave [result] this time. */
+internal fun unreadableText(result: OpenedBackup): UiText =
+    backupProblemText((result as? OpenedBackup.Rejected)?.problem ?: BackupFileProblem.DAMAGED)
 
 private fun restoreFailure(code: String?): UiText =
     when (code) {
@@ -423,9 +461,11 @@ private fun restoreFailure(code: String?): UiText =
 
 private fun shareBackup(
     state: AppState,
-    bytes: ByteArray,
+    made: MadeBackup,
     share: (String, String, ByteArray) -> Unit,
+    report: (Pair<UiText, InlineMessageKind>) -> Unit,
 ): BackupProblemException? {
+    val bytes = made.bytes
     val sealed = BudgetBackupFile.isSealed(bytes)
     if (!AutomaticBackups.mayWrite(
             state.selectedBudgetEncrypted,
@@ -441,6 +481,8 @@ private fun shareBackup(
         bytes,
     )
     state.updateBackupLog { it.copy(sharedOn = today) }
+    val gaps = backupGaps(made.photosLeftOut, made.unsent)
+    if (gaps.isNotEmpty()) report(joined(gaps) to InlineMessageKind.WARNING)
     return null
 }
 
@@ -469,6 +511,18 @@ internal fun backupFailure(
 
         code == SIGN_IN_REQUIRED_ERROR_CODE || code == SIGN_IN_EXPIRED_ERROR_CODE || code == INVALID_DEVICE_CREDENTIAL_ERROR_CODE -> {
             uiText(Res.string.backup_signed_out)
+        }
+
+        code == BACKUP_TOO_LARGE_ERROR -> {
+            uiText(Res.string.session_backup_problem_too_large)
+        }
+
+        code == BACKUP_UNREADABLE_ERROR -> {
+            uiText(Res.string.session_backup_problem_check)
+        }
+
+        code == BACKUP_NO_STORAGE_ERROR -> {
+            uiText(Res.string.session_backup_problem_storage)
         }
 
         else -> {

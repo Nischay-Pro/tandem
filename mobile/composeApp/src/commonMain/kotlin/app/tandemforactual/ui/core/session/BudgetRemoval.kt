@@ -11,7 +11,6 @@ import app.tandemforactual.data.planning.deleteBudget
 import app.tandemforactual.data.planning.handOverPlanning
 import app.tandemforactual.data.planning.hasPlanning
 import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.emptyLog
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.forgetBudgetServers
@@ -134,7 +133,7 @@ internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): In
     budgetQueue.restoreBudgetReorderQueue()
     // A plain budget's edits stay in main storage while another budget's is open.
     val stores = listOfNotNull(mainStorage, budgetStorage).map { it.repository }.distinct()
-    val saved = stores.sumOf { store -> UNSYNCED_TRANSACTION_WRITE_STATUSES.sumOf { store.countWrites(budgetId, it) } }
+    val saved = unsyncedWriteCount(stores, budgetId)
     val queued = budgetQueue.pendingBudgetMutationsFor(budgetId)
     val uncounted =
         queued.map { it.operationId }.distinct().count { operationId ->

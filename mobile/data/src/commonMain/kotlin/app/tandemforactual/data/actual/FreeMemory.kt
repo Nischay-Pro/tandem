@@ -10,6 +10,9 @@ private const val RUNNING_APP_RESERVE_BYTES = 80L shl 20
 /** What a budget file may use of [maxHeap]: the rest after the running app's own share (about 44 MB with a budget open). */
 internal fun memoryForBudgetFiles(maxHeap: Long = maxHeapBytes()): Long = maxHeap - RUNNING_APP_RESERVE_BYTES
 
+/** What [allocate] gives, or null when the heap has no room for it. */
+internal expect fun <T> unlessOutOfMemory(allocate: () -> T): T?
+
 /** Turns the platform cipher's failure to open a file (a wrong or missing tag, a cut-off file) into a [BrokenDownloadException]. */
 internal expect fun <T> cipherFailureAsBrokenDownload(block: () -> T): T
 

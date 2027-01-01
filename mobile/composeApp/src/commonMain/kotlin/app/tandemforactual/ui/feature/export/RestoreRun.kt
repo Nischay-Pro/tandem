@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.export
 
 import app.tandemforactual.api.client.RestoredBudget
+import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.store.budgetErasures
 import app.tandemforactual.ui.core.format.UiText
@@ -19,10 +20,12 @@ import app.tandemforactual.ui.core.state.restorePlanningInputs
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_nothing_restored
+import app.tandemforactual.ui.generated.resources.backup_photos_not_restored
 import app.tandemforactual.ui.generated.resources.backup_restored_as_new
 import app.tandemforactual.ui.generated.resources.backup_restored_extras
 import app.tandemforactual.ui.generated.resources.backup_restored_extras_locked
 import app.tandemforactual.ui.generated.resources.backup_restored_without_extras
+import app.tandemforactual.ui.generated.resources.backup_two_sentences
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -33,7 +36,7 @@ import kotlinx.coroutines.launch
 internal class RestoreRun(
     private val state: AppState,
     private val session: TandemMobileSession,
-    private val held: HeldBackup,
+    val held: HeldBackup,
     private val lasting: CoroutineScope,
     private val report: (Pair<UiText, InlineMessageKind>) -> Unit,
 ) {
@@ -91,6 +94,7 @@ internal class RestoreRun(
     suspend fun extrasOnly(
         budgetId: String,
         backup: OpenedBackup.Contents,
+        photosMissing: Int,
     ) {
         val count = restoredExtras(budgetId, backup)
         if (count > 0 || backup.extras.isEmpty()) state.restorePlanningInputs(budgetId, backup.planningInputs)
@@ -98,7 +102,8 @@ internal class RestoreRun(
             tell(uiText(Res.string.backup_nothing_restored), InlineMessageKind.ERROR)
         } else {
             session.restoreSucceeded()
-            tell(pluralUiText(Res.plurals.backup_restored_extras, count, formatInteger(count)), InlineMessageKind.SUCCESS)
+            val done = pluralUiText(Res.plurals.backup_restored_extras, count, formatInteger(count))
+            tell(withMissing(done, photosMissing), restoredKind(photosMissing))
         }
     }
 
@@ -107,6 +112,7 @@ internal class RestoreRun(
         restored: RestoredBudget,
         backup: OpenedBackup.Contents,
         password: String,
+        photosMissing: Int,
     ) {
         // Locked before anything is written, so it stays so without a vault too.
         if (restored.encrypted) session.openedVaults += restored.budgetId
@@ -114,7 +120,8 @@ internal class RestoreRun(
             state.restorePlanningInputs(restored.budgetId, backup.planningInputs)
             session.restoreSucceeded()
             // Never on the page: opening the restored budget leaves it.
-            announce(uiText(Res.string.backup_restored_as_new, restored.name), InlineMessageKind.SUCCESS)
+            val done = uiText(Res.string.backup_restored_as_new, restored.name)
+            announce(withMissing(done, photosMissing), restoredKind(photosMissing))
         } else {
             val message =
                 if (restored.encrypted) Res.string.backup_restored_extras_locked else Res.string.backup_restored_without_extras
@@ -128,7 +135,7 @@ internal class RestoreRun(
         password: String,
     ): Int =
         if (restored.encrypted) {
-            counted { session.restoreIntoNewVault(restored.budgetId, password, backup.extras, progress(backup)) }
+            counted { session.restoreIntoNewVault(restored.budgetId, password, backup.extras, backup.photoFiles, progress(backup)) }
         } else {
             restoredExtras(restored.budgetId, backup)
         }
@@ -136,7 +143,7 @@ internal class RestoreRun(
     private suspend fun restoredExtras(
         budgetId: String,
         backup: OpenedBackup.Contents,
-    ): Int = counted { session.planning.restore(budgetId, backup.extras, progress(backup)) }
+    ): Int = counted { session.planning.restore(budgetId, backup.extras, backup.photoFiles, progress(backup)) }
 
     private fun progress(backup: OpenedBackup.Contents): (Int) -> Unit = { held.restoring = RestoreProgress(it, backup.extras.size) }
 
@@ -150,3 +157,42 @@ internal class RestoreRun(
             0
         }
 }
+
+private fun withMissing(
+    done: UiText,
+    photos: Int,
+): UiText =
+    if (photos == 0) {
+        done
+    } else {
+        joined(listOf(done, pluralUiText(Res.plurals.backup_photos_not_restored, photos, formatInteger(photos))))
+    }
+
+private fun restoredKind(photosMissing: Int) = if (photosMissing == 0) InlineMessageKind.SUCCESS else InlineMessageKind.WARNING
+
+/** Restores only the extras of [backup], whose photos [unpack] first brings out of the held file. */
+internal suspend fun RestoreRun.extrasWithPhotos(
+    budgetId: String,
+    backup: OpenedBackup.Contents,
+    unpack: suspend (made: (OpenedBackup) -> Unit) -> Unit,
+) {
+    var unpacked: OpenedBackup? = null
+    try {
+        try {
+            unpack { unpacked = it }
+        } finally {
+            held.forget()
+        }
+        val ready = checkNotNull(unpacked)
+        if (ready is OpenedBackup.Contents) {
+            extrasOnly(budgetId, ready, backup.photosMissing)
+        } else {
+            tell(unreadableText(ready), InlineMessageKind.ERROR)
+        }
+    } finally {
+        (unpacked as? OpenedBackup.Contents)?.let(BackupArchive::discardPhotos)
+    }
+}
+
+/** Sentences shown as one message. */
+internal fun joined(sentences: List<UiText>): UiText = sentences.reduce { all, next -> uiText(Res.string.backup_two_sentences, all, next) }

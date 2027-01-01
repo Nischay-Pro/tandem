@@ -1,7 +1,6 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.api.client.TandemApiClient
-import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.PickedBackup
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -26,7 +25,7 @@ class BackupPasswordUpFrontTest {
             val secrets = BackupSecrets(MemoryCredentialStore(), MemoryCredentialStore())
             val metadata = """{"id":"budget-1","budgetName":"Household","budgetEncrypted":true}"""
             val file = createTempFile(suffix = ".backup").toFile()
-            file.writeBytes(BudgetBackupFile.build(TEST_DATABASE, metadata, null, null))
+            file.writeBytes(backupBytes(TEST_DATABASE, metadata, null, null))
             coroutineScope {
                 val flow =
                     BackupFlow(

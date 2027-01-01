@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planningBackupJson
+import app.tandemforactual.ui.core.session.unsentChangeCount
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.toJson
@@ -35,20 +36,21 @@ internal suspend fun buildBackup(
     state: AppState,
     today: String,
     passphrase: String?,
-): ByteArray {
+): MadeBackup {
     val source = PlanningBackupSource(state.selectedBudgetId, state.selectedBudget, today)
     val inputs = state.planningInputsByBudget[source.budgetId]?.toJson()
-    val extras =
-        session.planning
-            .backupRecords(source.budgetId)
-            .let { records -> if (records == null && inputs == null) null else planningBackupJson(records.orEmpty(), source, inputs) }
-    return session.apiClient.budgetBackup(
-        source.budgetId,
-        state.encryptedPassword.takeIf { it.isNotBlank() },
-        source.budgetName,
-        extras,
-        passphrase,
-    )
+    val records = session.planning.backupRecords(source.budgetId)
+    val extras = if (records == null && inputs == null) null else planningBackupJson(records.orEmpty(), source, inputs)
+    val built =
+        session.apiClient.budgetBackup(
+            source.budgetId,
+            state.encryptedPassword.takeIf { it.isNotBlank() },
+            source.budgetName,
+            extras,
+            passphrase,
+            photos = session.planning.backupPhotos(source.budgetId, records.orEmpty()),
+        )
+    return MadeBackup(built.bytes, built.photosLeftOut, session.unsentChangeCount(source.budgetId))
 }
 
 /** The Tandem extras a backup holds that this version of Tandem can restore. */
