@@ -33,6 +33,7 @@ data class SummaryCardMeta(
     val divisorConditions: JsonArray,
     val divisorConditionsOp: String?,
     val divisorAllTime: Boolean,
+    val staticFontSize: Double? = null,
 )
 
 internal fun summaryCardMeta(meta: JsonObject?): SummaryCardMeta {
@@ -46,6 +47,7 @@ internal fun summaryCardMeta(meta: JsonObject?): SummaryCardMeta {
         divisorConditions = unnamed(content?.get("divisorConditions")),
         divisorConditionsOp = content?.field("divisorConditionsOp"),
         divisorAllTime = (content?.get("divisorAllTimeDateRange") as? JsonPrimitive)?.booleanOrNull == true,
+        staticFontSize = staticFontSize(saved),
     )
 }
 

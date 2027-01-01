@@ -12,6 +12,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import app.tandemforactual.data.actual.jsMathRound
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BudgetDashboardCard
@@ -28,7 +29,9 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.money.OneLineAmountText
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
@@ -83,15 +86,24 @@ private fun SummaryValue(
     hideAmounts: Boolean,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-        PrivacyAmountText(
-            text = summaryText(result.meta.kind, value, displaySettings),
-            privacyModeEnabled = hideAmounts,
-            modifier = Modifier.fillMaxWidth(),
-            color = summaryColor(value, tandemPalette),
-            fontSize = TandemTypography.amount,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-        )
+        val text = summaryText(result.meta.kind, value, displaySettings)
+        val color = summaryColor(value, tandemPalette)
+        val fixed = result.meta.staticFontSize?.sp
+        if (fixed != null && !hideAmounts) {
+            // Like Actual's fixed size, the number only gets smaller when it wouldn't fit on one line.
+            OneLineAmountText(amountAnnotatedString(text), Modifier.fillMaxWidth(), color, fixed, FontWeight.Bold, TextAlign.Center)
+        } else {
+            PrivacyAmountText(
+                text = text,
+                privacyModeEnabled = hideAmounts,
+                modifier = Modifier.fillMaxWidth(),
+                color = color,
+                fontSize = TandemTypography.amount,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                revealOnOneLine = true,
+            )
+        }
         if (result.missingRates.isNotEmpty()) {
             InlineMessage(
                 stringResource(Res.string.accounts_net_worth_missing_rates, result.missingRates.sorted().joinToString()),

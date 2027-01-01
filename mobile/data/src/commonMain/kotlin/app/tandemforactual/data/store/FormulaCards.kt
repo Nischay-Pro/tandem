@@ -48,19 +48,20 @@ data class FormulaCardResult(
 internal fun formulaCardMeta(meta: JsonObject?): FormulaCardMeta {
     fun text(key: String) = (meta?.get(key) as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)
 
-    val static = text("fontSizeMode") == "static"
     return FormulaCardMeta(
         name = text("name").orEmpty(),
         formula = text("formula") ?: "=SUM(1, 2, 3)",
         colorFormula = text("colorFormula").orEmpty(),
         showTitle = (meta?.get("showTitle") as? JsonPrimitive)?.booleanOrNull ?: true,
-        staticFontSize = if (static) staticFontSize(meta?.get("staticFontSize")) else null,
+        staticFontSize = staticFontSize(meta),
         queries = meta?.get("queries") as? JsonObject,
     )
 }
 
-private fun staticFontSize(saved: JsonElement?): Double {
-    val size = (saved as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 } ?: return DEFAULT_FONT_SIZE
+/** The number size a card fixes, or null when it leaves the size to fit. */
+internal fun staticFontSize(meta: JsonObject?): Double? {
+    if ((meta?.get("fontSizeMode") as? JsonPrimitive)?.contentOrNull != "static") return null
+    val size = (meta["staticFontSize"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 } ?: return DEFAULT_FONT_SIZE
     return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
 }
 

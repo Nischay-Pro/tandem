@@ -51,6 +51,17 @@ class SummaryCardsTest {
     }
 
     @Test
+    fun onlyAStaticNumberSizeIsFixed() {
+        fun size(meta: String) = summaryCardMeta(Json.parseToJsonElement(meta) as JsonObject).staticFontSize
+
+        assertEquals(48.0, size("""{"fontSizeMode":"static","staticFontSize":48}"""))
+        assertEquals(32.0, size("""{"fontSizeMode":"static"}"""))
+        assertNull(size("""{"fontSizeMode":"matched","staticFontSize":48}"""))
+        assertNull(size("""{"fontSizeMode":"dynamic","staticFontSize":48}"""))
+        assertNull(size("""{"staticFontSize":48}"""))
+    }
+
+    @Test
     fun withNoTimeFrameACardCoversThisMonthToToday() {
         val card = summaryCard(meta("{}"), budget(), usd)
         assertEquals("2026-03" to "2026-03", card.startMonth to card.endMonth)

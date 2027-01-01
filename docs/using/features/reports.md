@@ -283,7 +283,7 @@ Summary cards come from Actual's dashboards. Create and edit them in Actual. Tan
 - **Average per transaction** divides it by the number of matching transactions.
 - **Percentage** divides it by the total of the card's second set of filters, over the same period or over all time.
 
-Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too.
+Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too. If you gave the card a fixed number size in Actual, Tandem uses it and only makes the number smaller when it wouldn't fit on one line. Otherwise all summary numbers have the same size.
 
 Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual." A percentage with nothing to divide by says **No data for this period**.
 
