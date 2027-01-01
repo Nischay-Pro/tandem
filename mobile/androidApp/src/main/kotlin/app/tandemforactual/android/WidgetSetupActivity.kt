@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
+import app.tandemforactual.data.database.databaseProblem
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.WidgetAccount
@@ -39,6 +40,8 @@ class WidgetSetupActivity : ComponentActivity() {
         setResult(RESULT_CANCELED, resultIntent())
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider
         if (provider?.packageName != packageName) return finish()
+        // The app itself says why; there is nothing here to choose from until then.
+        if (databaseProblem(getDatabasePath("tandem.db").path) != null) return finish()
         val kind =
             when {
                 QuickAddWidget.isQuickAdd(this, widgetId) -> SetupKind.QUICK_ADD

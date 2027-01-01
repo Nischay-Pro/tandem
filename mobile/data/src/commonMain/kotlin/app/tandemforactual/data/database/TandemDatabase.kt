@@ -5,6 +5,9 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 
+/** Raising this needs a migration in [TANDEM_MIGRATIONS] and the exported schema, or updating would fail. */
+const val SCHEMA_VERSION = 17
+
 @Database(
     entities = [
         BudgetRecordEntity::class,
@@ -19,7 +22,7 @@ import androidx.room3.RoomDatabaseConstructor
         app.tandemforactual.data.planning.PlanningHistoryEntity::class,
         DraftPhotoEntity::class,
     ],
-    version = 17,
+    version = SCHEMA_VERSION,
     exportSchema = true,
 )
 @ConstructedBy(TandemDatabaseConstructor::class)

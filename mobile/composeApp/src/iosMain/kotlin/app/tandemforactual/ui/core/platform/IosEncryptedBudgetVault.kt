@@ -1,9 +1,11 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.data.database.DatabaseProblem
 import app.tandemforactual.data.database.EncryptedDatabaseUnavailableException
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.createEncryptedTandemDatabase
 import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
+import app.tandemforactual.data.database.encryptedDatabaseProblem
 import app.tandemforactual.data.database.encryptedTandemDatabasePath
 import app.tandemforactual.data.database.unlockEncryptedTandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
@@ -49,10 +51,15 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
     ): TandemDatabase? =
         withContext(Dispatchers.IO) {
             val entry = entries()[budgetId]?.takeIf { it.fileExists() } ?: return@withContext null
-            entry
-                .databaseKey(
-                    password,
-                )?.let { unlockEncryptedTandemDatabase(encryptedTandemDatabasePath(entry.fileName), sqlCipherKey(it)) }
+            val key = entry.databaseKey(password)?.let(::sqlCipherKey) ?: return@withContext null
+            val path = encryptedTandemDatabasePath(entry.fileName)
+            if (encryptedDatabaseProblem(path, key) == DatabaseProblem.TOO_OLD) {
+                // No migration leads from it: it is kept, and the budget gets a new vault.
+                setAside(budgetId)
+                null
+            } else {
+                unlockEncryptedTandemDatabase(path, key)
+            }
         }
 
     override suspend fun changePassword(
@@ -123,6 +130,12 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
         deleteVaultFiles()
         entries().values.forEach { deleteEncryptedTandemDatabase(encryptedTandemDatabasePath(it.fileName)) }
         defaults.removeObjectForKey(VAULT_KEY)
+    }
+
+    private fun setAside(budgetId: String) {
+        val current = entries()
+        val entry = current[budgetId] ?: return
+        save(current - budgetId + ("${asidePrefix(budgetId)}${NSUUID().UUIDString}" to entry))
     }
 
     private fun entries(): Map<String, IosVaultEntry> =

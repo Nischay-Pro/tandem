@@ -66,6 +66,13 @@ Tandem uses Actual's sync protocol (hybrid logical clocks and Merkle trie diffin
 
 ## Mobile apps, watches, and widgets
 
+### Will updating Tandem delete what's on my device?
+
+No. Goals, debts, receipt photos, changes not yet sent, and settings are carried over to the new version. There are two cases where Tandem shows a message instead of opening, and deletes nothing:
+
+- **Update Tandem:** a newer version saved the data. Install the newest version.
+- **Your old data can’t be opened:** it comes from 2026.12.12 or earlier. **Start fresh** keeps the old data on the device, unused, and you sign in again. Erasing from Tandem or uninstalling it removes that data too.
+
 ### Does Wear OS require Google Play Services?
 
 No. The Wear OS app pairs directly with your Android phone over an end-to-end encrypted Bluetooth link with a post-quantum key exchange. It works with F-Droid builds and never requests location permissions to scan. Because it does not route through Google's servers, the paired phone needs to be within Bluetooth range for fresh updates. See [Wear OS](using/widgets/wear-os.md).
