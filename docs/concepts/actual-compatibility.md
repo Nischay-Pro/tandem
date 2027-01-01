@@ -106,7 +106,7 @@ The update doesn't convert older amounts. Once you're on 26.12:
 - **Transactions you add.** Tandem saves them the way Actual saves its own, so when you
   later import a bank file in Actual, each bank row matches the transaction you added
   instead of adding it again. See [Transactions from earlier versions](#transactions-from-earlier-versions).
-- **Statement import.** CSV, TSV, QIF, OFX and QFX files are previewed on the
+- **Statement import.** CSV, TSV, Excel, QIF, OFX, QFX and CAMT files are previewed on the
   device and matched against existing transactions, as Actual's import does. OFX and QFX
   rows keep the bank's id, and CSV and QIF rows have none, as in Actual.
 - **Sign-in.** Password and OpenID sign-in, using the Actual server's own

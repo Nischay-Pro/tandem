@@ -40,7 +40,7 @@ When nothing is waiting but some changes need a decision, tap **Review in Sync C
 - **Payees, categories, and budget plan**: queue supported payee, category, group, and assigned-amount changes. Actual must confirm queued changes before other devices see them. Until then, budget amounts, templates, **Move money** and rollover changes waiting for an earlier month already show in the months after it, as Actual carries them: each category's balance, **To Budget**, last month's overspent and available funds follow. A rollover change applies from its month on, until the next one. A hold limits what its month can move out of **To Budget**, but as in Actual it doesn't change later months.
 - **Accounts**: queue supported account creation, rename, close, reopen, and order changes. Actual must confirm the change.
 - **Schedules**: view saved schedules, create new schedules, and queue edits, deletes, posts, and skips. Actual must confirm queued actions.
-- **Statement import**: parse CSV, TSV, OFX, QFX, and QIF files on-device, match duplicates against the local budget copy, and queue the import. Actual must confirm the queued import before other devices see it.
+- **Statement import**: parse CSV, TSV, Excel, OFX, QFX, QIF, and CAMT files on-device, match duplicates against the local budget copy, and queue the import. Actual must confirm the queued import before other devices see it.
 - **Bank sync and budget discovery**: keep using a previously synced budget. Sign-in, finding budgets, and bank sync through Actual need a connection.
 - **Encrypted budgets**: read and unlock a previously synced encrypted budget offline on both Android and iOS. Exchanging new sync messages with Actual needs a connection.
 

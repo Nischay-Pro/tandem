@@ -10,7 +10,7 @@ Choose a page by what you need to do.
 | [Features](using/features/index.md)                               | Exploring budgeting, accounts, receipts, reports, dashboards, and planning tools.     |
 | [Tandem Extension Sync](using/tandem-extension.md)                | Understanding direct Actual sync vs. optional encrypted planning sync across devices. |
 | [Automations](using/automations/index.md)                         | Setting up Apple Shortcuts, Android Tasker, Gemini AppFunctions, and sealed inbox.    |
-| [Bank sync and backups](using/bank-sync/index.md)                 | Connecting banks, importing CSV/TSV/OFX/QFX/QIF statements, OCR, and backups.         |
+| [Bank sync and backups](using/bank-sync/index.md)                 | Connecting banks, importing CSV/TSV/Excel/OFX/QFX/QIF/CAMT statements, OCR, and backups.         |
 | [Widgets and watches](using/widgets/index.md)                     | Configuring Android, Samsung Cover, and iOS widgets, Wear OS, and Apple Watch.        |
 | [Security and connections](using/security/index.md)               | Privacy mode, biometric lock, OpenID, custom proxy headers, LAN, and TLS trust.       |
 | [Offline sync and conflicts](using/offline-sync-and-conflicts.md) | Using Tandem offline or reviewing pending edits.                                      |

@@ -44,7 +44,7 @@ Open **Settings → Your data → Import from another app** to walk through the 
 - **Dates and numbers:** ISO dates (`YYYY-MM-DD`), European dot/dash dates (`DD.MM.YYYY`, `DD-MM-YYYY`), and unambiguous slash dates (`25/11/2026` or `11/25/2026`) between **1995** and **2100** work automatically. Use the **Date format** option in step 3 if your CSV uses ambiguous dates like `03/04/2026`. Both US amounts (`1,234.56`) and European amounts (`12,50`, `1.234,56`, `1 234,56`) are supported, with `$`/`€`/`£`/`¥` symbols ignored (note: `1.234` with no comma is read as a decimal, not thousands).
 - **Currencies:** amounts with more than two decimal places are rounded to two decimals, including zero-decimal currencies like JPY.
 - **Encryption:** importing into a **New budget** creates an unencrypted budget. To import into an encrypted **Current budget**, unlock it first.
-- **Single-account statements:** for CSV, TSV, OFX, QFX, or QIF statements with date-format selection, use [Statement imports](statement-imports.md) from the account screen instead.
+- **Single-account statements:** for CSV, TSV, Excel, OFX, QFX, QIF, or CAMT statements with date-format selection, use [Statement imports](statement-imports.md) from the account screen instead.
 - **Brokerage holdings:** importing brokerage holdings snapshots isn't supported yet.
 
 ## Start fresh
