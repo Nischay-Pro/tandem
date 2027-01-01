@@ -166,6 +166,18 @@ class SignedInPersonTest {
         }
 
     @Test
+    fun backgroundWorkFindsABudgetTheServerGotAfterTheSignIn(): Unit =
+        runBlocking {
+            assertNull(client.backgroundBudget(savedBefore, "both"))
+
+            openId = false
+            account = null
+            assertEquals("Both", client.backgroundBudget(savedBefore, "both")?.name)
+            assertNull(client.backgroundBudget(savedBefore, "gone"))
+            assertNull(client.backgroundBudget(savedBefore, "never"))
+        }
+
+    @Test
     fun accessSaysWhatIsTheirsWhatIsSharedAndWhatNobodyOwns(): Unit =
         runBlocking {
             client.signInWithToken(url, "token")

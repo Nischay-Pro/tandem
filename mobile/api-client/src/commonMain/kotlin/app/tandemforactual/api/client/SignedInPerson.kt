@@ -47,6 +47,12 @@ suspend fun TandemApiClient.restoreBackgroundSession(value: String): Authenticat
     return saved.takeIf { it.personConfirmed || readSignedInPerson(it).principalId == it.principalId }
 }
 
+/** [budgetId] as the server lists it for the saved sign-in now, which may be newer than the sign-in itself. */
+suspend fun TandemApiClient.backgroundBudget(
+    savedSession: String,
+    budgetId: String,
+): BudgetCatalogItem? = restoreBackgroundSession(savedSession)?.let { listBudgets().firstOrNull { it.budgetId == budgetId } }
+
 /** Reads what [userId] can open; null is an API key, whose person the server doesn't name. */
 suspend fun TandemApiClient.budgetAccess(userId: String?): BudgetAccess =
     sessionMutex.withLock {
