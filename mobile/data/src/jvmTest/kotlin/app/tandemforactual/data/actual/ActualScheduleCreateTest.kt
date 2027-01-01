@@ -1,6 +1,7 @@
 package app.tandemforactual.data.actual
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import app.tandemforactual.data.planning.CashFlow
 import java.io.File
 import java.util.UUID
 import kotlin.test.Test
@@ -248,5 +249,39 @@ class ActualScheduleCreateTest {
         )
         assertTrue(budget.power !in (budget.rule("e")["actions"] as String))
         assertEquals(0L, budget.db.first("SELECT posts_transaction FROM schedules WHERE id = 'e'")!!["posts_transaction"])
+    }
+
+    @Test
+    fun aOneTimeSchedulesDateIsReadAsTextSoItsDateIsKnown() {
+        val budget = fixture()
+        budget.schedules.create("once", budget.fields { put("date", "2027-01-01") })
+
+        val read = ActualBudgetReader(budget.db).schedules().single { it["id"] == JsonPrimitive("once") }
+        val date = read.getValue("date").toString()
+
+        assertEquals(JsonPrimitive("2027-01-01"), read["date"])
+        assertEquals(JsonPrimitive(-4_321), read["amount"])
+        assertEquals(listOf("2027-01-01"), upcomingScheduleDates(date, "2026-12-31", 1))
+        assertEquals(listOf("2027-01-01"), CashFlow.upcomingDates(date, "2027-01-01", "2026-12-31", "2027-01-31"))
+    }
+
+    @Test
+    fun aRangeAmountStaysAnObject() {
+        val budget = fixture()
+        val range =
+            buildJsonObject {
+                put("num1", -5_000)
+                put("num2", -4_000)
+            }
+        budget.schedules.create(
+            "range",
+            JsonObject(
+                budget.fields { put("amountOp", "isbetween") } - "amountMinor" + ("amountRangeMinor" to range),
+            ),
+        )
+
+        val read = ActualBudgetReader(budget.db).schedules().single { it["id"] == JsonPrimitive("range") }
+
+        assertEquals(range, read["amount"])
     }
 }

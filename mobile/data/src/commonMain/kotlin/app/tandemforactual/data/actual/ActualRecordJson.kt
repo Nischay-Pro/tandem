@@ -2,8 +2,11 @@ package app.tandemforactual.data.actual
 
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.doubleOrNull
 
 internal fun budgetRecord(
     type: String,
@@ -20,8 +23,12 @@ internal fun withNote(
 
 internal fun jsonFallback(value: Any?): JsonElement =
     when (value) {
-        is String -> runCatching { Json.parseToJsonElement(value) }.getOrElse { JsonPrimitive(value) }
+        is String -> runCatching { Json.parseToJsonElement(value) }.getOrNull()?.takeUnless { it.isBareText() } ?: JsonPrimitive(value)
         else -> jsonNumber(value)
     }
+
+/** kotlinx reads unquoted text such as a date as a literal, where Actual's `JSON.parse` fails and keeps the string. */
+private fun JsonElement.isBareText(): Boolean =
+    this is JsonPrimitive && this !== JsonNull && !isString && booleanOrNull == null && doubleOrNull == null
 
 internal fun JsonObject.stringField(key: String): String = (getValue(key) as JsonPrimitive).content
