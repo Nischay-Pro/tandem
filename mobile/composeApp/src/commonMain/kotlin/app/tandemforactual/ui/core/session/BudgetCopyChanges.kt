@@ -99,11 +99,9 @@ internal suspend fun TandemMobileSession.editsToReplay(
 ): List<OutboxOperationEntity> {
     val local = repository ?: return emptyList()
     val unlocked = replayPassword(budgetId, password)
-    // A copy with nothing left to send holds nothing Actual lacks, whatever the rows say.
-    val allSent = copyOnlyChanges(budgetId, password)?.count == 0
-    val lost = lostWithCopy(budgetId, unlocked)
+    // Asked of each row: a copy downloaded since has nothing left to send, yet may never have had it.
     val writes =
-        local.unsentWrites(budgetId, { !allSent && lost(it) }) {
+        local.unsentWrites(budgetId, lostWithCopy(budgetId, unlocked)) {
             copyEdit(it, unlocked) != CopyEdit.NOT_SAVED
         }
     return budgetQueue.withoutHeldRefreshes(writes)

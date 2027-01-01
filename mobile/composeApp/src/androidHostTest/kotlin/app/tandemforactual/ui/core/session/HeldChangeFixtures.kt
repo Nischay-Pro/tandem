@@ -308,7 +308,7 @@ internal abstract class HeldChangeFixtures : InterruptedSendFixtures() {
 
     protected suspend fun Rig.waiting() = repository().readPendingWrites(BUDGET).map { "${it.status}:${it.lastErrorCode}" }
 
-    private fun Rig.newVaults() =
+    protected fun Rig.newVaults() =
         object : EncryptedBudgetVault by LockedVault {
             override fun deleteCurrent(budgetId: String) {
                 replaceVault()

@@ -9,6 +9,7 @@ import app.tandemforactual.data.store.budgetsWithUnresolvedWrites
 import app.tandemforactual.ui.core.BUDGET_UNAVAILABLE_ERROR_CODE
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
 import app.tandemforactual.ui.core.FILE_NEEDS_UPLOAD_ERROR_CODE
+import app.tandemforactual.ui.core.session.budget.holdLostInPlace
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 
 /**
@@ -80,9 +81,12 @@ internal suspend fun TandemMobileSession.downloadBudgetAgainOrKeepChanges(
     password: String?,
     leaveUnsent: Boolean = false,
 ): Int? {
-    val unsent = unsentChangeCount(budgetId)
-    // A new copy of a replaced budget gets another id, so plans in this one's vault would be out of reach.
-    if ((unsent > 0 || hasVaultPlanning(budgetId)) && confirmReplaced(budgetId)) return unsent
+    // A new copy of a replaced budget gets another id, so this one stays while it holds changes or plans.
+    if (confirmReplaced(budgetId)) {
+        budgetQueue.holdLostInPlace(budgetId, replayPassword(budgetId, password))
+        val kept = unsentChangeCount(budgetId)
+        if (kept > 0 || hasVaultPlanning(budgetId)) return kept
+    }
     val replayed = downloadBudgetAgain(budgetId, vault, password, leaveUnsent)
     if (replayed == null) syncPresentation = syncPresentation.copy(budgetId = budgetId)
     return replayed

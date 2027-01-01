@@ -11,6 +11,9 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -51,6 +54,43 @@ internal class HeldDoneChangeTest : HeldChangeFixtures() {
             assertHeldOrSent(change, done)
         }
 
+    @Test
+    fun aResetToANewIdKeepsTheOldCopyWithItsChangesForReview() = eachChange { change -> resetToANewId(change) }
+
+    @Test
+    fun aResetToANewIdKeepsAnUnencryptedCopyWithItsChangesForReview() = eachChange(encrypted = false) { change -> resetToANewId(change) }
+
+    /** The new id never gets what the old copy holds, so the old budget stays listed until each row is dealt with. */
+    private suspend fun Rig.resetToANewId(change: Change) {
+        val writes = onlyInCopy(change)
+        server.syncFails = false
+        server.group = "budget-2"
+        server.listed = listOf("budget-2")
+        server.refusal = "file-has-reset"
+
+        val kept = session.downloadBudgetAgainOrKeepChanges(BUDGET, newVaults(), SEALED_COPY_PASSWORD)
+        assertEquals(writes.size, kept, change.name)
+        session.stopWork()
+        restart()
+        unlock()
+        session.loadBudgets()
+        session.loadLocalRecords(BUDGET)
+
+        assertTrue(session.loadCachedBudgets().any { it.budgetId == BUDGET }, change.name)
+        val rows = repository().readPendingWrites(BUDGET)
+        assertEquals(writes.map { it.operationId }.toSet(), rows.mapTo(mutableSetOf()) { it.operationId }, change.name)
+        assertTrue(rows.none { it.status == "committed" }, change.name)
+        assertEquals(writes.size, session.unsentChangeCount(BUDGET), change.name)
+        assertNotNull(session.signOutBlocker(), change.name)
+
+        rows.forEach { session.conflicts.discardWrite(BUDGET, it.operationId, SEALED_COPY_PASSWORD) }
+
+        assertEquals(0, session.unsentChangeCount(BUDGET), "${change.name}: ${session.transactionWriteMessage}")
+        // A discard can leave a sync running for a moment, which holds signing out up by itself.
+        withTimeoutOrNull(WAIT_MILLIS) { while (session.signOutBlocker() != null) delay(100) }
+        assertNull(session.signOutBlocker(), change.name)
+    }
+
     /** As when a damaged copy is set aside and downloaded anew without "Download again". */
     @Test
     fun aCopyReplacedAnyOtherWayHoldsItForReviewAtTheNextSync() =
@@ -58,6 +98,18 @@ internal class HeldDoneChangeTest : HeldChangeFixtures() {
             val done = onlyInCopy(change).filter { isDone(it) }
             api.retireBudget(BUDGET)
             server.syncFails = false
+            startAgain()
+
+            assertHeldOrSent(change, done)
+        }
+
+    @Test
+    fun downloadingAgainBeforeANewCopyHasSyncedKeepsItForReview() =
+        eachChange { change ->
+            val done = onlyInCopy(change).filter { isDone(it) }
+            api.retireBudget(BUDGET)
+            server.syncFails = false
+            assertNotNull(downloadAgain())
             startAgain()
 
             assertHeldOrSent(change, done)

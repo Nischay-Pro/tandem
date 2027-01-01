@@ -108,10 +108,24 @@ internal suspend fun BudgetEditQueue.holdLostWithCopy(
                 }
             answer.getOrNull() == CopyEdit.UNKNOWN
         }
-    if (held > 0) {
-        withoutHeldRefreshes(repository.readPendingWrites(budgetId))
-        host.refreshPendingWrites(repository, budgetId)
-    }
+    if (held > 0) showHeld(repository, budgetId)
+}
+
+/** Holds for review what only the copy holds of a budget replaced in Actual, where it is: that copy stays. */
+internal suspend fun BudgetEditQueue.holdLostInPlace(
+    budgetId: String,
+    password: String?,
+) {
+    val repository = host.repository ?: return
+    if (repository.holdDoneWrites(budgetId, 0L, host.lostWithCopy(budgetId, password)) > 0) showHeld(repository, budgetId)
+}
+
+private suspend fun BudgetEditQueue.showHeld(
+    repository: LocalBudgetRepository,
+    budgetId: String,
+) {
+    withoutHeldRefreshes(repository.readPendingWrites(budgetId))
+    host.refreshPendingWrites(repository, budgetId)
 }
 
 /**
