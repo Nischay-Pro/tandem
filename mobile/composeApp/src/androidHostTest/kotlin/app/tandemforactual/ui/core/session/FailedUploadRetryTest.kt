@@ -10,12 +10,14 @@ import app.tandemforactual.ui.core.state.unsentWorkRetryDelayMillis
 import io.ktor.http.HttpStatusCode
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -32,7 +34,7 @@ internal class FailedUploadRetryTest : HeldChangeFixtures() {
     fun tenMinutesOfAServerDownBehindAProxyAreTriedOncePerWait() = assertOneTryPerWait(true, Outage.EVERYTHING)
 
     @Test
-    fun tenMinutesWithoutAnyAnswerAreTriedOncePerWait() = assertOneTryPerWait(true, Outage.NO_ANSWER)
+    fun tenMinutesWithoutAnyAnswerSendNothingOnTheirOwn() = assertOneTryPerWait(true, Outage.NO_ANSWER)
 
     @Test
     fun unlockingTriesAWaitingChangeAtOnce() =
@@ -77,24 +79,27 @@ internal class FailedUploadRetryTest : HeldChangeFixtures() {
             }
         }
 
-    /** The waits of ten minutes are gone through without sitting them out, doing what the timed retry does after each. */
+    /**
+     * The move is sent while uploads fail, which leaves its refresh waiting; that is then retried through ten minutes of
+     * waits without sitting them out, doing what the timed retry does after each.
+     */
     private fun assertOneTryPerWait(
         encrypted: Boolean,
         outage: Outage,
     ) = withBudget(encrypted) {
-        cutOff(move)
-        cutOff(changes.first { it.name == "expense" })
-        session.stopWork()
-        restart()
-        outage.start(server)
-        unlock()
+        move.prepare(this)
+        server.uploadsFail = true
+        move.queue(this)
         val password = SEALED_COPY_PASSWORD.takeIf { encrypted }
         var waited = 0L
         var tries = 0
         withSender {
+            val refresh = waitingRefresh()
+            outage.start(server)
             settle()
             assertQuiet()
-            val before = server.requests
+            val requests = server.requests
+            val attempts = attempts(refresh)
             while (waited + unsentWorkRetryDelayMillis(tries) <= TEN_MINUTES) {
                 waited += unsentWorkRetryDelayMillis(tries)
                 tries += 1
@@ -103,11 +108,31 @@ internal class FailedUploadRetryTest : HeldChangeFixtures() {
                 settle()
                 assertQuiet()
             }
-            val made = server.requests - before
+            val made = server.requests - requests
             assertTrue(made <= tries * REQUESTS_PER_TRY, "$made requests in $tries tries")
+            val again = attempts(refresh) - attempts
+            val expected = if (outage.countsTries) tries..tries + 1 else 0..0
+            assertTrue(again in expected, "$again retries in $tries waits")
         }
-        assertTrue(repository().readPendingWrites(BUDGET).isNotEmpty())
     }
+
+    /** The refresh left behind once the move is saved in the copy. */
+    private suspend fun Rig.waitingRefresh(): String {
+        val refresh =
+            withTimeoutOrNull(WAIT_MILLIS) {
+                while (session.budgetQueue.budgetReorderQueue.moves
+                        .none { it.refreshOnly }
+                ) {
+                    settle()
+                }
+                session.budgetQueue.budgetReorderQueue.moves
+                    .single { it.refreshOnly }
+                    .operationId
+            }
+        return assertNotNull(refresh, "no refresh waiting: ${repository().readPendingWrites(BUDGET)}")
+    }
+
+    private suspend fun Rig.attempts(operationId: String) = checkNotNull(repository().findWrite(operationId)).attemptCount
 
     private suspend fun Rig.withSender(block: suspend Rig.() -> Unit) =
         coroutineScope {
@@ -160,11 +185,12 @@ private const val REQUESTS_PER_TRY = 12
 
 private enum class Outage(
     val start: EncryptedActualServer.() -> Unit,
+    val countsTries: Boolean = true,
 ) {
     UPLOADS({ uploadsFail = true }),
     EVERYTHING({
         gatewayStatus = HttpStatusCode.ServiceUnavailable
         gateway = true
     }),
-    NO_ANSWER({ down = true }),
+    NO_ANSWER({ down = true }, countsTries = false),
 }
