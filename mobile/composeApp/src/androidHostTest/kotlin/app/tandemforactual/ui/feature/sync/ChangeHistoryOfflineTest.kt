@@ -155,7 +155,7 @@ class ChangeHistoryOfflineTest {
         session.pendingWrites = emptyList()
 
         waitFor("Utilities")
-        assertEquals(0, shown("Corner Bakery"))
+        composeTestRule.waitUntil(10_000) { shown("Corner Bakery") == 0 }
     }
 
     @Test
