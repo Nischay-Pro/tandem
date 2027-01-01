@@ -12,6 +12,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,6 +59,100 @@ class ReceiptPhotosTest {
             assertNull(photos.keyFor(listOf("other")))
             assertNull(photos.load("other"))
             assertTrue(dao.all("budget").all { it.recordType.startsWith("planning.") })
+        }
+
+    @Test
+    fun listingUnsentChangesNeverReadsThePartsOfAPhoto() =
+        photosTest {
+            photos.save("txn", bytes(ReceiptPhotos.PART_BYTES * 2 + 10))
+            val read = mutableListOf<PlanningMessageEntity>()
+            val opened = mutableListOf<String>()
+            val counting =
+                object : PlanningRecordDao by dao {
+                    override fun observePendingBut(
+                        budgetId: String,
+                        recordType: String,
+                    ) = dao.observePendingBut(budgetId, recordType).onEach { read += it }
+
+                    override suspend fun find(
+                        budgetId: String,
+                        recordId: String,
+                    ) = dao.find(budgetId, recordId).also { opened += recordId }
+
+                    override suspend fun pendingIn(
+                        budgetId: String,
+                        cells: List<String>,
+                    ): List<PlanningMessageEntity> = error("reads contents")
+
+                    override suspend fun allMessages(budgetId: String): List<PlanningMessageEntity> = error("reads contents")
+
+                    override suspend fun messagesFor(
+                        budgetId: String,
+                        recordId: String,
+                    ): List<PlanningMessageEntity> = error("reads contents")
+
+                    override suspend fun messagesPage(
+                        budgetId: String,
+                        limit: Int,
+                        offset: Int,
+                    ): List<PlanningMessageEntity> = error("reads contents")
+                }
+
+            val listed = PlanningStore(counting, "budget", store.cipher) { clock }.pendingChanges().first()
+
+            assertEquals(listOf("txn"), listed.map { it.recordId })
+            assertEquals(listOf("txn"), opened)
+            assertEquals(setOf(ReceiptPhotos.TYPE), read.map { it.recordType }.toSet())
+            assertTrue(dao.pendingMessages("budget").any { it.recordType == ReceiptPhotos.PART_TYPE })
+        }
+
+    @Test
+    fun aPhotoWhosePartsAreRefusedStaysListedOnceItsRecordIsSent() =
+        devices(1) { server, (phone) ->
+            val photos = ReceiptPhotos(phone.store, { 1_000L }) { "v1" }
+            photos.save("txn.with.dots", bytes(ReceiptPhotos.PART_BYTES + 1))
+            val parts = phone.dao.pendingMessages("b").filter { it.recordType == ReceiptPhotos.PART_TYPE }
+            server.refused += parts.map { it.cell }
+
+            phone.sync()
+
+            assertEquals(
+                setOf(ReceiptPhotos.PART_TYPE),
+                phone.dao
+                    .pendingMessages("b")
+                    .map { it.recordType }
+                    .toSet(),
+            )
+            val waiting =
+                phone.store
+                    .pendingChanges()
+                    .first()
+                    .single()
+            assertEquals(ReceiptPhotos.TYPE to "txn.with.dots", waiting.recordType to waiting.recordId)
+            assertEquals(waiting.record?.keys?.toList(), waiting.fields)
+            assertTrue("version" in waiting.fields)
+
+            server.refused.clear()
+            phone.sync()
+            assertEquals(emptyList(), phone.store.pendingChanges().first())
+        }
+
+    @Test
+    fun aDeletedPhotoWithOnlyItsPartsLeftToDeleteIsListedAsDeleted() =
+        photosTest {
+            photos.save("txn", bytes(ReceiptPhotos.PART_BYTES + 1))
+            dao.pendingMessages("budget").forEach { dao.markSent("budget", it.cell, it.timestamp) }
+            photos.delete("txn")
+            dao
+                .pendingMessages("budget")
+                .filter { it.recordType == ReceiptPhotos.TYPE }
+                .forEach { dao.markSent("budget", it.cell, it.timestamp) }
+
+            val waiting = store.pendingChanges().first().single()
+
+            assertEquals(ReceiptPhotos.TYPE to "txn", waiting.recordType to waiting.recordId)
+            assertNull(waiting.record)
+            assertEquals(emptyList(), waiting.fields)
         }
 
     @Test

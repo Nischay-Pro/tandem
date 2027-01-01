@@ -230,7 +230,7 @@ class PlanningSync(
         var uploaded = if (sending) exchange.upload(cipher) else 0
         val (received, hash) = exchange.download(cipher)
         var downloaded = received
-        if (sending && hash != log.hash() && dao.pendingMessages(budgetId).isEmpty()) {
+        if (sending && hash != log.hash() && !dao.hasPending(budgetId)) {
             log.restart()
             uploaded += exchange.upload(cipher)
             downloaded += exchange.download(cipher).first

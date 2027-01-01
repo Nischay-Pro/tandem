@@ -164,6 +164,9 @@ class ReceiptPhotos(
             return JsonObject(mapOf(DATA to JsonPrimitive(Base64.encode(part))))
         }
 
+        /** The key of the photo that the part [partId] belongs to, as [KeptPhoto.partId] builds it. */
+        internal fun keyOfPart(partId: String): String = partId.substringBeforeLast('.').substringBeforeLast('.')
+
         /** The part records of the photo [body] describes, or none when [jpeg] isn't that photo. */
         internal fun partsOf(
             key: String,

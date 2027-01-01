@@ -18,7 +18,10 @@ internal class PlanningExchange(
      */
     suspend fun upload(cipher: PlanningCipher): Int {
         var uploaded = 0
-        for (batch in batches(dao.pendingMessages(budgetId))) {
+        for (cells in batches(dao.pendingSizes(budgetId))) {
+            // One that has gone meanwhile is left out.
+            val batch = dao.pendingIn(budgetId, cells)
+            if (batch.isEmpty()) continue
             uploaded +=
                 if (send(batch)) {
                     batch.size
@@ -56,17 +59,16 @@ internal class PlanningExchange(
         }
     }
 
-    private fun batches(messages: List<PlanningMessageEntity>): List<List<PlanningMessageEntity>> {
-        val batches = mutableListOf<MutableList<PlanningMessageEntity>>()
+    private fun batches(messages: List<PendingMessageSize>): List<List<String>> {
+        val batches = mutableListOf<MutableList<String>>()
         var bytes = 0
         for (message in messages) {
-            val size = message.ciphertext.size + message.iv.size
-            if (batches.isEmpty() || batches.last().size == MAX_BATCH || bytes + size > MAX_BATCH_BYTES) {
-                batches += mutableListOf<PlanningMessageEntity>()
+            if (batches.isEmpty() || batches.last().size == MAX_BATCH || bytes + message.size > MAX_BATCH_BYTES) {
+                batches += mutableListOf<String>()
                 bytes = 0
             }
-            batches.last() += message
-            bytes += size
+            batches.last() += message.cell
+            bytes += message.size
         }
         return batches
     }

@@ -151,12 +151,6 @@ interface PlanningMessageReads {
         offset: Int,
     ): List<PlanningMessageEntity>
 
-    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
-    suspend fun pendingMessages(budgetId: String): List<PlanningMessageEntity>
-
-    @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp")
-    fun observePending(budgetId: String): Flow<List<PlanningMessageEntity>>
-
     @Query("SELECT * FROM planning_messages WHERE budgetId = :budgetId AND cell = :cell AND shared = :shared")
     suspend fun message(
         budgetId: String,
@@ -167,6 +161,51 @@ interface PlanningMessageReads {
     @Query("SELECT timestamp FROM planning_messages WHERE budgetId = :budgetId AND shared = 1")
     suspend fun sharedTimestamps(budgetId: String): List<String>
 }
+
+/** The messages waiting for extension sync, read a part at a time as photos make them large together. */
+interface PlanningOutboxReads {
+    @Query(
+        "SELECT cell, LENGTH(ciphertext) + LENGTH(iv) AS size FROM planning_messages " +
+            "WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 ORDER BY timestamp",
+    )
+    suspend fun pendingSizes(budgetId: String): List<PendingMessageSize>
+
+    @Query(
+        "SELECT * FROM planning_messages WHERE budgetId = :budgetId AND cell IN (:cells) AND shared = 1 AND pending = 1 ORDER BY timestamp",
+    )
+    suspend fun pendingIn(
+        budgetId: String,
+        cells: List<String>,
+    ): List<PlanningMessageEntity>
+
+    @Query("SELECT 1 FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 LIMIT 1")
+    suspend fun hasPending(budgetId: String): Boolean
+
+    /** The waiting messages but those of [recordType], whose bytes are too many to hold for a list. */
+    @Query(
+        "SELECT * FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 AND recordType != :recordType " +
+            "ORDER BY timestamp",
+    )
+    fun observePendingBut(
+        budgetId: String,
+        recordType: String,
+    ): Flow<List<PlanningMessageEntity>>
+
+    /** The records of [recordType] with messages waiting, without their contents. */
+    @Query(
+        "SELECT DISTINCT recordId FROM planning_messages WHERE budgetId = :budgetId AND shared = 1 AND pending = 1 " +
+            "AND recordType = :recordType",
+    )
+    fun observePendingIds(
+        budgetId: String,
+        recordType: String,
+    ): Flow<List<String>>
+}
+
+data class PendingMessageSize(
+    val cell: String,
+    val size: Int,
+)
 
 interface PlanningMessageWrites {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -293,6 +332,7 @@ interface PlanningRecordDao :
     PlanningRecordRows,
     PlanningBackupReads,
     PlanningMessageReads,
+    PlanningOutboxReads,
     PlanningMessageWrites,
     PlanningHistoryRows,
     PlanningClockRows
