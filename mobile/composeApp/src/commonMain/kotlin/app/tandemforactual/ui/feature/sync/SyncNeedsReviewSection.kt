@@ -158,10 +158,13 @@ internal fun SyncNeedsReviewSection(
         schedulesNeedingReview.forEachIndexed { index, operation ->
             val schedule = liveSchedules.firstOrNull { it.id == operation.recordId }
             SyncChangeRow(
-                title = scheduleActionTitle(operation.action, schedule?.name),
+                title = scheduleActionTitle(operation.action, schedule?.name ?: savedScheduleName(operation)),
                 summary =
                     scheduleRestoreRefusal(operation.lastErrorCode.takeIf { operation.status == REJECTED_STATUS })?.resolve()
-                        ?: scheduleActionSummary(operation.action, schedule, state),
+                        ?: listOfNotNull(
+                            scheduleActionSummary(operation.action, schedule, state),
+                            if (schedule == null) savedScheduleDetail(operation, state, mobileSession) else null,
+                        ).joinToString(" · "),
                 status = stringResource(writeStatusLabel(operation.shownStatus)),
                 isRejected = operation.status == REJECTED_STATUS && !operation.waitsForNewerChoice(),
                 attention = true,
