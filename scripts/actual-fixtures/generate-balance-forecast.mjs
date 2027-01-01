@@ -50,6 +50,17 @@ const releases = {
         "9e5ffefedcb486c6d165a29d745df8f6299c33582718c591c5cdf5b6347b1ee7",
     },
   },
+  "27.1.0": {
+    commit: "c48ca7a8de21d94e6e23f36ea536993189a5132f",
+    files: {
+      "reports/balanceForecastChartData.ts":
+        "1f0d141c9cf665ac5d07d7bd9b64407fef3c93cdff93b52fa6dc637bf800e8e3",
+      "reports/balanceForecastRange.ts":
+        "14e6b15dbfd04164561082aef6d74e88d90bfbc6f99777ef9167affec05fd320",
+      "reportRanges.ts":
+        "a324058f220b6cfb20b636f74a27d245d8a3c4ca122a826e87922280f7422a2f",
+    },
+  },
 };
 const release = releases[version];
 if (!release) throw new Error(`Add Actual ${version} and its file hashes`);
