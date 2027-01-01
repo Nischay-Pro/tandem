@@ -30,9 +30,11 @@ The suggestion is the category from the payee's default-category rule, or else t
 - Tap **Skip for now**, or swipe left, to move on without a category.
 - Tap **Open transaction** to see its details or edit it fully.
 
-After each one, a notice says **Categorized** with the payee and category. Tap undo to put it back at the front of the queue without a category. If saving fails, Tandem says **Couldn't categorize** and puts it back in the queue to try again.
+After each one, a notice says **Categorized** with the payee and category. Tap undo to put it back at the front of the queue without a category. Undo takes back only the category: an amount, payee, date or note that a sync changed stays. If the transaction is gone or has another category by then, nothing is changed and a notice says so. If saving fails, Tandem says **Couldn't categorize** and puts it back in the queue to try again.
 
 Categorizing works offline. It's saved like any edit and sent on the next sync.
+
+**Choose category** stays with the transaction you opened it for. If that one left the queue meanwhile, nothing is saved and a notice says **1 transaction skipped: changed meanwhile**.
 
 ## When you're done
 

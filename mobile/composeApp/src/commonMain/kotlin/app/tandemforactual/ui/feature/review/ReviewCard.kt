@@ -105,6 +105,7 @@ internal fun ReviewCard(
     val skip by rememberUpdatedState(onSkip)
     val accept by rememberUpdatedState(onAccept)
     val canAccept by rememberUpdatedState(acceptEnabled)
+    val shownId by rememberUpdatedState(item.recordId)
     BoxWithConstraints(modifier) {
         val width = with(LocalDensity.current) { maxWidth.toPx() }
         val progress = swipeProgress(offset.value, width)
@@ -127,7 +128,8 @@ internal fun ReviewCard(
                                         if (toRight) cardWidth * SWIPE_EXIT_WIDTHS else -cardWidth * SWIPE_EXIT_WIDTHS,
                                         tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS),
                                     )
-                                    if (toRight) accept() else skip()
+                                    // A sync may have put another card here while this one flew off.
+                                    if (shownId == item.recordId) (if (toRight) accept else skip)()
                                     offset.snapTo(0f)
                                 } else {
                                     offset.animateTo(0f, settle)
