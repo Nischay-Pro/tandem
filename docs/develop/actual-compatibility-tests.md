@@ -1,7 +1,7 @@
 # Actual compatibility tests
 
 `scripts/test-actual-compatibility.sh` checks Tandem's direct sync against the
-pinned Actual server release:
+pinned Actual server releases:
 
 1. Starts the pinned Actual image and bootstraps a password.
 2. Seeds envelope and tracking budgets, then creates end-to-end encrypted
@@ -11,9 +11,9 @@ pinned Actual server release:
    the client is, and the script stops when either key is of the other kind.
 3. Runs the Kotlin round trips: every budget edit applied through Actual and read
    back by Actual's client, and both encrypted budgets opened, edited and read back.
-4. Runs OpenID sign-in against fresh servers for the primary and previous
-   pinned releases. The test checks that the old return address is refused,
-   Tandem's current return address is accepted, and the token works.
+4. Runs OpenID sign-in against a fresh server of each pinned release. The test
+   checks that the old return address is refused, Tandem's current return address
+   is accepted, and the token works.
 5. Compares offline edits with Actual's own client. See [Twin run](#twin-run).
 6. Imports bank rows with their own ids over an add, a transfer, a split
    and statement rows Tandem made, with Actual's own client, and fails if Actual adds any of them again.
@@ -39,8 +39,8 @@ Actual's own client would have?
 5. The third device reconnects. A fresh Actual client then reads both budgets,
    and every cell must match.
 
-It runs against the newest and the previous Actual release, and on an encrypted
-budget. The client that plays Actual is always the pinned `@actual-app/api`.
+It runs against each pinned Actual release, and on an encrypted budget. The
+client that plays Actual is always the pinned `@actual-app/api`.
 
 The cases are in `scripts/actual-fixtures/twin-cases.mjs`. Where Tandem still
 differs from Actual, the case lists the cell under `differs` with both values.
@@ -58,7 +58,7 @@ To add a case, add it there and make the same edit in
 ## Other Actual versions
 
 `./scripts/test-actual-compatibility.sh --edge` uses Actual's current
-development image for all scenarios and omits the previous-release runs.
+development image for all scenarios and omits the older-release runs.
 The `actual-edge.yml` workflow runs it daily outside the pull request checks.
 
 When Actual releases a new version, update the image digest in the script and
