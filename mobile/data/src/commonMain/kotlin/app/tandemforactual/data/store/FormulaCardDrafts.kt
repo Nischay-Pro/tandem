@@ -125,7 +125,9 @@ internal fun formulaCardMetaJson(
     val name = draft.name.trim()
     if (name.isEmpty()) meta.remove("name") else meta["name"] = JsonPrimitive(name)
     meta["formula"] = JsonPrimitive(draft.formula)
-    meta["queries"] = draft.queriesJson
+    // The editor only holds the queries it can read; any other entry stays as it was.
+    val unread = (meta["queries"] as? JsonObject).orEmpty().filterValues { it !is JsonObject }
+    meta["queries"] = JsonObject(unread + draft.queriesJson)
     return Json.encodeToString(JsonObject.serializer(), JsonObject(meta))
 }
 

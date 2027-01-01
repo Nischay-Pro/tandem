@@ -2,6 +2,8 @@ package app.tandemforactual.data.actual
 
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import app.tandemforactual.data.store.FormulaCardDraft
+import app.tandemforactual.data.store.draft
+import app.tandemforactual.data.store.formulaCardMeta
 import app.tandemforactual.data.store.newFormulaQuery
 import java.io.File
 import java.util.UUID
@@ -10,6 +12,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 
 class ActualDashboardEditsTest {
     private val page = "4187165f-8df3-4db9-bb72-af47f2318908"
@@ -91,6 +95,27 @@ class ActualDashboardEditsTest {
         assertEquals("""{"formula":"=4","queries":{}}""", b.card(id)["meta"])
         b.rejects("Choose a card on this dashboard") { saveFormulaCard("missing", draft) }
         b.rejects("Choose a card on this dashboard") { restoreDashboardCardMeta("missing", null) }
+    }
+
+    @Test
+    fun savesKeepWhatTandemDoesNotKnowInsideTheSettingsAndQueries() {
+        val b = budget()
+        val id = b.edits.addFormulaCard(page, draft)
+        val saved =
+            """{"formula":"=1","later":{"a":[1.5,null]},"queries":{"food":{"conditions":[{"op":"new"}],"sortBy":"x",""" +
+                """"timeFrame":{"mode":"sliding-window","start":"2026-01-01","end":"2026-02-01","step":2}},"next":[1],"off":null}}"""
+        b.db.execute("UPDATE dashboard SET meta = ? WHERE id = ?", saved, id)
+        val read = formulaCardMeta(Json.parseToJsonElement(saved) as JsonObject).draft()
+        val moved = read.queries.map { it.withDates("2026-03-01", "2026-04-01").withMatchesAny(true) }
+
+        b.edits.saveFormulaCard(id, read.copy(formula = "=2", queries = moved))
+
+        assertEquals(
+            """{"formula":"=2","later":{"a":[1.5,null]},"queries":{"next":[1],"off":null,"food":{"conditions":[{"op":"new"}],""" +
+                """"sortBy":"x","timeFrame":{"mode":"sliding-window","start":"2026-03-01","end":"2026-04-01","step":2},""" +
+                """"conditionsOp":"or"}}}""",
+            b.card(id)["meta"],
+        )
     }
 
     @Test
