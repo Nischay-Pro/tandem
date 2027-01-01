@@ -123,6 +123,7 @@ private suspend fun TandemMobileSession.changesNeed(budgetId: String): BudgetNee
             !budgetQueue.restoreBudgetReorderQueue() -> BudgetNeed.MAY_BE_UNSENT
             budgetQueue.pendingBudgetMutationsFor(budgetId).isNotEmpty() -> BudgetNeed.UNSENT
             budgetId in vaultsWithUnsentEdits() -> BudgetNeed.UNSENT
+            sealedWaitingCount(budgetId) > 0 -> BudgetNeed.UNSENT
             else -> copyNeed(budgetId)
         }
     need?.let { earlierCopies.holding[budgetId] = it }

@@ -7,9 +7,9 @@ import app.tandemforactual.api.client.retireBudget
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
+import app.tandemforactual.data.inbox.InboxKeyring
 import app.tandemforactual.data.planning.deleteBudget
 import app.tandemforactual.data.planning.handOverPlanning
-import app.tandemforactual.data.planning.hasPlanning
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countWrites
 import app.tandemforactual.data.store.emptyLog
@@ -43,7 +43,7 @@ import org.jetbrains.compose.resources.StringResource
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
 internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
-    if (unsentChangeCount(budgetId) > 0 || changedCopies(setOf(budgetId)).waiting.isNotEmpty()) {
+    if (unsentChangeCount(budgetId) > lockedSealedCount(setOf(budgetId)) || changedCopies(setOf(budgetId)).waiting.isNotEmpty()) {
         uiText(Res.string.session_remove_budget_blocked)
     } else {
         null
@@ -140,7 +140,7 @@ internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): In
         queued.map { it.operationId }.distinct().count { operationId ->
             stores.none { it.findWrite(operationId)?.status in UNSYNCED_TRANSACTION_WRITE_STATUSES }
         }
-    return saved + uncounted
+    return saved + uncounted + sealedWaitingCount(budgetId)
 }
 
 /**
@@ -158,7 +158,7 @@ internal suspend fun TandemMobileSession.downloadAgainBlocker(
 
         boundEncryptedBudgetId == budgetId &&
             replayPassword(budgetId, password) == null &&
-            (repository?.hasUnsentWrites(budgetId) == true || hasVaultPlanning(budgetId)) -> {
+            (repository?.hasUnsentWrites(budgetId) == true || hasVaultPlanning(budgetId) || sealedWaitingCount(budgetId) > 0) -> {
             uiText(Res.string.session_download_again_relock_first)
         }
 
@@ -203,7 +203,7 @@ private suspend fun TandemMobileSession.setCopyAside(
     val replay = editsToReplay(budgetId, password)
     val unsent = unsentChangeCount(budgetId)
     return withContext(NonCancellable) {
-        val carried = opened != null && (replay.isNotEmpty() || opened.hasPlanning(budgetId))
+        val carried = opened != null && (replay.isNotEmpty() || holdsMoreThanEdits(budgetId, opened))
         val stillOpen = unlockedVault(budgetId) === opened
         val failure =
             if (stillOpen && carried) {
@@ -258,6 +258,7 @@ private suspend fun TandemMobileSession.storeInNewVault(
     var failure: StringResource? = Res.string.session_download_again_keep_failed
     try {
         LocalBudgetRepository(fresh.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(replay)
+        InboxKeyring(opened, budgetId).copyTo(fresh.database)
         withoutExchanging { certain ->
             if (!certain) failure = Res.string.session_download_again_sync_running
             check(certain) { "Extension sync is still running" }

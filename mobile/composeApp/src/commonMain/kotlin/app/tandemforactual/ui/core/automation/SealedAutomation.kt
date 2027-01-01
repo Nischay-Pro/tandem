@@ -43,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.automation_sealed_locked
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
-import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -109,8 +108,8 @@ suspend fun withdrawSealedTransaction(
 /**
  * Adds everything sealed while [budgetId] was locked, then publishes the key automation seals with next. Entries
  * sealed with an earlier key go in first; a password change makes a new key pair. Each entry's id becomes its
- * transaction's id, so one added before a crash is recognised and not added twice. While the budget is read-only the
- * entries stay sealed, to be added once it's unlocked.
+ * transaction's id, so one added before a crash is recognised and not added twice. One that can't be added stays sealed
+ * and is tried again next time. While the budget is read-only they all do.
  */
 suspend fun openSealedInbox(
     vaultDatabase: TandemDatabase,
@@ -123,24 +122,37 @@ suspend fun openSealedInbox(
     val keyring = InboxKeyring(vaultDatabase, budgetId)
     val writeLock = PreferenceWriteLock(mainDatabase)
     if (writeLock.reasonFor(budgetId) != null) {
-        InboxPublicKeys.publish(mainDatabase, budgetId, keyring.ensure(password))
-        return SealedInboxResult(0, emptyList(), 0)
+        val needed = SealedInbox(inbox, budgetId).keyIds()
+        InboxPublicKeys.publish(mainDatabase, budgetId, keyring.ensure(password, needed))
+        return SealedInboxResult(0, emptyList())
     }
     val preferences = AppPreferencesStore(mainDatabase).read()
     val reviewFirst = AutomationAccess.reviewFirst(preferences)
-    val failures = mutableListOf<AutomationException>()
+    val context = SealedContext(todayIso, reviewFirst, preferences, writeLock)
+    val held = mutableListOf<HeldEntry>()
     var added = 0
+    val sealed = SealedInbox(inbox, budgetId)
     val drain =
-        SealedInbox(inbox, budgetId).drain(keyring) { entry ->
+        sealed.drain(keyring) { entry, line ->
             try {
-                if (applySealedEntry(vaultDatabase, budgetId, entry, SealedContext(todayIso, reviewFirst, preferences, writeLock))) added++
+                when (applySealedEntry(vaultDatabase, budgetId, entry, context)) {
+                    SealedOutcome.ADDED -> true.also { added++ }
+                    SealedOutcome.THERE -> true
+                    SealedOutcome.UNREADABLE -> false.also { held += unreadableEntry(line, entry.entryId) }
+                }
             } catch (error: AutomationException) {
-                failures += error
+                if (error.code !in PASSING_ERRORS) held += heldEntry(line, entry, error)
+                false
             }
         }
-    InboxPublicKeys.publish(mainDatabase, budgetId, keyring.ensure(password))
-    return SealedInboxResult(added, failures, drain.unreadable)
+    InboxPublicKeys.publish(mainDatabase, budgetId, keyring.ensure(password, sealed.keyIds()))
+    return SealedInboxResult(added, held + drain.unreadable.map { unreadableEntry(it) })
 }
+
+private val PASSING_ERRORS =
+    setOf(AutomationErrorCode.SAVE_FAILED, AutomationErrorCode.READ_ONLY, AutomationErrorCode.BUDGET_LOCKED)
+
+private enum class SealedOutcome { ADDED, THERE, UNREADABLE }
 
 private class SealedContext(
     val todayIso: String,
@@ -154,7 +166,7 @@ private suspend fun applySealedEntry(
     budgetId: String,
     entry: OpenedEntry,
     context: SealedContext,
-): Boolean {
+): SealedOutcome {
     val preferences = context.preferences
     val transactionId = sealedTransactionId(entry.entryId)
     val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
@@ -162,8 +174,8 @@ private suspend fun applySealedEntry(
     val exists =
         ids.any { repository.findRecord(budgetId, TRANSACTION_RECORD, it) != null } ||
             repository.readPendingWritesFor(budgetId, TRANSACTION_RECORD, ids).isNotEmpty()
-    if (exists) return false
-    val payload = runCatching { Json.parseToJsonElement(entry.payload.decodeToString()) as? JsonObject }.getOrNull() ?: return false
+    if (exists) return SealedOutcome.THERE
+    val payload = sealedFields(entry) ?: return SealedOutcome.UNREADABLE
 
     fun text(name: String) = (payload[name] as? JsonPrimitive)?.contentOrNull
     val input =
@@ -185,17 +197,19 @@ private suspend fun applySealedEntry(
         source == WATCH_SOURCE &&
             input.category != null &&
             repository.findRecords(budgetId, CATEGORY_RECORD).matching(input.category) == null
-    return !addAutomatedTransaction(
-        database,
-        budgetId,
-        input,
-        source,
-        context.todayIso,
-        at,
-        transactionId,
-        context.reviewFirst || unknownCategory || (payload["review"] as? JsonPrimitive)?.booleanOrNull == true,
-        writeLock = context.writeLock,
-    ).repeated
+    val added =
+        addAutomatedTransaction(
+            database,
+            budgetId,
+            input,
+            source,
+            context.todayIso,
+            at,
+            transactionId,
+            context.reviewFirst || unknownCategory || (payload["review"] as? JsonPrimitive)?.booleanOrNull == true,
+            writeLock = context.writeLock,
+        )
+    return if (added.repeated) SealedOutcome.THERE else SealedOutcome.ADDED
 }
 
 /** What can be checked without the budget: an amount with its sign, an account, the date and cleared. */

@@ -29,6 +29,7 @@ import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.ownTransactionEdits
 import app.tandemforactual.data.store.textsNamedByWaitingWrites
 import app.tandemforactual.ui.core.SERVER_SWITCH_WAIT_MILLIS
+import app.tandemforactual.ui.core.automation.HeldEntry
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
@@ -179,6 +180,7 @@ internal class TandemMobileSession(
 
     /** The bound encrypted budget and the vault holding its inbox, set only once that vault is saved. */
     internal var sealedInboxSource: Pair<String, EncryptedBudgetVault>? = null
+    internal var heldEntries by mutableStateOf<Map<String, List<HeldEntry>>>(emptyMap())
 
     internal var encryptedStorageRequired by mutableStateOf<Set<String>>(emptySet())
 

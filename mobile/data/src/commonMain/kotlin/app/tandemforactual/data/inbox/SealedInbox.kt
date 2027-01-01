@@ -14,14 +14,17 @@ interface InboxFile {
 
     suspend fun lines(): List<String>
 
-    /** Empties the file once everything in it has been handled. */
-    suspend fun clear()
+    /**
+     * Takes exactly [handled] out, keeping every other line, ones appended meanwhile included. The file changes in one
+     * step, so a force-stop leaves either the old one or the new one.
+     */
+    suspend fun remove(handled: Set<String>)
 }
 
-/** What opening the inbox did: entries added, and entries that couldn't be opened and were dropped. */
+/** What opening the inbox did: entries added, and the lines that couldn't be opened, which stay in it. */
 data class InboxDrain(
     val applied: Int,
-    val unreadable: Int,
+    val unreadable: List<String>,
 )
 
 /**
@@ -38,13 +41,24 @@ class SealedInbox(
     suspend fun seal(
         publicKey: ByteArray,
         payload: ByteArray,
-    ): String =
-        lock.withLock {
-            val entryId = SealedBox.newEntryId()
-            val sealed = withContext(cryptoDispatcher) { SealedBox.seal(publicKey, budgetId, entryId, payload, kem) }
-            file.append(ENTRY + Base64.encode(sealed))
-            entryId
+    ): String = lock.withLock { SealedBox.newEntryId().also { append(publicKey, it, payload) } }
+
+    /**
+     * Moves what [keyring] opens to [target], sealed to [publicKey] under the same entry ids. An entry leaves this inbox
+     * only once it's saved there, so a stop on the way neither loses nor doubles it.
+     */
+    suspend fun moveTo(
+        target: SealedInbox,
+        publicKey: ByteArray,
+        keyring: InboxKeyring,
+    ): InboxDrain =
+        drain(keyring) { entry, _ ->
+            if (!target.holds(entry.entryId)) target.append(publicKey, entry.entryId, entry.payload)
+            true
         }
+
+    /** Deletes everything waiting for good. */
+    suspend fun discardAll() = lock.withLock { file.remove(file.lines().toSet()) }
 
     /** Takes back [entryId] before it's added; false when it isn't waiting any more. */
     suspend fun withdraw(entryId: String): Boolean =
@@ -57,21 +71,40 @@ class SealedInbox(
         }
 
     /**
-     * Opens every waiting entry with [keyring] and hands it to [apply], oldest first, each exactly once: an entry is
-     * marked only after [apply] returns, and [apply] must be idempotent by entry id, so a crash in between can't add it
-     * twice. If [apply] throws, or a hybrid entry waits for ML-KEM on this device, the inbox is kept for the next unlock.
+     * How many entries are still to be added, as far as that shows without their keys. [whenNone] runs before anything
+     * else can be sealed.
+     */
+    suspend fun waitingCount(whenNone: () -> Unit = {}): Int =
+        lock.withLock {
+            val lines = file.lines()
+            val withdrawn = withdrawnIn(lines)
+            val waiting = lines.count { it.startsWith(ENTRY) && headerOf(it)?.entryId !in withdrawn }
+            if (waiting == 0) whenNone()
+            waiting
+        }
+
+    /** Deletes one waiting [line] for good. */
+    suspend fun discard(line: String) = lock.withLock { file.remove(setOf(line)) }
+
+    /** The keys that waiting entries need, which a [keyring] must not drop. */
+    suspend fun keyIds(): Set<String> = lock.withLock { file.lines().mapNotNullTo(mutableSetOf()) { headerOf(it)?.keyId } }
+
+    /**
+     * Opens every waiting entry with [keyring] and hands it to [apply] with its line, oldest first. An entry is marked and
+     * leaves the inbox only when [apply] returns true, and [apply] must be idempotent by entry id, so a crash in between
+     * can't add it twice. Every other entry stays: refused, unreadable, or waiting for ML-KEM on this device.
      */
     suspend fun drain(
         keyring: InboxKeyring,
-        apply: suspend (OpenedEntry) -> Unit,
+        apply: suspend (OpenedEntry, String) -> Boolean,
     ): InboxDrain =
         lock.withLock {
             val lines = file.lines()
-            val withdrawn = lines.filter { it.startsWith(WITHDRAWN) }.map { it.removePrefix(WITHDRAWN) }.toSet()
+            val withdrawn = withdrawnIn(lines)
             val keys = keyring.keys().associateBy { it.keyId }
+            val kept = mutableSetOf<String>()
+            val unreadable = mutableListOf<String>()
             var applied = 0
-            var unreadable = 0
-            var waiting = false
             lines.filter { it.startsWith(ENTRY) }.forEach { line ->
                 val sealed = decode(line)
                 val header = sealed?.let(SealedBox::header)
@@ -80,20 +113,32 @@ class SealedInbox(
                     try {
                         sealed?.let { withContext(cryptoDispatcher) { open(keys[header?.keyId], it) } }
                     } catch (_: MlKemUnavailableException) {
-                        waiting = true
+                        kept += line
                         return@forEach
                     }
-                if (opened == null) {
-                    unreadable++
-                } else {
-                    apply(opened)
+                if (opened != null && apply(opened, line)) {
                     keyring.markApplied(opened.entryId)
                     applied++
+                } else {
+                    kept += line
+                    if (opened == null) unreadable += line
                 }
             }
-            if (!waiting) file.clear()
+            val handled = lines.toSet() - kept
+            if (handled.isNotEmpty()) file.remove(handled)
             InboxDrain(applied, unreadable)
         }
+
+    private suspend fun append(
+        publicKey: ByteArray,
+        entryId: String,
+        payload: ByteArray,
+    ) {
+        val sealed = withContext(cryptoDispatcher) { SealedBox.seal(publicKey, budgetId, entryId, payload, kem) }
+        file.append(ENTRY + Base64.encode(sealed))
+    }
+
+    private suspend fun holds(entryId: String): Boolean = file.lines().any { headerOf(it)?.entryId == entryId }
 
     private fun open(
         pair: InboxKeyPair?,
@@ -106,12 +151,16 @@ class SealedInbox(
                 null
             }
         }
-
-    private fun headerOf(line: String): SealedHeader? = decode(line)?.let(SealedBox::header)
-
-    private fun decode(line: String): ByteArray? =
-        line.takeIf { it.startsWith(ENTRY) }?.let { runCatching { Base64.decode(it.removePrefix(ENTRY)) }.getOrNull() }
 }
+
+private fun withdrawnIn(lines: List<String>): Set<String> =
+    lines.filter { it.startsWith(WITHDRAWN) }.map { it.removePrefix(WITHDRAWN) }.toSet()
+
+private fun headerOf(line: String): SealedHeader? = decode(line)?.let(SealedBox::header)
+
+@OptIn(ExperimentalEncodingApi::class)
+private fun decode(line: String): ByteArray? =
+    line.takeIf { it.startsWith(ENTRY) }?.let { runCatching { Base64.decode(it.removePrefix(ENTRY)) }.getOrNull() }
 
 private const val ENTRY = "e "
 private const val WITHDRAWN = "x "

@@ -13,10 +13,12 @@ import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.automation.HeldEntry
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetMutationReviewsFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
+import app.tandemforactual.ui.core.session.heldEntriesFor
 import app.tandemforactual.ui.core.session.waitingEditCount
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -33,8 +35,10 @@ internal data class SyncCenterWork(
     val extensionWaiting: List<PendingPlanningChange>,
     /** May be more than the edits listed here: what the app saved itself counts too. */
     val waitingCount: Int = transactionsWaiting.size + budgetMutations.size + schedulesWaiting.size + extensionWaiting.size,
+    /** Transactions automation saved while the budget was locked that couldn't be added. */
+    val heldEntries: List<HeldEntry> = emptyList(),
 ) {
-    val attentionCount = transactionsNeedingReview.size + budgetMutationReviews.size + schedulesNeedingReview.size
+    val attentionCount = transactionsNeedingReview.size + budgetMutationReviews.size + schedulesNeedingReview.size + heldEntries.size
 
     /** Work still to send, including edits whose result is unknown: every sync checks those again. */
     val hasUnsentWork: Boolean
@@ -79,5 +83,6 @@ internal fun syncCenterWork(
             .takeIf { mobileSession.planning.syncStatus != PlanningSyncStatus.OFF }
             .orEmpty(),
         waitingCount = mobileSession.waitingEditCount(state.selectedBudgetId),
+        heldEntries = mobileSession.heldEntriesFor(state.selectedBudgetId),
     )
 }

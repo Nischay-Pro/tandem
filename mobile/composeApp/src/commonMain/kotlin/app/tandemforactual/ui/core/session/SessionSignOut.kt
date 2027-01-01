@@ -174,8 +174,9 @@ private val signOutMessages =
 /** Why signing out and erasing can't start yet, or null when it can. */
 internal suspend fun TandemMobileSession.signOutBlocker(): UiText? {
     val others = budgetsKeptForOthers()
+    val waiting = others - abandonedBudgetIds
     return pendingWorkBlocker(signOutMessages, others)
-        ?: uiText(Res.string.session_sign_out_blocked_other_person).takeIf { hasUnsentChanges(others - abandonedBudgetIds) }
+        ?: uiText(Res.string.session_sign_out_blocked_other_person).takeIf { hasUnsentChanges(waiting, lockedEntries = false) }
 }
 
 /**

@@ -43,10 +43,10 @@ class SealedInboxTest {
             assertFalse(file.lines.joinToString().contains("first"))
 
             val seen = mutableListOf<String>()
-            assertEquals(InboxDrain(2, 0), inbox.drain(keyring) { seen += it.payload.decodeToString() })
+            assertEquals(InboxDrain(2, emptyList()), inbox.addAll(keyring) { seen += it.payload.decodeToString() })
             assertEquals(listOf("first", "second"), seen)
             assertTrue(keyring.isApplied(first) && keyring.isApplied(second))
-            assertEquals(InboxDrain(0, 0), inbox.drain(keyring) { seen += "again" })
+            assertEquals(InboxDrain(0, emptyList()), inbox.addAll(keyring) { seen += "again" })
             assertEquals(2, seen.size)
         }
 
@@ -54,16 +54,16 @@ class SealedInboxTest {
     fun aKillBetweenApplyAndMarkHandsTheSameEntryBackOnce() =
         runBlocking {
             val entry = inbox.seal(keyring.ensure(PASSWORD).publicKey, "kept".encodeToByteArray())
-            assertFailsWith<IllegalStateException> { inbox.drain(keyring) { error("killed") } }
+            assertFailsWith<IllegalStateException> { inbox.addAll(keyring) { error("killed") } }
             assertEquals(1, file.lines.size)
 
             val delivered = mutableListOf<String>()
-            inbox.drain(keyring) { delivered += it.entryId }
+            inbox.addAll(keyring) { delivered += it.entryId }
             assertEquals(listOf(entry), delivered)
 
             val marked = inbox.seal(keyring.ensure(PASSWORD).publicKey, "marked".encodeToByteArray())
             keyring.markApplied(marked)
-            assertEquals(InboxDrain(0, 0), inbox.drain(keyring) { delivered += it.entryId })
+            assertEquals(InboxDrain(0, emptyList()), inbox.addAll(keyring) { delivered += it.entryId })
             assertEquals(listOf(entry), delivered)
             assertTrue(file.lines.isEmpty())
         }
@@ -79,7 +79,7 @@ class SealedInboxTest {
             assertFalse(inbox.withdraw(undone))
             assertFalse(inbox.withdraw(SealedBox.newEntryId()))
             val seen = mutableListOf<String>()
-            assertEquals(InboxDrain(1, 0), inbox.drain(keyring) { seen += it.entryId })
+            assertEquals(InboxDrain(1, emptyList()), inbox.addAll(keyring) { seen += it.entryId })
             assertEquals(listOf(kept), seen)
             assertFalse(inbox.withdraw(kept))
         }
@@ -95,7 +95,7 @@ class SealedInboxTest {
             inbox.seal(after.publicKey, "new".encodeToByteArray())
 
             val seen = mutableListOf<String>()
-            inbox.drain(keyring) { seen += it.payload.decodeToString() }
+            inbox.addAll(keyring) { seen += it.payload.decodeToString() }
             assertEquals(listOf("old", "new"), seen)
             repeat(5) { keyring.ensure("password $it") }
             assertEquals(4, keyring.keys().size)
@@ -120,7 +120,7 @@ class SealedInboxTest {
             assertEquals(SealedBox.HYBRID_VERSION, sealedLines().last()[0])
 
             val seen = mutableListOf<String>()
-            assertEquals(InboxDrain(2, 0), inbox.drain(keyring) { seen += it.payload.decodeToString() })
+            assertEquals(InboxDrain(2, emptyList()), inbox.addAll(keyring) { seen += it.payload.decodeToString() })
             assertEquals(listOf("p384", "hybrid"), seen)
         }
 
@@ -133,17 +133,173 @@ class SealedInboxTest {
 
             val seen = mutableListOf<String>()
             val early = SealedInbox(file, BUDGET, null)
-            assertEquals(InboxDrain(1, 0), early.drain(InboxKeyring(vault, BUDGET, null)) { seen += it.payload.decodeToString() })
-            assertEquals(2, file.lines.size)
+            assertEquals(
+                InboxDrain(1, emptyList()),
+                early.addAll(InboxKeyring(vault, BUDGET, null)) { seen += it.payload.decodeToString() },
+            )
+            assertEquals(1, file.lines.size)
             assertTrue(keyring.isApplied(p384))
 
-            assertEquals(InboxDrain(1, 0), inbox.drain(keyring) { seen += it.payload.decodeToString() })
+            assertEquals(InboxDrain(1, emptyList()), inbox.addAll(keyring) { seen += it.payload.decodeToString() })
             assertEquals(listOf("p384", "hybrid"), seen)
             assertTrue(file.lines.isEmpty())
         }
 
     @Test
-    fun tamperedAndForeignEntriesAreDroppedUnread() =
+    fun aRefusedEntryStaysWhileTheOthersLeave() =
+        runBlocking {
+            val publicKey = keyring.ensure(PASSWORD).publicKey
+            val bad = inbox.seal(publicKey, "bad".encodeToByteArray())
+            val good = inbox.seal(publicKey, "good".encodeToByteArray())
+            val undone = inbox.seal(publicKey, "undone".encodeToByteArray())
+            inbox.withdraw(undone)
+            assertEquals(2, inbox.waitingCount())
+
+            assertEquals(InboxDrain(1, emptyList()), inbox.drain(keyring) { entry, _ -> entry.entryId == good })
+            assertEquals(1, file.lines.size)
+            assertEquals(1, inbox.waitingCount())
+            assertFalse(keyring.isApplied(bad))
+            assertEquals(InboxDrain(1, emptyList()), inbox.drain(keyring) { entry, _ -> entry.entryId == bad })
+            assertTrue(file.lines.isEmpty())
+        }
+
+    @Test
+    fun anEntrySealedWhileTheInboxIsOpenIsKept() =
+        runBlocking {
+            val publicKey = keyring.ensure(PASSWORD).publicKey
+            inbox.seal(publicKey, "first".encodeToByteArray())
+            // Another process appends past this one's lock.
+            inbox.drain(keyring) { _, line ->
+                file.append(line + "later")
+                true
+            }
+            assertEquals(1, file.lines.size)
+            assertTrue(file.lines.single().endsWith("later"))
+        }
+
+    @Test
+    fun aRewriteThatFailsLosesAndDoublesNothing() =
+        runBlocking {
+            val publicKey = keyring.ensure(PASSWORD).publicKey
+            inbox.seal(publicKey, "added".encodeToByteArray())
+            inbox.seal(publicKey, "kept".encodeToByteArray())
+            val seen = mutableListOf<String>()
+            val apply: suspend (OpenedEntry, String) -> Boolean = { entry, _ ->
+                val text = entry.payload.decodeToString()
+                seen += text
+                text == "added"
+            }
+            file.failing = true
+            assertFailsWith<IllegalStateException> { inbox.drain(keyring, apply) }
+            assertEquals(2, file.lines.size)
+
+            file.failing = false
+            inbox.drain(keyring, apply)
+            assertEquals(listOf("added", "kept", "kept"), seen)
+            assertEquals(1, file.lines.size)
+        }
+
+    @Test
+    fun keysThatWaitingEntriesNeedAreNeverDropped() =
+        runBlocking {
+            val first = keyring.ensure(PASSWORD)
+            inbox.seal(first.publicKey, "waiting".encodeToByteArray())
+            repeat(6) { keyring.ensure("password $it", inbox.keyIds()) }
+
+            assertTrue(first.keyId in keyring.keys().map { it.keyId })
+            assertEquals(5, keyring.keys().size)
+            val seen = mutableListOf<String>()
+            inbox.addAll(keyring) { seen += it.payload.decodeToString() }
+            assertEquals(listOf("waiting"), seen)
+        }
+
+    @Test
+    fun aReplacementVaultGetsTheKeysAndEachReportIsMadeOnce() =
+        runBlocking {
+            val pair = keyring.ensure(PASSWORD)
+            keyring.markApplied("done")
+            assertEquals(2, keyring.report(listOf("a", "b")))
+            assertEquals(0, keyring.report(listOf("a")))
+
+            val copy = InboxKeyring(main, BUDGET)
+            keyring.copyTo(main)
+            assertEquals(listOf(pair.keyId), copy.keys().map { it.keyId })
+            assertTrue(copy.isApplied("done"))
+            assertEquals(1, copy.report(listOf("a", "c")))
+        }
+
+    @Test
+    fun aMoveStoppedAnywhereNeitherLosesNorDoublesAnEntry() =
+        runBlocking {
+            for (stop in listOf("before the copy", "after the copy", "before leaving the old inbox")) {
+                val source = MemoryInboxFile()
+                val target = MemoryInboxFile()
+                val old = SealedInbox(source, BUDGET)
+                val next = SealedInbox(target, "next")
+                val oldKeys = InboxKeyring(database(), BUDGET)
+                val newKeys = InboxKeyring(database(), "next")
+                val id = old.seal(oldKeys.ensure(PASSWORD).publicKey, "moved".encodeToByteArray())
+                val publicKey = newKeys.ensure(PASSWORD).publicKey
+
+                target.failing = stop == "before the copy"
+                target.failingAfterAppend = stop == "after the copy"
+                source.failing = stop == "before leaving the old inbox"
+                assertFailsWith<IllegalStateException>(stop) { old.moveTo(next, publicKey, oldKeys) }
+                assertEquals(1, source.lines.size, stop)
+
+                target.failing = false
+                target.failingAfterAppend = false
+                source.failing = false
+                old.moveTo(next, publicKey, oldKeys)
+                assertTrue(source.lines.isEmpty(), stop)
+                assertEquals(1, target.lines.size, stop)
+                val seen = mutableListOf<String>()
+                next.addAll(newKeys) { seen += it.entryId }
+                assertEquals(listOf(id), seen, stop)
+            }
+        }
+
+    @Test
+    fun anEntryAddedBetweenTwoTriesOfAMoveIsNotAddedTwice() =
+        runBlocking {
+            val source = MemoryInboxFile()
+            val old = SealedInbox(source, "old")
+            val oldKeys = InboxKeyring(database(), "old")
+            old.seal(oldKeys.ensure(PASSWORD).publicKey, "moved".encodeToByteArray())
+            val publicKey = keyring.ensure(PASSWORD).publicKey
+            source.failing = true
+            assertFailsWith<IllegalStateException> { old.moveTo(inbox, publicKey, oldKeys) }
+            val seen = mutableListOf<String>()
+            inbox.addAll(keyring) { seen += it.entryId }
+
+            source.failing = false
+            old.moveTo(inbox, publicKey, oldKeys)
+            inbox.addAll(keyring) { seen += it.entryId }
+
+            assertEquals(1, seen.size)
+            assertTrue(source.lines.isEmpty() && file.lines.isEmpty())
+        }
+
+    @Test
+    fun whatFollowsAnEmptyInboxRunsOnlyWhenNothingWaits() =
+        runBlocking {
+            var runs = 0
+            inbox.waitingCount { runs++ }
+            inbox.seal(keyring.ensure(PASSWORD).publicKey, "waits".encodeToByteArray())
+            inbox.waitingCount { runs++ }
+            assertEquals(1, runs)
+        }
+
+    @Test
+    fun discardingEverythingEmptiesTheInbox() =
+        runBlocking {
+            inbox.seal(keyring.ensure(PASSWORD).publicKey, "gone".encodeToByteArray())
+            inbox.discardAll()
+            assertEquals(0, inbox.waitingCount())
+        }
+
+    @Test
+    fun tamperedAndForeignEntriesStayUnread() =
         runBlocking {
             val publicKey = keyring.ensure(PASSWORD).publicKey
             inbox.seal(publicKey, "good".encodeToByteArray())
@@ -157,7 +313,13 @@ class SealedInboxTest {
             file.append("something else")
 
             val seen = mutableListOf<String>()
-            assertEquals(InboxDrain(1, 4), inbox.drain(keyring) { seen += it.payload.decodeToString() })
+            val drain = inbox.addAll(keyring) { seen += it.payload.decodeToString() }
+            assertEquals(1, drain.applied)
+            assertEquals(4, drain.unreadable.size)
+            assertEquals(drain.unreadable, file.lines)
+            assertEquals(4, inbox.waitingCount())
+            drain.unreadable.forEach { inbox.discard(it) }
+            assertEquals(0, inbox.waitingCount())
             assertEquals(listOf("good"), seen)
         }
 
@@ -198,19 +360,32 @@ class SealedInboxTest {
             assertFalse(keyring.isApplied("1"))
         }
 
+    private suspend fun SealedInbox.addAll(
+        keyring: InboxKeyring,
+        seen: (OpenedEntry) -> Unit,
+    ) = drain(keyring) { entry, _ ->
+        seen(entry)
+        true
+    }
+
     private fun sealedLines(): List<ByteArray> = file.lines.map { Base64.decode(it.removePrefix("e ")) }
 
     private class MemoryInboxFile : InboxFile {
         val lines = mutableListOf<String>()
+        var failing = false
+        var failingAfterAppend = false
 
         override suspend fun append(line: String) {
+            check(!failing) { "killed" }
             lines += line
+            check(!failingAfterAppend) { "killed" }
         }
 
         override suspend fun lines(): List<String> = lines.toList()
 
-        override suspend fun clear() {
-            lines.clear()
+        override suspend fun remove(handled: Set<String>) {
+            check(!failing) { "killed" }
+            lines.removeAll(handled)
         }
     }
 

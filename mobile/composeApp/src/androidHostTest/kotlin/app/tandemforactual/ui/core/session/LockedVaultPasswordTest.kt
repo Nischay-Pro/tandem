@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.BudgetKeyWork
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.budgetWrites
@@ -83,6 +84,14 @@ class LockedVaultPasswordTest {
 
             assertEquals(EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD, session.unlockEncryptedBudget(vault, "budget-1", RIGHT))
             assertNull(session.boundEncryptedBudgetId)
+            assertEquals(0, vault.created)
+        }
+
+    @Test
+    fun aVaultHoldingOnlySavedTransactionsIsKeptLikeOneWithUnsentEdits() =
+        withVault(vaultPassword = "other") { session, vault, _ ->
+            vault.waiting = listOf("e c2F2ZWQ=")
+            assertEquals(EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD, session.unlockEncryptedBudget(vault, "budget-1", RIGHT))
             assertEquals(0, vault.created)
         }
 
@@ -256,7 +265,17 @@ class LockedVaultPasswordTest {
         var failsAfterChange = false
         var saves = true
         val setAside = mutableListOf<String>()
+        var waiting = emptyList<String>()
         private var failsNextOpen = false
+
+        override fun inboxFile(budgetId: String): InboxFile =
+            object : InboxFile {
+                override suspend fun append(line: String) = Unit
+
+                override suspend fun lines() = waiting
+
+                override suspend fun remove(handled: Set<String>) = Unit
+            }
 
         override fun hasStore(budgetId: String) = true
 

@@ -142,16 +142,22 @@ internal suspend fun TandemMobileSession.eraseBudgets(
 }
 
 /** The budgets among [budgetIds] with changes their server lacks, waiting to be sent or already applied to their copy here. */
-internal suspend fun TandemMobileSession.budgetsWithUnsentChanges(budgetIds: Set<String>): Set<String> {
+internal suspend fun TandemMobileSession.budgetsWithUnsentChanges(
+    budgetIds: Set<String>,
+    lockedEntries: Boolean = true,
+): Set<String> {
     val waiting =
         budgetQueue.budgetReorderQueue.moves.map { it.budgetId } +
             listOfNotNull(mainStorage?.repository, repository).flatMap { it.budgetsWithUnresolvedWrites() } +
             vaultsWithUnsentEdits()
-    return (budgetIds intersect waiting.toSet()) + changedCopies(budgetIds).waiting
+    val sealable = if (lockedEntries) budgetIds else budgetIds intersect setOfNotNull(boundEncryptedBudgetId)
+    return (budgetIds intersect waiting.toSet()) + changedCopies(budgetIds).waiting + budgetsWithSealedEntries(sealable)
 }
 
-internal suspend fun TandemMobileSession.hasUnsentChanges(budgetIds: Set<String>): Boolean =
-    budgetsWithUnsentChanges(budgetIds).isNotEmpty()
+internal suspend fun TandemMobileSession.hasUnsentChanges(
+    budgetIds: Set<String>,
+    lockedEntries: Boolean = true,
+): Boolean = budgetsWithUnsentChanges(budgetIds, lockedEntries).isNotEmpty()
 
 /** A sign-in that worked answers every earlier "sign in again", so those go until a sync says otherwise. */
 internal fun TandemMobileSession.clearSignInFailures() {

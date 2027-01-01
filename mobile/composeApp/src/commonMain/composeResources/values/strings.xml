@@ -610,10 +610,18 @@
     <string name="auth_open_without_copy_confirm">Open without it</string>
     <string name="auth_open_without_copy_dismiss">Go back</string>
     <string name="auth_open_without_copy_message">Tandem downloads %1$s again from Actual. Changes that weren’t sent, and goals and plans saved only in this device’s old copy, won’t be in it. Tandem keeps the old copy on this device, locked, but can’t open it for you later. It’s deleted if you remove this budget or erase Tandem’s data.</string>
+    <plurals name="auth_open_without_copy_saved">
+        <item quantity="one">%1$d saved transaction waiting here can’t be read afterwards.</item>
+        <item quantity="other">%1$d saved transactions waiting here can’t be read afterwards.</item>
+    </plurals>
     <string name="auth_open_without_copy_title">Open without the old copy?</string>
     <string name="auth_other_password">Other password</string>
     <string name="auth_other_password_needed">That password works for %1$s. Enter the older one to keep unsent changes.</string>
     <string name="auth_other_password_needed_plans">That password works for %1$s. Enter the older one to keep plans saved only here.</string>
+    <plurals name="auth_other_password_needed_saved">
+        <item quantity="one">That password works for %1$s. Enter the older one to keep %2$d saved transaction waiting here.</item>
+        <item quantity="other">That password works for %1$s. Enter the older one to keep %2$d saved transactions waiting here.</item>
+    </plurals>
     <string name="auth_other_password_wrong">That doesn’t open this copy. Try another.</string>
     <string name="auth_password_check_failed">Tandem couldn’t check that password with Actual. Try again.</string>
     <string name="auth_password_rejected_changes_kept">Wrong password. Changes waiting on this device are kept.</string>
@@ -792,15 +800,12 @@
     <string name="automation_sample_unavailable">Not available with sample data</string>
     <string name="automation_save_failed">Tandem couldn’t save the transaction on this device. Try again.</string>
     <string name="automation_save_failed_open">Tandem couldn’t save the transaction on this device. Open Tandem and try again.</string>
-    <plurals name="automation_sealed_add_failed">
-        <item quantity="one">Tandem couldn’t add %1$d transaction saved while this budget was locked. %2$s</item>
-        <item quantity="other">Tandem couldn’t add %1$d transactions saved while this budget was locked. %2$s</item>
+    <plurals name="automation_sealed_held">
+        <item quantity="one">%1$d transaction saved while this budget was locked wasn’t added. It’s waiting under Needs review in Sync Center.</item>
+        <item quantity="other">%1$d transactions saved while this budget was locked weren’t added. They’re waiting under Needs review in Sync Center.</item>
     </plurals>
     <string name="automation_sealed_locked">This encrypted budget is locked. Open Tandem and unlock it once so automation apps can save to it.</string>
-    <plurals name="automation_sealed_unreadable">
-        <item quantity="one">Tandem couldn’t read %1$d transaction saved while this budget was locked. Add them again.</item>
-        <item quantity="other">Tandem couldn’t read %1$d transactions saved while this budget was locked. Add them again.</item>
-    </plurals>
+    <string name="automation_sealed_unreadable">Tandem can’t read this saved transaction. Discard it, then add it again.</string>
     <string name="automation_setup_offers">What Tandem offers</string>
     <string name="automation_setup_shortcuts_open">Open the Shortcuts app and make a new shortcut</string>
     <string name="automation_setup_shortcuts_search">Search for Tandem and add its actions</string>
@@ -1983,6 +1988,19 @@
     <string name="discard_changes_dismiss">Keep editing</string>
     <string name="discard_changes_message">The changes you made here haven’t been saved and will be lost.</string>
     <string name="discard_changes_title">Discard changes?</string>
+    <plurals name="earlier_copy_entries">
+        <item quantity="one">%1$d saved transaction from before the reset of %2$s isn’t added yet. If opening that budget doesn’t add it, only Discard helps.</item>
+        <item quantity="other">%1$d saved transactions from before the reset of %2$s aren’t added yet. If opening that budget doesn’t add them, only Discard helps.</item>
+    </plurals>
+    <plurals name="earlier_copy_entries_discard_message">
+        <item quantity="one">%1$d saved transaction will be deleted for good.</item>
+        <item quantity="other">%1$d saved transactions will be deleted for good.</item>
+    </plurals>
+    <string name="earlier_copy_entries_discard_title">Discard saved transactions?</string>
+    <plurals name="earlier_copy_entries_locked">
+        <item quantity="one">%1$d saved transaction for %2$s is locked with its old password. Set that password again in Actual to get it back.</item>
+        <item quantity="other">%1$d saved transactions for %2$s are locked with its old password. Set that password again in Actual to get them back.</item>
+    </plurals>
     <string name="earlier_copy_keep">Keep</string>
     <string name="earlier_copy_kept">An unencrypted old copy of %1$s is on this device.</string>
     <string name="earlier_copy_maybe_unsent">An unencrypted old copy of %1$s is on this device. It may have unsent changes.</string>
@@ -3476,6 +3494,10 @@
     <string name="plans_at_risk_message">Signing in to %1$s erases the budgets saved here from another server or address. Changes, goals, debts and other plans that haven’t synced anywhere else would be deleted for good.</string>
     <string name="plans_at_risk_old_copy">%1$s has an old copy on this device that Tandem can’t open. It’s deleted too.</string>
     <string name="plans_at_risk_other_sign_in">Budgets saved here under another sign-in may have plans or unsent changes too. Check with whoever saved them before you continue.</string>
+    <plurals name="plans_at_risk_sealed">
+        <item quantity="one">%1$d saved transaction is waiting in a locked budget. It’s deleted too.</item>
+        <item quantity="other">%1$d saved transactions are waiting in a locked budget. They’re deleted too.</item>
+    </plurals>
     <string name="plans_at_risk_some_changes">Some changes may be saved only on this device and would be deleted for good. If you can, cancel and sync first.</string>
     <string name="plans_at_risk_some_earlier_copy">A budget has an earlier copy that Download again set aside. It may hold changes Actual never got, and it’s deleted too.</string>
     <string name="plans_at_risk_some_old_copy">An encrypted budget has an old copy on this device that Tandem can’t open. It’s deleted too.</string>
@@ -6484,6 +6506,10 @@
     <string name="sync_field_date">Date</string>
     <string name="sync_field_notes">Notes</string>
     <string name="sync_field_payee">Payee</string>
+    <string name="sync_held_discard">Discard</string>
+    <string name="sync_held_keep">Keep</string>
+    <string name="sync_held_retry">Tries again at the next sync. If you add it yourself, discard this.</string>
+    <string name="sync_held_status">Not added</string>
     <string name="sync_history_a_category">a category</string>
     <string name="sync_history_a_transaction">a transaction</string>
     <string name="sync_history_added">Added %1$s</string>

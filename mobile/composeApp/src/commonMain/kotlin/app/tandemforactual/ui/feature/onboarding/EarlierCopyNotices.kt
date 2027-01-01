@@ -8,12 +8,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BudgetNeed
 import app.tandemforactual.ui.core.session.EarlierCopy
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.VaultPlans
 import app.tandemforactual.ui.core.session.closeEarlierCopyQuestion
+import app.tandemforactual.ui.core.session.discardStrandedEntries
 import app.tandemforactual.ui.core.session.markedEarlierCopies
 import app.tandemforactual.ui.core.session.startKeepingEarlierCopy
 import app.tandemforactual.ui.core.session.startRemovingEarlierCopy
@@ -23,6 +25,10 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.openLayerCount
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.earlier_copy_entries
+import app.tandemforactual.ui.generated.resources.earlier_copy_entries_discard_message
+import app.tandemforactual.ui.generated.resources.earlier_copy_entries_discard_title
+import app.tandemforactual.ui.generated.resources.earlier_copy_entries_locked
 import app.tandemforactual.ui.generated.resources.earlier_copy_keep
 import app.tandemforactual.ui.generated.resources.earlier_copy_kept
 import app.tandemforactual.ui.generated.resources.earlier_copy_maybe_unsent
@@ -38,7 +44,11 @@ import app.tandemforactual.ui.generated.resources.earlier_copy_vault_locked
 import app.tandemforactual.ui.generated.resources.earlier_copy_vault_plans
 import app.tandemforactual.ui.generated.resources.local_data_remove_confirm
 import app.tandemforactual.ui.generated.resources.local_data_this_budget
+import app.tandemforactual.ui.generated.resources.sync_held_discard
+import app.tandemforactual.ui.generated.resources.sync_held_keep
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Asks about an old unencrypted copy once [quietScreen] shows no sheet or dialog to interrupt. */
@@ -93,7 +103,9 @@ internal fun KeptCopyNotices(mobileSession: TandemMobileSession) {
         mobileSession.earlierCopies.marks,
     ) { value = mobileSession.markedEarlierCopies() + mobileSession.strandedVaultPlans() }
     var asking by remember { mutableStateOf<EarlierCopy?>(null) }
-    copies.forEach { copy ->
+    val (stranded, others) = copies.partition { it.waiting > 0 }
+    stranded.forEach { StrandedEntriesNotice(mobileSession, it) }
+    others.forEach { copy ->
         val failed = copy.need == null && copy.budgetId in mobileSession.earlierCopies.failed
         val name = copy.name.ifEmpty { stringResource(Res.string.local_data_this_budget) }
         InlineMessage(
@@ -104,6 +116,38 @@ internal fun KeptCopyNotices(mobileSession: TandemMobileSession) {
         )
     }
     asking?.let { EarlierCopyChoice(mobileSession, it, asked = false, onClose = { asking = null }) }
+}
+
+/** How many saved transactions a reset left behind and what brings them back, with a way to give them up. */
+@Composable
+private fun StrandedEntriesNotice(
+    mobileSession: TandemMobileSession,
+    copy: EarlierCopy,
+) {
+    var asking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val name = copy.name.ifEmpty { stringResource(Res.string.local_data_this_budget) }
+    val message = if (copy.locked) Res.plurals.earlier_copy_entries_locked else Res.plurals.earlier_copy_entries
+    InlineMessage(
+        pluralStringResource(message, copy.waiting, copy.waiting, name),
+        InlineMessageKind.WARNING,
+        actionLabel = stringResource(Res.string.sync_held_discard),
+        onAction = { asking = true },
+    )
+    if (asking) {
+        DestructiveConfirmationDialog(
+            title = stringResource(Res.string.earlier_copy_entries_discard_title),
+            message = pluralStringResource(Res.plurals.earlier_copy_entries_discard_message, copy.waiting, copy.waiting),
+            confirmLabel = stringResource(Res.string.sync_held_discard),
+            dismissLabel = stringResource(Res.string.sync_held_keep),
+            preferDismiss = true,
+            onDismissRequest = { asking = false },
+            onConfirm = {
+                asking = false
+                scope.launch { mobileSession.discardStrandedEntries(copy.budgetId) }
+            },
+        )
+    }
 }
 
 private val EarlierCopy.removable: Boolean get() = need == null && vaultPlans == null

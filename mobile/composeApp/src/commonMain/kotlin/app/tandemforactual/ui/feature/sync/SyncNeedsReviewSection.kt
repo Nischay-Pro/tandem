@@ -179,6 +179,7 @@ internal fun SyncNeedsReviewSection(
             navigation,
             liveBudgetMonth,
         )
+        HeldEntryRows(work.heldEntries, work.attentionCount > work.heldEntries.size, state, mobileSession)
     }
 }
 
@@ -212,7 +213,7 @@ private fun BudgetMutationReviewRows(
 }
 
 @Composable
-private fun SyncChangeRow(
+internal fun SyncChangeRow(
     title: String,
     summary: String,
     status: String,

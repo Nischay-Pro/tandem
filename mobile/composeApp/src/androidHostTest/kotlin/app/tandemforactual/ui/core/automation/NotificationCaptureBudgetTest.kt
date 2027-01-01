@@ -148,8 +148,8 @@ class NotificationCaptureBudgetTest {
 
         override suspend fun lines(): List<String> = lines.toList()
 
-        override suspend fun clear() {
-            lines.clear()
+        override suspend fun remove(handled: Set<String>) {
+            lines.removeAll(handled)
         }
     }
 }

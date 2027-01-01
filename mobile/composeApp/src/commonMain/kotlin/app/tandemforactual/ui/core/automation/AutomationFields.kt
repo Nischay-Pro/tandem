@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.learnPayeeBoilerplate
 import app.tandemforactual.ui.core.CLOSED_FIELD
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
+import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.state.booleanValue
@@ -30,7 +31,7 @@ internal fun automationAccount(
     val name = text ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
     val account =
         accounts.matching(name)
-            ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_unknown, name))
+            ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_unknown, named(name)))
     return openAccount(account, name)
 }
 
@@ -39,7 +40,8 @@ private fun openAccount(
     name: String,
 ): BudgetRecordEntity {
     if (account.recordBody()?.booleanValue(CLOSED_FIELD) == true) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_closed, account.recordName() ?: name))
+        val shown = named(account.recordName() ?: name)
+        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_closed, shown))
     }
     return account
 }
@@ -82,7 +84,7 @@ internal fun transferPayee(
     return payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue(TRANSFER_ACCT_COLUMN) == destination.recordId }
         ?: throw AutomationException(
             AutomationErrorCode.ACCOUNT,
-            uiText(Res.string.automation_transfer_unknown, destination.recordName() ?: destination.recordId),
+            uiText(Res.string.automation_transfer_unknown, named(destination.recordName() ?: destination.recordId)),
         )
 }
 

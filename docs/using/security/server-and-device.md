@@ -51,6 +51,8 @@ Tandem checks what erasing would lose before **Erase** is enabled:
 - **Budgets under another sign-in have unsynced changes. Their owner must sync or remove them.**
 - **Couldn't verify pending changes. Try again before signing out.**
 
+Tandem warns you, but lets you erase, when [saved transactions](../automations/encrypted-budgets.md#when-a-saved-transaction-cant-be-added) are waiting in a locked budget. It says how many are deleted.
+
 Tandem warns you, but lets you erase, when a saved budget has changes Actual never got and no current sign-in owns it, because nobody can send them any more.
 
 It also warns, but lets you erase, when some changes may be saved only on this device: a budget's copy can't be read, hasn't synced since an update, or belongs to a budget that's gone from the server.

@@ -10,6 +10,9 @@
   <string name="notification_automation_saved_title">Transaction saved</string>
   <string name="notification_bank_sync_failed">Couldn’t download new bank transactions. Open Tandem and sync your banks.</string>
   <string name="notification_bank_sync_failed_title">Bank sync needs attention</string>
+  <string name="notification_capture_failed">Tandem couldn’t save a payment from a bank notification. Add it by hand.</string>
+  <string name="notification_capture_failed_details">%1$s Add this payment by hand: %2$s</string>
+  <string name="notification_capture_failed_title">Payment not added</string>
   <string name="notification_capture_service">Tandem payment notifications</string>
   <string name="notification_channel_automation">Added by automation apps</string>
   <string name="notification_channel_automation_description">Each transaction an app such as Tasker adds, with Undo</string>
