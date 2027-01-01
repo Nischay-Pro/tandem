@@ -163,22 +163,34 @@ object AutomaticBackups {
         sealed: Boolean,
     ): String = "$FILE_PREFIX${stem(budgetName, budgetId)}-$stamp.${if (sealed) "tandembackup" else "zip"}"
 
-    /** This budget's ID-scoped backups, under any name it has had, beyond the newest [keep], plus its partial copies. */
+    /**
+     * This budget's ID-scoped backups, under any name it has had, beyond the newest [keep], plus its partial copies.
+     * [written], the backup just made, is one of those kept. Ones dated after it stay too: a clock differs, on this
+     * device or another, so their age can't be told.
+     */
     fun toDelete(
         names: List<String>,
         budgetId: String,
         keep: Int,
+        written: String,
     ): List<String> {
         // Only files named with this budget's ID are trimmed; anything else in the folder is left untouched.
         val backup =
             Regex(
                 """${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\d{4}-\d{2}-\d{2}-\d{4}(?:-\d+)?)\.(zip|tandembackup)""",
             )
+        val made =
+            backup
+                .matchEntire(written)
+                ?.groupValues
+                ?.get(1)
+                .orEmpty()
         val finished =
             names
                 .mapNotNull { name -> backup.matchEntire(name)?.let { name to it.groupValues[1] } }
+                .filter { (name, stamp) -> name != written && stamp <= made }
                 .sortedByDescending { it.second }
-                .drop(keep)
+                .drop((keep - 1).coerceAtLeast(0))
                 .map { it.first }
         val partial = names.filter { it.endsWith(PARTIAL_SUFFIX) && backup.matches(it.removeSuffix(PARTIAL_SUFFIX)) }
         return finished + partial

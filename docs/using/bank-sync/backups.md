@@ -36,7 +36,7 @@ If it can't, Tandem says why, for example:
 
 Tandem makes the first backup within seconds of turning backups on and choosing a folder, and again when you change the folder. After that the status says _Next backup after_ a date, or _soon_ while a new folder is waiting for its first copy. The page updates by itself when a backup finishes.
 
-Tandem keeps the newest seven backups of each budget in the folder and deletes older ones. It writes each file under a temporary name first, so a half-written backup never looks complete.
+Tandem keeps the newest seven backups of each budget in the folder and deletes older ones. It never deletes the backup it has just made, or one dated later than that, as from a device whose clock is ahead, so the folder can sometimes hold more than seven. It writes each file under a temporary name first, so a half-written backup never looks complete.
 
 Automatic backups are made from the copy of the budget on this device, without contacting your Actual server. If that copy hasn't synced in a day or more, the status says _Backed up the budget as last synced_ and the date. They back up the budget that's open in Tandem.
 

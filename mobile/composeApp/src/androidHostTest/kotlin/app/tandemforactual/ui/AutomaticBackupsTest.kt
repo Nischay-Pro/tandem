@@ -51,7 +51,7 @@ class AutomaticBackupsTest {
         assertEquals("$stem-4.zip", unusedBackupName(name, listOf(name, "$stem-3.zip.partial")))
         val numbered = AutomaticBackups.fileName("Home", "a", "2026-12-31-0900", sealed = false)
         val second = unusedBackupName(numbered, listOf(numbered))
-        assertEquals(listOf(numbered), AutomaticBackups.toDelete(listOf(numbered, second), "a", keep = 1))
+        assertEquals(listOf(numbered), AutomaticBackups.toDelete(listOf(numbered, second), "a", keep = 1, written = second))
     }
 
     @Test
@@ -115,9 +115,9 @@ class AutomaticBackupsTest {
             )
         assertEquals(
             listOf("tandem-backup-our-home-9ba332f2-2026-11-20-0900.zip"),
-            AutomaticBackups.toDelete(names, "id-1", keep = 2),
+            AutomaticBackups.toDelete(names, "id-1", keep = 2, written = names[2]),
         )
-        assertEquals(emptyList(), AutomaticBackups.toDelete(names, "id-1", keep = 7))
+        assertEquals(emptyList(), AutomaticBackups.toDelete(names, "id-1", keep = 7, written = names[2]))
     }
 
     @Test
@@ -135,7 +135,7 @@ class AutomaticBackupsTest {
                 "tandem-backup-home-office-2026-11-25-0900.zip",
                 "tandem-backup-home-2026-11-24-0900-copy.zip",
             )
-        val delete = AutomaticBackups.toDelete(names, "a", keep = 1)
+        val delete = AutomaticBackups.toDelete(names, "a", keep = 1, written = newestSelected)
         assertEquals(listOf(olderSelected), delete)
         assertFalse(otherBudget in delete)
         assertFalse(unscoped in delete)
@@ -150,8 +150,8 @@ class AutomaticBackupsTest {
         assertNotEquals(firstNew, secondNew)
         val names = listOf(firstOld, firstNew, secondOld, secondNew)
 
-        assertEquals(listOf(firstOld), AutomaticBackups.toDelete(names, "budget-a", keep = 1))
-        assertEquals(listOf(secondOld), AutomaticBackups.toDelete(names, "budget-b", keep = 1))
+        assertEquals(listOf(firstOld), AutomaticBackups.toDelete(names, "budget-a", keep = 1, written = firstNew))
+        assertEquals(listOf(secondOld), AutomaticBackups.toDelete(names, "budget-b", keep = 1, written = secondNew))
     }
 
     @Test
@@ -161,9 +161,11 @@ class AutomaticBackupsTest {
         val firstName = AutomaticBackups.fileName(first, "budget-a", "2026-11-24-0930", sealed = false)
         val secondName = AutomaticBackups.fileName(second, "budget-b", "2026-11-25-0930", sealed = false)
         assertEquals(firstName, AutomaticBackups.fileName(first, "budget-a", "2026-11-24-0930", sealed = false))
-        val names = listOf(firstName, secondName)
-        assertEquals(listOf(firstName), AutomaticBackups.toDelete(names, "budget-a", keep = 0))
-        assertEquals(listOf(secondName), AutomaticBackups.toDelete(names, "budget-b", keep = 0))
+        val newer = AutomaticBackups.fileName(first, "budget-a", "2026-11-26-0930", sealed = false)
+        val newerSecond = AutomaticBackups.fileName(second, "budget-b", "2026-11-26-0930", sealed = false)
+        val names = listOf(firstName, secondName, newer, newerSecond)
+        assertEquals(listOf(firstName), AutomaticBackups.toDelete(names, "budget-a", keep = 1, written = newer))
+        assertEquals(listOf(secondName), AutomaticBackups.toDelete(names, "budget-b", keep = 1, written = newerSecond))
     }
 
     @Test
@@ -173,7 +175,7 @@ class AutomaticBackupsTest {
         val newest = AutomaticBackups.fileName("Apartment", "a", "2026-11-24-0900", sealed = true)
         val otherBudget = AutomaticBackups.fileName("Home", "b", "2026-11-19-0900", sealed = false)
         val names = listOf(newest, oldest, otherBudget, renamedOlder)
-        assertEquals(listOf(renamedOlder, oldest), AutomaticBackups.toDelete(names, "a", keep = 1))
+        assertEquals(listOf(renamedOlder, oldest), AutomaticBackups.toDelete(names, "a", keep = 1, written = newest))
     }
 
     @Test
@@ -189,8 +191,20 @@ class AutomaticBackupsTest {
             )
         assertEquals(
             listOf(backup("2026-11-26-0900") + ".partial", backup("2026-11-26-0910") + ".partial"),
-            AutomaticBackups.toDelete(names, "a", keep = 2),
+            AutomaticBackups.toDelete(names, "a", keep = 2, written = backup("2026-11-22-0900")),
         )
+    }
+
+    @Test
+    fun neverDeletesTheBackupJustMadeWhenOthersAreDatedLater() {
+        fun backup(stamp: String) = AutomaticBackups.fileName("Home", "a", stamp, sealed = false)
+        val ahead = (1..7).map { backup("2027-11-0$it-0900") }
+        val made = backup("2026-11-20-0900")
+        assertEquals(emptyList(), AutomaticBackups.toDelete(ahead + made, "a", keep = 7, written = made))
+
+        // Its own older ones are still trimmed, and the ones dated later stay.
+        val older = backup("2026-11-19-0900")
+        assertEquals(listOf(older), AutomaticBackups.toDelete(ahead + older + made, "a", keep = 1, written = made))
     }
 
     @Test
