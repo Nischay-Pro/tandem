@@ -5,11 +5,10 @@ import app.tandemforactual.api.client.DirectBudgetSyncRemote
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.TrustedCertificates
+import app.tandemforactual.api.client.backgroundBudget
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.forgetSession
-import app.tandemforactual.api.client.listBudgets
 import app.tandemforactual.api.client.openAheadOfSync
-import app.tandemforactual.api.client.restoreBackgroundSession
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.api.client.storedSessionIsActive
 import app.tandemforactual.api.client.withExclusiveSession
@@ -177,12 +176,7 @@ private class BackgroundSyncRun(
                 writeLock = PreferenceWriteLock(database),
             )
         apiClient = sessionClient
-        val budget =
-            sessionClient
-                .restoreBackgroundSession(storedSession)
-                ?.takeIf { budgetId in it.budgetIds }
-                ?.let { sessionClient.listBudgets().firstOrNull { budget -> budget.budgetId == budgetId } }
-        if (budget == null) return skipped()
+        val budget = sessionClient.backgroundBudget(storedSession, budgetId) ?: return skipped()
         val choices =
             SyncAlertChoices(
                 AlertKind.OVERSPENDING in policy.enabled,
