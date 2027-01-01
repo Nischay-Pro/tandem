@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -23,6 +24,7 @@ import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.dropUnlock
+import app.tandemforactual.ui.core.session.sealedWaitingCount
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.UnlockWait
 import app.tandemforactual.ui.core.ui.BiometricPasswordCheckbox
@@ -35,6 +37,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_budget_encrypted_enter_password
 import app.tandemforactual.ui.generated.resources.auth_other_password_needed
 import app.tandemforactual.ui.generated.resources.auth_other_password_needed_plans
+import app.tandemforactual.ui.generated.resources.auth_other_password_needed_saved
 import app.tandemforactual.ui.generated.resources.auth_prompt_speed_up_unlocking
 import app.tandemforactual.ui.generated.resources.auth_prompt_unlock_budget
 import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
@@ -56,6 +59,7 @@ import com.composables.icons.lucide.FingerprintPattern
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -98,6 +102,7 @@ internal fun EncryptedBudgetUnlock(
             LocalBackgroundBudgetKeyStore.current,
         )
     DropUnlockAtLock(mobileSession, budgetId, lockState, form, progress)
+    val waiting by produceState(0, budgetId, form.provenPassword) { value = mobileSession.sealedWaitingCount(budgetId) }
     LaunchedEffect(budgetId, appInForeground) {
         if (form.hasStoredPassword && !form.usePassword && appInForeground) unlocker.unlockWithBiometrics()
     }
@@ -105,7 +110,7 @@ internal fun EncryptedBudgetUnlock(
     LockScaffold(
         if (form.usePassword) Lucide.LockKeyhole else Lucide.FingerprintPattern,
         stringResource(Res.string.setup_unlock_your_budget),
-        unlockDetail(form, state.selectedBudget, biometric),
+        unlockDetail(form, state.selectedBudget, biometric, waiting),
         rejections = form.rejections,
     ) {
         if (form.provenPassword != null && vault != null) {
@@ -113,7 +118,7 @@ internal fun EncryptedBudgetUnlock(
                 ReplacedVaultUnlocker(state, mobileSession, authenticator, vault, lockState, form, progress, scope, prompts.unlock) {
                     unlocker.rememberChoice(it, fromBiometrics = false)
                 }
-            ReplacedVaultForm(form, progress.checking, waitSeconds, state.selectedBudget, replaced)
+            ReplacedVaultForm(form, progress.checking, waitSeconds, state.selectedBudget, waiting, replaced)
         } else if (form.usePassword) {
             PasswordUnlockForm(form, progress.checking, canUseBiometrics, waitSeconds) {
                 unlocker.submit(form.password, fromBiometrics = false)
@@ -150,6 +155,7 @@ private fun unlockDetail(
     form: EncryptedBudgetUnlockForm,
     budgetName: String,
     biometric: String,
+    waiting: Int,
 ): String =
     when {
         form.provenPassword == null && form.usePassword -> {
@@ -158,6 +164,10 @@ private fun unlockDetail(
 
         form.provenPassword == null -> {
             stringResource(Res.string.lock_budget_use_biometrics, budgetName, biometric)
+        }
+
+        waiting > 0 -> {
+            pluralStringResource(Res.plurals.auth_other_password_needed_saved, waiting, budgetName, waiting)
         }
 
         form.vaultHasUnsentEdits -> {

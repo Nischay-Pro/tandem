@@ -86,7 +86,8 @@ internal suspend fun TandemMobileSession.budgetsWithUnsentWork(ignoring: Set<Str
     val waiting =
         budgetQueue.budgetReorderQueue.moves.map { it.budgetId } +
             listOfNotNull(mainStorage, budgetStorage).flatMap { it.repository.budgetsWithUnresolvedWrites() } +
-            changedCopies(localBudgetIdsOnDevice() + budgetServerMap().keys - ignoring).waiting
+            changedCopies(localBudgetIdsOnDevice() + budgetServerMap().keys - ignoring).waiting +
+            budgetsWithSealedEntries(setOfNotNull(boundEncryptedBudgetId))
     return waiting.toSet() - ignoring
 }
 

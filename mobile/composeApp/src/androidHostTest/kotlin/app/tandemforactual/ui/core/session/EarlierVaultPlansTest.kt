@@ -9,22 +9,34 @@ import androidx.room3.Room
 import androidx.room3.useWriterConnection
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.createBudgetCategory
+import app.tandemforactual.api.client.createBudgetCategoryGroup
+import app.tandemforactual.api.client.moveMoneyBetweenCategories
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.AndroidActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.planning.PRIVATE
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.UnlockedWriteLock
+import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.completeBudgetMutation
 import app.tandemforactual.ui.core.FILE_HAS_RESET_ERROR_CODE
+import app.tandemforactual.ui.core.automation.AutomationTransactionInput
+import app.tandemforactual.ui.core.automation.sealAutomatedTransaction
+import app.tandemforactual.ui.core.session.budget.persistBudgetReorderQueueMutation
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.onboarding.KeptCopyNotices
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -48,6 +60,8 @@ private val STRANDED = listOf(BEFORE)
 private const val GIVE_PASSWORD = "To get plans from before the reset of Home back, give it its old password again in Actual."
 private const val LOCKED = "Plans from before the reset of Home are locked with its old password."
 private const val LEFT = "Some plans or receipt photos from before the reset of Home didn’t move."
+private const val ENTRIES_LOCKED =
+    "2 saved transactions for Home are locked with its old password. Set that password again in Actual to get them back."
 private const val WAIT_MILLIS = 10_000L
 
 /**
@@ -224,6 +238,82 @@ class EarlierVaultPlansTest {
         }
 
     @Test(timeout = LIMIT)
+    fun savedTransactionsFollowAResetOnce() =
+        afterReset(plans = false, waiting = 2) {
+            unlockNewBudget()
+
+            assertEquals(0, session.sealedWaitingCount(BEFORE))
+            assertEquals(2, session.sealedWaitingCount(NOW_ID))
+            assertEquals(2, session.heldEntriesFor(NOW_ID).size)
+            assertEquals(false, vault.hasStore(BEFORE))
+            session.synchronize(NOW_ID, SEALED_COPY_PASSWORD)
+            assertEquals(2, session.sealedWaitingCount(NOW_ID))
+            assertEquals(emptyList(), stranded())
+        }
+
+    @Test(timeout = LIMIT)
+    fun aMoveThatNeverReachedActualKeepsTheOldVault() =
+        afterReset(plans = false, waiting = 2, unsentMove = true) {
+            unlockNewBudget()
+
+            assertEquals(2, session.sealedWaitingCount(NOW_ID))
+            assertTrue(vault.hasStore(BEFORE))
+            val kept = LocalBudgetRepository(vault.reopen(BEFORE)) { 1_000L }.budgetWrites(BEFORE)
+            assertEquals(listOf("uncertain"), kept.map { it.status })
+            assertTrue(BEFORE in session.loadCachedBudgets().map { it.budgetId })
+        }
+
+    @Test(timeout = LIMIT)
+    fun aNewPasswordSaysHowManyWaitAndTheOldOneGivenAgainBringsThem() =
+        afterReset(waiting = 2, shows = mapOf(ENTRIES_LOCKED to 0)) {
+            vault.changeStoredPassword(BEFORE, "another-password")
+            unlockNewBudget()
+
+            val said = session.strandedVaultPlans().single { it.waiting > 0 }
+            assertEquals(Triple(BEFORE, 2, true), Triple(said.budgetId, said.waiting, said.locked))
+            assertEquals(0, session.sealedWaitingCount(NOW_ID))
+            assertNull(session.signOutBlocker())
+            val erased = session.budgetIdsKeepingNames() + session.budgetServerMap().keys
+            assertEquals(2, session.lockedSealedCount(erased))
+
+            vault.changeStoredPassword(NOW_ID, "another-password")
+            vault.changeStoredPassword(BEFORE, SEALED_COPY_PASSWORD)
+            server.group = AGAIN_ID
+            server.listed = listOf(AGAIN_ID)
+            session.loadBudgets()
+            unlockNewBudget(AGAIN_ID)
+
+            assertEquals(2, session.sealedWaitingCount(AGAIN_ID))
+            assertEquals(0, session.sealedWaitingCount(BEFORE))
+        }
+
+    /** The tester's other way in: the old copy's unlock screen with the new password, then the new budget from the list. */
+    @Test(timeout = LIMIT)
+    fun theNewPasswordTriedOnTheOldCopyLosesNoSavedTransaction() =
+        afterReset(plans = false, waiting = 2, shows = mapOf(ENTRIES_LOCKED to 1)) {
+            vault.changeStoredPassword(BEFORE, "another-password")
+            assertNotEquals(EncryptedBudgetUnlockResult.UNLOCKED, session.unlockEncryptedBudget(vault, BEFORE, SEALED_COPY_PASSWORD))
+            unlockNewBudget()
+
+            assertEquals(2, session.sealedWaitingCount(BEFORE))
+            assertTrue(vault.hasStore(BEFORE))
+        }
+
+    @Test(timeout = LIMIT)
+    fun savedTransactionsAreGivenUpOnlyWhenAsked() =
+        afterReset(plans = false, waiting = 2) {
+            vault.changeStoredPassword(BEFORE, "another-password")
+            unlockNewBudget()
+
+            session.discardStrandedEntries(BEFORE)
+
+            assertEquals(0, session.sealedWaitingCount(BEFORE))
+            // Its copy is locked, so nothing can tell that the vault holds nothing Actual lacks.
+            assertTrue(vault.hasStore(BEFORE))
+            assertEquals(emptyList(), stranded())
+        }
+
+    @Test(timeout = LIMIT)
     fun anotherFilesVaultIsLeftAlone() =
         afterReset {
             AppPreferencesStore(main).putValue("internal:budget-file:$BEFORE", "file-2")
@@ -276,6 +366,8 @@ class EarlierVaultPlansTest {
         plans: Boolean = true,
         photo: Boolean = false,
         listLoaded: Boolean = true,
+        waiting: Int = 0,
+        unsentMove: Boolean = false,
         shows: Map<String, Int> = emptyMap(),
         check: suspend Reset.() -> Unit,
     ) {
@@ -283,6 +375,8 @@ class EarlierVaultPlansTest {
         val vault = FileVault()
         // One device: both starts read the planning keys from the same store.
         val keys = memoryCredentialStore()
+        // The copies stay on the device through the reset.
+        val sealed = SealedFilesOnDisk()
         var session: TandemMobileSession? = null
         var shown by mutableStateOf(true)
         try {
@@ -294,7 +388,7 @@ class EarlierVaultPlansTest {
                             group = BEFORE
                             listed = listOf(BEFORE)
                         }
-                    val old = session(main, vault, before, keys, SealedFilesOnDisk())
+                    val old = session(main, vault, before, keys, sealed)
                     old.restoreStoredSession()
                     old.loadBudgets()
                     assertEquals(EncryptedBudgetUnlockResult.UNLOCKED, old.unlockEncryptedBudget(vault, BEFORE, SEALED_COPY_PASSWORD))
@@ -306,6 +400,8 @@ class EarlierVaultPlansTest {
                     }
                     if (photo) store.put("deleted-transaction", ReceiptPhotos.TYPE, goal("Receipt"))
 
+                    if (unsentMove) old.saveMoveOnly(before)
+
                     before.group = NOW_ID
                     before.listed = listOf(NOW_ID)
                     old.replacedBudgets.report(BEFORE, FILE_HAS_RESET_ERROR_CODE)
@@ -313,9 +409,10 @@ class EarlierVaultPlansTest {
                     if (plans) old.downloadBudgetAgainOrKeepChanges(BEFORE, vault, SEALED_COPY_PASSWORD)
                     old.unbindEncryptedBudgetDatabase()
                     old.stopWork()
+                    repeat(waiting) { vault.save(main, it) }
 
                     val server = EncryptedActualServer(encryptedNow)
-                    val now = session(main, vault, server, keys, if (encryptedNow) SealedFilesOnDisk() else plainFiles())
+                    val now = session(main, vault, server, keys, if (encryptedNow) sealed else plainFiles())
                     session = now
                     now.restoreStoredSession()
                     // Without, as at a start straight into a budget.
@@ -357,6 +454,38 @@ class EarlierVaultPlansTest {
     private fun plainFiles() = AndroidActualBudgetFiles(RuntimeEnvironment.getApplication(), AndroidSQLiteDriver())
 
     private fun goal(name: String) = JsonObject(mapOf("name" to JsonPrimitive(name)))
+}
+
+/** Moves money, marked done and saved in the copy, with an upload that fails. */
+private suspend fun TandemMobileSession.saveMoveOnly(server: EncryptedActualServer) {
+    val password = SEALED_COPY_PASSWORD
+    val group = apiClient.createBudgetCategoryGroup(BEFORE, "Home", false, password, "group")
+    val food = apiClient.createBudgetCategory(BEFORE, group, "Food", password, "food")
+    val rent = apiClient.createBudgetCategory(BEFORE, group, "Rent", password, "rent")
+    synchronize(BEFORE, password)
+    val payload = """{"month":"2026-11","fromCategoryId":"$food","toCategoryId":"$rent","amountMinor":100}"""
+    val move =
+        QueuedBudgetReorder(
+            BEFORE,
+            "budget-2026-11",
+            BudgetReorderKind.MOVE_BUDGET_MONEY,
+            "$food:$rent",
+            null,
+            emptyList(),
+            password,
+            payloadJson = payload,
+        )
+    assertTrue(budgetQueue.persistBudgetReorderQueueMutation { it.enqueue(move) })
+    stopWork()
+    val rows = checkNotNull(repository)
+    val operationId = rows.budgetWrites(BEFORE).single().operationId
+    assertTrue(rows.beginBudgetMutation(operationId))
+    server.uploadsFail = true
+    assertFails { apiClient.moveMoneyBetweenCategories(BEFORE, "2026-11", food, rent, 100, password, operationId) }
+    server.uploadsFail = false
+    rows.completeBudgetMutation(operationId)
+    // As the watch on the open vault does once nothing in it is waiting.
+    markVaultUnsentEdits(BEFORE, unsent = false)
 }
 
 private suspend fun TandemDatabase.run(sql: String) = useWriterConnection { connection -> connection.usePrepared(sql) { it.step() } }
@@ -418,6 +547,20 @@ private class Reset(
     private fun dao() = assertNotNull(session.budgetStorage).database.planningRecordDao()
 }
 
+private class MemoryInbox : InboxFile {
+    private val lines = mutableListOf<String>()
+
+    override suspend fun append(line: String) {
+        lines += line
+    }
+
+    override suspend fun lines(): List<String> = lines.toList()
+
+    override suspend fun remove(handled: Set<String>) {
+        lines.removeAll(handled)
+    }
+}
+
 /** Vaults kept as files, each with the password that opens it. */
 private class FileVault : EncryptedBudgetVault {
     private val stores = mutableMapOf<String, Pair<String, String>>()
@@ -432,6 +575,19 @@ private class FileVault : EncryptedBudgetVault {
         password: String,
     ) {
         stores[budgetId] = checkNotNull(stores[budgetId]).first to password
+    }
+
+    private val inboxes = mutableMapOf<String, MemoryInbox>()
+
+    override fun inboxFile(budgetId: String): InboxFile = inboxes.getOrPut(budgetId) { MemoryInbox() }
+
+    /** A transaction automation saves for the budget before the reset, while it's locked. */
+    suspend fun save(
+        main: TandemDatabase,
+        number: Int,
+    ) {
+        val input = AutomationTransactionInput("-$number.40", "Corner Café", account = "Holiday card")
+        sealAutomatedTransaction(main, inboxFile(BEFORE), BEFORE, input, "Tasker", "2026-11-12", 1_000L)
     }
 
     fun reopen(budgetId: String) = connect(checkNotNull(stores[budgetId]).first)
@@ -475,6 +631,7 @@ private class FileVault : EncryptedBudgetVault {
 
     override fun delete(budgetId: String) {
         stores.remove(budgetId)
+        inboxes.remove(budgetId)
     }
 
     override fun deleteAll() = stores.clear()

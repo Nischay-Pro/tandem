@@ -161,7 +161,7 @@ class ReplacedVaultUnlockTest {
         form.savedMayOpenVault = true
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                ReplacedVaultForm(form, checking = false, waitSeconds = 0L, "Home", replaced(null) {})
+                ReplacedVaultForm(form, checking = false, waitSeconds = 0L, "Home", waiting = 2, replaced(null) {})
             }
         }
 
@@ -169,6 +169,7 @@ class ReplacedVaultUnlockTest {
         composeTestRule.onNodeWithText("Open without the old copy").performClick()
 
         composeTestRule.onNodeWithText("Open without the old copy?").assertExists()
+        composeTestRule.onNodeWithText("2 saved transactions waiting here can’t be read afterwards.").assertExists()
         composeTestRule.onNodeWithText("Go back").performClick()
         composeTestRule.onNodeWithText("Open without the old copy?").assertDoesNotExist()
         assertEquals(0, vault.created)

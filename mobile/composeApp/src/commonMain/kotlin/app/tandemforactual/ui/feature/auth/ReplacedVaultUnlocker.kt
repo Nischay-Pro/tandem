@@ -25,6 +25,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -33,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.auth_open_without_copy
 import app.tandemforactual.ui.generated.resources.auth_open_without_copy_confirm
 import app.tandemforactual.ui.generated.resources.auth_open_without_copy_dismiss
 import app.tandemforactual.ui.generated.resources.auth_open_without_copy_message
+import app.tandemforactual.ui.generated.resources.auth_open_without_copy_saved
 import app.tandemforactual.ui.generated.resources.auth_open_without_copy_title
 import app.tandemforactual.ui.generated.resources.auth_other_password
 import app.tandemforactual.ui.generated.resources.auth_try_again_in_seconds
@@ -43,6 +46,7 @@ import app.tandemforactual.ui.generated.resources.setup_password
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Gets into a vault made with another password, or past it, for someone who proved the budget's own password. */
@@ -129,6 +133,7 @@ internal fun ReplacedVaultForm(
     checking: Boolean,
     waitSeconds: Long,
     budgetName: String,
+    waiting: Int,
     unlocker: ReplacedVaultUnlocker,
 ) {
     var confirming by remember { mutableStateOf(false) }
@@ -168,6 +173,12 @@ internal fun ReplacedVaultForm(
             confirmLabel = stringResource(Res.string.auth_open_without_copy_confirm),
             dismissLabel = stringResource(Res.string.auth_open_without_copy_dismiss),
             onDismissRequest = { confirming = false },
+            content = {
+                if (waiting > 0) {
+                    val lost = pluralStringResource(Res.plurals.auth_open_without_copy_saved, waiting, waiting)
+                    InlineMessage(lost, InlineMessageKind.WARNING)
+                }
+            },
             onConfirm = {
                 confirming = false
                 unlocker.openWithoutCopy()

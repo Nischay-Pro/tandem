@@ -68,17 +68,18 @@ After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the ne
 Actual can ask you to make a new encryption key for a budget. Doing that replaces the budget on your server, so this device's copy can't sync any more:
 
 1. Open **Switch budget** and pick the budget again. Tandem asks for the password because it's a new key: enter the one chosen when the key was made, even if you unlocked the old copy with another.
-2. Changes that were still waiting stay in the old copy, unsent. See [When a budget was reset](../offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
+2. [Saved transactions](../automations/encrypted-budgets.md#when-a-saved-transaction-cant-be-added) that were waiting move to the new budget when the password is the same. If it changed, the old password has to be set again in Actual.
+3. Changes that were still waiting stay in the old copy, unsent. See [When a budget was reset](../offline-sync-and-conflicts.md#after-signing-in-again-or-when-a-budget-was-reset).
 
 New keys take longer to check than older ones, so unlocking can take a little longer on an older device. If it takes more than a few seconds, tap **Cancel** to stop waiting, or **Choose another budget** to use a different one meanwhile.
 
 ### When this device's copy was opened with a different password
 
-An earlier version of Tandem could make this device's copy of a budget with a password that wasn't the budget's own. If you enter the right password, Tandem says so and asks for the **Other password**, the one the copy was last opened with. It says whether the copy has changes that weren't sent to Actual, or may hold goals and plans saved only on this device:
+An earlier version of Tandem could make this device's copy of a budget with a password that wasn't the budget's own. If you enter the right password, Tandem says so and asks for the **Other password**, the one the copy was last opened with. It says whether the copy has changes that weren't sent to Actual, may hold goals and plans saved only on this device, or how many saved transactions are waiting there:
 
 - Tandem tries a password kept for background sync and your saved password first, if there are any. Either way, a password kept for background sync that isn't the budget's own is forgotten, and background sync stops until you turn it on again.
 - When the other password opens the copy, the copy takes the budget's right password. Your changes, goals and plans stay as they were, and the other password stops working.
-- If you don't know it, tap **Open without the old copy** and confirm. Tandem downloads the budget again. The old copy stays on this device, locked, and Tandem can't open it for you later. It's deleted when you remove the budget or erase Tandem's data. Tandem warns you first whenever something you do would delete it.
+- If you don't know it, tap **Open without the old copy** and confirm. Tandem downloads the budget again. The old copy stays on this device, locked, and Tandem can't open it for you later. Saved transactions that were waiting can't be read afterwards. It's deleted when you remove the budget or erase Tandem's data. Tandem warns you first whenever something you do would delete it.
 
 ## When a saved sign-in or key can't be read
 

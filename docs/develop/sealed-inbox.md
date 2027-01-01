@@ -15,10 +15,15 @@ locked. Adding never needs the budget password, while reading what was added doe
   covers both halves.
 - A new pair is made when the budget password changes, or when the device has
   ML-KEM and the newest pair doesn't, as after updating an iPhone to iOS 26 or
-  later. The vault keeps the last four pairs, so entries sealed just before the
-  change still open.
-- Removing the budget, downloading it again or signing out deletes the inbox
-  file and forgets the public key.
+  later. The vault keeps the last four pairs, and any older pair a waiting entry
+  was sealed to.
+- Removing the budget or signing out deletes the inbox file and forgets the
+  public key. Both wait, or warn, while entries are still in the file.
+- Downloading the budget again keeps the file, and moves the key pairs and added
+  entry ids into the new vault.
+- A sync reset gives the file a new budget id. Once the new budget is open, each
+  entry the old vault opens is sealed again for it under the same entry id, and
+  leaves the old file only after that. The old vault stays while one waits.
 
 ## Platforms
 
@@ -97,15 +102,16 @@ that entry.
 When the vault is open and saved, before each sync:
 
 1. Read the inbox in order and skip withdrawn and already added entry ids.
-2. Open each entry with the vault's keys. Entries that fail are dropped and
-   counted.
+2. Open each entry with the vault's keys. One that fails stays in the file.
 3. Add it through the outbox like any automation write: payee matching, the
    external-id repeat check and Actual's rules on sync. The entry id, as a UUID,
    is the transaction's id, so an entry added before a crash is found and
    not added again.
-4. Record the entry id in the vault, then move on. The file is emptied only
-   after every entry is handled.
-5. Publish the newest public key.
+4. Record the entry id in the vault, then move on. One that can't be added stays
+   in the file and is tried again next time.
+5. Take the added and withdrawn lines out of the file: the rest is written to a
+   new file that replaces the old one in one step.
+6. Publish the newest public key.
 
 Callers are told "Saved. It will be added when you next open Tandem." and the
 notification shows no amount, payee or account.

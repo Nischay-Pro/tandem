@@ -20,6 +20,9 @@ internal data class EarlierCopy(
     val need: BudgetNeed? = null,
     /** Set for an encrypted old copy whose plans are still in its vault. */
     val vaultPlans: VaultPlans? = null,
+    /** Saved transactions still waiting for the vault a reset replaced, [locked] with its old password. */
+    val waiting: Int = 0,
+    val locked: Boolean = false,
 )
 
 /** Why plans are still in an old vault. */

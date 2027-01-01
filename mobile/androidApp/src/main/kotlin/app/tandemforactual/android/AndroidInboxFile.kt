@@ -31,8 +31,20 @@ internal class AndroidInboxFile(
     override suspend fun lines(): List<String> =
         withContext(Dispatchers.IO) { if (file.isFile) file.readLines().filter(String::isNotBlank) else emptyList() }
 
-    override suspend fun clear() {
-        withContext(Dispatchers.IO) { file.delete() }
+    override suspend fun remove(handled: Set<String>) {
+        val left = lines().filterNot { it in handled }
+        withContext(Dispatchers.IO) {
+            if (left.isEmpty()) {
+                file.delete()
+            } else {
+                val next = File(file.path + ".tmp")
+                FileOutputStream(next).use { out ->
+                    out.write(left.joinToString("") { it + "\n" }.encodeToByteArray())
+                    out.fd.sync()
+                }
+                check(next.renameTo(file)) { "Couldn’t save the inbox." }
+            }
+        }
     }
 
     companion object {

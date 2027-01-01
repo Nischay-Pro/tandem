@@ -3,11 +3,13 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.api.client.openFileId
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
+import app.tandemforactual.data.inbox.SealedInbox
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningPlace
 import app.tandemforactual.data.planning.hasPlanning
 import app.tandemforactual.data.planning.movePlanning
 import app.tandemforactual.data.planning.planningPresence
+import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.knownTransactionKeys
 import app.tandemforactual.ui.core.CACHED_BUDGET_CATALOG_KEY
 import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
@@ -81,22 +83,51 @@ private suspend fun TandemMobileSession.moveVaultPlans(
     val password = replayPassword(to, password = null) ?: return null
     val target = budgetStorage?.takeIf { it.budgetId == to } ?: return null
     val old = vault.open(from, password) ?: return VaultMove.LOCKED
-    try {
-        // It opens, so no password is missing, however the move ends.
-        preferencesStore?.remove(LOCKED_PREFIX + from)
-        val key = planning.keyring.existingKey(from)
-        if (key != null && old.hasPlanning(from)) {
-            movePlanning(
-                PlanningPlace(old, from, PlanningCipher(key)),
-                PlanningPlace(target.database, to) { planning.keyring.cipherFor(to) },
-            ) { target.repository.knownTransactionKeys(to, it) }
+    var spent = false
+    val move =
+        try {
+            // It opens, so no password is missing, however the move ends.
+            preferencesStore?.remove(LOCKED_PREFIX + from)
+            val moved = moveSealedEntries(vault, old, from, target.database, to, password)
+            if (moved && applySealedInbox(to, password) > 0) synchronizeInBackground(to, password)
+            movePlans(old, from, target.database, target.repository, to)
+            val waiting = sealedWaitingCount(from, vault) > 0
+            spent = moved && !waiting && !old.hasPlanning(from) && holdsNothingElse(old, from, password)
+            // One sealed during the move goes at the next sync; where nothing moves, a slow key isn't derived again.
+            if (waiting && !moved) earlierCopies.triedVaults += from to to
+            verdict(old.hasPlanning(from), waiting)
+        } finally {
+            old.closeDatabase()
+            vault.forgetKey(from)
         }
-        return if (old.hasPlanning(from)) VaultMove.LEFT else VaultMove.EMPTIED
-    } finally {
-        old.closeDatabase()
-        vault.forgetKey(from)
-    }
+    return move.takeUnless { spent && !deleteUnlessWaiting(vault, from) }
 }
+
+private suspend fun TandemMobileSession.movePlans(
+    old: TandemDatabase,
+    from: String,
+    target: TandemDatabase,
+    known: LocalBudgetRepository,
+    to: String,
+) {
+    val key = planning.keyring.existingKey(from) ?: return
+    if (!old.hasPlanning(from)) return
+    movePlanning(
+        PlanningPlace(old, from, PlanningCipher(key)),
+        PlanningPlace(target, to) { planning.keyring.cipherFor(to) },
+    ) { known.knownTransactionKeys(to, it) }
+}
+
+/** What to say of a vault just moved from; null while entries still wait in it. */
+private fun verdict(
+    holdsPlans: Boolean,
+    waiting: Boolean,
+): VaultMove? =
+    when {
+        holdsPlans -> VaultMove.LEFT
+        waiting -> null
+        else -> VaultMove.EMPTIED
+    }
 
 /** Notes it when [budgetId]'s open, saved vault holds plans, for when it's locked. */
 internal suspend fun TandemMobileSession.recordVaultPlans(
@@ -156,9 +187,27 @@ internal suspend fun TandemMobileSession.strandedVaultPlans(): List<EarlierCopy>
         locked.keys.map {
             EarlierCopy(it, nameOf(it), vaultPlans = if (newerPlans(it)) VaultPlans.LOCKED else VaultPlans.AWAIT_PASSWORD)
         } + left.keys.map { EarlierCopy(it, nameOf(it), vaultPlans = VaultPlans.LEFT) }
-    return copies
+    // Saved transactions are said with their number once the server no longer lists their budget.
+    val entries =
+        noted(FILE_PREFIX).keys.filter { budgetCatalogLoaded && it !in listed }.map {
+            val locked = kept[LOCKED_PREFIX + it] != null
+            EarlierCopy(it, nameOf(it), waiting = sealedWaitingCount(it), locked = locked)
+        }
+    return (copies.distinctBy { it.vaultPlans to it.name } + entries.filter { it.waiting > 0 })
         .filter { mayShowBudget(it.budgetId) && budgetVault?.hasStore(it.budgetId) == true }
-        .distinctBy { it.vaultPlans to it.name }
+}
+
+/** Deletes the saved transactions of [budgetId], which a reset replaced, and its vault when nothing else is in it. */
+internal suspend fun TandemMobileSession.discardStrandedEntries(budgetId: String) {
+    val vault = budgetVault ?: return
+    val inbox = vault.inboxFile(budgetId) ?: return
+    SealedInbox(inbox, budgetId).discardAll()
+    forgetSealedInboxKeys(budgetId)
+    val holdsPlans = preferencesStore?.read()?.get(HOLDS_PREFIX + budgetId) == "true"
+    // A copy that's locked can't say what it holds, so its vault stays.
+    val needed = holdsPlans || budgetId in vaultsWithUnsentEdits() || copyOnlyChanges(budgetId, password = null)?.count != 0
+    if (!needed && deleteUnlessWaiting(vault, budgetId)) forgetEarlierVault(budgetId)
+    earlierCopies.marks += 1
 }
 
 /** Drops what is remembered about [budgetId]'s vault once it's gone or empty. */

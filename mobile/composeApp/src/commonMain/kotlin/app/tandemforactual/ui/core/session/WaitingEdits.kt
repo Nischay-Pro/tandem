@@ -71,7 +71,7 @@ internal suspend fun unsyncedWriteCount(
 internal fun TandemMobileSession.reviewEditCount(budgetId: String): Int {
     val undecided = setOf(UNCERTAIN_STATUS, CONFLICT_STATUS, REJECTED_STATUS)
     val needingReview = pendingWrites.count { it.budgetId == budgetId && it.recordType in SENT_RECORDS && it.status in undecided }
-    return needingReview + budgetQueue.budgetMutationReviewsFor(budgetId).size
+    return needingReview + budgetQueue.budgetMutationReviewsFor(budgetId).size + heldEntriesFor(budgetId).size
 }
 
 /** The edits of [budgetId] that Actual hasn't taken: those waiting to send plus those that need a decision. */

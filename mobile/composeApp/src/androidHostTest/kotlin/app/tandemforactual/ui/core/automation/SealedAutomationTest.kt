@@ -6,6 +6,8 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.inbox.InboxPublicKeys
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.BudgetSyncCheckpoint
+import app.tandemforactual.data.store.FullSnapshotResult
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
@@ -20,7 +22,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -61,8 +62,7 @@ class SealedAutomationTest {
             assertTrue(pending(vault).isEmpty())
 
             val result = unlock(vault, main)
-            assertEquals(SealedInboxResult(1, emptyList(), 0), result)
-            assertNull(result.message)
+            assertEquals(SealedInboxResult(1, emptyList()), result)
             val write = pending(vault).single()
             assertEquals(saved.transactionId, write.recordId)
             val patch = Json.parseToJsonElement(write.patchJson).jsonObject
@@ -70,7 +70,7 @@ class SealedAutomationTest {
             assertEquals(JsonPrimitive("cafe"), patch["payee"])
             assertEquals(JsonPrimitive("2026-11-20"), patch["date"])
             assertEquals("Tasker", automatedTransactionSources(vault, BUDGET)[saved.transactionId])
-            assertEquals(SealedInboxResult(0, emptyList(), 0), unlock(vault, main))
+            assertEquals(SealedInboxResult(0, emptyList()), unlock(vault, main))
             assertEquals(1, pending(vault).size)
         }
 
@@ -80,7 +80,7 @@ class SealedAutomationTest {
             unlock(vault, main)
             seal(main, coffee())
             AppPreferencesStore(main).putValue("readOnlyMode", "true")
-            assertEquals(SealedInboxResult(0, emptyList(), 0), unlock(vault, main))
+            assertEquals(SealedInboxResult(0, emptyList()), unlock(vault, main))
             assertTrue(pending(vault).isEmpty())
             AppPreferencesStore(main).putValue("readOnlyMode", "false")
             assertEquals(1, unlock(vault, main).added)
@@ -91,7 +91,7 @@ class SealedAutomationTest {
         withBudgets { vault, main ->
             unlock(vault, main)
             seal(main, AutomationTransactionInput("40", account = "Checking", transferTo = "Savings"))
-            assertEquals(SealedInboxResult(1, emptyList(), 0), unlock(vault, main))
+            assertEquals(SealedInboxResult(1, emptyList()), unlock(vault, main))
             val patch = Json.parseToJsonElement(pending(vault).single().patchJson).jsonObject
             assertEquals(JsonPrimitive(-4000), patch["amount"])
             assertEquals(JsonPrimitive("to-savings"), patch["payee"])
@@ -152,25 +152,54 @@ class SealedAutomationTest {
         }
 
     @Test
-    fun entriesThatNoLongerFitTheBudgetAreReportedNotLost() =
+    fun anEntryThatNoLongerFitsTheBudgetStaysSealedUntilItDoes() =
         withBudgets { vault, main ->
             unlock(vault, main)
-            seal(main, coffee().copy(account = "Closed card"))
-            seal(main, coffee(externalId = "sms-9"))
-            seal(main, coffee(externalId = "sms-9"))
+            seal(main, coffee().copy(account = "Holiday card"))
             val result = unlock(vault, main)
-            assertEquals(1, result.added)
-            assertEquals(
-                listOf("No account named “Closed card” in this budget."),
-                result.failures.map { it.loadMessage(maskNames = false) },
-            )
-            assertEquals(
-                "Tandem couldn’t add 1 transaction saved while this budget was locked. No account named “Closed card” in this budget.",
-                result.message?.load(maskNames = false),
-            )
+            assertEquals(0, result.added)
+            val held = result.held.single()
+            assertEquals("-12.40" to "Corner Café", held.amount to held.payee)
+            assertEquals("No account named “Holiday card” in this budget.", held.reason.load(maskNames = false))
+            assertEquals(1, inbox.lines.size)
+            assertEquals(1, unlock(vault, main).held.size)
+
+            val card = """{"id":"holiday","name":"Holiday card","offbudget":false,"closed":false}"""
+            val applied =
+                LocalBudgetRepository(vault) { NOW }.applyFullSnapshot(
+                    BUDGET,
+                    "generation-2",
+                    "cursor-2",
+                    BudgetSyncCheckpoint("generation-1", "cursor-1"),
+                    (records() + record("account", "holiday", card)).map { it.copy(generation = "generation-2") },
+                )
+            assertEquals(FullSnapshotResult.APPLIED, applied)
+            assertEquals(SealedInboxResult(1, emptyList()), unlock(vault, main))
+            assertTrue(inbox.lines.isEmpty())
+            assertEquals(1, pending(vault).size)
+        }
+
+    @Test
+    fun aClosedAccountAndAnUnreadableEntryStayBesideTheOnesThatGoIn() =
+        withBudgets { vault, main ->
+            unlock(vault, main)
+            seal(main, coffee().copy(account = "Old card"))
             inbox.lines += "e " + "A".repeat(200)
-            assertEquals(UNREADABLE_ONE, unlock(vault, main).message?.load(maskNames = false))
-            assertEquals(UNREADABLE_TWO, SealedInboxResult(0, emptyList(), 2).message?.load(maskNames = false))
+            seal(main, coffee(externalId = "sms-2"))
+            seal(main, coffee(externalId = "sms-3").copy(category = "No such category"))
+
+            val result = unlock(vault, main)
+            assertEquals(2, result.added)
+            assertEquals(
+                listOf(
+                    "“Old card” is closed. Choose an open account.",
+                    "Tandem can’t read this saved transaction. Discard it, then add it again.",
+                ),
+                result.held.map { it.reason.load(maskNames = false) },
+            )
+            assertEquals(2, inbox.lines.size)
+            // An unknown category never held an entry back: it goes in uncategorized.
+            assertEquals(2, pending(vault).size)
         }
 
     @Test
@@ -238,6 +267,7 @@ class SealedAutomationTest {
             record("payee", "cafe", """{"id":"cafe","name":"Corner Café"}"""),
             record("account", "savings", """{"id":"savings","name":"Savings","offbudget":false,"closed":false}"""),
             record("payee", "to-savings", """{"id":"to-savings","name":"","transfer_acct":"savings"}"""),
+            record("account", "old", """{"id":"old","name":"Old card","offbudget":false,"closed":true}"""),
         )
 
     private fun record(
@@ -266,13 +296,8 @@ class SealedAutomationTest {
 
         override suspend fun lines(): List<String> = lines.toList()
 
-        override suspend fun clear() {
-            lines.clear()
+        override suspend fun remove(handled: Set<String>) {
+            lines.removeAll(handled)
         }
-    }
-
-    private companion object {
-        const val UNREADABLE_ONE = "Tandem couldn’t read 1 transaction saved while this budget was locked. Add them again."
-        const val UNREADABLE_TWO = "Tandem couldn’t read 2 transactions saved while this budget was locked. Add them again."
     }
 }

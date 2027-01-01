@@ -134,6 +134,19 @@ internal object BudgetSystemNotifications {
     }
 }
 
+private const val CAPTURE_FAILED_BASE_ID = 1_000_000
+private const val CAPTURE_ID_MASK = 0xFFFFF
+
+/** One notice per payment read from a notification that couldn't be saved, so a later one doesn't replace it. */
+internal fun postCaptureFailed(
+    context: Context,
+    text: String,
+    message: String,
+) {
+    val title = context.getString(R.string.notification_capture_failed_title)
+    show(context, CAPTURE_FAILED_BASE_ID + (text.hashCode() and CAPTURE_ID_MASK), title, message)
+}
+
 internal fun deliveryAllowedBySystem(
     appNotificationsEnabled: Boolean,
     channelImportance: Int?,

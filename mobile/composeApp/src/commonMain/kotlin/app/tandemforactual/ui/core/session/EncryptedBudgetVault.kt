@@ -86,7 +86,7 @@ internal enum class EncryptedBudgetUnlockResult {
     WRONG_PASSWORD,
     VAULT_KEPT_FOR_UNSENT_EDITS,
 
-    /** The password is right, but the vault was made with another one, and holds unsent edits. */
+    /** The password is right, but the vault was made with another one, and holds unsent edits or saved transactions. */
     NEEDS_VAULT_PASSWORD,
 
     /** The same with no unsent edits, though it may hold plans saved only there. */
@@ -146,7 +146,7 @@ private suspend fun TandemMobileSession.openVault(
     // Not cancellable, so what it opens is never lost before it can be closed.
     val opened = withContext(NonCancellable) { expectedResult { vault.open(budgetId, password, vaultKey) } }
     val existing = opened.getOrNull()
-    val question = if (existing == null && vault.hasStore(budgetId)) vaultQuestion(budgetId, proven, setAside) else null
+    val question = if (existing == null && vault.hasStore(budgetId)) vaultQuestion(vault, budgetId, proven, setAside) else null
     return when {
         existing != null -> useVault(vault, budgetId, password, existing)
         opened.isFailure -> EncryptedBudgetUnlockResult.FAILED
@@ -239,11 +239,12 @@ private suspend fun TandemMobileSession.unlockIntoNewVault(
 
 /** What has to be answered before a new vault replaces one that [proven] doesn't open, or null when nothing does. */
 private suspend fun TandemMobileSession.vaultQuestion(
+    vault: EncryptedBudgetVault,
     budgetId: String,
     proven: Boolean,
     setAside: Boolean,
 ): EncryptedBudgetUnlockResult? {
-    val unsent = budgetId in vaultsWithUnsentEdits()
+    val unsent = budgetId in vaultsWithUnsentEdits() || sealedWaitingCount(budgetId, vault) > 0
     return when {
         proven && setAside -> null
         proven && unsent -> EncryptedBudgetUnlockResult.NEEDS_VAULT_PASSWORD

@@ -22,6 +22,19 @@ When an automation adds a transaction or transfer while the encrypted budget is 
 3. The caller receives _"Saved. It will be added when you next open Tandem."_ and Tandem posts a **generic notification with Undo** that shows no amount, payee, or account.
 4. The next time you open and unlock the budget in Tandem, Tandem decrypts the sealed entries in order, skips any that were withdrawn via Undo, runs payee matching and the 30-day `externalId` check, adds them to the outbox, and syncs them to Actual (where Actual's rules run).
 
+### When a saved transaction can't be added
+
+A transaction that no longer fits the budget, for example one naming a renamed or closed account, isn't added and isn't deleted. Tandem tells you once and lists it under **Needs review** in Sync Center, marked **Not added**, with its amount, date, account, payee and the reason.
+
+Tandem tries it again at the next sync, so renaming or reopening the account adds it. If you add it yourself, **Discard** it so it isn't added twice. Tap the row to discard it or keep it. One that Tandem can't read is never added, so discard it.
+
+Until it's added or discarded, it counts as an unsynced change:
+
+- **Download again** keeps it.
+- While the budget is unlocked, sync, discard or fix it before removing the budget, signing out or erasing.
+- While the budget is locked, removing and erasing warn how many are deleted, and let you go on. That way a forgotten password doesn't trap you.
+- After a new encryption key in Actual, they move to the new budget when the password is still the same. If the password changed, **Switch budget** says how many are locked with the old one. Set that password again in Actual to get them back, or **Discard** them there. Tandem never deletes them on its own.
+
 ![Sealed automation inbox sequence for locked encrypted budgets](../../images/diagrams/encrypted-budgets-inbox-light.svg)
 
 For cryptographic details and the exact binary format, see [Sealed automation inbox](../../develop/sealed-inbox.md).

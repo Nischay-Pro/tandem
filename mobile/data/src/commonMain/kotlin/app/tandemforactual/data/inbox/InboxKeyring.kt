@@ -27,23 +27,46 @@ class InboxKeyring(
     private val store = AppPreferencesStore(database)
     private val keysName = "internal:inbox-keys-v2:$budgetId"
     private val appliedName = "internal:inbox-applied-v1:$budgetId"
+    private val reportedName = "internal:inbox-reported-v1:$budgetId"
 
     suspend fun keys(): List<InboxKeyPair> = stored().map { it.pair }
 
     /**
      * The pair to publish: the newest one, or a new one when there's none yet, the budget password changed, or the
-     * device gained ML-KEM since the newest pair was made.
+     * device gained ML-KEM since the newest pair was made. Older pairs named in [needed] are never dropped.
      */
-    suspend fun ensure(password: String): InboxKeyPair {
+    suspend fun ensure(
+        password: String,
+        needed: Set<String> = emptySet(),
+    ): InboxKeyPair {
         val check = passwordCheck(password)
         val stored = stored()
         stored.lastOrNull()?.takeIf { it.check == check && (kem == null || it.pair.isHybrid) }?.let { return it.pair }
         val pair = SealedBox.newKeyPair(kem)
-        save((stored + StoredPair(pair, check)).takeLast(MAX_KEYS))
+        val recent = (stored + StoredPair(pair, check)).takeLast(MAX_KEYS)
+        save(stored.filter { it.pair.keyId in needed && it !in recent } + recent)
         return pair
     }
 
     suspend fun isApplied(entryId: String): Boolean = entryId in applied()
+
+    /** Records that the person was told about [ids], and returns how many of them are new. */
+    suspend fun report(ids: List<String>): Int {
+        val reported = parse(reportedName).mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        val fresh = ids - reported.toSet()
+        if (fresh.isNotEmpty()) {
+            store.putValue(reportedName, JsonArray((reported + fresh).takeLast(MAX_APPLIED).map(::JsonPrimitive)).toString())
+        }
+        return fresh.size
+    }
+
+    /** Takes the keys, and what was already added, into [database], the vault that replaces this one. */
+    suspend fun copyTo(database: TandemDatabase) {
+        val values = store.read()
+        listOf(keysName, appliedName, reportedName).forEach { name ->
+            values[name]?.let { AppPreferencesStore(database).putValue(name, it) }
+        }
+    }
 
     suspend fun markApplied(entryId: String) {
         store.putValue(appliedName, JsonArray((applied() + entryId).takeLast(MAX_APPLIED).map(::JsonPrimitive)).toString())

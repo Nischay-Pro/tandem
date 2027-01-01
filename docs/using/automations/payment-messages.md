@@ -41,7 +41,7 @@ If notification access is off while the switch is on, the section says **Notific
 How it works:
 
 - Each notification is read on this device, without the internet, the same way a shared message is: your own formats first, then the built-in ones, then the general reading. A notification needs an amount and either a known format or payment wording, such as "debited", "paid" or "card", so offers with a price are skipped.
-- Tandem keeps only the payment it found, never the notification's text. It posts no notification of its own, so nothing about a payment shows outside the app, even with app lock or **Hide budget amounts** on.
+- Tandem keeps only the payment it found, never the notification's text. It posts a notification only when it can't save a payment, for example because the account for new transactions is closed, so you can add it by hand. That notification gives the reason and the bank's text, except for an encrypted budget or with **Hide budget amounts** on, and the lock screen never shows either.
 - The account is the one whose name contains the card or account digits, otherwise the account new transactions start in. The bank's reference is used as the repeat check.
 - Banks and payment apps often post several notifications for one payment. Tandem adds each payment once: a repeat of the same reference within 3 days, or the same amount and direction within 15 minutes, is skipped. Two equal payments within 15 minutes without a reference are added once, so add the second yourself.
 - Each payment gets `#unreviewed` in its notes and waits under [To approve](../features/accounts.md#to-approve) whatever **Review before adding** is set to. Approve it, open it to edit first, or reject it to delete it.

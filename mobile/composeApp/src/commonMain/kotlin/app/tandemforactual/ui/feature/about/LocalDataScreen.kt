@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.UnsentRead
 import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.lockedSealedCount
 import app.tandemforactual.ui.core.session.mayLoseChanges
 import app.tandemforactual.ui.core.session.planLossFor
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
@@ -89,6 +90,7 @@ import app.tandemforactual.ui.generated.resources.menu_payees
 import app.tandemforactual.ui.generated.resources.nav_accounts
 import app.tandemforactual.ui.generated.resources.plans_at_risk_earlier_copy
 import app.tandemforactual.ui.generated.resources.plans_at_risk_old_copy
+import app.tandemforactual.ui.generated.resources.plans_at_risk_sealed
 import app.tandemforactual.ui.generated.resources.plans_at_risk_some_changes
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.session_change_save_failed
@@ -108,6 +110,7 @@ import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -339,6 +342,7 @@ private fun removeBudgetCheck(
                 mobileSession.planLossFor(budgetId).setAside,
                 mobileSession.mayLoseChanges(budgetId),
                 mobileSession.earlierCopiesWithChanges(setOf(budgetId)).isNotEmpty(),
+                mobileSession.lockedSealedCount(setOf(budgetId)),
             )
     }.value
 
@@ -350,6 +354,10 @@ private fun RemovalWarnings(
 ) {
     if (check == null) return
     check.blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
+    if (check.lockedEntries > 0) {
+        val waiting = pluralStringResource(Res.plurals.plans_at_risk_sealed, check.lockedEntries, check.lockedEntries)
+        InlineMessage(waiting, InlineMessageKind.WARNING)
+    }
     if (check.blocker == null && check.mayLoseChanges) {
         InlineMessage(stringResource(Res.string.plans_at_risk_some_changes), InlineMessageKind.WARNING)
     }
@@ -375,6 +383,7 @@ private data class RemoveBudgetCheck(
     val hasOldCopy: Boolean,
     val mayLoseChanges: Boolean,
     val losesEarlierCopy: Boolean,
+    val lockedEntries: Int,
 )
 
 /** Drops what this device keeps for [budgetId] outside its copy: saved password, background key, planning inputs and catalog entry. */

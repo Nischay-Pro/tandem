@@ -10,8 +10,10 @@ import androidx.core.app.NotificationManagerCompat
 import app.tandemforactual.android.AndroidDeviceCredentialStore
 import app.tandemforactual.android.AndroidInboxFile
 import app.tandemforactual.android.PLANNING_KEY_STORE
+import app.tandemforactual.android.R
 import app.tandemforactual.android.ReadOnlyNotifications
 import app.tandemforactual.android.TandemProcess
+import app.tandemforactual.android.postCaptureFailed
 import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
@@ -26,6 +28,7 @@ import app.tandemforactual.ui.core.automation.NotificationAccess
 import app.tandemforactual.ui.core.automation.NotificationCapture
 import app.tandemforactual.ui.core.automation.NotificationSourceApp
 import app.tandemforactual.ui.core.automation.captureNotificationPayment
+import app.tandemforactual.ui.core.automation.hidesNames
 import app.tandemforactual.ui.core.automation.rememberCapturedPayment
 import app.tandemforactual.ui.core.automation.sealNotificationPayment
 import java.time.LocalDate
@@ -64,11 +67,30 @@ internal object NotificationCaptures {
         val captured =
             try {
                 ReadOnlyNotifications.refusing(context) { add(context, target, text, now) }
-            } catch (_: AutomationException) {
+            } catch (error: AutomationException) {
+                if (error.code != AutomationErrorCode.READ_ONLY) tellNotSaved(context, main, target, text, error)
                 null
             } ?: return
         rememberCapturedPayment(main, captured, now)
         if (!captured.added.sealed) AutomationCalls.requestSync(context)
+    }
+
+    /** The bank's words and the reason name money and accounts, so an encrypted budget's or hidden ones stay out. */
+    private suspend fun tellNotSaved(
+        context: Context,
+        main: TandemDatabase,
+        target: AutomationTarget,
+        text: String,
+        error: AutomationException,
+    ) {
+        val preferences = AppPreferencesStore(main).read()
+        val message =
+            if (target.encrypted || preferences["privacyModeEnabled"] == "true") {
+                context.getString(R.string.notification_capture_failed)
+            } else {
+                context.getString(R.string.notification_capture_failed_details, error.loadMessage(preferences.hidesNames()), text)
+            }
+        runCatching { postCaptureFailed(context, text, message) }
     }
 
     private suspend fun add(
