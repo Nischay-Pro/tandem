@@ -251,6 +251,14 @@ class ReportNavigationTest {
         assertEquals(emptyList(), state.activitySearchFilters)
     }
 
+    @Test
+    fun deletedPicksAreListedInTheFilterSoTheyCanBeRemoved() {
+        assertEquals(
+            listOf("food" to "Food", "gifts" to "Gifts", "rent" to "Rent", "gone" to "Deleted category"),
+            drillNames.options(ReportFilterKind.CATEGORIES, listOf("food", "gone")),
+        )
+    }
+
     private fun CustomReportDrillSource.copyWith(balance: ReportBalance) =
         CustomReportDrillSource(report.copy(balanceType = balance), result, names)
 
