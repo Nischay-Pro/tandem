@@ -6,8 +6,11 @@ import app.tandemforactual.api.client.budgetCopyEdit
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.completeConfirmedWrite
+import app.tandemforactual.data.store.dropHeldRefresh
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.holdDoneWrites
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
 import app.tandemforactual.data.store.retryUncertainWrite
 import app.tandemforactual.ui.core.BUDGET_MUTATION_RECORD
@@ -17,6 +20,7 @@ import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.unlessSending
+import app.tandemforactual.ui.core.session.withoutUnsent
 import kotlinx.coroutines.sync.withLock
 
 /** What the device's copy says about [operation]; unknown when it can't be opened to tell. */
@@ -66,6 +70,69 @@ private suspend fun BudgetEditQueue.requeueIfSaved(
             false
         }
     }
+}
+
+/**
+ * Which changes marked done only the copy about to be replaced holds: one it saved and hasn't sent, or, where it can't
+ * tell, one made since the last full sync.
+ */
+internal suspend fun SessionHost.lostWithCopy(
+    budgetId: String,
+    password: String?,
+): suspend (OutboxOperationEntity) -> Boolean {
+    val since = repository?.readSyncState(budgetId)?.lastSyncedAtEpochMs ?: 0L
+    return { write ->
+        when (copyEdit(write, password)) {
+            CopyEdit.UNSENT -> true
+            CopyEdit.UNKNOWN -> write.updatedAtEpochMs > since
+            CopyEdit.CONFIRMED, CopyEdit.NOT_SAVED -> false
+        }
+    }
+}
+
+/**
+ * Holds for review each change marked done since the sync at [since] that a copy downloaded after it doesn't have, as
+ * when a damaged copy was replaced.
+ */
+internal suspend fun BudgetEditQueue.holdLostWithCopy(
+    budgetId: String,
+    since: Long,
+) {
+    val repository = host.repository ?: return
+    val held =
+        repository.holdDoneWrites(budgetId, since) { write ->
+            val answer =
+                expectedResult {
+                    val password = host.scheduleActionEncryptionPasswords[budgetId]
+                    host.apiClient.budgetCopyEdit(budgetId, write.operationId, password, write.updatedAtEpochMs)
+                }
+            answer.getOrNull() == CopyEdit.UNKNOWN
+        }
+    if (held > 0) {
+        withoutHeldRefreshes(repository.readPendingWrites(budgetId))
+        host.refreshPendingWrites(repository, budgetId)
+    }
+}
+
+/**
+ * Drops the queued refreshes of changes held for review: a fresh download reads everything anyway, and they would show as
+ * a change still to be sent.
+ */
+internal suspend fun BudgetEditQueue.withoutHeldRefreshes(writes: List<OutboxOperationEntity>): List<OutboxOperationEntity> {
+    val (refreshing, changes) =
+        writes.partition { it.recordType == BUDGET_MUTATION_RECORD && retryRequestFor(it)?.refreshOnly == true }
+    val held = changes.filter { it.status == UNCERTAIN_STATUS }.mapTo(mutableSetOf()) { it.recordId to it.action }
+    val refreshes = refreshing.filter { (it.recordId to it.action) in held }
+    if (refreshes.isEmpty()) return writes
+    val ids = refreshes.mapTo(mutableSetOf()) { it.operationId }
+    restoreBudgetReorderQueue()
+    budgetQueuePersistenceMutex.withLock {
+        val queue = budgetReorderQueueState
+        persistBudgetReorderQueueNow(queue.withoutUnsent(queue.moves.filter { it.operationId in ids }))
+    }
+    // Saving the queue keeps the row of one that was tried.
+    host.repository?.let { repository -> ids.forEach { repository.dropHeldRefresh(it) } }
+    return writes - refreshes.toSet()
 }
 
 /**

@@ -18,6 +18,7 @@ import app.tandemforactual.data.store.forgetBudgetServers
 import app.tandemforactual.data.store.hasUnsentWrites
 import app.tandemforactual.data.store.importBudgetWrites
 import app.tandemforactual.data.store.removeBudget
+import app.tandemforactual.data.store.storeHeldForReview
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.dropQueuedChanges
@@ -216,8 +217,11 @@ private suspend fun TandemMobileSession.setCopyAside(
             return@withContext null
         }
         if (opened != null && boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
+        // Stored before the copy goes, so a stop in between leaves both.
+        val keptInMain = if (opened == null) replay else emptyList()
+        repository?.storeHeldForReview(keptInMain)
         apiClient.retireBudget(budgetId)
-        mainStorage?.repository?.removeBudget(budgetId, keeping = if (opened != null) emptyList() else replay)
+        mainStorage?.repository?.removeBudget(budgetId, keeping = keptInMain)
         if (opened != null) {
             // The queue of main storage may have been read again before its rows of this budget went.
             budgetQueue.dropQueuedChanges(budgetId)

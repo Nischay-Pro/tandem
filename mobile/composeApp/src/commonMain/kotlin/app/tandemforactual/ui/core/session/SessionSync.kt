@@ -15,6 +15,8 @@ import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.followCopy
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
+import app.tandemforactual.ui.core.session.budget.holdLostWithCopy
+import app.tandemforactual.ui.core.session.budget.prepareForSync
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
@@ -43,9 +45,9 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     val boundStorage = syncableStorage(budgetId, encryptionPassword, background) ?: return null
     val budgetQueueRestored = budgetQueue.restoreBudgetReorderQueue()
     // Before anything is sent, as the sync itself sends what the copy holds, and it may fail partway.
-    if (budgetQueueRestored && retryQueuedBudgetMutations) budgetQueue.followCopy(budgetId)
-    if (budgetQueueRestored && retryQueuedBudgetMutations && !encryptionPassword.isNullOrBlank()) {
-        budgetQueue.retryQueuedBudgetReorders(budgetId, encryptionPassword)
+    if (budgetQueueRestored && retryQueuedBudgetMutations) {
+        budgetQueue.followCopy(budgetId)
+        budgetQueue.prepareForSync(budgetId, encryptionPassword, background)
     }
     if (!background && isObservedBudget(budgetId)) {
         syncCompleteBudgetId = null
@@ -110,6 +112,7 @@ private suspend fun TandemMobileSession.runSync(
     sendQueuedWrites: Boolean,
     reconcileUncertainOperationId: String?,
 ): BudgetSyncSummary {
+    val confirmedAt = boundStorage.repository.readSyncState(run.budgetId)?.lastSyncedAtEpochMs
     val summary =
         sendForBudget(run.budgetId) {
             val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)
@@ -117,6 +120,7 @@ private suspend fun TandemMobileSession.runSync(
                 boundStorage.coordinator.synchronize(run.budgetId, run.encryptionPassword, sendWrites, reconcileUncertainOperationId)
             }
         }
+    if (run.budgetQueueRestored) confirmedAt?.let { budgetQueue.holdLostWithCopy(run.budgetId, it) }
     return finishSuccessfulSync(run, summary, boundStorage.repository)
 }
 

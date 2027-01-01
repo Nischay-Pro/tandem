@@ -19,9 +19,11 @@ import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.copyEdit
+import app.tandemforactual.ui.core.session.budget.lostWithCopy
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.settleConfirmed
+import app.tandemforactual.ui.core.session.budget.withoutHeldRefreshes
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_sync_failed
 
@@ -94,10 +96,18 @@ internal suspend fun TandemMobileSession.sendCopy(
 internal suspend fun TandemMobileSession.editsToReplay(
     budgetId: String,
     password: String?,
-): List<OutboxOperationEntity> =
-    repository
-        ?.unsentWrites(budgetId) { copyEdit(it, replayPassword(budgetId, password)) != CopyEdit.NOT_SAVED }
-        .orEmpty()
+): List<OutboxOperationEntity> {
+    val local = repository ?: return emptyList()
+    val unlocked = replayPassword(budgetId, password)
+    // A copy with nothing left to send holds nothing Actual lacks, whatever the rows say.
+    val allSent = copyOnlyChanges(budgetId, password)?.count == 0
+    val lost = lostWithCopy(budgetId, unlocked)
+    val writes =
+        local.unsentWrites(budgetId, { !allSent && lost(it) }) {
+            copyEdit(it, unlocked) != CopyEdit.NOT_SAVED
+        }
+    return budgetQueue.withoutHeldRefreshes(writes)
+}
 
 /**
  * Sends what the old copy holds and settles what Actual then has. False when the copy still holds a change it may send

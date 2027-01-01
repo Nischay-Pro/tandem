@@ -34,6 +34,9 @@ internal class EncryptedActualServer(
     /** A sync that brings changes is refused, while one that only asks for them goes through. */
     @Volatile var uploadsFail = false
 
+    /** How often a sync brought changes, refused or not. */
+    @Volatile var uploads = 0
+
     /** While set, the server takes what a sync sends, but the answer never arrives. */
     @Volatile var answersLost = false
 
@@ -67,12 +70,19 @@ internal class EncryptedActualServer(
     /** While set, every request gets a proxy's answer for a server behind it that is down. */
     @Volatile var gateway = false
 
+    /** The status [gateway] answers with. */
+    @Volatile var gatewayStatus = HttpStatusCode.BadGateway
+
+    /** Every request made, answered or not. */
+    @Volatile var requests = 0
+
     val http =
         HttpClient(
             MockEngine { request ->
+                requests += 1
                 if (down) throw IOException("offline")
                 held?.await()
-                if (gateway) return@MockEngine respond("", HttpStatusCode.BadGateway)
+                if (gateway) return@MockEngine respond("", gatewayStatus)
                 val refused = refusal?.takeIf { request.url.encodedPath == "/sync/sync" }
                 if (refused != null) return@MockEngine respond(refused, refusalStatus)
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
@@ -107,6 +117,7 @@ internal class EncryptedActualServer(
 
     private fun MockRequestHandleScope.synced(body: ByteArray): HttpResponseData {
         val uploading = SyncProtocol.decodeRequest(body).messages.isNotEmpty()
+        if (uploading) uploads += 1
         val answer = if (syncFails || (uploadsFail && uploading)) null else sync(body)
         return if (answer == null || (answersLost && uploading)) respond("", HttpStatusCode.InternalServerError) else respond(answer)
     }
@@ -132,7 +143,7 @@ internal class EncryptedActualServer(
 
 private const val NEVER_SENT = "2027-06-01T00:00:00.000Z-0000-0000000000000001"
 
-/** Keeps downloaded copies as plain files, but treats them as sealed. */
+/** Keeps downloaded copies as plain files, but treats those with a key as sealed. */
 internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     private val keyInfo = mutableMapOf<String, String>()
     private val files = mutableMapOf<String, File>()
@@ -141,6 +152,8 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     @Volatile var unreadable = false
 
     override fun sealedKeyInfo(budgetId: String): String? = keyInfo[budgetId]
+
+    override fun open(budgetId: String): ActualDatabase? = files[budgetId]?.takeIf { budgetId !in keyInfo }?.let(::database)
 
     /** A copy set aside is no longer the budget's, so the next open downloads it again. */
     override fun retire(
@@ -154,7 +167,7 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     override fun openSealed(
         budgetId: String,
         key: ByteArray,
-    ): ActualDatabase? = files[budgetId]?.takeUnless { unreadable }?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }
+    ): ActualDatabase? = files[budgetId]?.takeUnless { unreadable }?.let(::database)
 
     override fun installSealed(
         budgetId: String,
@@ -175,6 +188,11 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     ): ActualDatabase {
         val bytes = File(path).readBytes()
         File(path).delete()
-        return installSealed(budgetId, bytes, checkNotNull(sealed).key, sealed.keyInfo)
+        if (sealed != null) return installSealed(budgetId, bytes, sealed.key, sealed.keyInfo)
+        keyInfo -= budgetId
+        files[budgetId] = File.createTempFile("plain", ".sqlite").apply { writeBytes(bytes) }
+        return checkNotNull(open(budgetId))
     }
+
+    private fun database(file: File) = ActualDatabase(AndroidSQLiteDriver().open(file.path))
 }

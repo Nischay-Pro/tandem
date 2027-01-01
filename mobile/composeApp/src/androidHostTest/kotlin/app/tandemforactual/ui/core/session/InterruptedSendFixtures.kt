@@ -183,6 +183,7 @@ internal abstract class InterruptedSendFixtures {
     }
 
     protected class Rig(
+        private val encrypted: Boolean,
         val main: TandemDatabase,
         val server: EncryptedActualServer,
         val tablet: TandemApiClient,
@@ -190,6 +191,9 @@ internal abstract class InterruptedSendFixtures {
         val files = SealedFilesOnDisk()
         private val vaults = mutableListOf(newDatabase())
         val vault get() = vaults.last()
+
+        /** Where an unencrypted budget keeps its rows. */
+        private val store get() = if (encrypted) vault else main
 
         var amountsBefore = 0
         lateinit var api: TandemApiClient
@@ -211,7 +215,7 @@ internal abstract class InterruptedSendFixtures {
         /** The empty vault a new download keeps the unsent edits in; [unlock] opens it from then on. */
         fun replaceVault() = newDatabase().also { vaults += it }
 
-        suspend fun seed() = seedCachedBudget(LocalBudgetRepository(vault) { 1_000L }, AppPreferencesStore(vault), withPendingWrite = false)
+        suspend fun seed() = seedCachedBudget(LocalBudgetRepository(store) { 1_000L }, AppPreferencesStore(store), withPendingWrite = false)
 
         fun closeVaults() = vaults.forEach { it.close() }
 
@@ -231,6 +235,7 @@ internal abstract class InterruptedSendFixtures {
         }
 
         suspend fun unlock() {
+            if (!encrypted) return session.loadLocalRecords(BUDGET)
             val vault =
                 object : EncryptedBudgetVault by LockedVault {
                     override fun hasStore(budgetId: String) = true
@@ -245,51 +250,53 @@ internal abstract class InterruptedSendFixtures {
         }
     }
 
-    protected fun withBudget(block: suspend Rig.() -> Unit) =
-        runBlocking {
-            val main = newDatabase()
-            val server = EncryptedActualServer()
-            var opened: Rig? = null
-            try {
-                val tablet = TandemApiClient(http = server.http, budgetFiles = SealedFilesOnDisk())
-                tablet.signInWithPassword(FIRST_SERVER, "test", "Tablet")
-                val rig = Rig(main, server, tablet).also { opened = it }
-                val password = SEALED_COPY_PASSWORD
-                val group = tablet.createBudgetCategoryGroup(BUDGET, "Home", false, password, "group")
-                rig.food = tablet.createBudgetCategory(BUDGET, group, "Food", password, "food")
-                rig.rent = tablet.createBudgetCategory(BUDGET, group, "Rent", password, "rent")
-                rig.account = tablet.createBudgetAccount(BUDGET, "Joint current", false, null, password)
-                val fields =
-                    buildJsonObject {
-                        put("accountId", rig.account)
-                        put("amountOp", "is")
-                        put("amountMinor", -3300)
-                        put(
-                            "date",
-                            buildJsonObject {
-                                put("frequency", "monthly")
-                                put("start", due)
-                            },
-                        )
-                    }
-                tablet.manageBudgetSchedule(BUDGET, SCHEDULE, "create", "Car service plan", password, fields)
-                rig.seed()
-                AppPreferencesStore(main).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
-                rig.restart()
-                rig.unlock()
-                checkNotNull(rig.session.synchronize(BUDGET, password))
-                rig.session.loadLocalRecords(BUDGET)
-                try {
-                    rig.block()
-                } finally {
-                    // A sync left waiting for the server would keep the process-wide lock from every later test.
-                    rig.session.stopWork()
+    protected fun withBudget(
+        encrypted: Boolean = true,
+        block: suspend Rig.() -> Unit,
+    ) = runBlocking {
+        val main = newDatabase()
+        val server = EncryptedActualServer(encrypted = encrypted)
+        var opened: Rig? = null
+        try {
+            val tablet = TandemApiClient(http = server.http, budgetFiles = SealedFilesOnDisk())
+            tablet.signInWithPassword(FIRST_SERVER, "test", "Tablet")
+            val rig = Rig(encrypted, main, server, tablet).also { opened = it }
+            val password = SEALED_COPY_PASSWORD
+            val group = tablet.createBudgetCategoryGroup(BUDGET, "Home", false, password, "group")
+            rig.food = tablet.createBudgetCategory(BUDGET, group, "Food", password, "food")
+            rig.rent = tablet.createBudgetCategory(BUDGET, group, "Rent", password, "rent")
+            rig.account = tablet.createBudgetAccount(BUDGET, "Joint current", false, null, password)
+            val fields =
+                buildJsonObject {
+                    put("accountId", rig.account)
+                    put("amountOp", "is")
+                    put("amountMinor", -3300)
+                    put(
+                        "date",
+                        buildJsonObject {
+                            put("frequency", "monthly")
+                            put("start", due)
+                        },
+                    )
                 }
+            tablet.manageBudgetSchedule(BUDGET, SCHEDULE, "create", "Car service plan", password, fields)
+            rig.seed()
+            AppPreferencesStore(main).putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
+            rig.restart()
+            rig.unlock()
+            checkNotNull(rig.session.synchronize(BUDGET, password))
+            rig.session.loadLocalRecords(BUDGET)
+            try {
+                rig.block()
             } finally {
-                main.close()
-                opened?.closeVaults()
+                // A sync left waiting for the server would keep the process-wide lock from every later test.
+                rig.session.stopWork()
             }
+        } finally {
+            main.close()
+            opened?.closeVaults()
         }
+    }
 
     protected companion object {
         const val BUDGET = "budget-1"

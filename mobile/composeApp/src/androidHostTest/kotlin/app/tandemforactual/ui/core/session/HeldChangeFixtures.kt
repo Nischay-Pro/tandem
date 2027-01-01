@@ -310,6 +310,10 @@ internal abstract class HeldChangeFixtures : InterruptedSendFixtures() {
 
     private fun Rig.newVaults() =
         object : EncryptedBudgetVault by LockedVault {
+            override fun deleteCurrent(budgetId: String) {
+                replaceVault()
+            }
+
             override suspend fun create(
                 budgetId: String,
                 password: String,

@@ -16,8 +16,13 @@ interface OutboxWrites {
     @Query("DELETE FROM sync_outbox WHERE operationId = :operationId AND status = 'queued' AND attemptCount = 0")
     suspend fun deleteQueuedOperation(operationId: String): Int
 
+    @Query("DELETE FROM sync_outbox WHERE operationId = :operationId AND status = 'queued'")
+    suspend fun deleteQueuedRow(operationId: String): Int
+
     @Query(
-        "DELETE FROM sync_outbox WHERE recordType != 'budget-mutation-metadata' AND status IN ('committed', 'discarded', 'superseded') AND updatedAtEpochMs < :cutoffEpochMs",
+        "DELETE FROM sync_outbox WHERE recordType != 'budget-mutation-metadata' AND status IN ('committed', 'discarded', 'superseded') " +
+            "AND updatedAtEpochMs < :cutoffEpochMs AND (status != 'committed' OR updatedAtEpochMs < " +
+            "(SELECT lastSyncedAtEpochMs FROM budget_sync_state WHERE budget_sync_state.budgetId = sync_outbox.budgetId))",
     )
     suspend fun deleteExpiredTerminalWrites(cutoffEpochMs: Long): Int
 

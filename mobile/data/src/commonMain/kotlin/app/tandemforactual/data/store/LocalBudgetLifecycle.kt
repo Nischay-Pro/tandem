@@ -21,26 +21,27 @@ suspend fun LocalBudgetRepository.importBudgetWrites(writes: List<OutboxOperatio
  * Edits Actual doesn't have yet, kept for a fresh download of the budget. Only queued edits send again by themselves:
  * rejected and conflicting ones wait for review as before, and one that may have reached Actual is left for the user to
  * check, since the fresh copy can't tell whether it was applied. [mayBeApplied] says so of a change that was tried and
- * went back to the queue.
+ * went back to the queue. One marked done that only the old copy holds, as [lostWithCopy] says, is held for review too.
  */
 suspend fun LocalBudgetRepository.unsentWrites(
     budgetId: String,
+    lostWithCopy: suspend (OutboxOperationEntity) -> Boolean = { false },
     mayBeApplied: suspend (OutboxOperationEntity) -> Boolean = { false },
 ): List<OutboxOperationEntity> =
-    budgetWrites(budgetId).filter { it.status in UNSETTLED_WRITE_STATUSES }.map { write ->
+    budgetWrites(budgetId).filter { it.status in UNSETTLED_WRITE_STATUSES || (it.status == DONE && lostWithCopy(it)) }.map { write ->
         when {
+            write.status == DONE -> {
+                heldForReview(write)
+            }
+
             write.status !in INTERRUPTED_STATUSES && !(write.isTriedEdit() && mayBeApplied(write)) -> {
                 // Judged as not applied, so the next send has nothing to check.
                 val judged = write.isTriedEdit() && write.lastErrorCode == SEND_INTERRUPTED
                 write.copy(lastErrorCode = write.lastErrorCode.takeUnless { judged }, updatedAtEpochMs = now())
             }
 
-            write.recordType == TRANSACTION_RECORD_TYPE -> {
-                write.copy(status = "uncertain", lastErrorCode = write.lastErrorCode ?: SEND_INTERRUPTED, updatedAtEpochMs = now())
-            }
-
             else -> {
-                write.copy(status = "uncertain", lastErrorCode = OPERATION_UNCERTAIN, updatedAtEpochMs = now())
+                heldForReview(write)
             }
         }
     }
@@ -49,7 +50,7 @@ private fun OutboxOperationEntity.isTriedEdit(): Boolean = status == "queued" &&
 
 private val INTERRUPTED_STATUSES = setOf("sending", "uncertain")
 internal const val SEND_INTERRUPTED = "process-restarted-during-send"
-private const val OPERATION_UNCERTAIN = "operation_uncertain"
+internal const val DONE = "committed"
 
 /** Removes everything cached for [budgetId], then queues [keeping] again in the same transaction so they're never lost. */
 suspend fun LocalBudgetRepository.removeBudget(

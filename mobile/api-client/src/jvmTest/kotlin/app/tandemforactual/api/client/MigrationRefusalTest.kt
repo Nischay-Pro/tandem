@@ -74,4 +74,26 @@ class MigrationRefusalTest {
 
             assertTrue(server.messages.size == messages)
         }
+
+    @Test
+    fun anImportTheBudgetWasResetUnderFails(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = migrationClient(server, TempBudgetFiles())
+            client.importMigrationToBudget("group", null, MigrationSource.MONARCH, monarchRow("mon-1"))
+
+            server.uploadFailure = FILE_HAS_RESET
+            val failure =
+                assertFailsWith<TandemApiException> {
+                    client.importMigrationToBudget("group", null, MigrationSource.MONARCH, monarchRow("mon-2"))
+                }
+
+            assertEquals("file_has_reset", failure.errorCode)
+        }
+
+    private fun monarchRow(id: String) =
+        (
+            "Date,Merchant,Category,Account,Original Statement,Notes,Amount,Tags,Transaction ID\n" +
+                "2026-11-20,Bakery,Living: Food,Everyday,BAKERY,Bread,-4.25,,$id\n"
+        ).encodeToByteArray()
 }

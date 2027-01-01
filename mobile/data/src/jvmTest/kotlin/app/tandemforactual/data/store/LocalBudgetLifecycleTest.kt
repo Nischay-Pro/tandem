@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.AppPreferenceEntity
+import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.DraftPhotoEntity
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.PlanningCipher
@@ -225,6 +226,32 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
     }
 
     @Test
+    fun aDoneChangeOnlyTheOldCopyHoldsIsHeldForReviewAndItsRefreshDropped() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 5_000L }
+                repository.enqueueWrite(createRequest(operationId = "done", idempotencyKey = "key-done", recordId = "txn-done"))
+                val queued = assertNotNull(database.outboxDao().find("done"))
+                database.outboxDao().put(queued.copy(status = "committed", updatedAtEpochMs = 2_000L))
+                val budgetId = queued.budgetId
+
+                assertEquals(emptyList(), repository.unsentWrites(budgetId))
+                assertEquals(listOf("uncertain"), repository.unsentWrites(budgetId, { true }).map { it.status })
+                assertEquals(0, repository.holdDoneWrites(budgetId, 2_000L) { true })
+                assertEquals(1, repository.holdDoneWrites(budgetId, 1_000L) { true })
+                repository.dropHeldRefresh("done")
+                assertEquals("uncertain", database.outboxDao().find("done")?.status)
+
+                database.outboxDao().put(queued.copy(attemptCount = 2))
+                repository.dropHeldRefresh("done")
+                assertNull(database.outboxDao().find("done"))
+            } finally {
+                database.closeDatabase()
+            }
+        }
+
+    @Test
     fun terminalWriteRetentionPrunesOnlyExpiredHistoryAndKeepsUnresolvedWrites() =
         runBlocking {
             val database = newDatabase()
@@ -265,10 +292,15 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                     )
                 }
                 repository.replaceBudgetMutationQueue(emptyList(), "{\"sequence\":9}")
+                // A finished change is only history once a sync after it went through.
+                val budgetId = assertNotNull(database.outboxDao().find("queued")).budgetId
+                assertEquals(2, repository.pruneTerminalWrites(nowEpochMs))
+                assertNotNull(database.outboxDao().find("expired-committed"))
+                database.budgetSyncStateDao().put(BudgetSyncStateEntity(budgetId, "generation-1", null, "idle", null, cutoff, null))
                 val metadata = database.outboxDao().findByRecordType("budget-mutation-metadata").single()
                 database.outboxDao().put(metadata.copy(updatedAtEpochMs = cutoff - 1L))
 
-                assertEquals(3, repository.pruneTerminalWrites(nowEpochMs))
+                assertEquals(1, repository.pruneTerminalWrites(nowEpochMs))
                 for ((id, _) in expiredTerminalStatuses) {
                     assertNull(database.outboxDao().find(id), "$id should be pruned")
                 }
