@@ -22,6 +22,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -43,7 +44,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
-import app.tandemforactual.ui.core.state.rememberBudgetFlag
+import app.tandemforactual.ui.core.state.rememberBudgetChoice
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.maskedWhen
 import app.tandemforactual.ui.core.ui.namesHidden
@@ -100,12 +101,14 @@ internal fun TransactionReviewScreen(
     val waiting = remember(transactions) { transactions.uncategorized().filter { it.recordId != null } }
     val seen = remember { HashMap<String, TransactionItem>() }
     val byId: Map<String, TransactionItem> = remember(waiting) { seen.apply { waiting.forEach { put(it.recordId!!, it) } } }
-    var queue by remember { mutableStateOf(ReviewQueue(waiting.mapNotNull { it.recordId })) }
+    val queueState = remember { mutableStateOf(ReviewQueue(waiting.mapNotNull { it.recordId })) }
+    var queue by queueState
     LaunchedEffect(waiting) {
         queue = queue.refresh(waiting.mapNotNull { it.recordId })
     }
     ReviewWindowEffects(mobileSession, skipped = queue.skipped.size, shown = waiting.size)
-    var picking by rememberBudgetFlag(state.selectedBudgetId, "review-picking")
+    // The transaction the category sheet was opened for, so a pick never lands on the one a sync put in its place.
+    var pickingFor by rememberBudgetChoice(state.selectedBudgetId, "review-picking")
     val scope = rememberCoroutineScope()
     val current = queue.current?.let(byId::get)
     val mayAccept = rememberMayAccept(state.readOnlyMode, current?.recordId)
@@ -113,36 +116,14 @@ internal fun TransactionReviewScreen(
     val categories = month?.groups.orEmpty().flatMap { group -> group.categories.map { it.id to it.name } }
     val categoryName = { id: String -> categories.firstOrNull { it.first == id }?.second }
 
-    fun categorize(categoryId: String) {
-        if (state.readOnlyMode) return
-        val item = current ?: return
-        val id = item.recordId?.takeIf { it == queue.current } ?: return
-        val budgetId = state.selectedBudgetId
-        queue = queue.categorize(categoryId)
-        scope.launch {
-            if (!mobileSession.setReviewCategory(state, item, categoryId)) {
-                queue = queue.restore(id)
-                mobileSession.showCategorizeFailed(budgetId, undo = false)
-                return@launch
-            }
-            val name = categoryName(categoryId)
-            mobileSession.transactions.showUndoNotice(
-                uiText(
-                    Res.string.review_categorized,
-                    listOfNotNull(item.payee, name)
-                        .map {
-                            it.maskedWhen(state.namesHidden)
-                        }.joinToString(" → "),
-                ),
-                budgetId,
-            ) {
-                queue = queue.restore(id)
-                if (!mobileSession.setReviewCategory(state, item, null)) {
-                    queue = queue.markCategorized(id, categoryId)
-                    mobileSession.showCategorizeFailed(budgetId, undo = true)
-                }
-            }
-        }
+    fun categorize(
+        id: String?,
+        categoryId: String,
+    ) {
+        if (state.readOnlyMode || id == null) return
+        val item = waiting.firstOrNull { it.recordId == id } ?: return mobileSession.showReviewSkipped(state.selectedBudgetId)
+        queue = queue.restore(id).categorize(categoryId)
+        scope.launch { mobileSession.saveReviewChoice(state, item, categoryId, categoryName(categoryId), queueState) }
     }
 
     ReviewScreenBody(
@@ -154,15 +135,47 @@ internal fun TransactionReviewScreen(
         suggestedCategory = suggestion?.let(categoryName),
         readOnly = state.readOnlyMode,
         onSkip = { queue = queue.skip() },
-        onAccept = { if (mayAccept) suggestion?.let(::categorize) ?: run { picking = true } },
-        onPickCategory = { picking = true },
+        onAccept = {
+            if (mayAccept) {
+                suggestion?.let { categorize(current?.recordId?.takeIf { it == queue.current }, it) }
+                    ?: run { pickingFor = current?.recordId }
+            }
+        },
+        onPickCategory = { pickingFor = current?.recordId },
         onOpen = { current?.let { openTransaction(state, navigation, it, isLive = true) } },
         onRevisit = { queue = queue.revisitSkipped() },
         onDone = { navigation.back() },
     )
-    ReviewCategoryPicker(picking, categories, state.selectedBudgetId, onDismiss = { picking = false }) {
-        picking = false
-        categorize(it)
+    ReviewCategoryPicker(pickingFor != null, categories, state.selectedBudgetId, onDismiss = { pickingFor = null }) {
+        val id = pickingFor
+        pickingFor = null
+        categorize(id, it)
+    }
+}
+
+/** Saves a decision already taken off the queue, and offers to undo it. */
+private suspend fun TandemMobileSession.saveReviewChoice(
+    state: AppState,
+    item: TransactionItem,
+    categoryId: String,
+    categoryName: String?,
+    queueState: MutableState<ReviewQueue>,
+) {
+    var queue by queueState
+    val id = item.recordId ?: return
+    val budgetId = state.selectedBudgetId
+    if (!setReviewCategory(state, item, categoryId)) {
+        queue = queue.restore(id)
+        showCategorizeFailed(budgetId, undo = false)
+        return
+    }
+    val said = listOfNotNull(item.payee, categoryName).map { it.maskedWhen(state.namesHidden) }.joinToString(" → ")
+    transactions.showUndoNotice(uiText(Res.string.review_categorized, said), budgetId) {
+        queue = queue.restore(id)
+        val undone = takeBackReviewCategory(state, id, categoryId)
+        if (undone != ReviewUndo.TAKEN_BACK) queue = queue.markCategorized(id, categoryId)
+        if (undone == ReviewUndo.LEFT_ALONE) showReviewSkipped(budgetId)
+        if (undone == ReviewUndo.FAILED) showCategorizeFailed(budgetId, undo = true)
     }
 }
 
@@ -295,19 +308,22 @@ private fun ReviewButtons(
     }
 }
 
-/** False when editing is locked, and for a double tap's length after a card replaces another, so the second tap can't accept it. */
+/** False when editing is locked, and for a double tap's length after the card changes, so the second tap can't accept it. */
 @Composable
 private fun rememberMayAccept(
     readOnly: Boolean,
     card: String?,
 ): Boolean {
     val pause = LocalViewConfiguration.current.doubleTapTimeoutMillis
-    var settled by remember { mutableStateOf<String?>(null) }
+    // Only what the review opens with needs no pause: "Revisit skipped" also lies where the accept button comes.
+    var changed by remember { mutableStateOf(false) }
+    var settled by remember(card) { mutableStateOf(!changed) }
     LaunchedEffect(card) {
-        if (settled != null) delay(pause)
-        settled = card
+        if (!settled) delay(pause)
+        settled = true
+        changed = true
     }
-    return !readOnly && (settled == null || settled == card)
+    return !readOnly && settled
 }
 
 @Composable

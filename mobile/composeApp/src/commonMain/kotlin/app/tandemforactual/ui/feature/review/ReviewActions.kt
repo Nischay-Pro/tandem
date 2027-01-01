@@ -13,18 +13,31 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualPickerSearch
 import app.tandemforactual.data.actual.matches
+import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.createdIdsAmong
+import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.INCOME
+import app.tandemforactual.ui.core.NOTES_FIELD
 import app.tandemforactual.ui.core.SPENDING
+import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
+import app.tandemforactual.ui.core.session.recoverExpected
+import app.tandemforactual.ui.core.session.stringValue
+import app.tandemforactual.ui.core.session.transactions.currentBody
+import app.tandemforactual.ui.core.session.transactions.realId
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.isTransferPayee
 import app.tandemforactual.ui.core.state.rememberBudgetText
 import app.tandemforactual.ui.core.ui.OnOpened
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -39,6 +52,8 @@ import app.tandemforactual.ui.generated.resources.review_choose_category
 import app.tandemforactual.ui.generated.resources.review_no_matching_categories
 import app.tandemforactual.ui.generated.resources.review_search
 import app.tandemforactual.ui.generated.resources.review_search_placeholder
+import app.tandemforactual.ui.generated.resources.session_bulk_skipped_all
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
 import kotlin.math.abs
@@ -70,11 +85,64 @@ internal suspend fun TandemMobileSession.setReviewCategory(
         updateDetails = true,
     )
 
+internal enum class ReviewUndo { TAKEN_BACK, LEFT_ALONE, FAILED }
+
+/**
+ * Clears the category the review gave, on the transaction as it is now, so that what a sync brought since stays. One that
+ * is gone, or was given another category, is left alone.
+ */
+internal suspend fun TandemMobileSession.takeBackReviewCategory(
+    state: AppState,
+    id: String,
+    categoryId: String,
+): ReviewUndo {
+    val repository = repository ?: return ReviewUndo.FAILED
+    return recoverExpected(
+        {
+            val record =
+                repository
+                    .findRecord(state.selectedBudgetId, TRANSACTION_RECORD, id)
+                    ?.takeUnless { it.remoteDeleted || it.localDeleted }
+            val given = setOf(categoryId, repository.createdIdsAmong(listOf(categoryId)).realId(categoryId))
+            when {
+                record == null -> ReviewUndo.LEFT_ALONE
+                record.categoryId == null -> ReviewUndo.TAKEN_BACK
+                record.categoryId !in given -> ReviewUndo.LEFT_ALONE
+                setReviewCategory(state, record.asReviewed(), null) -> ReviewUndo.TAKEN_BACK
+                else -> ReviewUndo.FAILED
+            }
+        },
+        { ReviewUndo.FAILED },
+    )
+}
+
+/** What saving a category needs of a transaction, from its record. */
+private fun BudgetRecordEntity.asReviewed() =
+    TransactionItem(
+        payee = "",
+        category = "",
+        dateLabel = "",
+        amountMinorUnits = amountMinor ?: 0,
+        icon = "",
+        accountId = accountId,
+        recordId = recordId,
+        notes = currentBody()?.stringValue(NOTES_FIELD).orEmpty(),
+        dateIso = recordDate.orEmpty(),
+        payeeId = payeeId,
+        isTransfer = transfer == true,
+    )
+
 /** The payee's default category, or the one last used with it. */
 internal suspend fun TandemMobileSession.suggestedReviewCategory(
     budgetId: String,
     payeeId: String,
 ): String? = budgetEdits.suggestedCategoryForPayee(budgetId, payeeId)
+
+/** Says that the transaction a category was chosen for changed before it could be saved. */
+internal fun TandemMobileSession.showReviewSkipped(budgetId: String) {
+    val count = pluralUiText(Res.plurals.session_bulk_transaction_count, 1, formatInteger(1))
+    transactions.showNotice(uiText(Res.string.session_bulk_skipped_all, count), budgetId, InlineMessageKind.INFO)
+}
 
 /** Searches the budget's categories for the one a reviewed transaction belongs to. */
 @Composable
