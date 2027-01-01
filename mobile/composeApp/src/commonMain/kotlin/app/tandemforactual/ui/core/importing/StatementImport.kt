@@ -88,16 +88,17 @@ internal fun parseStatementImport(
     currencyFractionDigits: Int = 2,
     numberFormat: String? = null,
     csvMapping: StatementCsvColumnMapping? = null,
+    spreadsheet: Boolean = false,
 ): StatementParseResult {
     if (currencyFractionDigits !in 0..MAX_CURRENCY_FRACTION_DIGITS) {
         throw StatementImportParseException(Res.string.accounts_import_currency_unsupported)
     }
     val content = statementContent(contents)
     val parsed =
-        when (detectStatementFormat(content, filename)) {
+        when (detectStatementFormat(content, filename, spreadsheet)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
             StatementFormat.OFX -> parseOfx(content, currencyFractionDigits)
-            StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping)
+            StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping, spreadsheet)
         }
     if (parsed.transactions.isEmpty()) {
         throw StatementImportParseException(parsed.firstSkippedReason ?: uiText(Res.string.accounts_import_no_usable_rows))

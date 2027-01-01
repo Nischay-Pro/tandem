@@ -70,7 +70,7 @@ internal fun readStatementFile(
         val bytes =
             resolver.openInputStream(uri)?.use { it.readBoundedStatementBytes(MAX_STATEMENT_IMPORT_BYTES) }
                 ?: return PickedStatementFile(name, null, uiText(Res.string.accounts_import_file_unreadable))
-        PickedStatementFile(name, decodeStatementBytes(bytes))
+        pickedStatement(name, bytes)
     } catch (_: StatementFileTooLargeException) {
         PickedStatementFile(name, null, uiText(Res.string.accounts_import_too_large))
     } catch (error: CancellationException) {

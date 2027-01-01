@@ -324,7 +324,9 @@
     <string name="accounts_import_no_rows">No rows here.</string>
     <string name="accounts_import_no_usable_rows">No usable transactions were found in this statement.</string>
     <string name="accounts_import_not_used">Not used</string>
+    <string name="accounts_import_not_workbook">This isn’t an Excel workbook. Save your statement as .xlsx or CSV and try again.</string>
     <string name="accounts_import_nothing_to_apply">Nothing to apply</string>
+    <string name="accounts_import_old_excel">Tandem can’t open old .xls or password-protected files. Save it as .xlsx without a password.</string>
     <string name="accounts_import_pdf">PDF statements can’t be read. Export a CSV, QIF, OFX, or QFX file from your bank.</string>
     <string name="accounts_import_pending_choose">Choose the account to import %1$s into.</string>
     <string name="accounts_import_pick_account">Pick an account to import into</string>

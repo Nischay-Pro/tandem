@@ -39,11 +39,14 @@ internal data class StatementCsvLayout(
     val suggestedMapping: StatementCsvColumnMapping,
 )
 
-internal fun inspectStatementCsv(contents: String): StatementCsvLayout {
+internal fun inspectStatementCsv(
+    contents: String,
+    spreadsheet: Boolean = false,
+): StatementCsvLayout {
     val content = contents.removePrefix("\uFEFF").trim()
     if (content.isBlank()) throw StatementImportParseException(Res.string.accounts_import_empty)
     if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException(Res.string.accounts_import_too_large)
-    val structure = readStatementCsvStructure(content)
+    val structure = readStatementCsvStructure(content, spreadsheet)
     return StatementCsvLayout(
         columns = structure.header.mapIndexed { index, name -> StatementCsvColumn(index, name.ifBlank { "Column ${index + 1}" }) },
         suggestedMapping = suggestedCsvMapping(structure),

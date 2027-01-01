@@ -91,7 +91,7 @@ internal fun readStatementFile(
             sizeTooLarge -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
             data == null -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
             data.length.toLong() > limit -> PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
-            else -> PickedStatementFile(filename, decodeStatementBytes(data.copyStatementBytes()))
+            else -> pickedStatement(filename, data.copyStatementBytes())
         }
     } catch (error: CancellationException) {
         throw error

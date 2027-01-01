@@ -19,7 +19,10 @@ private val qifHeader = Regex("(?i)^!(?:Type|Account|Option|Clear)\\b")
 internal fun detectStatementFormat(
     contents: String,
     filename: String = "",
+    spreadsheet: Boolean = false,
 ): StatementFormat {
+    // A sheet's cells are only ever columns, whatever text they hold.
+    if (spreadsheet) return StatementFormat.DELIMITED
     val content = contents.removePrefix("").trimStart()
     if (content.startsWith("%PDF")) {
         throw StatementImportParseException(Res.string.accounts_import_pdf)

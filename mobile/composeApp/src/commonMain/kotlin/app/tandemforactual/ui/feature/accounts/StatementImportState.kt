@@ -119,10 +119,10 @@ internal class StatementImportState(
         csvMapping = StatementCsvColumnMapping()
         parseError =
             file.errorMessage ?: if (file.contents == null) uiText(Res.string.accounts_import_file_unreadable) else null
-        val format = file.contents?.let { runCatching { detectStatementFormat(it) }.getOrNull() }
+        val format = file.contents?.let { runCatching { detectStatementFormat(it, spreadsheet = file.spreadsheet) }.getOrNull() }
         isQif = format == StatementFormat.QIF
         if (format == StatementFormat.DELIMITED) {
-            runCatching { inspectStatementCsv(file.contents) }
+            runCatching { inspectStatementCsv(file.contents, file.spreadsheet) }
                 .onSuccess { layout -> applyCsvLayout(layout, state, liveAccount) }
                 .onFailure { error ->
                     parseError = (error as? StatementImportParseException)?.text ?: uiText(Res.string.accounts_import_csv_unreadable)
@@ -182,8 +182,11 @@ internal fun rememberStatementImportState(
 }
 
 /** Actual's file type for its per-account `flip-amount` setting; only CSV and QIF imports keep one. */
-internal fun statementFlipFileType(contents: String?): String? =
-    when (contents?.let { runCatching { detectStatementFormat(it) }.getOrNull() }) {
+internal fun statementFlipFileType(
+    contents: String?,
+    spreadsheet: Boolean = false,
+): String? =
+    when (contents?.let { runCatching { detectStatementFormat(it, spreadsheet = spreadsheet) }.getOrNull() }) {
         StatementFormat.DELIMITED -> CSV_EXTENSION
         StatementFormat.QIF -> QIF_EXTENSION
         else -> null
@@ -209,7 +212,15 @@ internal suspend fun parseStatement(
     try {
         statementImport.parseResult =
             withContext(Dispatchers.Default) {
-                parseStatementImport(file.name, contents, statementDateOrder, currencyFractionDigits, numberFormat, mapping)
+                parseStatementImport(
+                    file.name,
+                    contents,
+                    statementDateOrder,
+                    currencyFractionDigits,
+                    numberFormat,
+                    mapping,
+                    file.spreadsheet,
+                )
             }
         val layout = statementImport.csvLayout
         if (layout != null && statementImport.csvMapping.isUsable && liveAccount != null) {
@@ -296,7 +307,7 @@ internal fun StatementImportFlow(
 
 /** The file type and sign choice to keep for the account's next file of this type, as Actual does; null when unchanged. */
 private fun StatementImportState.flipChoice(): Pair<String, Boolean>? {
-    val type = statementFlipFileType(pickedFile?.contents) ?: return null
+    val type = statementFlipFileType(pickedFile?.contents, pickedFile?.spreadsheet == true) ?: return null
     return (type to flipSigns).takeIf { savedFlip != null && savedFlip != flipSigns }
 }
 
