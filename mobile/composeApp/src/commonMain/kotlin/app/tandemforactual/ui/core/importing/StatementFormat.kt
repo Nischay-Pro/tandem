@@ -10,9 +10,11 @@ internal enum class StatementFormat {
     DELIMITED,
     QIF,
     OFX,
+    CAMT,
 }
 
 private val ofxMarker = Regex("(?i)OFXHEADER\\s*:|<\\?OFX|<OFX>|<STMTTRN>")
+private val camtMarker = Regex("<(?:[A-Za-z0-9_.-]+:)?(?:Ntry|BkToCstmr[A-Za-z]+)[\\s/>]")
 private val qifHeader = Regex("(?i)^!(?:Type|Account|Option|Clear)\\b")
 
 /** How to read [contents]. A file that isn’t text is refused: as unreadable when [filename] says it’s a statement. */
@@ -33,6 +35,7 @@ internal fun detectStatementFormat(
         )
     }
     return when {
+        content.startsWith('<') && camtMarker.containsMatchIn(content) -> StatementFormat.CAMT
         ofxMarker.containsMatchIn(content.take(OFX_SAMPLE_CHARS)) -> StatementFormat.OFX
         looksLikeQif(content) -> StatementFormat.QIF
         else -> StatementFormat.DELIMITED

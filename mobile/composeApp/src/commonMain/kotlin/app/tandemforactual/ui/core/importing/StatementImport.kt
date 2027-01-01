@@ -98,6 +98,7 @@ internal fun parseStatementImport(
         when (detectStatementFormat(content, filename, spreadsheet)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
             StatementFormat.OFX -> parseOfx(content, currencyFractionDigits)
+            StatementFormat.CAMT -> parseCamt(content)
             StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping, spreadsheet)
         }
     if (parsed.transactions.isEmpty()) {
