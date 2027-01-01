@@ -55,6 +55,52 @@ class IosActualBudgetFilesTest {
     }
 
     @Test
+    fun anUnreadableCopyIsSetAsideBesideTheEarlierOnesAndNoted() {
+        val files = IosActualBudgetFiles()
+        val id = "ios-${Uuid.random()}"
+        files.install(id, sqlite(1)).close()
+        files.retire(id, "reset-1000")
+        files.install(id, sqlite(2)).close()
+
+        files.spoiled.setAside(id, "reset-2000")
+
+        assertEquals(2, files.setAsideCopies(id).size)
+        assertNull(files.open(id))
+        assertTrue(id in files.spoiled.notices)
+        files.install(id, sqlite(3)).close()
+        files.spoiled.discard(id)
+        assertNull(files.open(id))
+        assertEquals(2, files.setAsideCopies(id).size)
+        files.install(id, sqlite(5)).close()
+        files.retire(id, "reset-2500")
+        files.install(id, sqlite(6)).close()
+        files.retire(id, "reset-2600")
+        assertEquals(3, files.setAsideCopies(id).size)
+        files.spoiled.forgetNotice(id)
+        assertFalse(id in files.spoiled.notices)
+        files.remove(id)
+        assertTrue(files.setAsideCopies(id).isEmpty())
+    }
+
+    @Test
+    fun theCopyJustSetAsideStaysEvenWithTheClockSetBack() {
+        val files = IosActualBudgetFiles()
+        val id = "ios-${Uuid.random()}"
+        listOf(5L to "reset-5000", 6L to "reset-6000", 7L to "reset-7000", 1L to "reset-1000").forEach { (value, label) ->
+            files.install(id, sqlite(value)).close()
+            files.retire(id, label)
+        }
+
+        val kept =
+            files.setAsideCopies(id).map { copy ->
+                val db = copy.open(null)
+                db.first("SELECT v FROM t")!!["v"].also { db.close() }
+            }
+        assertEquals(setOf<Any?>(1L, 6L, 7L), kept.toSet())
+        files.remove(id)
+    }
+
+    @Test
     fun keepsOneProtectedActualDatabasePerBudget() {
         val files = IosActualBudgetFiles()
         val id = "ios-${Uuid.random()}"

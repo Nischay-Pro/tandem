@@ -59,6 +59,7 @@ class SwapRecoveryTest {
             setOf("$b.sealed", "$b.sealed.previous", "$b.key.previous", "$b.key.next") to old,
             setOf("$b.sealed", "$b.key", "$b.sealed.previous", "$b.key.previous") to old,
             setOf(b, "$b.key.next") to setOf(b),
+            setOf("$b.sealed", "$b.key.next") to old,
             setOf("$b.sealed", "$b.key", "$b.key.next") to old,
             setOf("$b.sealed", "$b.key", "$b.key.next.new", "$b.key.next.bak") to old,
             setOf("$b.sealed.previous", "$b.key.previous", "$b.key.next.new") to old,

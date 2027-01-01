@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.downloadAgainMayDropChanges
 import app.tandemforactual.api.client.setAsideCopyMayHoldChanges
 
 /**
@@ -33,6 +34,10 @@ internal suspend fun TandemMobileSession.copiesMaybeUnsent(budgetIds: Set<String
 /** The budgets among [budgetIds] with a copy set aside earlier that may hold changes Actual never got. */
 internal suspend fun TandemMobileSession.earlierCopiesWithChanges(budgetIds: Set<String>): Set<String> =
     budgetIds.filterTo(mutableSetOf()) { id -> recoverExpected({ apiClient.setAsideCopyMayHoldChanges(id) }) { true } }
+
+/** Whether downloading [budgetId] again may delete a set aside copy's changes; true when that can't be checked. */
+internal suspend fun TandemMobileSession.downloadAgainDropsChanges(budgetId: String): Boolean =
+    recoverExpected({ apiClient.downloadAgainMayDropChanges(budgetId) }) { true }
 
 /** The signed-in server says nothing about budgets from other servers or sign-ins. */
 internal suspend fun TandemMobileSession.goneFromServer(budgetIds: Set<String>): Set<String> {

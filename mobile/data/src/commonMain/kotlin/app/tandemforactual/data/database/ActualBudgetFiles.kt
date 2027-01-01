@@ -8,6 +8,9 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readByteArray
 
+/** How many set aside copies of a budget are kept. */
+const val MAX_SET_ASIDE_COPIES = 3
+
 /**
  * The device's copy of each Actual budget, one private, backup-excluded SQLite file per budget. Where [canSeal], an
  * encrypted budget's copy is a SQLCipher database instead, so it's never readable without the budget's key.
@@ -55,12 +58,27 @@ interface ActualBudgetFiles {
 
     /**
      * Moves a closed budget aside instead of deleting it, so a sync reset never discards local changes. Only the newest
-     * retired copy of each budget is kept.
+     * [MAX_SET_ASIDE_COPIES] retired copies of each budget are kept.
      */
     fun retire(
         budgetId: String,
         label: String,
     )
+
+    val spoiled: SpoiledCopies
+        get() =
+            object : SpoiledCopies {
+                override fun discard(budgetId: String) = Unit
+
+                override fun setAside(
+                    budgetId: String,
+                    label: String,
+                ) = retire(budgetId, label)
+
+                override val notices: Set<String> get() = emptySet()
+
+                override fun forgetNotice(budgetId: String) = Unit
+            }
 
     /** The copies [retire] moved aside, which [remove] deletes too. */
     fun setAsideCopies(budgetId: String): List<SetAsideCopy> = emptyList()
@@ -119,6 +137,15 @@ internal fun budgetIdsOf(
 ): Set<String> =
     copies.filter { it.endsWith(".sqlite") || it.endsWith(".sqlite.sealed") }.mapTo(mutableSetOf()) { it.substringBefore(".sqlite") } +
         retired.filter { it.endsWith(".sqlite") }.map { it.substringBefore("-reset-") }
+
+/** The file in the backup folder that keeps [budgetId] in [SpoiledCopies.notices]. */
+internal fun unreadableNoticeName(budgetId: String): String = budgetFileName(budgetId).removeSuffix(".sqlite") + UNREADABLE_SUFFIX
+
+/** The budgets with such a file among [retired] in the backup folder. */
+internal fun unreadableNoticesOf(retired: List<String>): Set<String> =
+    retired.filter { it.endsWith(UNREADABLE_SUFFIX) }.mapTo(mutableSetOf()) { it.removeSuffix(UNREADABLE_SUFFIX) }
+
+private const val UNREADABLE_SUFFIX = ".unreadable"
 
 /** Budget ids become file names, so only Actual's id characters are accepted. */
 internal fun budgetFileName(budgetId: String): String {

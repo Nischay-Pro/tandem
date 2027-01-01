@@ -99,16 +99,8 @@ internal suspend fun BudgetEditQueue.holdLostWithCopy(
     since: Long,
 ) {
     val repository = host.repository ?: return
-    val held =
-        repository.holdDoneWrites(budgetId, since) { write ->
-            val answer =
-                expectedResult {
-                    val password = host.scheduleActionEncryptionPasswords[budgetId]
-                    host.apiClient.budgetCopyEdit(budgetId, write.operationId, password, write.updatedAtEpochMs)
-                }
-            answer.getOrNull() == CopyEdit.UNKNOWN
-        }
-    if (held > 0) showHeld(repository, budgetId)
+    val password = host.scheduleActionEncryptionPasswords[budgetId]
+    if (repository.holdNotInNewCopy(host.apiClient, budgetId, password, since) > 0) showHeld(repository, budgetId)
 }
 
 /** Holds for review what only the copy holds of a budget replaced in Actual, where it is: that copy stays. */

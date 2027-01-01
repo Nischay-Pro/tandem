@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.followCopy
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
 import app.tandemforactual.ui.core.session.budget.holdLostWithCopy
+import app.tandemforactual.ui.core.session.budget.holdingAfter
 import app.tandemforactual.ui.core.session.budget.prepareForSync
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
@@ -114,13 +115,14 @@ private suspend fun TandemMobileSession.runSync(
 ): BudgetSyncSummary {
     val confirmedAt = boundStorage.repository.readSyncState(run.budgetId)?.lastSyncedAtEpochMs
     val summary =
-        sendForBudget(run.budgetId) {
-            val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)
-            withContext(Dispatchers.Default) {
-                boundStorage.coordinator.synchronize(run.budgetId, run.encryptionPassword, sendWrites, reconcileUncertainOperationId)
+        holdingAfter({ if (run.budgetQueueRestored) confirmedAt?.let { budgetQueue.holdLostWithCopy(run.budgetId, it) } }) {
+            sendForBudget(run.budgetId) {
+                val sendWrites = sendQueuedWrites && !budgetQueue.hasPendingTransactionDependency(run.budgetId)
+                withContext(Dispatchers.Default) {
+                    boundStorage.coordinator.synchronize(run.budgetId, run.encryptionPassword, sendWrites, reconcileUncertainOperationId)
+                }
             }
         }
-    if (run.budgetQueueRestored) confirmedAt?.let { budgetQueue.holdLostWithCopy(run.budgetId, it) }
     return finishSuccessfulSync(run, summary, boundStorage.repository)
 }
 

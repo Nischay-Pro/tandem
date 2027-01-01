@@ -44,6 +44,7 @@ class SealedBudgetSqlTest {
 
     @Test
     fun filesThatCantSealKeepThePlainDefaults() {
+        val retired = mutableListOf<String>()
         val files =
             object : ActualBudgetFiles {
                 override fun open(budgetId: String): ActualDatabase? = null
@@ -63,8 +64,15 @@ class SealedBudgetSqlTest {
                 override fun retire(
                     budgetId: String,
                     label: String,
-                ) = Unit
+                ) {
+                    retired += label
+                }
             }
+        files.spoiled.discard("b")
+        files.spoiled.setAside("b", "reset-1")
+        files.spoiled.forgetNotice("b")
+        assertEquals(listOf("reset-1"), retired)
+        assertTrue(files.spoiled.notices.isEmpty())
         assertFalse(files.canSeal)
         assertNull(files.sealedKeyInfo("b"))
         assertTrue(files.setAsideCopies("b").isEmpty())

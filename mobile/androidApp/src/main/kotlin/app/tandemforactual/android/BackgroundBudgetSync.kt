@@ -55,6 +55,7 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.SyncNetwork
+import app.tandemforactual.ui.core.session.budget.holdingLostWithCopy
 import app.tandemforactual.ui.core.session.planning.BackgroundPlanningBudget
 import app.tandemforactual.ui.core.session.planning.BankSyncSignFlips
 import java.time.LocalDate
@@ -265,7 +266,12 @@ class BackgroundBudgetSyncWorker(
         val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient), sessionClient.signedInErasures)
         // A sync holds a lock every budget shares, so the wait for a slow key comes first.
         if (password != null) sessionClient.openAheadOfSync(budgetId, password, repository)
-        var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+        val sync: suspend () -> BudgetSyncSummary = {
+            repository.holdingLostWithCopy(sessionClient, budgetId, password) {
+                sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+            }
+        }
+        var summary = sync()
         val banksSynced =
             syncBanksIfDue(
                 sessionClient,
@@ -280,7 +286,7 @@ class BackgroundBudgetSyncWorker(
                 },
             ) { progress.show(R.string.progress_syncing_banks) }
         if (banksSynced) {
-            summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+            summary = sync()
         }
         backgroundPlanningSync(applicationContext).run(
             BackgroundPlanningBudget(sessionClient, budgetDatabase, budgetId, password != null),

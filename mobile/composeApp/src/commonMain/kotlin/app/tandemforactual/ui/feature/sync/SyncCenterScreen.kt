@@ -30,7 +30,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetSyncOverview
 import app.tandemforactual.ui.core.session.copyOnlyChanges
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
-import app.tandemforactual.ui.core.session.earlierCopiesWithChanges
+import app.tandemforactual.ui.core.session.downloadAgainDropsChanges
 import app.tandemforactual.ui.core.session.hasVaultPlanning
 import app.tandemforactual.ui.core.session.mustKeepCopyOf
 import app.tandemforactual.ui.core.session.newerActual
@@ -293,7 +293,7 @@ private fun DownloadAgainDialog(
                 mobileSession.unsentChangeCount(budgetId),
                 mobileSession.downloadAgainBlocker(budgetId, password),
                 mobileSession.copyOnlyChanges(budgetId, password),
-                mobileSession.earlierCopiesWithChanges(setOf(budgetId)).isNotEmpty(),
+                mobileSession.downloadAgainDropsChanges(budgetId),
                 mobileSession.unsyncedPlanningRecords().any { it.budgetId == budgetId },
                 budgetId in mobileSession.replacedBudgets && mobileSession.hasVaultPlanning(budgetId),
             )

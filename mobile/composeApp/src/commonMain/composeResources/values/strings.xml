@@ -5258,6 +5258,7 @@
     <string name="session_api_budget_too_large">This budget is too large for Tandem to open.</string>
     <string name="session_api_budget_unavailable">This budget is no longer in Actual. Choose another budget.</string>
     <string name="session_api_certificate_untrusted">This server’s certificate isn’t one this device trusts. Check its fingerprint below before trusting it.</string>
+    <string name="session_api_device_copy_unreadable">Tandem can’t read its copy of this budget. Download it again.</string>
     <string name="session_api_device_offline">You’re offline. Connect and try again.</string>
     <string name="session_api_duplicate_imported_id">Statement rows share a reference. Map a unique column.</string>
     <string name="session_api_file_has_new_key">Password changed in Actual. Download again and use the new one.</string>
@@ -6480,7 +6481,7 @@
     <string name="sync_download_again_gone_title">This copy no longer syncs</string>
     <string name="sync_download_again_lead">Tandem sets this device’s copy aside and downloads a fresh one from Actual.</string>
     <string name="sync_download_again_nothing_unsent">Everything here is already in Actual.</string>
-    <string name="sync_download_again_replaces_set_aside">An earlier copy is already set aside and may hold changes Actual never got. Tandem keeps only the newest one, so the earlier copy is deleted.</string>
+    <string name="sync_download_again_replaces_set_aside">Copies already set aside may hold changes Actual never got. Tandem deletes the oldest one to make room.</string>
     <string name="sync_download_again_title">Download this budget again?</string>
     <plurals name="sync_download_again_unsent">
         <item quantity="one">The %1$d change Actual doesn’t have yet will be sent again after the download.</item>
@@ -7509,6 +7510,8 @@
     <string name="transactions_unavailable_detail">Choose a transaction from an open Actual budget.</string>
     <string name="transactions_use_as_payee">Use this as the payee</string>
     <string name="unlock_budget_password_rejected">That budget encryption password didn’t unlock this budget. It may have changed in Actual.</string>
+    <string name="unreadable_copy_message">Tandem couldn’t read its copy of %1$s, so it set it aside. Changes only in that copy aren’t in Actual.</string>
+    <string name="unreadable_copy_title">Copy set aside</string>
     <string name="usage_current_balance">Current balance</string>
     <string name="usage_intro">Everything in this budget that uses %1$s.</string>
     <string name="usage_unavailable">Couldn’t count where this is used on this device.</string>

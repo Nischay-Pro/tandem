@@ -16,8 +16,8 @@ internal class SwapRecovery(
 
 /**
  * Decides per budget: when its main file (plain or encrypted) exists under its final name the swap finished and every
- * previous file goes, and a pending key info is finished only while a previous file shows the swap was interrupted. Otherwise every previous file
- * comes back, the main files last, and a pending key info goes. A new encrypted copy always has its key info written
+ * previous file goes, and a pending key info is finished only while a previous file or a missing key info shows the swap
+ * was interrupted. Otherwise every previous file comes back, the main files last, and a pending key info goes. A new encrypted copy always has its key info written
  * before it is moved into place, so whichever side is in use has its own key.
  */
 internal fun planSwapRecovery(names: Collection<String>): SwapRecovery {
@@ -35,7 +35,8 @@ internal fun planSwapRecovery(names: Collection<String>): SwapRecovery {
             delete += files - previous.toSet() - pending.toSet()
             if (base in present || "$base.sealed" in present) {
                 delete += previous
-                if ("$base.sealed" in present && previous.isNotEmpty()) finish += pending else delete += pending
+                val interrupted = previous.isNotEmpty() || "$base.key" !in present
+                if ("$base.sealed" in present && interrupted) finish += pending else delete += pending
             } else {
                 restore += previous.sortedBy { it == base + PREVIOUS_SUFFIX || it == "$base.sealed$PREVIOUS_SUFFIX" }
                 delete += pending

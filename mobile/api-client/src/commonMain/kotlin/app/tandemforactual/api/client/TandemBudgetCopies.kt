@@ -2,6 +2,7 @@ package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.EditOnce
+import app.tandemforactual.data.database.ActualBudgetFiles
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.withLock
@@ -47,12 +48,18 @@ suspend fun TandemApiClient.serverEncryption(budgetId: String): ServerBudgetEncr
 }
 
 /** Sets the device's copy aside as a dated backup, for when Actual reset the budget's sync history. */
-suspend fun TandemApiClient.retireBudget(budgetId: String) {
+suspend fun TandemApiClient.retireBudget(budgetId: String) = closingBudget(budgetId) { it.retire(budgetId, "reset-${now()}") }
+
+/** Closes the budget, then lets [move] take its copy away. */
+internal suspend fun TandemApiClient.closingBudget(
+    budgetId: String,
+    move: (ActualBudgetFiles) -> Unit,
+) {
     budgetMutex.withLock {
         copyRemoved(budgetId)
         openBudgets.remove(budgetId).also { openBudgetsChanged() }?.close()
         budgetUnlocks.remove(budgetId)
-        budgetFiles?.retire(budgetId, "reset-${now()}")
+        budgetFiles?.let(move)
     }
 }
 
