@@ -12,12 +12,21 @@ enum class ActualRelease(
     val announced: Boolean = true,
 ) {
     ACTUAL_26_11(major = 26, minor = 11, legacy = Legacy2611),
-    ACTUAL_26_12(major = 26, minor = 12, legacy = null),
+    ACTUAL_26_12(major = 26, minor = 12, legacy = Legacy2612),
     ACTUAL_27_1(major = 27, minor = 1, legacy = null, announced = false),
     ;
 
     /** A monthly date on the 29th to 31st takes a short month's last day from 27.1 on, and is skipped before. */
-    val shortMonths get() = if (this >= ACTUAL_27_1) ShortMonths.LAST_DAY else ShortMonths.SKIP
+    val shortMonths get() = legacy?.shortMonths ?: ShortMonths.LAST_DAY
+
+    /** See [ActualLegacyRules.percentSplitsAddUp]. */
+    val percentSplitsAddUp get() = legacy?.percentSplitsAddUp != false
+
+    /** See [ActualLegacyRules.tooEarlyPaymentsIgnored]. */
+    val tooEarlyPaymentsIgnored get() = legacy?.tooEarlyPaymentsIgnored != false
+
+    /** See [ActualLegacyRules.advancesEarlyPosts]. */
+    val advancesEarlyPosts get() = legacy?.advancesEarlyPosts != false
 
     /** Budgets open with an API key made in Actual's security settings. */
     val apiKeys get() = legacy?.apiKeys != false

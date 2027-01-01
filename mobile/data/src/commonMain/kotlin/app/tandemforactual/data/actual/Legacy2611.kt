@@ -1,7 +1,7 @@
 package app.tandemforactual.data.actual
 
-/** Actual 26.11's template rules. Delete with [ActualRelease.ACTUAL_26_11], [Legacy2611Schedules] and its fixtures. */
-internal object Legacy2611 : ActualLegacyRules {
+/** What Actual 26.11 does differently, on top of everything [Legacy2612] does. Delete with [ActualRelease.ACTUAL_26_11], [Legacy2611Schedules] and its fixtures. */
+internal object Legacy2611 : ActualLegacyRules by Legacy2612 {
     override val negativeTargets = true
     override val sankeyAccountTotals = true
     override val dateRanges = false
@@ -16,6 +16,7 @@ internal object Legacy2611 : ActualLegacyRules {
     override val spendingFloorAbovePlan = true
     override val emptyRowsIgnoreOptions = true
     override val quarterlyReports = false
+    override val advancesEarlyPosts = false
 
     override fun schedules(
         budget: GoalTemplateBudget,

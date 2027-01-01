@@ -25,7 +25,7 @@ fun ActualScheduleEdits.post(
         if (schedule.value("next_date") != expectedNextDate) changed()
         val paying = linkedFrom(id, paidFrom(schedule, expectedNextDate))
         if (paying.size > expectedPosted) return@batch paying.first()
-        postNext(schedule, transactionId, postDate).also { if (release() >= ActualRelease.ACTUAL_26_12) advanceEarlyPost(schedule) }
+        postNext(schedule, transactionId, postDate).also { if (release().advancesEarlyPosts) advanceEarlyPost(schedule) }
     }
 
 /**

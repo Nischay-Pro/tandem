@@ -121,7 +121,7 @@ class BalanceForecastCards(
         private val total: ForecastTotal,
     ) {
         private val balances = budget.transactions.groupBy { it.account }.mapValues { (_, rows) -> rows.sumOf { it.amount } }
-        private val simulated by lazy { ForecastRules(rules, schedules, budget) }
+        private val simulated by lazy { ForecastRules(rules, schedules, budget, release.percentSplitsAddUp) }
 
         fun tracking(): List<ForecastDataPoint> {
             val onBudget = forecastAccounts(null, JsonArray(emptyList()), null, budget, balances).filterNot { it.offBudget }
