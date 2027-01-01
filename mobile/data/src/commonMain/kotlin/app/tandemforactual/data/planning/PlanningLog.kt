@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.CrdtValue
+import app.tandemforactual.data.actual.HybridLogicalClock
 import app.tandemforactual.data.actual.MerkleTrie
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -79,7 +80,7 @@ internal class PlanningLog(
         if ((deleted || !isPrivate(body)) && local.isNotEmpty()) dao.forgetLocalMessages(budgetId, recordId)
         val changes = fieldChanges(shared, local, body, deleted)
         if (changes.isEmpty() && local.isEmpty()) return
-        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes)
+        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes, rows)
     }
 
     private suspend fun send(
@@ -87,11 +88,13 @@ internal class PlanningLog(
         recordType: String,
         recordId: String,
         changes: List<FieldChange>,
+        held: List<PlanningMessageEntity>,
     ) {
         val (clock, saved) = cells.clock()
         val at = now()
         for (field in changes) {
-            val timestamp = clock.send(at).toString()
+            val replaced = held.firstOrNull { it.field == field.field && it.shared == field.shared }
+            val timestamp = clock.sendAfter(replaced?.timestamp, at).toString()
             val change = PlanningChange(recordType, recordId, field.field, field.value)
             if (field.stored) cells.store(cipher, timestamp, change, field.shared)
             if (recordType !in UNTRACKED) dao.insertHistory(cipher.sealHistory(budgetId, timestamp, change, field.before, field.shared))
@@ -179,6 +182,22 @@ internal class PlanningLog(
             if (saved == null) cells.saveClock(clock, 0)
             clock.timestamp
         }
+}
+
+/**
+ * Stamps a local edit after [held], the message it replaces, so it wins even over a clock far ahead. A clock ahead of
+ * [physicalMillis], as after this device's was set back, carries on from where it is rather than failing.
+ */
+private fun HybridLogicalClock.sendAfter(
+    held: String?,
+    physicalMillis: Long,
+): ActualTimestamp {
+    val other = held?.let(ActualTimestamp::parse)
+    if (other != null && compareValuesBy(other, timestamp, { it.millis }, { it.counter }) > 0) {
+        timestamp = timestamp.copy(millis = other.millis, counter = other.counter)
+    }
+    val full = timestamp.counter >= ActualTimestamp.MAX_COUNTER
+    return send(maxOf(physicalMillis, if (full) timestamp.millis + 1 else timestamp.millis))
 }
 
 private class FieldChange(
