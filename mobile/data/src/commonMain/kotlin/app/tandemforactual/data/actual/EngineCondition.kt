@@ -9,6 +9,8 @@ import kotlinx.serialization.json.contentOrNull
 private const val ISO_DATE_LENGTH = 10
 private const val ISO_MONTH_LENGTH = 7
 
+private val TEXT_TESTS = setOf("contains", "doesNotContain", "oneOf", "notOneOf", "hasTags", "hasAnyTag", HAS_NONE_OF_TAGS, "matches")
+
 internal class EngineCondition(
     val op: String,
     private val field: String,
@@ -21,8 +23,15 @@ internal class EngineCondition(
     fun matches(transaction: Map<String, Any?>): Boolean {
         if (type != "string" && !transaction.containsKey(field)) return false
         val actual = transaction[field]
-        return !excludedByDirection(actual) && test(normalized(actual), transaction)
+        return listedWithoutGroup(actual, transaction) || (!excludedByDirection(actual) && test(normalized(actual), transaction))
     }
+
+    /** Actual's editor lists an account in no group as "not one of" any groups, though running the rule skips it. */
+    private fun listedWithoutGroup(
+        actual: Any?,
+        transaction: Map<String, Any?>,
+    ) = actual == null && op == "notOneOf" && field == ACCOUNT_GROUP_FIELD &&
+        transaction[EDITOR_LIST_FIELD] == true && (literal as List<*>).isNotEmpty()
 
     private fun flag(name: String) = (options?.get(name) as? JsonPrimitive)?.contentOrNull == "true"
 
@@ -43,31 +52,42 @@ internal class EngineCondition(
     private fun test(
         actual: Any?,
         transaction: Map<String, Any?>,
-    ): Boolean =
-        when (op) {
-            "is", "isapprox" -> value.isMatch(op, actual)
+    ): Boolean {
+        // Actual's editor list, from 27.1, also reads the note of the split a part belongs to.
+        val split = (transaction[SPLIT_NOTE_FIELD] as String?)?.lowercase()?.takeIf { field == "notes" }
+        return when (op) {
+            "is", "isapprox" -> value.isMatch(op, actual) || matchesSplit(split)
             "isNot" -> actual != literal
             "isbetween" -> value.isBetween(actual)
             "gt", "gte", "lt", "lte" -> value.compareWith(op, actual)
             "onBudget", "offBudget" -> onBudget(transaction)
-            "contains", "doesNotContain", "oneOf", "notOneOf", "hasTags", "hasAnyTag", "matches" -> actual != null && textMatches(actual)
+            in TEXT_TESTS -> actual != null && textMatches(actual, listOfNotNull(jsString(actual), split))
             else -> false
         }
+    }
 
-    private fun textMatches(actual: Any): Boolean =
+    /** An empty note is only ever the part's own. */
+    private fun matchesSplit(split: String?) = split != null && literal.toString().isNotEmpty() && value.isMatch(op, split)
+
+    private fun textMatches(
+        actual: Any,
+        texts: List<String>,
+    ): Boolean =
         when (op) {
-            "contains" -> literal.toString() in jsString(actual)
-            "doesNotContain" -> literal.toString() !in jsString(actual)
+            "contains" -> texts.any { literal.toString() in it }
+            "doesNotContain" -> texts.none { literal.toString() in it }
             "oneOf" -> actual in (literal as List<*>)
             "notOneOf" -> actual !in (literal as List<*>)
-            "hasTags" -> tagMatches(actual).all { it }
-            "hasAnyTag" -> tagMatches(actual).any { it }
-            else -> runCatching { Regex(literal as String).containsMatchIn(jsString(actual)) }.getOrDefault(false)
+            "hasTags" -> tagMatches(texts).all { it }
+            "hasAnyTag" -> tagMatches(texts).any { it }
+            HAS_NONE_OF_TAGS -> tagMatches(texts).let { found -> found.isNotEmpty() && found.none { it } }
+            else -> runCatching { Regex(literal as String).let { texts.any(it::containsMatchIn) } }.getOrDefault(false)
         }
 
-    private fun tagMatches(actual: Any): List<Boolean> =
+    private fun tagMatches(texts: List<String>): List<Boolean> =
         extractTagsForFilter(literal as String).map { tag ->
-            Regex("(?<!#)${Regex.escape(tag.lowercase())}$TAG_END").containsMatchIn(jsString(actual))
+            val pattern = Regex("(?<!#)${Regex.escape(tag.lowercase())}$TAG_END")
+            texts.any(pattern::containsMatchIn)
         }
 
     private fun onBudget(transaction: Map<String, Any?>): Boolean {
@@ -116,7 +136,7 @@ internal class EngineCondition(
                     )
                 }
 
-                "hasTags", "hasAnyTag" -> {
+                "hasTags", "hasAnyTag", HAS_NONE_OF_TAGS -> {
                     RuleValue.Literal((raw as JsonPrimitive).content)
                 }
 

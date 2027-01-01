@@ -27,4 +27,39 @@ class Legacy2612Test {
     fun earlyPostsAdvanceFrom26_12() {
         assertEquals(listOf(false, true, true), each { advancesEarlyPosts })
     }
+
+    @Test
+    fun reportCardsAreBuiltInFrom27_1() {
+        assertEquals(listOf(false, false, true), each { builtInReportCards })
+    }
+
+    @Test
+    fun noteFiltersReadTheSplitsNoteFrom27_1() {
+        assertEquals(listOf(false, false, true), each { splitNoteFilters })
+    }
+
+    @Test
+    fun lastMonthEndsLastMonthFrom27_1() {
+        assertEquals(listOf(false, false, true), each { lastMonthEndsLastMonth })
+    }
+
+    @Test
+    fun groupAndTagConditionsAreOfferedFrom27_1() {
+        assertEquals(listOf(false, false, true), each { groupAndTagConditions })
+    }
+
+    @Test
+    fun wildcardsAreLiteralFrom27_1() {
+        assertEquals(listOf(false, false, true), each { literalWildcards })
+    }
+
+    @Test
+    fun roundingNoiseIsNothingFrom27_1() {
+        assertEquals(listOf(false, false, true), each { roundingNoiseIgnored })
+    }
+
+    @Test
+    fun sankeyCardsGroupByShareFrom271() {
+        assertEquals(listOf(false, false, true), each { sankeyGroupsByShare })
+    }
 }

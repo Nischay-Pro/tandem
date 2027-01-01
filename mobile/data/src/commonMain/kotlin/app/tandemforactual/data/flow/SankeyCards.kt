@@ -31,6 +31,8 @@ data class SankeyCard(
     val fromDate: String,
     val throughDate: String,
     val transfersLeftOut: Boolean = false,
+    /** Whether the small nodes are already grouped as Actual groups them, so the chart must show every node it has. */
+    val groupedByShare: Boolean,
 )
 
 /** A Sankey card over this budget, at most [maxNodes] nodes to a column, as the [release] of Actual the server runs draws it. */
@@ -47,16 +49,23 @@ fun sankeyCard(
         } catch (_: UnsupportedFilterException) {
             null
         }
+    val byShare = release.sankeyGroupsByShare
     val flow =
         built?.first?.run {
-            clean()
-            groupOther(minOf(meta.topN, maxNodes), perGroup = meta.sort != FlowSort.GLOBAL)
-            sort(meta.sort, budgetOrder(budget))
+            clean(keepDeficits = byShare)
+            if (byShare) {
+                groupByShare(meta, maxNodes)
+            } else {
+                groupOther(minOf(meta.topN, maxNodes), perGroup = meta.sort != FlowSort.GLOBAL)
+            }
+            sort(meta.sort, budgetOrder(budget), othersLast = byShare)
             shares.putAll(sankeyShares(toFlow(), release))
             keepLayers(meta.layerFrom, meta.layerTo)
             toFlow()
         }
-    return SankeyCard(meta, flow, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true)
+    // Like Actual 27.1, "(No payee)" has nothing to filter by, so an Other holding it opens the rest.
+    val opening = if (byShare) flow?.let { MoneyFlow(it.nodes, it.links, it.shares, filtersSkipNoPayee = true) } else flow
+    return SankeyCard(meta, opening, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true, byShare)
 }
 
 /** Groups and categories in the order the budget shows them, from the latest month that lists them. */
@@ -94,7 +103,7 @@ private fun budgetedGraph(
     val toBudget = months.last().minor("toBudget")
     val budgeted = graph.add(flowNode("budgeted", FlowNodeKind.BUDGETED, FlowLayer.BUDGET, "", null))
     val available = graph.add(flowNode("available", FlowNodeKind.AVAILABLE_FUNDS, FlowLayer.ACCOUNT, "", null))
-    budgetLines(meta, months).forEach { line ->
+    budgetLines(meta, months, budget.release).forEach { line ->
         val category = line.category
         val value = if (category.income) line.received else line.budgeted
         when {
@@ -151,6 +160,7 @@ private fun budgetedGraph(
 private fun budgetLines(
     meta: SankeyCardMeta,
     months: List<JsonObject>,
+    release: ActualRelease,
 ): List<BudgetLine> {
     val lines = LinkedHashMap<String, BudgetLine>()
     months.flatMap(::monthGroups).forEach { group ->
@@ -174,7 +184,7 @@ private fun budgetLines(
         }
     }
     val filters = JsonArray(meta.conditions.filter { (it as? JsonObject)?.field("field") in setOf("category", "category_group") })
-    val match = ReportConditions.matcher(filters, meta.conditionsOp)
+    val match = ReportConditions.matcher(filters, meta.conditionsOp, release)
     return lines.values.filter { line ->
         val category = line.category
         val amount = if (category.income) line.received else line.budgeted

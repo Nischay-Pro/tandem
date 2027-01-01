@@ -260,7 +260,7 @@ class SankeyCardsTest {
             mode: String,
             condition: String,
         ) = sankeyCard(meta("""{"mode":"$mode","conditions":[{$condition,"value":"x"}]}"""), spentBudget, 20, LATEST).flow?.links
-        val newField = """"field":"account_group","op":"is""""
+        val newField = """"field":"account_type","op":"is""""
         val newOperator = """"field":"category","op":"soundsLike""""
         assertNull(links("spent", newField))
         assertNull(links("spent", newOperator))

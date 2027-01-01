@@ -60,6 +60,27 @@ internal interface ActualLegacyRules {
     /** A `schedule` template ignores a payment over half an interval before the schedule's first date. */
     val tooEarlyPaymentsIgnored: Boolean
 
+    /** Sankey and Monte Carlo cards need no experimental feature. */
+    val builtInReportCards: Boolean
+
+    /** A note or tag filter also reads the note of the split a part belongs to. */
+    val splitNoteFilters: Boolean
+
+    /** The custom report period "Last month" ends with last month whether or not the current one is included. */
+    val lastMonthEndsLastMonth: Boolean
+
+    /** Rules can match an account's group, and notes that have none of some tags. */
+    val groupAndTagConditions: Boolean
+
+    /** `%` and `?` in a text "contains" filter stand for themselves. */
+    val literalWildcards: Boolean
+
+    /** A Monte Carlo card takes floating-point rounding noise as no money at all. */
+    val roundingNoiseIgnored: Boolean
+
+    /** How a Sankey card groups small nodes, orders them, works out percentages and reads income: by a share of the column from 27.1. */
+    val sankeyGroupsByShare: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,

@@ -54,7 +54,7 @@ fun ageOfMoneyCard(
     val (start, end) = dashboardMonths(meta.timeFrame, budget, lastMonthsTimeFrame(budget))
     val match: ReportMatch =
         try {
-            ReportConditions.matcher(meta.conditions, meta.conditionsOp)
+            ReportConditions.matcher(meta.conditions, meta.conditionsOp, budget.release)
         } catch (_: UnsupportedFilterException) {
             return AgeOfMoneyCardData(start, end, meta.granularity, null, null, AgeOfMoneyTrend.STABLE, false, emptySet())
         }

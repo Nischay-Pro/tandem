@@ -7,7 +7,7 @@ internal class ActualListRecords(
 ) {
     fun accountGroups(): List<ActualRecord> =
         db.query("SELECT id, name FROM account_groups WHERE tombstone = 0 ORDER BY sort_order, id").map {
-            budgetRecord("account-group", jsonObjectOf("id" to jsonString(it["id"]), "name" to jsonString(it["name"])))
+            budgetRecord(ACCOUNT_GROUP_RECORD, jsonObjectOf("id" to jsonString(it["id"]), "name" to jsonString(it["name"])))
         }
 
     fun accounts(notes: Map<String, String>): List<ActualRecord> {

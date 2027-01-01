@@ -67,6 +67,19 @@ fixtures with the pinned `@actual-app/api` and fails when Actual's results
 differ from the committed ones, so bumping `@actual-app/api` shows exactly what
 Tandem has to follow. Run it locally to re-record the fixtures.
 
+The Sankey card's graphs are recorded separately, because Actual builds them in
+its desktop client, which isn't published to npm. The script reads that file from
+Actual's repository, so it needs network access. It runs it, so for each version
+it lists the release's commit and the file's SHA-256, and stops before running
+anything when the file differs. It doesn't run Actual's database queries: it
+answers the budget view's months from its own records, and adds up the spent
+view's rows itself.
+
+```sh title="Re-record the Sankey card fixture"
+node scripts/actual-fixtures/generate-sankey.mjs
+pnpm exec prettier --write "mobile/data/src/jvmTest/resources/actual/sankey/*.json"
+```
+
 Tandem supports the three latest Actual releases. The code always follows the
 newest release. When a new release changes logic Tandem ports:
 

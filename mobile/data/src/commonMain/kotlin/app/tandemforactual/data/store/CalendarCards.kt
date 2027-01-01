@@ -45,7 +45,7 @@ fun calendarCard(
     val (start, end) = dashboardMonths(meta.timeFrame, budget, thisMonthTimeFrame(budget))
     val match: ReportMatch =
         try {
-            ReportConditions.matcher(meta.conditions, meta.conditionsOp)
+            ReportConditions.matcher(meta.conditions, meta.conditionsOp, budget.release)
         } catch (_: UnsupportedFilterException) {
             return CalendarCard(start, end, null, emptySet())
         }

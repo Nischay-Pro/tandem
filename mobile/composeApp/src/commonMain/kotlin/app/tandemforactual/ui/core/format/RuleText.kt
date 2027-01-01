@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.json.longOrNull
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.ui.core.ACTIONS_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.APPEND_NOTES_ACTION
@@ -18,6 +19,7 @@ import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
 import app.tandemforactual.ui.core.GTE_OPERATOR
 import app.tandemforactual.ui.core.GT_OPERATOR
 import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
+import app.tandemforactual.ui.core.HAS_NONE_OF_TAGS_OPERATOR
 import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
@@ -54,6 +56,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_group
 import app.tandemforactual.ui.generated.resources.activity_bulk_mark_cleared
 import app.tandemforactual.ui.generated.resources.budget_undo_set
 import app.tandemforactual.ui.generated.resources.rules_action_append_notes_value
@@ -72,6 +75,7 @@ import app.tandemforactual.ui.generated.resources.rules_condition_between
 import app.tandemforactual.ui.generated.resources.rules_condition_contains
 import app.tandemforactual.ui.generated.resources.rules_condition_does_not_contain
 import app.tandemforactual.ui.generated.resources.rules_condition_has_any_tag
+import app.tandemforactual.ui.generated.resources.rules_condition_has_none_of_tags
 import app.tandemforactual.ui.generated.resources.rules_condition_has_tags
 import app.tandemforactual.ui.generated.resources.rules_condition_is
 import app.tandemforactual.ui.generated.resources.rules_condition_is_not
@@ -87,6 +91,7 @@ import app.tandemforactual.ui.generated.resources.rules_condition_other
 import app.tandemforactual.ui.generated.resources.rules_every_transaction
 import app.tandemforactual.ui.generated.resources.rules_field
 import app.tandemforactual.ui.generated.resources.rules_no_actions
+import app.tandemforactual.ui.generated.resources.rules_noun_account_group
 import app.tandemforactual.ui.generated.resources.rules_noun_field
 import app.tandemforactual.ui.generated.resources.rules_noun_imported_payee
 import app.tandemforactual.ui.generated.resources.rules_op_about
@@ -96,6 +101,7 @@ import app.tandemforactual.ui.generated.resources.rules_op_between
 import app.tandemforactual.ui.generated.resources.rules_op_contains
 import app.tandemforactual.ui.generated.resources.rules_op_does_not_contain
 import app.tandemforactual.ui.generated.resources.rules_op_has_any_tag
+import app.tandemforactual.ui.generated.resources.rules_op_has_none_of_tags
 import app.tandemforactual.ui.generated.resources.rules_op_has_tags
 import app.tandemforactual.ui.generated.resources.rules_op_is
 import app.tandemforactual.ui.generated.resources.rules_op_is_not
@@ -139,6 +145,7 @@ private val ruleFieldLabels =
         NOTES_FIELD to Res.string.sync_field_notes,
         ACCOUNT_FIELD to Res.string.sync_field_account,
         CATEGORY_FIELD to Res.string.sync_field_category,
+        ACCOUNT_GROUP_FIELD to Res.string.accounts_group,
         AMOUNT_FIELD to Res.string.sync_field_amount,
     )
 
@@ -149,6 +156,7 @@ private val ruleFieldNouns =
         NOTES_FIELD to Res.string.sync_conflict_field_notes,
         ACCOUNT_FIELD to Res.string.sync_conflict_field_account,
         CATEGORY_FIELD to Res.string.sync_conflict_field_category,
+        ACCOUNT_GROUP_FIELD to Res.string.rules_noun_account_group,
         AMOUNT_FIELD to Res.string.sync_conflict_field_amount,
     )
 
@@ -179,6 +187,7 @@ private val ruleOperators =
         LTE_OPERATOR to (Res.string.rules_op_at_most to Res.string.rules_condition_at_most),
         HAS_TAGS_OPERATOR to (Res.string.rules_op_has_tags to Res.string.rules_condition_has_tags),
         HAS_ANY_TAG_OPERATOR to (Res.string.rules_op_has_any_tag to Res.string.rules_condition_has_any_tag),
+        HAS_NONE_OF_TAGS_OPERATOR to (Res.string.rules_op_has_none_of_tags to Res.string.rules_condition_has_none_of_tags),
         ON_BUDGET_OPERATOR to (Res.string.rules_op_on_budget to Res.string.rules_condition_on_budget),
         OFF_BUDGET_OPERATOR to (Res.string.rules_op_off_budget to Res.string.rules_condition_off_budget),
     )
@@ -205,6 +214,7 @@ internal fun ruleNamesByField(
     categoryGroupRecords: List<BudgetRecordEntity>,
     payeeRecords: List<BudgetRecordEntity>,
     scheduleRecords: List<BudgetRecordEntity> = emptyList(),
+    accountGroupRecords: List<BudgetRecordEntity> = emptyList(),
 ): Map<String, Map<String, String>> =
     mapOf(
         ACCOUNT_FIELD to accountRecords.namesById(),
@@ -212,12 +222,14 @@ internal fun ruleNamesByField(
         "category_group" to categoryGroupRecords.namesById(),
         PAYEE_FIELD to payeeRecords.namesById(),
         SCHEDULE_FIELD to scheduleRecords.namesById(),
+        ACCOUNT_GROUP_FIELD to accountGroupRecords.namesById(),
     )
 
 private fun List<BudgetRecordEntity>.namesById(): Map<String, String> =
     mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
 
-private val ruleNameFields = setOf(PAYEE_FIELD, IMPORTED_PAYEE_COLUMN, ACCOUNT_FIELD, CATEGORY_FIELD, "category_group", SCHEDULE_FIELD)
+private val ruleNameFields =
+    setOf(PAYEE_FIELD, IMPORTED_PAYEE_COLUMN, ACCOUNT_FIELD, CATEGORY_FIELD, "category_group", ACCOUNT_GROUP_FIELD, SCHEDULE_FIELD)
 
 /** What Privacy Mode hides in rule text: amounts, and the names rules refer to while names are hidden too. */
 internal data class RulePrivacy(

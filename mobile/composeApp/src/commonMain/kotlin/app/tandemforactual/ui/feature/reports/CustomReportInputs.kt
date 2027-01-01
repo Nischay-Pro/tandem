@@ -16,6 +16,7 @@ import app.tandemforactual.data.queued.WaitingEdits
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.rememberBudgetRelease
 import app.tandemforactual.ui.core.state.AppCounting
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordMonths
@@ -42,7 +43,7 @@ internal fun rememberCustomReportInputs(
 ): CustomReportInputs? {
     val records = rememberBudgetTransactions(state, mobileSession)
     val counting = rememberAppCounting(state, mobileSession)
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
+    val release = rememberBudgetRelease(mobileSession, state.selectedBudgetId)
     val tags by rememberBudgetTags(mobileSession, state.selectedBudgetId)
     val budgetId = state.selectedBudgetId
     val months by produceState<Pair<String, List<BudgetRecordEntity>>?>(null, budgetId, mobileSession.repository) {

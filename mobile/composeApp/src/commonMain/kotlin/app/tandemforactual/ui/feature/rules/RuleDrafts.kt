@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.feature.rules
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.ui.core.ACCOUNT_FIELD
+import app.tandemforactual.ui.core.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.ui.core.AMOUNT_FIELD
 import app.tandemforactual.ui.core.APPEND_NOTES_ACTION
 import app.tandemforactual.ui.core.CATEGORY_FIELD
@@ -11,6 +13,7 @@ import app.tandemforactual.ui.core.DOES_NOT_CONTAIN_OPERATOR
 import app.tandemforactual.ui.core.GTE_OPERATOR
 import app.tandemforactual.ui.core.GT_OPERATOR
 import app.tandemforactual.ui.core.HAS_ANY_TAG_OPERATOR
+import app.tandemforactual.ui.core.HAS_NONE_OF_TAGS_OPERATOR
 import app.tandemforactual.ui.core.HAS_TAGS_OPERATOR
 import app.tandemforactual.ui.core.IMPORTED_PAYEE_COLUMN
 import app.tandemforactual.ui.core.ISAPPROX_OPERATOR
@@ -36,6 +39,7 @@ import app.tandemforactual.ui.core.SET_OPERATOR
 import app.tandemforactual.ui.core.VALUE_FIELD
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_group
 import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
 import app.tandemforactual.ui.generated.resources.activity_bulk_set_payee
 import app.tandemforactual.ui.generated.resources.rules_action_append_notes
@@ -74,18 +78,29 @@ internal enum class RuleConditionField(
     NOTES(NOTES_FIELD, Res.string.sync_field_notes, TEXT_OPS + TAG_OPS),
     ACCOUNT(ACCOUNT_FIELD, Res.string.sync_field_account, ID_OPS + BUDGET_OPS),
     CATEGORY(CATEGORY_FIELD, Res.string.sync_field_category, ID_OPS),
+    ACCOUNT_GROUP(ACCOUNT_GROUP_FIELD, Res.string.accounts_group, ID_OPS),
     AMOUNT(AMOUNT_FIELD, Res.string.sync_field_amount, AMOUNT_OPS),
     MONEY_OUT(AMOUNT_FIELD, Res.string.schedules_money_out, AMOUNT_OPS),
     MONEY_IN(AMOUNT_FIELD, Res.string.schedules_money_in, AMOUNT_OPS),
     DATE(DATE_FIELD, Res.string.sync_field_date, DATE_OPS),
     ;
 
-    val usesIds: Boolean get() = this in setOf(PAYEE, ACCOUNT, CATEGORY)
+    val usesIds: Boolean get() = this in setOf(PAYEE, ACCOUNT, CATEGORY, ACCOUNT_GROUP)
     val usesAmount: Boolean get() = ops === AMOUNT_OPS
     val usesDate: Boolean get() = ops === DATE_OPS
 
-    /** The comparisons the server's Actual accepts; a date range needs Actual 26.12. */
-    fun ops(dateRanges: Boolean): List<String> = if (usesDate && !dateRanges) ops - IS_BETWEEN_OPERATOR else ops
+    /** Whether the server's Actual knows this field. */
+    fun offeredOn(release: ActualRelease): Boolean = this != ACCOUNT_GROUP || release.groupAndTagConditions
+
+    /** The comparisons the server's Actual accepts. */
+    fun ops(release: ActualRelease): List<String> =
+        ops.filter { op ->
+            when (op) {
+                IS_BETWEEN_OPERATOR -> !usesDate || release.dateRanges
+                HAS_NONE_OF_TAGS_OPERATOR -> release.groupAndTagConditions
+                else -> true
+            }
+        }
 }
 
 /** Actual's list comparisons: one of several ids, or for text, one of several texts. */
@@ -93,7 +108,7 @@ internal val LIST_OPS = listOf(ONE_OF_OPERATOR, NOT_ONE_OF_OPERATOR)
 
 /** Actual's account comparisons that look at the account's budget and take no value. */
 internal val BUDGET_OPS = listOf(ON_BUDGET_OPERATOR, OFF_BUDGET_OPERATOR)
-private val TAG_OPS = listOf(HAS_TAGS_OPERATOR, HAS_ANY_TAG_OPERATOR)
+private val TAG_OPS = listOf(HAS_TAGS_OPERATOR, HAS_ANY_TAG_OPERATOR, HAS_NONE_OF_TAGS_OPERATOR)
 private val ID_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR) + LIST_OPS
 private val TEXT_OPS = listOf(IS_OPERATOR, IS_NOT_OPERATOR, CONTAINS_OPERATOR, DOES_NOT_CONTAIN_OPERATOR, MATCHES_OPERATOR)
 private val AMOUNT_OPS = listOf(IS_OPERATOR, ISAPPROX_OPERATOR, IS_BETWEEN_OPERATOR, GT_OPERATOR, GTE_OPERATOR, LT_OPERATOR, LTE_OPERATOR)

@@ -69,7 +69,7 @@ suspend fun ActualDirectBudget.previewRule(
     limit: Int,
 ): List<HealthRow> =
     locked {
-        ActualDataHealth(db).rows(ActualRuleEngine(db) { error("A preview never creates payees") }.preview(rule, limit))
+        ActualDataHealth(db).rows(ActualRuleEngine(db) { error("A preview never creates payees") }.preview(rule, releaseForEdits, limit))
     }
 
 private const val QUERY_CHUNK = 500

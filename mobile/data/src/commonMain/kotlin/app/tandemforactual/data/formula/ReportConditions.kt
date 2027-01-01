@@ -1,11 +1,15 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.actual.ActualRelease
+import app.tandemforactual.data.actual.HAS_NONE_OF_TAGS
 import app.tandemforactual.data.actual.normalisedText
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
@@ -29,12 +33,16 @@ internal data class ReportTransaction(
     val transferId: String? = null,
     val sortOrder: Double = 0.0,
     val startingBalance: Boolean = false,
+    /** The split's own note, on a part whose filters read it too. */
+    val parentNotes: String? = null,
+    val accountGroup: String? = null,
 )
 
 internal typealias ReportMatch = (ReportTransaction) -> Boolean
 
 /** Actual's report filters (`conditionsToAQL`): a saved filter's conditions as a test on each transaction. */
 internal object ReportConditions {
+    private val TAG_OPS = setOf("hasTags", "hasAnyTag", HAS_NONE_OF_TAGS)
     private val FIELD_TYPES =
         mapOf(
             "imported_payee" to "string",
@@ -45,6 +53,7 @@ internal object ReportConditions {
             "category" to "id",
             "category_group" to "id",
             "account" to "id",
+            ACCOUNT_GROUP_FIELD to "id",
             "cleared" to "boolean",
             "reconciled" to "boolean",
             "transfer" to "boolean",
@@ -55,18 +64,21 @@ internal object ReportConditions {
             "date" to setOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte"),
             "number" to setOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte"),
             "id" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf", "onBudget", "offBudget"),
-            "string" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf", "hasTags", "hasAnyTag"),
+            "string" to setOf("is", "contains", "matches", "oneOf", "isNot", "doesNotContain", "notOneOf") + TAG_OPS,
             "boolean" to setOf("is"),
         )
     private val DISALLOWED =
         mapOf(
-            "imported_payee" to setOf("hasTags", "hasAnyTag"),
+            "imported_payee" to TAG_OPS,
             "payee" to setOf("onBudget", "offBudget"),
             "notes" to setOf("oneOf", "notOneOf"),
             "category" to setOf("onBudget", "offBudget"),
             "category_group" to setOf("onBudget", "offBudget"),
+            ACCOUNT_GROUP_FIELD to setOf("onBudget", "offBudget"),
         )
     private val DAY = Regex("""\d{4}-\d{2}-\d{2}""")
+    private val CONTAINS_OPS = setOf("contains", "doesNotContain")
+    private val LIKE_MARKS = Regex("""[\\%?]""")
 
     /**
      * Every condition joined by [op]. As in Actual, one whose value it rejects is left out, and so is an unfinished
@@ -76,10 +88,11 @@ internal object ReportConditions {
     fun matcher(
         conditions: JsonArray?,
         op: String?,
+        release: ActualRelease,
     ): ReportMatch {
         val used = conditions.orEmpty().filterNot { (it as? JsonObject)?.field("field") == "saved" }
         requireSupported(used)
-        val tests = used.mapNotNull { condition(it.jsonObject) }
+        val tests = used.mapNotNull { condition(it.jsonObject, release) }
         return when {
             tests.isEmpty() -> { _ -> true }
             op == "or" -> { t -> tests.any { it(t) } }
@@ -98,9 +111,13 @@ internal object ReportConditions {
         return op in TYPE_OPS[FIELD_TYPES[field]].orEmpty() && op !in DISALLOWED[field].orEmpty()
     }
 
-    private fun condition(json: JsonObject): ReportMatch? {
+    private fun condition(
+        json: JsonObject,
+        release: ActualRelease,
+    ): ReportMatch? {
         val (field, op) = listOf("field", "op").map { json.getValue(it).jsonPrimitive.content }
-        val value = json["value"] ?: JsonNull
+        val saved = json["value"] ?: JsonNull
+        val value = if (release.literalWildcards && op in CONTAINS_OPS) literal(saved) else saved
         val options = json["options"] as? JsonObject
         return when (FIELD_TYPES[field]) {
             "id" -> ReportTextConditions.id(field, op, value)
@@ -110,6 +127,14 @@ internal object ReportConditions {
             else -> ReportValueConditions.boolean(field, value)
         }
     }
+
+    /** [value]'s text with `like`'s own characters marked to stand for themselves. */
+    private fun literal(value: JsonElement): JsonElement {
+        val text = (value as? JsonPrimitive)?.takeIf { it.isString }?.content ?: return value
+        return JsonPrimitive(literalText(text))
+    }
+
+    fun literalText(text: String): String = text.replace(LIKE_MARKS) { "\\" + it.value }
 
     /** Actual's `UNICODE_LIKE` on `getNormalisedString` text: `%` matches anything and `?` one character, anywhere in the value. */
     fun like(

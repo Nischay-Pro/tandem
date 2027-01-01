@@ -31,8 +31,7 @@ internal fun spentGraph(
     val transactions = inRange(meta, budget, range)
     val graph = FlowGraph()
     spentRows(meta, budget, transactions, release).forEach { row ->
-        val account = graph.add(accountNode(row.first, meta.groupAccounts))
-        addSpentEntry(graph, row, account, release.sankeyPayeePaths)
+        addSpentEntry(graph, row, accountNode(row.first, meta.groupAccounts), release)
     }
     val transfers = sankeyTransfers(meta, transactions, release)
     transfers.bands.forEach { band ->
@@ -46,7 +45,7 @@ private fun inRange(
     budget: FormulaBudget,
     range: SankeyRange,
 ): List<ReportTransaction> {
-    val match = ReportConditions.matcher(meta.conditions, meta.conditionsOp)
+    val match = ReportConditions.matcher(meta.conditions, meta.conditionsOp, budget.release)
     return budget.transactions.filter { it.date >= range.firstDay && it.date <= range.lastDay && match(it) }
 }
 
@@ -64,7 +63,9 @@ private fun spentRows(
     val categories = flowCategories(budget)
     val byPayee = release.sankeyPayeePaths
     val rows = LinkedHashMap<Triple<String, String, String?>, SpentRow>()
-    transactions.forEach { transaction ->
+    // From 27.1 the card counts on-budget accounts only.
+    val counted = if (release.sankeyGroupsByShare) transactions.filter { it.accountOffBudget != true } else transactions
+    counted.forEach { transaction ->
         val category = transaction.category?.let(categories::get) ?: return@forEach
         val account = transaction.account?.takeIf { !transaction.names["account"].isNullOrEmpty() } ?: return@forEach
         val payee = transaction.payee?.takeIf { transaction.names["payee"] != null }?.takeIf { byPayee || category.income }
@@ -111,9 +112,13 @@ private fun accountNode(
 private fun addSpentEntry(
     graph: FlowGraph,
     row: SpentRow,
-    account: String,
-    byPayee: Boolean,
+    accountNode: FlowNode,
+    release: ActualRelease,
 ) {
+    val byPayee = release.sankeyPayeePaths
+    // From 27.1 an income category is added before its account, the order the height limit goes by.
+    if (!release.sankeyGroupsByShare) graph.add(accountNode)
+    val account = accountNode.id
     val category = row.category
     val value = abs(row.amount)
     val label = row.first.names["payee"]?.takeIf { it.isNotEmpty() } ?: category.name
@@ -122,16 +127,25 @@ private fun addSpentEntry(
         category.income && row.amount < 0L -> {
             val reversed =
                 FlowNode(category.negativeId, FlowNodeKind.CATEGORY, FlowLayer.CATEGORY_GROUP, label, category.id, true, null, emptyList())
-            graph.link(account, graph.add(reversed), value)
+            graph.add(accountNode)
+            val id = graph.add(reversed)
+            // From 27.1, rows that would name it differently leave it with the category's name.
+            if (release.sankeyGroupsByShare) graph.rename(id, label, category.name)
+            graph.link(account, id, value)
         }
 
         category.income -> {
             val node = graph.add(incomeCategoryNode(category))
+            graph.add(accountNode)
             graph.link(node, account, value)
-            if (payee != null) graph.link(graph.add(payeeNode(payee, category.noPayeeId)), node, value)
+            // From 27.1, income without a payee comes from "(No payee)".
+            if (payee != null || release.sankeyGroupsByShare) {
+                graph.link(graph.add(payeeNode(payee, category.noPayeeId)), node, value)
+            }
         }
 
         row.amount < 0L -> {
+            graph.add(accountNode)
             val group = graph.add(groupNode(category))
             graph.link(account, group, value)
             graph.link(group, graph.add(categoryNode(category)), value)
@@ -140,6 +154,7 @@ private fun addSpentEntry(
         else -> {
             val name = if (byPayee) category.name else label
             val refund = graph.add(flowNode(category.negativeId, FlowNodeKind.CATEGORY, FlowLayer.INCOME_CATEGORY, name, category.id))
+            graph.add(accountNode)
             graph.link(refund, account, value)
             if (byPayee) graph.link(graph.add(payeeNode(payee, category.noPayeeId)), refund, value)
         }

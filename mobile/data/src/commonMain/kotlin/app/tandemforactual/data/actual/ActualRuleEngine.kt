@@ -73,7 +73,7 @@ class ActualRuleEngine(
     /** How many of the newest [limit] transactions were checked, and how many of them each rule's conditions match. */
     internal fun matchCounts(limit: Int): Pair<Int, Map<String, Int>> {
         val rules = source.rules()
-        val transactions = source.recent(limit).map(source::prepare).toList()
+        val transactions = source.recent(limit, splitNotes = false).map(source::prepare).toList()
         return transactions.size to rules.associate { rule -> rule.id to transactions.count { rule.matches(it) } }
     }
 
@@ -86,16 +86,17 @@ class ActualRuleEngine(
             applyActions(rule.actions, transaction, db.percentSplitsAddUp) { "" }
         }
 
-    /** Ids of the newest transactions a rule's conditions match, newest first, like Actual's rule preview. */
+    /** Ids of the newest transactions Actual's rule editor on [release] lists for a rule's conditions, newest first. */
     fun preview(
         wire: JsonObject,
+        release: ActualRelease,
         limit: Int = RULE_PREVIEW_LIMIT,
     ): List<String> {
         val loaded = ActualRules.load(listOf(RuleWire.row(wire)), emptyMap()).firstOrNull() ?: return emptyList()
         val parsed = EngineRule.conditionsOnly(loaded)
         return source
-            .recent(RULE_PREVIEW_WINDOW)
-            .filter { parsed.matches(source.prepare(it)) }
+            .recent(RULE_PREVIEW_WINDOW, release.splitNoteFilters)
+            .filter { parsed.matches(source.prepare(it) + (EDITOR_LIST_FIELD to true)) }
             .take(limit)
             .map { it["id"] as String }
             .toList()
@@ -109,6 +110,7 @@ class ActualRuleEngine(
         val missing = listOf("payee", "category").filter { !transaction.containsKey(it) }
         var current: Map<String, Any?> = source.prepare(LinkedHashMap(transaction).apply { missing.forEach { this[it] = null } })
         var lastCategory = current["category"] as String?
+        var lastAccount = current["account"] as String?
         val context = current()
         val scope = ScheduleScope(context.schedules, transaction["schedule"] as String?)
         for (rule in context.rules.filter(scope::considers)) {
@@ -118,6 +120,11 @@ class ActualRuleEngine(
             if (category != lastCategory) {
                 current = source.withCategoryGroup(current, category)
                 lastCategory = category
+            }
+            val account = current["account"] as String?
+            if (account != lastAccount) {
+                current = source.withAccountGroup(current, account)
+                lastAccount = account
             }
         }
         return finished(resolvePayeeName(current), missing)
@@ -148,6 +155,7 @@ private val RULE_ONLY_FIELDS =
         "payee_name",
         "balance",
         "category_group",
+        ACCOUNT_GROUP_FIELD,
         "parent_amount",
         "parent_notes",
         "parent_imported_payee",

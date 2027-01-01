@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.finishing
+import app.tandemforactual.ui.core.session.rememberBudgetRelease
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -109,7 +110,7 @@ internal fun CustomReportScreen(
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
     val names = mobileSession.rememberReportNames(state.selectedBudgetId)
     val result = rememberCustomReportResult(state, mobileSession, draft, names)
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
+    val release = rememberBudgetRelease(mobileSession, budgetId)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(state, draft, release, names, { draft = it }, { picking = it })
         CustomReportOutcome(state, navigation, draft, names, draft.notice(draft.customDatesValid(), release), result)
@@ -308,7 +309,7 @@ private fun ReportControls(
                 modifier = Modifier.padding(horizontal = TandemSpacing.large),
             )
             if (draft.range == ReportRange.CUSTOM) CustomRangeFields(draft, onChange)
-            IncludeCurrentMonthToggle(draft, onChange)
+            IncludeCurrentMonthToggle(draft, release, onChange)
             ControlLabel(stringResource(Res.string.reports_interval))
             WrappingFilterPills(
                 ReportInterval.entries

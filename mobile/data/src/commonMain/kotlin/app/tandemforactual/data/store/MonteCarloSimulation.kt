@@ -63,7 +63,7 @@ internal class MonteCarloRuns(
 ) {
     private val pots = plan.potSetup
     private val rule = MonteCarloSpendingRule(plan.meta.rule, plan.firstSpendingYear, plan.potFundedToday, plan.accessibleStart)
-    private val lumpSums = MonteCarloLumpSums(plan.meta.lumpSums, plan.meta, plan.taxes, pots, plan.horizonYears)
+    private val lumpSums = MonteCarloLumpSums(plan.meta.lumpSums, plan.meta, plan.taxes, pots, plan.horizonYears, plan.noiseIgnored)
     private val balances = Array(plan.horizonYears + 1) { DoubleArray(plan.simulationCount) }
     private val history = plan.history
     private var cumulativeInflation = 1.0
@@ -104,7 +104,7 @@ internal class MonteCarloRuns(
         if (plan.flows.hasContributions) deposit()
         val totalPlanned = plan.plannedToday[year] * cumulativeInflation
         val incomeTowards = minOf(spendable, totalPlanned)
-        val planned = totalPlanned - incomeTowards
+        val planned = plan.unpaid(totalPlanned, spendable)
         val historyIndex = historyIndex(simulation, year)
         val accessible = pots.accessible(year)
         val withdrawal = withFloor(rule.withdrawal(year, planned, accessible), planned, incomeTowards)
@@ -176,12 +176,12 @@ internal class MonteCarloRuns(
             return taxes.onTakes(pots.takes, cumulativeInflation, taxableBase)
         }
         val capacity = if (taxes.potsTaxed && accessible * taxes.minNetFactor <= net) accessible - taxOnSplit(accessible) else accessible
-        if (lumpSums.shortfall || (net > 0.0 && capacity < net)) {
+        if (lumpSums.shortfall || (net > 0.0 && !isNoAmount(net - capacity, net, plan.noiseIgnored))) {
             pots.balances.fill(0.0)
             total = 0.0
             return false
         }
-        val gross = if (taxes.potsTaxed) minOf(solveGross(net, ::taxOnSplit), accessible) else net
+        val gross = grossWithdrawal(net, accessible, taxes.potsTaxed) { solveGross(net, ::taxOnSplit) }
         pots.split(gross, year, accessible)
         for (index in pots.balances.indices) pots.balances[index] -= pots.takes[index]
         if (pots.surplus != -1) pots.balances[pots.surplus] += unspent
@@ -238,6 +238,14 @@ internal class MonteCarloRuns(
         }
     }
 }
+
+/** What leaves the pots for [net]: never more than they hold, as a need met to within rounding is a hair above it. */
+internal fun grossWithdrawal(
+    net: Double,
+    accessible: Double,
+    taxed: Boolean,
+    solve: () -> Double,
+): Double = minOf(if (taxed) solve() else net, accessible)
 
 /** The [percentile] of [sorted] values, between the two nearest when it falls between them. */
 internal fun percentileOfSorted(

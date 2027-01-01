@@ -19,6 +19,7 @@ import app.tandemforactual.ui.generated.resources.rules_problem_amount
 import app.tandemforactual.ui.generated.resources.rules_problem_both_amounts
 import app.tandemforactual.ui.generated.resources.rules_problem_both_dates
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_account
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_account_group
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_category
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_payee
 import app.tandemforactual.ui.generated.resources.rules_problem_date
@@ -118,6 +119,7 @@ private fun RuleConditionField.chooseProblem(): StringResource =
     when (this) {
         RuleConditionField.ACCOUNT -> Res.string.rules_problem_choose_account
         RuleConditionField.CATEGORY -> Res.string.rules_problem_choose_category
+        RuleConditionField.ACCOUNT_GROUP -> Res.string.rules_problem_choose_account_group
         else -> Res.string.rules_problem_choose_payee
     }
 

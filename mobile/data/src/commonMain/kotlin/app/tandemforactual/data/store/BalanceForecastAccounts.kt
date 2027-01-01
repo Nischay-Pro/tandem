@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.formula.field
 import app.tandemforactual.data.formula.flag
@@ -34,6 +35,29 @@ internal fun forecastAccounts(
         }
 }
 
+internal val ACCOUNT_FILTER_FIELDS = setOf("account", ACCOUNT_GROUP_FIELD)
+
+/** [account] as [condition] reads it: itself, or its group's id and name for a filter on account groups. */
+internal fun FormulaBudget.filtered(
+    account: JsonObject,
+    condition: JsonObject,
+): JsonObject {
+    if (condition.field("field") != ACCOUNT_GROUP_FIELD) return account
+    val group = account.field("account_group_id")
+    return JsonObject(mapOf("id" to JsonPrimitive(group), "name" to JsonPrimitive(accountGroupNames[group])))
+}
+
+/** `expandAccountGroupConditions`: each account group filter as the accounts it takes in, which the forecast filters by. */
+internal fun FormulaBudget.expandAccountGroups(conditions: JsonArray): JsonArray =
+    JsonArray(
+        conditions.map { element ->
+            val condition = element as? JsonObject
+            if (condition?.field("field") != ACCOUNT_GROUP_FIELD) return@map element
+            val ids = accounts.filter { accountMatches(filtered(it, condition), condition) }.map { JsonPrimitive(it.field("id")) }
+            JsonObject(mapOf("field" to JsonPrimitive("account"), "op" to JsonPrimitive("oneOf"), "value" to JsonArray(ids)))
+        },
+    )
+
 /** `matchesAccountCondition`: one account filter against an account, its name compared in lower case. */
 private fun accountMatches(
     account: JsonObject,
@@ -42,11 +66,12 @@ private fun accountMatches(
     val id = account.field("id")
     val name = account.field("name").orEmpty().lowercase()
     val value = condition["value"]
-    val text = (value as? JsonPrimitive)?.contentOrNull.orEmpty()
+    val single = (value as? JsonPrimitive)?.contentOrNull
+    val text = single.orEmpty()
     val list = (value as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
     return when (condition.field("op")) {
-        "is" -> id == text
-        "isNot" -> id != text
+        "is" -> id == single
+        "isNot" -> id != single
         "oneOf" -> id in list
         "notOneOf" -> id !in list
         "contains" -> text.lowercase() in name

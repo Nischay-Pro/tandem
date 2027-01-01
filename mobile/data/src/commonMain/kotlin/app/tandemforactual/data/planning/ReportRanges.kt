@@ -1,5 +1,6 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.calendar.CivilCalendar
 
@@ -51,16 +52,19 @@ internal data class ReportCalendar(
 /**
  * The first and last day of [range] as Actual's `getLiveRange` gives them: weeks and months run to their last day, "Last
  * week" and "Last N months" take in the current one while [include], and the periods Actual bounds start no earlier
- * than the budget's first transaction.
+ * than the budget's first transaction. [release] decides whether "Last month" is one of those.
  */
 internal fun liveDates(
     range: ReportRange,
     calendar: ReportCalendar,
     include: Boolean,
+    release: ActualRelease,
 ): Pair<String, String> {
     if (range == ReportRange.ALL_TIME) return (calendar.firstDay ?: calendar.today) to (calendar.lastDay ?: calendar.today)
-    val dates = boundedDates(range, calendar.today) ?: return countedBack(range, calendar, include)
-    val first = calendar.firstDay?.takeIf { it > dates.first } ?: return dates
+    val dates = boundedDates(range, calendar.today, release) ?: return countedBack(range, calendar, include)
+    // From 27.1 a budget that starts after the period leaves it as it is rather than turning it around.
+    val keep = release.lastMonthEndsLastMonth
+    val first = calendar.firstDay?.takeIf { it > dates.first && !(keep && it > dates.second) } ?: return dates
     return first to dates.second
 }
 
@@ -68,10 +72,12 @@ internal fun liveDates(
 private fun boundedDates(
     range: ReportRange,
     today: String,
+    release: ActualRelease,
 ): Pair<String, String>? {
     val month = IsoText.month(today)
     val year = IsoText.year(today)
     return when (range) {
+        ReportRange.LAST_MONTH -> monthDates(SpendingInsights.shiftMonth(month, -1)).takeIf { release.lastMonthEndsLastMonth }
         ReportRange.CURRENT_QUARTER -> quarterDates(month)
         ReportRange.PREVIOUS_QUARTER -> quarterDates(SpendingInsights.shiftMonth(month, -ReportIntervals.MONTHS_PER_QUARTER))
         ReportRange.LAST_30_DAYS -> ReportIntervals.addDays(today, -(LAST_DAYS - 1)) to today
@@ -102,9 +108,11 @@ private fun countedBack(
         ReportRange.LAST_3_MONTHS -> monthsBack(count = 3)
         ReportRange.LAST_6_MONTHS -> monthsBack(count = 6)
         ReportRange.LAST_12_MONTHS -> monthsBack(count = 12)
-        else -> "$month-01" to monthEnd(month)
+        else -> monthDates(month)
     }
 }
+
+private fun monthDates(month: String) = "$month-01" to monthEnd(month)
 
 private fun quarterDates(month: String) = "${ReportIntervals.quarterStart(month)}-01" to monthEnd(ReportIntervals.quarterEnd(month))
 

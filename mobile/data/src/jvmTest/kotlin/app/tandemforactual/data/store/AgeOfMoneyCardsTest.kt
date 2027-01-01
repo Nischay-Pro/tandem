@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.counting.CountingCurrency
 import app.tandemforactual.data.formula.FormulaBudget
 import kotlin.test.Test
@@ -58,7 +59,7 @@ class AgeOfMoneyCardsTest {
         assertNull(none.days)
         assertEquals(emptyList(), none.points)
         assertEquals(AgeOfMoneyTrend.STABLE, none.trend)
-        for (condition in listOf(""""field":"account_group","op":"is"""", """"field":"account","op":"soundsLike"""")) {
+        for (condition in listOf(""""field":"account_type","op":"is"""", """"field":"account","op":"soundsLike"""")) {
             val unsupported = ageOfMoneyCard(meta("""{"conditions":[{$condition,"value":"x"}]}"""), budget(), usd)
             assertNull(unsupported.points, condition)
             assertNull(unsupported.days, condition)
@@ -96,14 +97,52 @@ class AgeOfMoneyCardsTest {
         assertFalse(counts("""{"conditions":$both,"conditionsOp":"or"}"""))
     }
 
+    @Test
+    fun accountGroupFiltersCountTransfersToAccountsTheyLeaveOut() {
+        fun group(
+            op: String,
+            value: String,
+        ) = counts("""{"conditions":[{"field":"account_group","op":"$op","value":$value}]}""")
+        assertTrue(group("is", "\"daily\""))
+        assertFalse(group("is", "\"cards\""))
+        assertTrue(group("is", "null"))
+        assertTrue(group("isNot", "\"cards\""))
+        assertTrue(group("oneOf", "[\"daily\"]"))
+        assertTrue(group("oneOf", "[]"))
+        assertTrue(group("notOneOf", "[\"cards\"]"))
+        assertTrue(group("contains", "\"every\""))
+        assertFalse(group("contains", "\"card\""))
+        assertFalse(group("doesNotContain", "\"every\""))
+        assertFalse(group("matches", "\"x\""))
+    }
+
+    @Test
+    fun aQuestionMarkInAnAccountNameFilterIsLiteralFrom271() {
+        val filter = account("doesNotContain", "\"cr?dit\"")
+        assertTrue(counts(filter, release = ActualRelease.ACTUAL_26_11))
+        assertTrue(counts(filter, release = ActualRelease.ACTUAL_26_12))
+        assertFalse(counts(filter, release = ActualRelease.ACTUAL_27_1))
+    }
+
     private fun counts(
         meta: String,
         payee: String? = "p-card",
+        release: ActualRelease = ActualRelease.newest,
     ): Boolean {
         val payeeJson = payee?.let { "\"$it\"" } ?: "null"
         val row = """{"id":"x","account":"main","amount":-1000,"date":"2026-03-05","payee":$payeeJson}"""
         val budget =
-            FormulaBudget(listOf(json(row)), emptyList(), emptyList(), PAYEES.map(::json), ACCOUNTS.map(::json), emptyList(), "2026-03-20")
+            FormulaBudget(
+                listOf(json(row)),
+                emptyList(),
+                emptyList(),
+                PAYEES.map(::json),
+                ACCOUNTS.map(::json),
+                emptyList(),
+                "2026-03-20",
+                release = release,
+                accountGroups = listOf(json("""{"id":"daily","name":"Everyday"}"""), json("""{"id":"cards","name":"Cards"}""")),
+            )
         return AgeOfMoneyTransfers(budget, meta(meta)).counts(budget.transactions.single())
     }
 
@@ -135,8 +174,8 @@ class AgeOfMoneyCardsTest {
     private companion object {
         val ACCOUNTS =
             listOf(
-                """{"id":"main","name":"Main checking"}""",
-                """{"id":"card","name":"Credit card","offbudget":false}""",
+                """{"id":"main","name":"Main checking","account_group_id":"daily"}""",
+                """{"id":"card","name":"Credit card","offbudget":false,"account_group_id":"cards"}""",
                 """{"id":"invest","name":"Investments","offbudget":true}""",
             )
         val PAYEES =

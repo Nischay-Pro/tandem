@@ -25,10 +25,16 @@ internal class BudgetRuleSource(
 
     fun payees(): List<Row> = db.query("SELECT id, name FROM payees WHERE tombstone = 0")
 
-    fun recent(limit: Int): Sequence<Map<String, Any?>> =
+    /** With [splitNotes], each part of a split also carries the split's note. */
+    fun recent(
+        limit: Int,
+        splitNotes: Boolean,
+    ): Sequence<Map<String, Any?>> =
         db
-            .query("SELECT * FROM v_transactions WHERE is_parent = 0 ORDER BY date DESC, sort_order DESC LIMIT $limit")
-            .asSequence()
+            .query(
+                "SELECT t.*, p.notes AS split_notes FROM v_transactions t LEFT JOIN transactions p ON p.id = t.parent_id " +
+                    "WHERE t.is_parent = 0 ORDER BY t.date DESC, t.sort_order DESC LIMIT $limit",
+            ).asSequence()
             .map { row ->
                 mapOf(
                     "id" to row["id"],
@@ -41,6 +47,7 @@ internal class BudgetRuleSource(
                     "imported_payee" to row["imported_payee"],
                     "cleared" to row["cleared"],
                     "reconciled" to row["reconciled"],
+                    SPLIT_NOTE_FIELD to row["split_notes"].takeIf { splitNotes },
                 )
             }
 
@@ -55,6 +62,7 @@ internal class BudgetRuleSource(
             prepared["_account"] = row
             prepared["_account_name"] = row?.get("name") ?: ""
         }
+        prepared[ACCOUNT_GROUP_FIELD] = (prepared["_account"] as Map<*, *>?)?.get("account_group_id")
         (transaction["category"] as String?)?.let { category ->
             db.first("SELECT name, cat_group FROM categories WHERE id = ?", category)?.let {
                 prepared["_category_name"] = it["name"]
@@ -62,6 +70,14 @@ internal class BudgetRuleSource(
             }
         }
         return prepared
+    }
+
+    fun withAccountGroup(
+        transaction: Map<String, Any?>,
+        account: String?,
+    ): Map<String, Any?> {
+        val group = account?.let { db.first("SELECT account_group_id FROM accounts WHERE id = ?", it)?.get("account_group_id") }
+        return transaction + (ACCOUNT_GROUP_FIELD to group)
     }
 
     fun withCategoryGroup(

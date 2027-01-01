@@ -106,7 +106,10 @@ private fun jsonCashFlow() {
 /** The dashboard cards' reading: each transaction parsed, kept as a compact row and dropped. */
 private fun formulaBudget() {
     val sources = sources()
-    val reader = FormulaBudgetReader(sources.categories, sources.groups, sources.payees, sources.accounts, emptyList(), TODAY)
+    val reader =
+        with(sources) {
+            FormulaBudgetReader(categories, groups, payees, accounts, emptyList(), emptyList(), TODAY, ActualRelease.newest)
+        }
     repeat(PROBE_TRANSACTIONS) { reader.add(Json.parseToJsonElement(body(it)) as JsonObject, null) }
     val budget = reader.finish()
     val counted = Counting.rows(budget.forCounting(emptyMap()), ALL_TIME, USD, CountingOptions())

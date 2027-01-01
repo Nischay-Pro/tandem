@@ -100,6 +100,7 @@ class MoneyFlow(
     val nodes: List<FlowNode>,
     val links: List<FlowLink>,
     val shares: Map<String, Double> = emptyMap(),
+    private val filtersSkipNoPayee: Boolean = false,
 ) {
     private val byId = nodes.associateBy { it.id }
     private val incoming = links.groupBy { it.to }.mapValues { (_, links) -> links.sumOf { it.amount } }
@@ -143,13 +144,14 @@ class MoneyFlow(
     fun filters(node: FlowNode): List<FlowFilter>? {
         if (node.kind == FlowNodeKind.INCOME) return listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), ""))
         if (node.kind == FlowNodeKind.OTHER) {
+            val parts = node.parts.filterNot { filtersSkipNoPayee && it.kind == FlowNodeKind.NO_PAYEE }
             val field =
-                node.parts
+                parts
                     .map { recordField(it.kind) }
                     .distinct()
                     .singleOrNull() ?: return null
-            val ids = node.parts.map { it.recordId ?: return null }
-            return listOf(FlowFilter(field, ids, node.parts.joinToString { it.name }))
+            val ids = parts.map { it.recordId ?: return null }
+            return listOf(FlowFilter(field, ids, parts.joinToString { it.name }))
         }
         val id = node.recordId ?: return null
         val field = recordField(node.kind) ?: return null
@@ -191,6 +193,11 @@ private val GROUPABLE_KINDS =
     )
 private const val OTHER_SUFFIX = "__other"
 
+/** The id of the Other node that [name], a column or a group, folds into. */
+internal fun otherId(name: String): String = name + OTHER_SUFFIX
+
+internal val FlowNode.groupable get() = kind in GROUPABLE_KINDS && !negative
+
 /** A node with nothing but its identity: totals, accounts and the like. */
 internal fun flowNode(
     id: String,
@@ -210,6 +217,15 @@ internal class FlowGraph {
 
     fun add(node: FlowNode): String = nodes.getOrPut(node.id) { node }.id
 
+    /** Gives [id] the name [name] unless it already goes by [label]. */
+    fun rename(
+        id: String,
+        label: String,
+        name: String,
+    ) {
+        nodes[id]?.takeIf { it.name != label }?.let { nodes[id] = it.copy(name = name) }
+    }
+
     fun link(
         from: String,
         to: String,
@@ -228,9 +244,12 @@ internal class FlowGraph {
         return maxOf(into, out)
     }
 
-    /** Drops empty or negative links and the nodes they leave unconnected. */
-    fun clean() {
-        links.entries.removeAll { it.value <= 0L }
+    /**
+     * Drops empty links, negative ones too unless [keepDeficits], and the nodes they leave unconnected. Actual 27.1 counts
+     * a budget view's negative links until it draws them.
+     */
+    fun clean(keepDeficits: Boolean = false) {
+        links.entries.removeAll { it.value == 0L || (!keepDeficits && it.value < 0L) }
         val used = links.keys.flatMap { listOf(it.first, it.second) }.toSet()
         nodes.keys.retainAll(used)
     }
@@ -244,10 +263,12 @@ internal class FlowGraph {
         perGroup: Boolean,
         minValue: Long = 0L,
     ) {
+        fun otherOf(node: FlowNode) = otherId((if (perGroup) anchor(node) else null) ?: node.layer.key)
+
         FlowLayer.entries.forEach { layer ->
             while (true) {
                 val column = nodes.values.filter { it.layer == layer }
-                val ordinary = column.filter { it.kind in GROUPABLE_KINDS && !it.negative }
+                val ordinary = column.filter { it.groupable }
                 val bySize = ordinary.sortedBy { value(it.id) }
                 val thin = bySize.filter { value(it.id) < minValue }
                 val crowded = ordinary.size + column.count { it.kind == FlowNodeKind.OTHER } > topN
@@ -256,51 +277,41 @@ internal class FlowGraph {
                         bySize.firstOrNull()
                     } else {
                         thin.firstOrNull { node ->
-                            val other = otherId(node, perGroup)
-                            other in nodes || thin.any { it != node && otherId(it, perGroup) == other }
+                            val other = otherOf(node)
+                            other in nodes || thin.any { it != node && otherOf(it) == other }
                         }
                     }
-                moveToOther(next ?: break, perGroup)
+                next ?: break
+                moveToOther(next, otherOf(next), inPlace = true)
             }
         }
     }
 
-    private fun moveToOther(
+    /**
+     * Folds [node] into the Other node [otherId]. A new one takes the node's place when [inPlace], and otherwise goes
+     * last, as in Actual 27.1, whose height limit works through the columns in the order their nodes were added.
+     */
+    fun moveToOther(
         node: FlowNode,
-        perGroup: Boolean,
+        otherId: String,
+        inPlace: Boolean,
     ) {
-        val otherId = otherId(node, perGroup)
         val amount = value(node.id)
         val other = nodes[otherId] ?: flowNode(otherId, FlowNodeKind.OTHER, node.layer, "", null)
         val touching = links.entries.filter { it.key.first == node.id || it.key.second == node.id }.map { it.key to it.value }
         touching.forEach { links.remove(it.first) }
         val grouped = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount, node.recordId))
         shares.remove(node.id)?.let { shares[otherId] = (shares[otherId] ?: 0.0) + it }
-        val existing = otherId in nodes
-        val order =
-            nodes.values.mapNotNull {
-                when (it.id) {
-                    otherId -> grouped
-                    node.id -> grouped.takeUnless { existing }
-                    else -> it
-                }
-            }
+        val place = if (inPlace && otherId !in nodes) node.id else otherId
+        val order = nodes.values.map { if (it.id == place) grouped else it }.filter { it.id != node.id }
         nodes.clear()
         order.forEach { nodes[it.id] = it }
+        nodes[otherId] = grouped
         touching.forEach { (key, value) ->
-            when {
-                key.second == node.id -> if (key.first != otherId) link(key.first, otherId, value)
-                key.second != otherId -> link(otherId, key.second, value)
-            }
+            val from = key.first.takeIf { it != node.id } ?: otherId
+            val to = key.second.takeIf { it != node.id } ?: otherId
+            if (from != to) link(from, to, value)
         }
-    }
-
-    private fun otherId(
-        node: FlowNode,
-        perGroup: Boolean,
-    ): String {
-        val anchor = if (perGroup) anchor(node) else null
-        return (anchor ?: node.layer.key) + OTHER_SUFFIX
     }
 
     /** The group a category sits under, or the income category a payee pays into, which per-group sorting keeps it beside. */
@@ -323,10 +334,14 @@ internal class FlowGraph {
             }
         }
 
-    /** Orders each column: negative nodes first, then by [sort], Other after its siblings and the leftover totals last. */
+    /**
+     * Orders each column: negative nodes first, then by [sort], Other after its siblings and the leftover totals last.
+     * With [othersLast], Other goes below everything, the leftover totals too.
+     */
     fun sort(
         sort: FlowSort,
         budgetOrder: List<String>,
+        othersLast: Boolean = false,
     ) {
         val values = nodes.keys.associateWith(::value)
         val byValue =
@@ -343,6 +358,7 @@ internal class FlowGraph {
         val sorted =
             nodes.values.sortedWith(
                 compareBy<FlowNode>(
+                    { othersLast && it.kind == FlowNodeKind.OTHER },
                     { pin(it) },
                     { node -> if (sort == FlowSort.GLOBAL) 0 else anchors[node.id]?.let(::rank) ?: Int.MAX_VALUE },
                     { it.kind == FlowNodeKind.OTHER },

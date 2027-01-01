@@ -219,7 +219,11 @@ private fun rememberRuleTexts(
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
     val payees = mobileSession.payeeRecords
-    val names = remember(accounts, categories, groups, payees) { ruleNamesByField(accounts, categories, groups, payees) }
+    val accountGroups = mobileSession.accountGroupRecords
+    val names =
+        remember(accounts, categories, groups, payees, accountGroups) {
+            ruleNamesByField(accounts, categories, groups, payees, accountGroupRecords = accountGroups)
+        }
     val privacy = RulePrivacy(hideAmounts, LocalMaskNames.current, mobileSession.planning.sharedBills.memberTags())
     return remember(rules, names, displaySettings, privacy) {
         rules.associate { it.recordId to ruleText(it.recordBody(), names, displaySettings, privacy) }

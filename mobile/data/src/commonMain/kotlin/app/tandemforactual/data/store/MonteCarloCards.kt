@@ -38,7 +38,12 @@ class MonteCarloCards(
         val kept = results
         val outcome =
             kept.firstOrNull { it.first == resolved }?.second
-                ?: simulateMonteCarlo(resolved, Mulberry32(MONTE_CARLO_SEED), release.spendingFloorAbovePlan).also {
+                ?: simulateMonteCarlo(
+                    resolved,
+                    Mulberry32(MONTE_CARLO_SEED),
+                    release.spendingFloorAbovePlan,
+                    release.roundingNoiseIgnored,
+                ).also {
                     results =
                         (kept + (resolved to it)).takeLast(KEPT_RESULTS)
                 }
@@ -60,7 +65,8 @@ internal fun simulateMonteCarlo(
     meta: MonteCarloCardMeta,
     random: MonteCarloRandom,
     floorAbovePlan: Boolean = false,
-): MonteCarloOutcome = MonteCarloRuns(MonteCarloPlan(meta, MONTE_CARLO_HISTORY), random, floorAbovePlan).outcome()
+    noiseIgnored: Boolean = false,
+): MonteCarloOutcome = MonteCarloRuns(MonteCarloPlan(meta, MONTE_CARLO_HISTORY, noiseIgnored), random, floorAbovePlan).outcome()
 
 /**
  * A pot linked to an account starts from the account's balance, every transaction counted and never below zero, as

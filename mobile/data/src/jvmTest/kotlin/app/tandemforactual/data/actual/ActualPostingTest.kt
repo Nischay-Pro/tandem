@@ -500,7 +500,7 @@ class ActualPostingTest {
         assertEquals("2026-12-02", f.schedules.nextDate(id))
         val ruleId = f.db.first("SELECT rule FROM schedules WHERE id = ?", id)!!["rule"] as String
         val conditions = f.db.first("SELECT conditions FROM rules WHERE id = ?", ruleId)!!["conditions"] as String
-        val withUnknown = conditions.removeSuffix("]") + """,{"op":"is","field":"account_group","value":"g1"}]"""
+        val withUnknown = conditions.removeSuffix("]") + """,{"op":"is","field":"account_type","value":"g1"}]"""
         f.db.execute("UPDATE rules SET conditions = ? WHERE id = ?", withUnknown, ruleId)
         f.db.execute("UPDATE schedules SET posts_transaction = 1 WHERE id = ?", id)
         f.today = "2026-12-02"

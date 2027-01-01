@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
@@ -42,7 +43,7 @@ class DashboardBudgetSwitchTest {
             var budgetId by mutableStateOf("budget-1")
             val seen = mutableListOf<Pair<String, FormulaBudget?>>()
             compose.setContent {
-                val budget by rememberDashboardBudget(budgetId, session, PAGES)
+                val budget by rememberDashboardBudget(budgetId, session, PAGES, ActualRelease.newest)
                 val shown = budgetId to budget
                 SideEffect { seen += shown }
             }

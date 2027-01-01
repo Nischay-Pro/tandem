@@ -90,6 +90,7 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 mobileSession.scheduleRecords,
                                 state.budgetDisplaySettings,
                                 canAddRules = !state.readOnlyMode,
+                                accountGroupRecords = mobileSession.accountGroupRecords,
                                 onOpenRule = { ruleId -> state.ruleEditorRuleId = ruleId },
                                 selectedRuleId = state.ruleEditorRuleId.takeIf { detailInPane },
                                 referenceFilter = state.rulesReferenceFilter,

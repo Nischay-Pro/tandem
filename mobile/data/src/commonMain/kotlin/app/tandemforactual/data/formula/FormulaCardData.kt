@@ -23,7 +23,7 @@ internal class FormulaCardData(
     private fun matching(query: JsonObject): List<ReportTransaction> {
         val frame = (query["timeFrame"] as? JsonObject)?.takeIf { !it.field("mode").isNullOrEmpty() }
         val days = frame?.let(frames::days)
-        val match = ReportConditions.matcher(query["conditions"] as? JsonArray, query.field("conditionsOp"))
+        val match = ReportConditions.matcher(query["conditions"] as? JsonArray, query.field("conditionsOp"), budget.release)
         return budget.transactions.filter { t -> (days == null || (t.date >= days.first && t.date <= days.second)) && match(t) }
     }
 

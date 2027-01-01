@@ -12,6 +12,7 @@ import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportOptions
@@ -30,12 +31,15 @@ class IncludeCurrentMonthToggleTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private fun show(report: CustomReport): () -> CustomReport {
+    private fun show(
+        report: CustomReport,
+        release: ActualRelease = ActualRelease.ACTUAL_26_12,
+    ): () -> CustomReport {
         var latest = report
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 var draft by remember { mutableStateOf(report) }
-                IncludeCurrentMonthToggle(draft) {
+                IncludeCurrentMonthToggle(draft, release) {
                     draft = it
                     latest = it
                 }
@@ -52,6 +56,12 @@ class IncludeCurrentMonthToggleTest {
         switch.performClick()
         switch.assertIsOff()
         assertEquals(false, latest().options.includeCurrentInterval)
+    }
+
+    @Test
+    fun lastMonthShowsItsSwitchOffFrom271() {
+        show(CustomReport("r", "R", ReportRange.LAST_MONTH), ActualRelease.ACTUAL_27_1)
+        composeTestRule.onNode(isToggleable()).assertIsNotEnabled().assertIsOff()
     }
 
     @Test

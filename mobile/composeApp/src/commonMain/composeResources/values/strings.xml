@@ -4715,6 +4715,7 @@
     <string name="rules_condition_contains">%1$s contains %2$s</string>
     <string name="rules_condition_does_not_contain">%1$s doesn’t contain %2$s</string>
     <string name="rules_condition_has_any_tag">%1$s has any tag %2$s</string>
+    <string name="rules_condition_has_none_of_tags">%1$s has none of tags %2$s</string>
     <string name="rules_condition_has_tags">%1$s has all tags %2$s</string>
     <string name="rules_condition_is">%1$s is %2$s</string>
     <string name="rules_condition_is_not">%1$s is not %2$s</string>
@@ -4785,6 +4786,7 @@
     <string name="rules_none_detail">Add a rule to categorize, rename, or note transactions automatically.</string>
     <string name="rules_none_matching">No matching rules</string>
     <string name="rules_not_cleared">Not cleared</string>
+    <string name="rules_noun_account_group">account group</string>
     <string name="rules_noun_field">field</string>
     <string name="rules_noun_imported_payee">imported payee</string>
     <string name="rules_only_naming_it">Only rules that name it</string>
@@ -4795,6 +4797,7 @@
     <string name="rules_op_contains">contains</string>
     <string name="rules_op_does_not_contain">doesn’t contain</string>
     <string name="rules_op_has_any_tag">has any tag</string>
+    <string name="rules_op_has_none_of_tags">has none of tags</string>
     <string name="rules_op_has_tags">has all tags</string>
     <string name="rules_op_is">is</string>
     <string name="rules_op_is_not">is not</string>
@@ -4834,6 +4837,7 @@
     <string name="rules_problem_both_amounts">Enter both amounts for “%1$s”.</string>
     <string name="rules_problem_both_dates">Choose both dates for “%1$s”.</string>
     <string name="rules_problem_choose_account">Choose an account for this condition.</string>
+    <string name="rules_problem_choose_account_group">Choose an account group for this condition.</string>
     <string name="rules_problem_choose_category">Choose a category for this condition.</string>
     <string name="rules_problem_choose_payee">Choose a payee for this condition.</string>
     <string name="rules_problem_date">Choose a date for “%1$s”.</string>

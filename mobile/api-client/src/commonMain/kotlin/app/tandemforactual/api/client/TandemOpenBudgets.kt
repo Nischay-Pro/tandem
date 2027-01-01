@@ -60,7 +60,7 @@ private suspend fun TandemApiClient.openBudget(
         budget.writeLock = writeLock
         openBudgets[budgetId] = budget
         budget.ruleChanged = { rule -> budgetRules.update { it + (budgetId to rule) } }
-        budgetRules.update { it + (budgetId to budget.db.shortMonths) }
+        budgetRules.update { it + (budgetId to budget.followed) }
         openBudgetsChanged()
         budget
     }

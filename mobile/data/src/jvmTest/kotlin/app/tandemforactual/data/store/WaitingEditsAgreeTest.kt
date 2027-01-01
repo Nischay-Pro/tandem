@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.json.longOrNull
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -30,7 +31,7 @@ class WaitingEditsAgreeTest {
 
             val counting = storedCounting(repository, BUDGET, ACTUAL_PLAN)
             assertEquals(8_000L, counting.flows("2026-12", "2026-12-31").spendingByCategory["travel"])
-            val formulas = repository.readFormulaBudget(BUDGET, "2026-12-20", counting.waiting)
+            val formulas = repository.readFormulaBudget(BUDGET, "2026-12-20", counting.waiting, ActualRelease.newest)
             assertEquals<Any?>(11_000.0, formulas.monthCell("2026-12", "travel", "leftover"))
 
             val read = readPeriodMonths(repository, BUDGET, MONTHS, MONTHS, counting, "2026-12-31")

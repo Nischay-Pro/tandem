@@ -25,7 +25,6 @@ import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
-import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.produceCardResults
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -74,7 +73,11 @@ internal fun SankeyCardView(
                 else -> {
                     val format = MoneyFlowFormat(displaySettings, hideAmounts, result.meta.showPercentages)
                     val perGroup = result.meta.sort != FlowSort.GLOBAL
-                    val shown = remember(flow, perGroup) { foldThinNodes(flow, THIN_NODE_SHARE, perGroup) }
+                    // A card Actual 27.1 grouped keeps every node its settings leave.
+                    val shown =
+                        remember(flow, perGroup, result.groupedByShare) {
+                            if (result.groupedByShare) flow else foldThinNodes(flow, THIN_NODE_SHARE, perGroup)
+                        }
                     val words = moneyFlowWords(shown, format)
                     var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
                     val window = sankeyCardWindow(result)
@@ -124,11 +127,10 @@ internal fun sankeyCardWindow(card: SankeyCard): ReportWindow {
 /** Every Sankey card on the dashboards worked out from the dashboard's [budget]. */
 @Composable
 internal fun rememberSankeyCards(
-    mobileSession: TandemMobileSession,
+    release: ActualRelease,
     pages: List<BudgetDashboardPage>?,
     budget: FormulaBudget?,
 ): State<CardResults<SankeyCard>> {
-    val release = ActualRelease.of(mobileSession.serverVersions?.actual)
     val cards =
         pages
             .orEmpty()

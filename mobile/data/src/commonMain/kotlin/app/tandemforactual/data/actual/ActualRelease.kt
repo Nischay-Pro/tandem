@@ -55,6 +55,27 @@ enum class ActualRelease(
     /** A custom report can split its period by quarter. */
     val quarterlyReports get() = legacy?.quarterlyReports != false
 
+    /** See [ActualLegacyRules.builtInReportCards]. */
+    val builtInReportCards get() = legacy?.builtInReportCards != false
+
+    /** See [ActualLegacyRules.splitNoteFilters]. */
+    val splitNoteFilters get() = legacy?.splitNoteFilters != false
+
+    /** See [ActualLegacyRules.lastMonthEndsLastMonth]. */
+    val lastMonthEndsLastMonth get() = legacy?.lastMonthEndsLastMonth != false
+
+    /** See [ActualLegacyRules.groupAndTagConditions]. */
+    val groupAndTagConditions get() = legacy?.groupAndTagConditions != false
+
+    /** See [ActualLegacyRules.literalWildcards]. */
+    val literalWildcards get() = legacy?.literalWildcards != false
+
+    /** See [ActualLegacyRules.roundingNoiseIgnored]. */
+    val roundingNoiseIgnored get() = legacy?.roundingNoiseIgnored != false
+
+    /** See [ActualLegacyRules.sankeyGroupsByShare]. */
+    val sankeyGroupsByShare get() = legacy?.sankeyGroupsByShare != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

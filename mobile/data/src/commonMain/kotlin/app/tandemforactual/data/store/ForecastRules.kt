@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.actual.ACCOUNT_GROUP_FIELD
 import app.tandemforactual.data.actual.EngineRule
 import app.tandemforactual.data.actual.Row
 import app.tandemforactual.data.actual.ScheduleScope
@@ -43,6 +44,7 @@ internal class ForecastRules(
                     "name" to account.field("name"),
                     "offbudget" to if (account.flag("offbudget") == true) 1L else 0L,
                     "closed" to if (account.flag("closed") == true) 1L else 0L,
+                    "account_group_id" to account.field("account_group_id"),
                 )
         } + (UNASSIGNED_ACCOUNT to mapOf("id" to UNASSIGNED_ACCOUNT, "name" to "", "offbudget" to 0L, "closed" to 0L))
     private var splitIds = 0
@@ -63,6 +65,7 @@ internal class ForecastRules(
         val scope = ScheduleScope(scheduleRows, transaction["schedule"] as String?)
         var current = prepared(transaction)
         var lastCategory = current["category"] as String?
+        var lastAccount = current["account"] as String?
         for (rule in ranked.filter(scope::considers)) {
             if (scope.runs(rule) { rule.matches(current) }) {
                 current = applyActions(rule.actions, current, percentSplitsAddUp) { "forecast-split-${splitIds++}" }
@@ -72,6 +75,11 @@ internal class ForecastRules(
             if (category != lastCategory) {
                 current = withCategory(current, category)
                 lastCategory = category
+            }
+            val account = current["account"] as String?
+            if (account != lastAccount) {
+                current = withAccountGroup(current, account)
+                lastAccount = account
             }
         }
         return withPayee(current)
@@ -89,8 +97,13 @@ internal class ForecastRules(
             prepared["_account"] = row
             prepared["_account_name"] = row?.get("name") ?: ""
         }
-        return withCategory(prepared, prepared["category"] as String?)
+        return withCategory(withAccountGroup(prepared, prepared["account"] as String?), prepared["category"] as String?)
     }
+
+    private fun withAccountGroup(
+        transaction: Map<String, Any?>,
+        account: String?,
+    ): Map<String, Any?> = transaction + (ACCOUNT_GROUP_FIELD to accounts[account]?.get("account_group_id"))
 
     private fun withCategory(
         transaction: Map<String, Any?>,
