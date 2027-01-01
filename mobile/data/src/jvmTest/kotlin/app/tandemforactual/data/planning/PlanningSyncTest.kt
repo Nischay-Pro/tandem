@@ -428,6 +428,36 @@ class PlanningSyncTest {
         }
 
     @Test
+    fun anUploadReadsOneBatchOfContentsAtATime() =
+        devices(1) { server, (phone) ->
+            val part = JsonObject(mapOf("data" to JsonPrimitive("x".repeat(70_000))))
+            repeat(4) { phone.store.put("part-$it", "planning.receipt_part", part) }
+            val queued = phone.dao.pendingMessages("b")
+            val read = mutableListOf<List<PlanningMessageEntity>>()
+            val counting =
+                object : PlanningRecordDao by phone.dao {
+                    override suspend fun pendingIn(
+                        budgetId: String,
+                        cells: List<String>,
+                    ) = phone.dao.pendingIn(budgetId, cells).also { read += it }
+                }
+            server.onSend = {
+                server.onSend = null
+                phone.store.save(SavingsGoal("new", "Added while sending", 1, "USD"))
+                queued.filter { it.recordId == "part-3" }.forEach { phone.dao.markSent("b", it.cell, it.timestamp) }
+            }
+
+            val result = PlanningSync(counting, "b", server.transport()) { 1_000L }.sync(phone.cipher)
+
+            assertTrue(read.size > 1)
+            assertTrue(read.all { batch -> batch.size == 1 || batch.sumOf { it.ciphertext.size + it.iv.size } <= 120_000 })
+            val sent = read.flatten().map { it.cell }
+            assertEquals(queued.filter { it.recordId != "part-3" }.map { it.cell }, sent)
+            assertEquals(sent.size, result.uploaded)
+            assertTrue(phone.dao.pendingMessages("b").all { it.recordId == "new" })
+        }
+
+    @Test
     fun aFeedThatStallsOrNeverEndsIsRejected(): Unit =
         runBlocking {
             val db = planningDatabase()
