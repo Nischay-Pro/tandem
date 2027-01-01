@@ -17,6 +17,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
+import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import java.io.File
@@ -29,6 +30,12 @@ internal class EncryptedActualServer(
     private val encrypted: Boolean = true,
 ) {
     var syncFails = false
+
+    /** A sync that brings changes is refused, while one that only asks for them goes through. */
+    @Volatile var uploadsFail = false
+
+    /** While set, the server takes what a sync sends, but the answer never arrives. */
+    @Volatile var answersLost = false
 
     /** The file's current sync group, which a sync reset replaces. */
     var group = "budget-1"
@@ -51,13 +58,23 @@ internal class EncryptedActualServer(
     /** While set, syncing is refused with this reason. */
     @Volatile var refusal: String? = null
 
+    /** The status [refusal] comes with. */
+    @Volatile var refusalStatus = HttpStatusCode.BadRequest
+
+    /** While set, the server's record of what it has never matches a device's, as when a budget is out of sync. */
+    @Volatile var disagrees = false
+
+    /** While set, every request gets a proxy's answer for a server behind it that is down. */
+    @Volatile var gateway = false
+
     val http =
         HttpClient(
             MockEngine { request ->
                 if (down) throw IOException("offline")
                 held?.await()
+                if (gateway) return@MockEngine respond("", HttpStatusCode.BadGateway)
                 val refused = refusal?.takeIf { request.url.encodedPath == "/sync/sync" }
-                if (refused != null) return@MockEngine respond(refused, HttpStatusCode.BadRequest)
+                if (refused != null) return@MockEngine respond(refused, refusalStatus)
                 val meta = """{"keyId":"key-1","iv":"${b64(budget.iv)}","authTag":"${b64(budget.authTag)}"}"""
                 val file = """"fileId":"file-1","groupId":"$group","name":"Home""""
                 val entries =
@@ -88,8 +105,11 @@ internal class EncryptedActualServer(
             SyncProtocol.decodeMessage(data).let { "${it.dataset}.${it.column}" }
         }
 
-    private fun MockRequestHandleScope.synced(body: ByteArray) =
-        if (syncFails) respond("", HttpStatusCode.InternalServerError) else respond(sync(body))
+    private fun MockRequestHandleScope.synced(body: ByteArray): HttpResponseData {
+        val uploading = SyncProtocol.decodeRequest(body).messages.isNotEmpty()
+        val answer = if (syncFails || (uploadsFail && uploading)) null else sync(body)
+        return if (answer == null || (answersLost && uploading)) respond("", HttpStatusCode.InternalServerError) else respond(answer)
+    }
 
     private fun ok(data: String) = """{"status":"ok","methods":[{"method":"password"}],"data":$data}"""
 
@@ -105,9 +125,12 @@ internal class EncryptedActualServer(
         }
         val known = sent.messages.map { it.timestamp }.toSet()
         val missing = messages.values.filter { it.timestamp > sent.since && it.timestamp !in known }
-        return SyncProtocol.encode(SyncResponse(missing, merkle.prune().toJson().toString()))
+        val shown = if (disagrees) merkle.insert(checkNotNull(ActualTimestamp.parse(NEVER_SENT))) else merkle
+        return SyncProtocol.encode(SyncResponse(missing, shown.prune().toJson().toString()))
     }
 }
+
+private const val NEVER_SENT = "2027-06-01T00:00:00.000Z-0000-0000000000000001"
 
 /** Keeps downloaded copies as plain files, but treats them as sealed. */
 internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
@@ -118,6 +141,15 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     @Volatile var unreadable = false
 
     override fun sealedKeyInfo(budgetId: String): String? = keyInfo[budgetId]
+
+    /** A copy set aside is no longer the budget's, so the next open downloads it again. */
+    override fun retire(
+        budgetId: String,
+        label: String,
+    ) {
+        files -= budgetId
+        keyInfo -= budgetId
+    }
 
     override fun openSealed(
         budgetId: String,

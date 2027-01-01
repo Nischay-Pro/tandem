@@ -142,7 +142,7 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                             it.operationId == "a"
                         }.associateBy { it.operationId }
                 assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a", "n", "q", "k"), replay.keys)
-                assertEquals(setOf("a", "n", "k"), asked.toSet(), "only a tried budget or schedule change can have been applied")
+                assertEquals(setOf("replay-1", "a", "n", "k"), asked.toSet(), "only a tried change can have been applied")
                 assertEquals(waiting.copy(updatedAtEpochMs = 500L), replay["replay-1"])
                 assertEquals(uncertain.copy(updatedAtEpochMs = 500L), replay["u"])
                 assertEquals(

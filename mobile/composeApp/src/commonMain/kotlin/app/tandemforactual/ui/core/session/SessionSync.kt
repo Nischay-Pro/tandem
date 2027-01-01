@@ -13,8 +13,8 @@ import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
 import app.tandemforactual.ui.core.IDENTITY_MISMATCH_ERROR_CODE
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.budget.followCopy
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
-import app.tandemforactual.ui.core.session.budget.recheckUncertainEdits
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
@@ -42,6 +42,8 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     if (encryptedStorageMissing(budgetId)) return null
     val boundStorage = syncableStorage(budgetId, encryptionPassword, background) ?: return null
     val budgetQueueRestored = budgetQueue.restoreBudgetReorderQueue()
+    // Before anything is sent, as the sync itself sends what the copy holds, and it may fail partway.
+    if (budgetQueueRestored && retryQueuedBudgetMutations) budgetQueue.followCopy(budgetId)
     if (budgetQueueRestored && retryQueuedBudgetMutations && !encryptionPassword.isNullOrBlank()) {
         budgetQueue.retryQueuedBudgetReorders(budgetId, encryptionPassword)
     }
@@ -185,7 +187,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     if (run.budgetQueueRestored) {
         budgetQueue.updateBudgetReorderQueue { it.clearCompletedVisibilityOverrides(budgetId) }
         if (run.retryQueuedBudgetMutations) {
-            budgetQueue.recheckUncertainEdits(budgetId)
+            budgetQueue.followCopy(budgetId)
             budgetQueue.retryQueuedBudgetReorders(budgetId, run.encryptionPassword)
         }
     }

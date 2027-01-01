@@ -49,6 +49,45 @@ class BudgetMutationSentBeforeTest : LocalBudgetRepositoryFixtures() {
         }
 
     @Test
+    fun onlyARefusalAfterAnUnsureResendSaysActualMayHaveIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.replaceBudgetMutationQueue(listOf(delete), "{}")
+                repository.markSentAgainUnsure(delete.operationId)
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.returnBudgetMutationToQueue(delete.operationId, "retry-later", keepsCutOffMark = true)
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.markBudgetMutationRejected(delete.operationId, "operation-rejected")
+
+                assertEquals(delete.operationId, database.outboxDao().find(delete.operationId)?.serverOperationId)
+                // Only a waiting change can be marked.
+                repository.markSentAgainUnsure(delete.operationId)
+                assertEquals("operation-rejected", database.outboxDao().find(delete.operationId)?.lastErrorCode)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aChangeActualHasIsSettledWhateverStateItWaitsIn() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.replaceBudgetMutationQueue(listOf(delete), "{}")
+
+                repository.completeConfirmedWrite(delete.operationId)
+                repository.completeConfirmedWrite("never-stored")
+
+                assertEquals("committed", database.outboxDao().find(delete.operationId)?.status)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aCutOffSendKeepsWhenItWentUntilItIsKnownNotToHaveLeft() =
         runBlocking {
             val database = newDatabase()

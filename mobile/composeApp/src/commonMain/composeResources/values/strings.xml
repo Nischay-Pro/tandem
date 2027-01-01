@@ -5446,6 +5446,10 @@
     <string name="session_discard_in_use">Other waiting changes use this one, so it can’t be removed.</string>
     <string name="session_discard_maybe_in_actual">Actual may have this change, so it can’t be removed.</string>
     <string name="session_discard_no_longer_waiting">No longer waiting. Refresh Pending Changes.</string>
+    <string name="session_discard_saved_cannot_upload">This change is saved here, but this copy of the budget can’t upload it. Download the budget again.</string>
+    <string name="session_discard_saved_in_actual">This change is already saved in Actual. Undo it with the opposite change.</string>
+    <string name="session_discard_saved_in_budget">This change is saved in the budget and will be uploaded. Undo it with the opposite change.</string>
+    <string name="session_discard_saved_signed_out">%1$s The change is saved in the budget and will be uploaded then.</string>
     <string name="session_discard_started_syncing">This change started syncing, so it can’t be removed now.</string>
     <string name="session_discard_still_uncertain">Still can’t confirm Actual saved this. Check its status before removing it.</string>
     <string name="session_discard_unconfirmed">Couldn’t confirm the removal. The edit stays here. Try again.</string>
@@ -6465,6 +6469,9 @@
         <item quantity="other">The %1$d changes Actual doesn’t have yet will be sent again after the download.</item>
     </plurals>
     <string name="sync_download_again_unsynced_plans">Unsynced plans stay on this device.</string>
+    <string name="sync_download_anyway_confirm">Download anyway</string>
+    <string name="sync_download_anyway_detail">The server couldn’t take your latest changes. If you download anyway, they stay in this device’s old copy and may be missing from Actual.</string>
+    <string name="sync_download_anyway_title">Download anyway?</string>
     <string name="sync_edited_was">Edited on this device · was %1$s</string>
     <string name="sync_error_what_went_wrong">What went wrong</string>
     <string name="sync_extension_label">Extension</string>
@@ -6889,6 +6896,7 @@
     <string name="sync_mutation_off">Off</string>
     <string name="sync_mutation_on">On</string>
     <string name="sync_mutation_outcome_conflict">The budget changed since this edit. Review the latest value.</string>
+    <string name="sync_mutation_outcome_may_be_in_actual">This may already be in Actual. Sending it again applies it once more.</string>
     <string name="sync_mutation_outcome_not_received">Actual didn’t receive this. The saved value is unchanged.</string>
     <string name="sync_mutation_outcome_other">Review the change and its current status.</string>
     <string name="sync_mutation_outcome_rejected">Actual rejected this. The previous value is unchanged.</string>
@@ -6899,6 +6907,7 @@
     <string name="sync_mutation_outcome_uncertain">Actual has not confirmed whether this change was saved.</string>
     <string name="sync_mutation_pending">Pending</string>
     <string name="sync_mutation_reason_conflict">The budget changed meanwhile. Refresh and review.</string>
+    <string name="sync_mutation_reason_figures_changed">The figures have changed since you made it. Check them first.</string>
     <string name="sync_mutation_reason_hidden_only">%1$s wasn’t found, so nothing was sent. Your amount is unchanged.</string>
     <string name="sync_mutation_reason_import_uncertain">Look in %1$s from %2$s to %3$s.</string>
     <string name="sync_mutation_reason_other">Couldn’t confirm the result. Check Actual first.</string>

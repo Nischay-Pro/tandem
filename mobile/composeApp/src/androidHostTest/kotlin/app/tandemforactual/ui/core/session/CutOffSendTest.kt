@@ -173,7 +173,7 @@ internal class CutOffSendTest : InterruptedSendFixtures() {
             api.setBudgetCategoryAmount(BUDGET, food, month, ASSIGNED, SEALED_COPY_PASSWORD, amount)
             assertEquals(0, repository().recoverInterruptedBudgetMutations { true })
 
-            val kept = session.editsToReplay(BUDGET, SEALED_COPY_PASSWORD, inActual = false).associateBy { it.operationId }
+            val kept = session.editsToReplay(BUDGET, SEALED_COPY_PASSWORD).associateBy { it.operationId }
 
             assertEquals("queued" to "send-not-applied", kept.getValue(account).run { status to lastErrorCode })
             assertEquals("uncertain", kept.getValue(amount).status)

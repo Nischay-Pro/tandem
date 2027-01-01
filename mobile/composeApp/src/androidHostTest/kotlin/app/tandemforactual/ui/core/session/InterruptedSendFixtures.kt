@@ -77,9 +77,22 @@ internal abstract class InterruptedSendFixtures {
         kind: BudgetReorderKind,
         itemId: String,
         payload: String,
+        name: String? = null,
+        parentGroupId: String? = null,
     ) {
         val edit =
-            QueuedBudgetReorder(BUDGET, "budget-$month", kind, itemId, null, emptyList(), SEALED_COPY_PASSWORD, payloadJson = payload)
+            QueuedBudgetReorder(
+                BUDGET,
+                "budget-$month",
+                kind,
+                itemId,
+                null,
+                emptyList(),
+                SEALED_COPY_PASSWORD,
+                name = name,
+                parentGroupId = parentGroupId,
+                payloadJson = payload,
+            )
         assertTrue(session.budgetQueue.persistBudgetReorderQueueMutation { it.enqueue(edit) })
     }
 
@@ -131,7 +144,7 @@ internal abstract class InterruptedSendFixtures {
     protected suspend fun Rig.sendUntil(
         writes: List<OutboxOperationEntity>,
         locked: Boolean = true,
-        done: (List<String?>) -> Boolean,
+        done: suspend (List<String?>) -> Boolean,
     ) = coroutineScope {
         val senders =
             listOf(
@@ -178,6 +191,7 @@ internal abstract class InterruptedSendFixtures {
         private val vaults = mutableListOf(newDatabase())
         val vault get() = vaults.last()
 
+        var amountsBefore = 0
         lateinit var api: TandemApiClient
         lateinit var session: TandemMobileSession
         var account = ""
@@ -193,6 +207,9 @@ internal abstract class InterruptedSendFixtures {
             seed()
             LocalBudgetRepository(vault) { 1_000L }.importBudgetWrites(writes)
         }
+
+        /** The empty vault a new download keeps the unsent edits in; [unlock] opens it from then on. */
+        fun replaceVault() = newDatabase().also { vaults += it }
 
         suspend fun seed() = seedCachedBudget(LocalBudgetRepository(vault) { 1_000L }, AppPreferencesStore(vault), withPendingWrite = false)
 
@@ -283,6 +300,10 @@ internal abstract class InterruptedSendFixtures {
         const val ASSIGNED = 50_000L
         const val MOVED = 20_000L
         const val NEWER = 70_000L
+        const val EXPENSE = -777L
+        const val BILL = -3_300L
+        const val FOOD_PART = -500L
+        const val RENT_PART = -277L
         const val WAIT_MILLIS = 30_000L
     }
 }

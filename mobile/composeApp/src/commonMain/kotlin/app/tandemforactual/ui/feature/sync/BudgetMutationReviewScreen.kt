@@ -44,6 +44,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_encrypted
 import app.tandemforactual.ui.generated.resources.sync_mutation_next_assign_again
 import app.tandemforactual.ui.generated.resources.sync_mutation_next_reorder_again
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_conflict
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_may_be_in_actual
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_not_received
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_other
 import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_rejected
@@ -249,6 +250,10 @@ internal fun budgetMutationOutcomeExplanation(
     budgetReplaced: Boolean,
 ): String =
     when {
+        operation.mayAlreadyBeInActual() -> {
+            stringResource(Res.string.sync_mutation_outcome_may_be_in_actual)
+        }
+
         operation.status == REJECTED_STATUS -> {
             stringResource(rejectedOutcome(operation.lastErrorCode, mutation?.kind))
         }

@@ -23,7 +23,7 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
-import app.tandemforactual.ui.core.session.isRejectedBudgetOrderRequest
+import app.tandemforactual.ui.core.session.waitsForNewerChoice
 import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -38,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.sync_action_required
 import app.tandemforactual.ui.generated.resources.sync_change_rejected
 import app.tandemforactual.ui.generated.resources.sync_eyebrow
 import app.tandemforactual.ui.generated.resources.sync_mutation_reason_conflict
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_figures_changed
 import app.tandemforactual.ui.generated.resources.sync_mutation_reason_hidden_only
 import app.tandemforactual.ui.generated.resources.sync_mutation_reason_other
 import app.tandemforactual.ui.generated.resources.sync_mutation_reason_queued
@@ -141,8 +142,8 @@ internal fun budgetMutationReason(
     mobileSession: TandemMobileSession,
 ): String =
     unsettledReason(operation, mutation, mobileSession) ?: when {
-        operation.status == REJECTED_STATUS && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
-            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
+        operation.mayAlreadyBeInActual() && operation.waitsForNewerChoice() -> {
+            stringResource(Res.string.sync_mutation_reason_figures_changed)
         }
 
         operation.status == REJECTED_STATUS &&
@@ -198,3 +199,6 @@ private fun unsettledReason(
         }
     }
 }
+
+/** Refused after being sent again without anyone able to tell whether the first send arrived. */
+internal fun OutboxOperationEntity.mayAlreadyBeInActual(): Boolean = status == REJECTED_STATUS && serverOperationId != null

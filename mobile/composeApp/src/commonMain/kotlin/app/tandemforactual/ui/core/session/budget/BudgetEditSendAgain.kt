@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.markSentAgainUnsure
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -41,5 +42,9 @@ private suspend fun BudgetEditQueue.requeueUnderLock(
     sendMutex.withLock {
         val operation = repository.findWrite(operationId)?.takeIf { it.status == UNCERTAIN_STATUS }
         val request = operation?.let { retryRequestFor(it) }
-        operation?.budgetId?.takeIf { request != null && requeue(repository, request.copy(operationId = operationId)) }
+        operation?.budgetId?.takeIf {
+            val queued = request != null && requeue(repository, request.copy(operationId = operationId))
+            if (queued) repository.markSentAgainUnsure(operationId)
+            queued
+        }
     }

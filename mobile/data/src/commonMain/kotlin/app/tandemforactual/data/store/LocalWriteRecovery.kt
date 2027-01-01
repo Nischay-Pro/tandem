@@ -52,4 +52,20 @@ suspend fun LocalBudgetRepository.recoverInterruptedScheduleActions(): Int =
             .size
     }
 
+/** Actual has [operationId], as the device's copy shows, so nothing sends it again. */
+suspend fun LocalBudgetRepository.completeConfirmedWrite(operationId: String) {
+    database.withWriteTransaction {
+        val outbox = database.outboxDao()
+        outbox.find(operationId)?.takeIf { it.status in UNSETTLED_WRITE_STATUSES }?.let { write ->
+            outbox.put(
+                write.copy(
+                    status = LocalWriteStatus.COMMITTED.name.lowercase(),
+                    lastErrorCode = null,
+                    updatedAtEpochMs = now(),
+                ),
+            )
+        }
+    }
+}
+
 private const val SEND_NOT_APPLIED = "send-not-applied"

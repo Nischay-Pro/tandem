@@ -24,7 +24,6 @@ import app.tandemforactual.ui.core.session.budget.dropQueuedChanges
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
-import app.tandemforactual.ui.core.session.budget.settleAppliedEdit
 import app.tandemforactual.ui.core.session.planning.folderMemoryPrefix
 import app.tandemforactual.ui.core.session.planning.withoutExchanging
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
@@ -177,11 +176,12 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
     budgetId: String,
     vault: EncryptedBudgetVault?,
     password: String? = null,
+    leaveUnsent: Boolean = false,
 ): Int? {
     val opened = unlockedVault(budgetId)
     if (downloadAgainBlocker(budgetId, password) != null) return null
     if (boundEncryptedBudgetId == budgetId) applySealedInbox(budgetId, replayPassword(budgetId, password))
-    val unsent = withNothingSending { setCopyAside(budgetId, vault, password, opened) } ?: return null
+    val unsent = withNothingSending { setCopyAside(budgetId, vault, password, opened, leaveUnsent) } ?: return null
     loadLocalRecords(budgetId)
     loadBudgets()
     return unsent
@@ -196,10 +196,10 @@ private suspend fun TandemMobileSession.setCopyAside(
     vault: EncryptedBudgetVault?,
     password: String?,
     opened: TandemDatabase?,
+    leaveUnsent: Boolean,
 ): Int? {
-    val inActual = copyReachedActual(budgetId, password)
-    if (inActual) budgetQueue.settleAppliedEdit(budgetId) { copyApplied(budgetId, it, password) == true }
-    val replay = editsToReplay(budgetId, password, inActual)
+    if (!sendAndSettleCopy(budgetId, password, leaveUnsent)) return null
+    val replay = editsToReplay(budgetId, password)
     val unsent = unsentChangeCount(budgetId)
     return withContext(NonCancellable) {
         val carried = opened != null && (replay.isNotEmpty() || opened.hasPlanning(budgetId))

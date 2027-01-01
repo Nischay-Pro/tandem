@@ -33,10 +33,10 @@ import app.tandemforactual.ui.core.SENDING_STATUS
 import app.tandemforactual.ui.core.SEND_INTERRUPTED_ERROR_CODE
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
+import app.tandemforactual.ui.core.session.budget.followCopy
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
-import app.tandemforactual.ui.core.session.budget.recheckUncertainEdits
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryBudgetMutation
 import app.tandemforactual.ui.core.session.budget.sendBudgetMutationAgain
@@ -282,7 +282,7 @@ class AppliedEditReplacedBudgetTest {
             val repository = LocalBudgetRepository(database) { 1_000L }
             repository.leaveUnsure(code)
             assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
-            session.budgetQueue.recheckUncertainEdits("budget-1")
+            session.budgetQueue.followCopy("budget-1")
             status = repository.findWrite("assign")?.status
         }
         return status
