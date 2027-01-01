@@ -60,12 +60,12 @@ fun sankeyCard(
             }
             sort(meta.sort, budgetOrder(budget), othersLast = byShare)
             shares.putAll(sankeyShares(toFlow(), release))
+            // An account's money in and out counts the columns the card leaves out too.
+            val sides = toFlow().withAccountSides().sides
             keepLayers(meta.layerFrom, meta.layerTo)
-            toFlow()
+            toFlow().run { keeping(sides.filterKeys { node(it) != null }) }
         }
-    // Like Actual 27.1, "(No payee)" has nothing to filter by, so an Other holding it opens the rest.
-    val opening = if (byShare) flow?.let { MoneyFlow(it.nodes, it.links, it.shares, filtersSkipNoPayee = true) } else flow
-    return SankeyCard(meta, opening, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true, byShare)
+    return SankeyCard(meta, flow, range.startMonth, range.endMonth, range.firstDay, range.lastDay, built?.second == true, byShare)
 }
 
 /** Groups and categories in the order the budget shows them, from the latest month that lists them. */
@@ -90,6 +90,15 @@ private class BudgetLine(
     var received: Long,
 )
 
+/** The on-budget transactions in [range] by category, which a budget view's received amounts are made of. */
+private fun receipts(
+    budget: FormulaBudget,
+    range: SankeyRange,
+): Map<String?, List<FlowEntry>> =
+    budget.transactions
+        .filter { it.date >= range.firstDay && it.date <= range.lastDay && it.accountOffBudget != true }
+        .groupBy({ it.category }) { FlowEntry(it.id, it.amount) }
+
 /** Budgeted view: income categories into the funds available, then into what was budgeted, like Actual's budget graph. */
 private fun budgetedGraph(
     meta: SankeyCardMeta,
@@ -103,12 +112,13 @@ private fun budgetedGraph(
     val toBudget = months.last().minor("toBudget")
     val budgeted = graph.add(flowNode("budgeted", FlowNodeKind.BUDGETED, FlowLayer.BUDGET, "", null))
     val available = graph.add(flowNode("available", FlowNodeKind.AVAILABLE_FUNDS, FlowLayer.ACCOUNT, "", null))
+    val received = receipts(budget, range)
     budgetLines(meta, months, budget.release).forEach { line ->
         val category = line.category
         val value = if (category.income) line.received else line.budgeted
         when {
             category.income -> {
-                graph.link(graph.add(incomeCategoryNode(category)), available, value)
+                graph.link(graph.add(incomeCategoryNode(category)), available, value, received[category.id].orEmpty())
             }
 
             value >= 0L -> {

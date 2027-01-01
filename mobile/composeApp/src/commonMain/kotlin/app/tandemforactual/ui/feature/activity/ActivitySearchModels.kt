@@ -241,6 +241,7 @@ private val NAME_FIELDS =
         ActivitySearchField.CATEGORY_GROUP_IN,
         ActivitySearchField.PAYEE_IN,
         ActivitySearchField.ACCOUNT_IN,
+        ActivitySearchField.RECORD_IN,
         ActivitySearchField.CATEGORY_NOT_IN,
         ActivitySearchField.ACCOUNT_NOT_IN,
     )

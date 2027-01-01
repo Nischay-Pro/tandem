@@ -1,8 +1,7 @@
 package app.tandemforactual.ui.feature.reports
 
 import androidx.compose.ui.graphics.Color
-import app.tandemforactual.data.flow.FlowFilter
-import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.flow.FlowDrill
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
 import app.tandemforactual.data.planning.MonthStart
@@ -27,10 +26,10 @@ import app.tandemforactual.ui.generated.resources.activity_search_account_is
 import app.tandemforactual.ui.generated.resources.activity_search_account_is_not
 import app.tandemforactual.ui.generated.resources.activity_search_any_of
 import app.tandemforactual.ui.generated.resources.activity_search_category
-import app.tandemforactual.ui.generated.resources.activity_search_category_group
 import app.tandemforactual.ui.generated.resources.activity_search_category_is_not
 import app.tandemforactual.ui.generated.resources.activity_search_date_between
-import app.tandemforactual.ui.generated.resources.activity_search_income
+import app.tandemforactual.ui.generated.resources.activity_search_money_flow
+import app.tandemforactual.ui.generated.resources.activity_search_money_flow_total
 import app.tandemforactual.ui.generated.resources.activity_search_payee_is
 import app.tandemforactual.ui.generated.resources.activity_search_spending_at_least
 import app.tandemforactual.ui.generated.resources.activity_search_tag_set
@@ -86,44 +85,17 @@ class ReportNavigationTest {
     }
 
     @Test
-    fun flowDrillDownsKeepTheReportPeriodAndOpenGroupsOthersAndTotals() {
+    fun flowDrillDownsOpenExactlyTheTransactionsBehindTheAmount() {
         val state = AppState()
         var opened: AppRoute? = null
-        val filters =
-            listOf(
-                FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("bills"), "Bills"),
-                FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("bills", "fun"), "Bills, Fun"),
-                FlowFilter(FlowFilterField.CATEGORY, listOf("rent"), "Rent"),
-                FlowFilter(FlowFilterField.CATEGORY, listOf("gas", "water"), "Gas, Water"),
-                FlowFilter(FlowFilterField.PAYEE, listOf("shop"), "Shop"),
-                FlowFilter(FlowFilterField.PAYEE, listOf("shop", "cafe"), "Shop, Cafe"),
-                FlowFilter(FlowFilterField.ACCOUNT, listOf("bank"), "Bank"),
-                FlowFilter(FlowFilterField.ACCOUNT, listOf("bank", "card"), "Bank, Card"),
-                FlowFilter(FlowFilterField.INCOME, emptyList(), ""),
-                FlowFilter(FlowFilterField.SPENDING, emptyList(), ""),
-            )
-        openReportFlowActivity(state, navigation { opened = it }, filters, reportMonthWindow("2026-03")!!)
+        openReportFlowActivity(state, navigation { opened = it }, FlowDrill(listOf("t1", "t2"), "Bills"))
 
         assertEquals(AppRoute.ACTIVITY_SEARCH, opened)
-        assertEquals(
-            listOf(
-                ActivitySearchField.CATEGORY_GROUP to "bills",
-                ActivitySearchField.CATEGORY_GROUP_IN to "bills,fun",
-                ActivitySearchField.CATEGORY to "rent",
-                ActivitySearchField.CATEGORY_IN to "gas,water",
-                ActivitySearchField.PAYEE_IN to "shop",
-                ActivitySearchField.PAYEE_IN to "shop,cafe",
-                ActivitySearchField.ACCOUNT to "bank",
-                ActivitySearchField.ACCOUNT_IN to "bank,card",
-                ActivitySearchField.INCOME to "",
-                ActivitySearchField.SPENDING to "",
-                ActivitySearchField.DATE_MONTH to "2026-03",
-            ),
-            state.activitySearchFilters.map { it.field to it.value },
-        )
-        assertEquals(uiText(Res.string.activity_search_category_group, named("Bills")), state.activitySearchFilters[0].label)
-        assertEquals(uiText(Res.string.activity_search_any_of, named("Gas, Water")), state.activitySearchFilters[3].label)
-        assertEquals(uiText(Res.string.activity_search_income), state.activitySearchFilters[8].label)
+        assertEquals(listOf(ActivitySearchField.RECORD_IN to "t1,t2"), state.activitySearchFilters.map { it.field to it.value })
+        assertEquals(uiText(Res.string.activity_search_money_flow, named("Bills")), state.activitySearchFilters[0].label)
+
+        openReportFlowActivity(state, navigation { opened = it }, FlowDrill(listOf("t1"), ""))
+        assertEquals(uiText(Res.string.activity_search_money_flow_total), state.activitySearchFilters.single().label)
     }
 
     @Test

@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualRelease
-import app.tandemforactual.data.flow.FlowFilter
+import app.tandemforactual.data.flow.FlowDrill
 import app.tandemforactual.data.flow.SankeyCard
 import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.AGE_OF_MONEY_CARD
@@ -89,7 +89,7 @@ internal fun DashboardsScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     onOpenReport: (ReportKind) -> Unit,
-    onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
+    onOpenActivity: (FlowDrill) -> Unit,
 ) {
     val budgetId = state.selectedBudgetId
     val pages by produceState<List<BudgetDashboardPage>?>(null, budgetId, mobileSession.repository) {
@@ -228,7 +228,7 @@ private fun DashboardCardSlot(
     state: AppState,
     release: ActualRelease,
     onOpenReport: (ReportKind) -> Unit,
-    onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
+    onOpenActivity: (FlowDrill) -> Unit,
 ) {
     val settings = state.budgetDisplaySettings
     val hideAmounts = state.privacyModeEnabled

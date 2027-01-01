@@ -72,6 +72,8 @@ private fun matchesFilter(
 
         ActivitySearchField.ACCOUNT_IN -> record.accountId in prepared.values
 
+        ActivitySearchField.RECORD_IN -> record.recordId in prepared.values
+
         ActivitySearchField.TAG_SET -> matchesTagSet(record, prepared.filter.value)
 
         ActivitySearchField.CATEGORY_NOT_IN -> record.categoryId !in prepared.values

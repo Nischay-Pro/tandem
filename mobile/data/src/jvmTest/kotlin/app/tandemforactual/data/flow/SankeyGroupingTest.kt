@@ -7,6 +7,7 @@ import kotlin.math.roundToInt
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -58,20 +59,18 @@ class SankeyGroupingTest {
             assertEquals(case.texts("links"), flow.linkText(), name)
             assertEquals(case.texts("shares"), flow.nodes.map { "${it.id} ${percent(flow.shares.getValue(it.id))}" }.toSet(), name)
             assertTrue(card.groupedByShare, name)
+            assertDrillsAddUp(flow, budget)
         }
     }
 
     @Test
-    fun anOtherHoldingIncomeWithoutAPayeeOpensTheRest() {
+    fun anOtherHoldingIncomeWithoutAPayeeOpensThatMoneyToo() {
         val flow = card("""{$MARCH_FRAME_FIELD,"categoryPercentage":5}""").flow!!
         val other = flow.node("payee__other")!!
-        val filter = flow.filters(other)!!.single()
 
-        assertEquals(FlowFilterField.PAYEE, filter.field)
-        assertEquals(listOf("p_bank", "p_gran"), filter.ids.filter { it == "p_bank" || it == "p_gran" }.sorted())
-        assertTrue(flow.links.any { it.from == other.id && it.to == "income_category__other" })
         assertTrue(other.parts.any { it.kind == FlowNodeKind.NO_PAYEE })
-        assertEquals(other.parts.mapNotNull { it.recordId }, filter.ids)
+        assertNotNull(flow.drill(other))
+        assertDrillsAddUp(flow, budget("household"))
     }
 
     @Test

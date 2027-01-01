@@ -12,7 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualRelease
-import app.tandemforactual.data.flow.FlowFilter
+import app.tandemforactual.data.flow.FlowDrill
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowSort
 import app.tandemforactual.data.flow.SankeyCard
@@ -23,7 +23,6 @@ import app.tandemforactual.data.formula.FormulaBudget
 import app.tandemforactual.data.store.BudgetDashboardCard
 import app.tandemforactual.data.store.BudgetDashboardPage
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.THIN_NODE_SHARE
 import app.tandemforactual.ui.core.state.CardResults
 import app.tandemforactual.ui.core.state.produceCardResults
@@ -48,7 +47,7 @@ internal fun SankeyCardView(
     result: SankeyCard?,
     displaySettings: BudgetDisplaySettings?,
     hideAmounts: Boolean,
-    onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
+    onOpenActivity: (FlowDrill) -> Unit,
 ) {
     SectionCard(card.title, result?.let { sankeyCardDetail(it) }) {
         SectionCardBody {
@@ -80,13 +79,12 @@ internal fun SankeyCardView(
                         }
                     val words = moneyFlowWords(shown, format)
                     var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
-                    val window = sankeyCardWindow(result)
                     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                         if (result.transfersLeftOut) {
                             InlineMessage(stringResource(Res.string.money_flow_card_transfers_left_out), InlineMessageKind.INFO)
                         }
                         MoneyFlowChart(shown, words, selection, { selection = it }, CARD_CHART_HEIGHT)
-                        MoneyFlowSelection(shown, words, selection, format, { filters -> onOpenActivity(filters, window) })
+                        MoneyFlowSelection(shown, words, selection, format, onOpenActivity)
                     }
                 }
             }
@@ -115,13 +113,6 @@ private fun sankeyCardDetail(card: SankeyCard): String {
         },
         months,
     )
-}
-
-/** The dates a card's transactions come from, for opening them in Activity. */
-internal fun sankeyCardWindow(card: SankeyCard): ReportWindow {
-    val first = card.fromDate.take(MONTH_LENGTH)
-    val last = card.throughDate.take(MONTH_LENGTH)
-    return ReportWindow(card.fromDate, card.throughDate, first, last, reportMonthsBetween(first, last), exactDays = true)
 }
 
 /** Every Sankey card on the dashboards worked out from the dashboard's [budget]. */

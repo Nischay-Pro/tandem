@@ -54,39 +54,67 @@ class MoneyFlowTest {
     }
 
     @Test
-    fun nodesAndBandsOpenTheTransactionsBehindThem() {
-        assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p1"), "pay")), flow.filters(pay))
-        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c1"), "salary")), flow.filters(salary))
-        assertEquals(listOf(FlowFilter(FlowFilterField.ACCOUNT, listOf("a1"), "bank")), flow.filters(bank))
-        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("g1"), "home")), flow.filters(home))
-        assertEquals(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")), flow.filters(hub))
-        assertNull(flow.filters(noRecord))
-        assertNull(flow.filters(saved))
-        assertNull(flow.filters(testNode("s", FlowNodeKind.SAVED, FlowLayer.CATEGORY_GROUP, recordId = "x")))
-        assertNull(flow.filters(testNode("x", FlowNodeKind.OTHER, FlowLayer.CATEGORY, recordId = "c9")))
-        assertEquals(
-            listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p1"), "pay"), FlowFilter(FlowFilterField.CATEGORY, listOf("c1"), "salary")),
-            flow.filters(FlowLink("pay", "salary", 1)),
-        )
-        assertEquals(listOf(FlowFilter(FlowFilterField.ACCOUNT, listOf("a1"), "bank")), flow.filters(FlowLink("bank", "hub", 1)))
-        assertEquals(
-            listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("g1"), "home")),
-            flow.filters(FlowLink("hub", "home", 1)),
-        )
-        assertNull(flow.filters(FlowLink("hub", "saved", 1)))
-        assertNull(flow.filters(FlowLink("hub", "hub", 1)))
+    fun nodesAndBandsOpenTheTransactionsThatAddUpToThem() {
+        val whole = flow.withLinkEntries()
+
+        assertEquals(listOf("pay>salary"), whole.drill(pay)?.ids)
+        assertEquals(listOf("pay>salary"), whole.drill(salary)?.ids)
+        assertEquals(listOf("salary>bank"), whole.drill(bank)?.ids)
+        assertEquals("bank", whole.drill(bank)?.name)
+        assertEquals(listOf("hub>home"), whole.drill(home)?.ids)
+        assertEquals(listOf("bank>hub"), whole.drill(FlowLink("bank", "hub", 90))?.ids)
+        assertNull(whole.drill(noRecord))
+        assertNull(whole.drill(FlowLink("bank", "hub", 89)))
+        assertNull(whole.drill(FlowLink("hub", "hub", 1)))
+        assertNull(flow.drill(pay))
     }
 
     @Test
-    fun anOtherNodeOpensEveryRecordFoldedIntoIt() {
-        fun other(vararg parts: FlowPart) = testNode("o", FlowNodeKind.OTHER, FlowLayer.CATEGORY).copy(parts = parts.toList())
+    fun aTransactionWithoutAnIdOpensNothing() {
+        val graph = FlowGraph()
+        graph.link(graph.add(pay), graph.add(bank), 5, listOf(FlowEntry(null, 2), FlowEntry("t", 3)))
 
-        val folded = other(FlowPart(FlowNodeKind.CATEGORY, "Gas", 5, "c3"), FlowPart(FlowNodeKind.CATEGORY, "Water", 4, "c4"))
-        assertEquals(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c3", "c4"), "Gas, Water")), flow.filters(folded))
-        val payees = other(FlowPart(FlowNodeKind.PAYEE, "Shop", 5, "p3"))
-        assertEquals(listOf(FlowFilter(FlowFilterField.PAYEE, listOf("p3"), "Shop")), flow.filters(payees))
-        assertNull(flow.filters(other(FlowPart(FlowNodeKind.PAYEE, "Shop", 5, "p3"), FlowPart(FlowNodeKind.NO_PAYEE, "", 2, null))))
-        assertNull(flow.filters(other(FlowPart(FlowNodeKind.PAYEE, "Shop", 5, null))))
+        assertNull(graph.toFlow().drill(pay))
+    }
+
+    @Test
+    fun anAccountsMoneyInAndOutEachOpenTheirOwnTransactions() {
+        val graph = FlowGraph()
+        val from = graph.add(salary)
+        val account = graph.add(bank)
+        graph.link(from, account, 100, listOf(FlowEntry("pay", 100)))
+        graph.link(account, graph.add(rent), 70, listOf(FlowEntry("rent", -80), FlowEntry("refund", 10)))
+        val side =
+            graph
+                .toFlow()
+                .withAccountSides()
+                .sides
+                .getValue("bank")
+
+        assertEquals(100L, side.into)
+        assertEquals(70L, side.out)
+        assertEquals(listOf("pay"), side.intoDrill?.ids)
+        assertEquals(listOf("rent", "refund"), side.outDrill?.ids)
+    }
+
+    @Test
+    fun anOtherNodeOpensEveryTransactionFoldedIntoIt() {
+        val graph = FlowGraph()
+        val group = graph.add(home)
+        graph.link(group, graph.add(rent), 5, listOf(FlowEntry("a", -5)))
+        graph.link(group, graph.add(noRecord), 4, listOf(FlowEntry("b", -4)))
+        graph.groupOther(0, perGroup = false)
+        val folded = graph.toFlow()
+
+        assertEquals(setOf("a", "b"), folded.drill(folded.node("category__other")!!)?.ids?.toSet())
+        assertEquals(
+            "rent, orphan".split(", ").toSet(),
+            folded
+                .drill(folded.node("category__other")!!)
+                ?.name
+                ?.split(", ")
+                ?.toSet(),
+        )
     }
 
     @Test
