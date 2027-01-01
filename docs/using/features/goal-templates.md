@@ -2,7 +2,7 @@
 
 ![Groceries category with what's available, insights and this month's assigned amount](../../images/screenshots/pages/page-category-groceries-light.webp)
 
-Goal templates budget a category for you. Each template is a `#template` or `#goal` line in the category's note, in Actual's own format, or [set in Actual](#templates-set-in-actual). Tandem works them out exactly as **Apply budget templates** does in Actual, so both apps give the same amounts. Templates you write in Actual show and apply in Tandem, and templates you add in Tandem work in Actual.
+Goal templates budget a category for you. A template is a `#template` or `#goal` line in the category's note, in Actual's own format, or is [set in Actual](#templates-set-in-actual) with its budget automations. Tandem works them out exactly as **Apply budget templates** does in Actual, so both apps give the same amounts. Templates you make in Actual show and apply in Tandem, and templates you add in Tandem work in Actual.
 
 ## Add a template
 
@@ -32,6 +32,8 @@ To remove a template, tap the remove button next to it. Tandem takes that line o
 
 Actual can also keep a category's templates outside its note, when you set them with its budget automations. Tandem lists and applies those the same way, but you can only add, change or remove them in Actual, so **Add** and the remove buttons aren't shown and the section says so. Actual ignores template lines in that category's note, and Tandem doesn't list or write any.
 
+From Actual 27.1, Actual moves templates out of category notes into budget automations when it opens a budget with goal templates on. This includes templates you added in Tandem. Once Actual has moved a template, it's read-only in Tandem: change or remove it in Actual. A line Actual can't move stays in the note.
+
 On a server running Actual 27.1 or later, the problems under **Plan templates** also cover these categories, as Actual's **Check templates** does: templates that can't work, such as one for a schedule that no longer exists, and template or cleanup lines in the note that Actual ignores.
 
 If Tandem can't check where a category's templates are kept, it says so and doesn't offer to change them.
@@ -60,11 +62,11 @@ Snoozes are Tandem planning data, kept encrypted on this device. They aren't wri
 ## Apply templates to the whole month
 
 1. On Budget, tap **Plan templates**.
-2. **Templates in category notes** says how many categories have templates and how many are still empty. Any problems are listed first. Past four, tap **Show more** to read the rest.
+2. **Category templates** says how many categories have templates and how many are still empty. Any problems are listed first. Past four, tap **Show more** to read the rest.
 3. Tap **Fill empty** to budget only categories that have no amount yet this month.
 4. Or tap **Overwrite** to budget every category with templates, replacing amounts already set. If that changes amounts, Tandem asks first: tap **Overwrite amounts** or **Keep amounts**.
 
-Both buttons are off when a note has an error that stops templates from running. Fix the notes first. In an envelope budget, income categories are left out, as in Actual. Hidden categories and categories in hidden groups are left out too.
+Both buttons are off when a template has an error that stops templates from running. Fix it first. In an envelope budget, income categories are left out, as in Actual. Hidden categories and categories in hidden groups are left out too.
 
 ## Template types
 

@@ -45,7 +45,7 @@ Refunds count against spending, so a category's spending never goes below zero.
 
 ## Notes
 
-**Category note** holds what the category is for, and its `#template` lines. Tandem saves it as the category's note in Actual, so it syncs. Category groups have a **Group note**, and each month has a **Month note** on Budget.
+**Category note** holds what the category is for, and any `#template` lines. Tandem saves it as the category's note in Actual, so it syncs. Category groups have a **Group note**, and each month has a **Month note** on Budget.
 
 Tap **Edit**, or anywhere on the note, to change it. Links in a note open in the browser, and `#tags` show as chips in their colors. See [Tags](tags.md).
 
