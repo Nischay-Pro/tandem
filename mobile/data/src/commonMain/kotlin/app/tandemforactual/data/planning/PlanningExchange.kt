@@ -12,6 +12,9 @@ internal class PlanningExchange(
     private val transport: PlanningTransport,
     private val log: PlanningLog,
 ) {
+    /** Why a message sent on its own didn't go, so one still waiting is never reported as synced. */
+    var refused: Exception? = null
+
     /**
      * Sends pending messages in batches. A batch the service refuses goes one message at a time, so one it won't take
      * stays queued for next time without holding back the rest.
@@ -34,7 +37,8 @@ internal class PlanningExchange(
             transport.send(batch.map { it.sealed() })
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Exception) {
+        } catch (error: Exception) {
+            if (batch.size == 1) refused = error
             return false
         }
         batch.forEach { dao.markSent(budgetId, it.cell, it.timestamp) }

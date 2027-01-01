@@ -406,7 +406,7 @@ class PlanningSyncTest {
             server.refused += phone.cipher.cell("b", SavingsGoal.TYPE, "big", "name")
 
             val result = phone.sync()
-            assertEquals(PlanningSyncResult(7, 0), result)
+            assertEquals(7 to 0, result.uploaded to result.downloaded)
             assertEquals(listOf("big"), phone.dao.pendingMessages("b").map { it.recordId })
             assertEquals(listOf(UnsyncedPlanningRecord("b", SavingsGoal.TYPE)), phone.dao.deviceOnlyPlanningRecords())
             server.refused.clear()

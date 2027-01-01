@@ -27,6 +27,7 @@ import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting_folder
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting_webdav
 import app.tandemforactual.ui.generated.resources.sync_center_folder_access_lost
+import app.tandemforactual.ui.generated.resources.sync_center_folder_full
 import app.tandemforactual.ui.generated.resources.sync_center_folder_missing
 import app.tandemforactual.ui.generated.resources.sync_center_folder_rejected
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
@@ -47,6 +48,7 @@ internal fun planningSyncRowTitle(
         PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
         PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
         PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
+        PlanningSyncStatus.FOLDER_FULL -> Res.string.sync_center_folder_full
         PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
         PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
         PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.sync_center_extension_needs_key_move

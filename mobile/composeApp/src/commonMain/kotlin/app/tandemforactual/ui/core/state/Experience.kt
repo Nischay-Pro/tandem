@@ -22,6 +22,9 @@ enum class PlanningSyncStatus(
     NO_ACCESS(retryable = true),
     BUSY(retryable = true),
     STORAGE_FULL(retryable = true),
+
+    /** The WebDAV server has no room for this device's changes. */
+    FOLDER_FULL(retryable = true),
     NEEDS_RECOVERY_KEY,
 
     /** The shared planning key is under a budget encryption key this device doesn't have, as after a password change. */

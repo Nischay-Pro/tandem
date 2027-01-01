@@ -49,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.planning_goal_saved
 import app.tandemforactual.ui.generated.resources.planning_sync_budget_password_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_busy_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_folder_access_lost_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_folder_full_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_folder_missing_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_folder_rejected_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_key_move_detail
@@ -302,6 +303,7 @@ internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
         PlanningSyncStatus.NO_ACCESS -> Res.string.planning_sync_no_access_detail
         PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
         PlanningSyncStatus.STORAGE_FULL -> Res.string.planning_sync_storage_full_detail
+        PlanningSyncStatus.FOLDER_FULL -> Res.string.planning_sync_folder_full_detail
         PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
         PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.planning_sync_budget_password_detail
         PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.planning_sync_key_move_detail

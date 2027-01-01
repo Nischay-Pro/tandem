@@ -3446,6 +3446,7 @@
     <string name="planning_sync_change_folder">Change folder</string>
     <string name="planning_sync_change_webdav">Change WebDAV folder</string>
     <string name="planning_sync_folder_access_lost_detail">Tandem can’t open the folder anymore. Pick it again to keep syncing planning details.</string>
+    <string name="planning_sync_folder_full_detail">Your WebDAV server is out of space, so new changes stay here. Free up space there.</string>
     <string name="planning_sync_folder_missing_detail">Tandem can’t find the folder. It may have been moved or deleted. Pick or set up a folder again.</string>
     <string name="planning_sync_folder_rejected_detail">The WebDAV username or password was rejected. Set up WebDAV again to keep syncing planning details.</string>
     <string name="planning_sync_folder_waiting_detail">They’ll sync when your folder is ready on this device. Your budget syncs as usual.</string>
@@ -6350,6 +6351,7 @@
     <string name="sync_center_extension_waiting_webdav">Waiting for your WebDAV folder</string>
     <string name="sync_center_fix_problems">Fix sync problems</string>
     <string name="sync_center_folder_access_lost">Can’t open the planning folder</string>
+    <string name="sync_center_folder_full">Your WebDAV folder is full</string>
     <string name="sync_center_folder_missing">Planning folder not found</string>
     <string name="sync_center_folder_rejected">WebDAV sign-in rejected</string>
     <string name="sync_center_gateway_outdated_detail">This app is newer than Tandem Extension Sync on your server. Update it to get the latest fixes.</string>

@@ -129,5 +129,9 @@ class PlanningSyncRouteTest {
             PlanningSyncStatus.WAITING,
             folderFailureStatus(WebDavException(500, WebDavProblem.UPLOAD)),
         )
+        assertEquals(
+            PlanningSyncStatus.FOLDER_FULL,
+            folderFailureStatus(WebDavException(507, WebDavProblem.UPLOAD)),
+        )
     }
 }
