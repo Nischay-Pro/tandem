@@ -1,11 +1,13 @@
 package app.tandemforactual.api.client
 
+import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.appliedOperations
 import app.tandemforactual.data.actual.loggedAfter
 import app.tandemforactual.data.actual.savedNode
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.MAX_SET_ASIDE_COPIES
 import app.tandemforactual.data.database.SetAsideCopy
 import app.tandemforactual.data.store.reasonFor
 import kotlinx.coroutines.Dispatchers
@@ -71,6 +73,15 @@ suspend fun TandemApiClient.setAsideCopyMayHoldChanges(budgetId: String): Boolea
         budgetMutex.withLock { budgetFiles?.setAsideCopies(budgetId).orEmpty().any { mayHoldChanges(budgetId, it) } }
     }
 
+/** Whether setting one more copy aside would delete one that may hold changes Actual never got. */
+suspend fun TandemApiClient.downloadAgainMayDropChanges(budgetId: String): Boolean =
+    withContext(Dispatchers.IO) {
+        budgetMutex.withLock {
+            val copies = budgetFiles?.setAsideCopies(budgetId).orEmpty()
+            copies.size >= MAX_SET_ASIDE_COPIES && copies.any { mayHoldChanges(budgetId, it) }
+        }
+    }
+
 private fun TandemApiClient.mayHoldChanges(
     budgetId: String,
     copy: SetAsideCopy,
@@ -78,11 +89,15 @@ private fun TandemApiClient.mayHoldChanges(
     val info = copy.keyInfo?.let(ActualDirectBudget::decodeKeyInfo)
     val key = budgetUnlocks[budgetId]?.takeIf { it.info == info }?.key
     if (copy.keyInfo != null && key == null) return true
-    val db = copy.open(key?.let { ActualDirectBudget.copyKey(it, budgetId) })
     return try {
-        db.ownChanges().count > 0
-    } finally {
-        db.close()
+        val db = copy.open(key?.let { ActualDirectBudget.copyKey(it, budgetId) })
+        try {
+            db.ownChanges().count > 0
+        } finally {
+            db.close()
+        }
+    } catch (_: SQLiteException) {
+        true
     }
 }
 

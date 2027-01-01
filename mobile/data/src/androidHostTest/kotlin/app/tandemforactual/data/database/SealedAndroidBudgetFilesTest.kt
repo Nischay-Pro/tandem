@@ -6,6 +6,7 @@ import androidx.sqlite.SQLiteStatement
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.actual.ActualDatabase
 import java.io.File
+import kotlin.concurrent.thread
 import kotlin.reflect.KClass
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -63,6 +64,54 @@ class SealedAndroidBudgetFilesTest {
     }
 
     @Test
+    fun anEncryptedCopyWithoutItsKeyDetailsIsStillSeen() {
+        files.installSealed("budget-9", sqlite("kept"), key, "info").close()
+        assertTrue(File(root, "budget-9.sqlite.key").delete())
+
+        assertEquals("", files.sealedKeyInfo("budget-9"))
+
+        files.spoiled.setAside("budget-9", "reset-9")
+        assertNull(files.sealedKeyInfo("budget-9"))
+        assertTrue(backup("budget-9-reset-9.sqlite").isFile)
+    }
+
+    @Test
+    fun settingACopyAsideNeverPartsItFromItsKeyDetails() {
+        files.installSealed("budget-7", sqlite("kept"), key, "info").close()
+        val blocker = backup("budget-7-reset-1.sqlite.key/blocker").apply { parentFile!!.mkdirs() }
+        blocker.writeText("in the way")
+
+        assertFailsWith<java.io.IOException> { files.retire("budget-7", "reset-1") }
+
+        assertEquals("info", files.sealedKeyInfo("budget-7"))
+        assertFalse(backup("budget-7-reset-1.sqlite").exists())
+    }
+
+    @Test
+    fun keyDetailsAreNeverReadInTheMiddleOfAnInstall() {
+        var seen: String? = null
+        var waited = false
+        lateinit var reader: Thread
+        lateinit var installing: AndroidActualBudgetFiles
+        installing =
+            AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { rawKey ->
+                // The plaintext is opened to be sealed, with the install under way.
+                if (rawKey.isEmpty()) {
+                    reader = thread { seen = installing.sealedKeyInfo("budget-8") }
+                    reader.join(200)
+                    waited = reader.isAlive
+                }
+                FakeCipherDriver(AndroidSQLiteDriver(), rawKey, keys)
+            }
+
+        installing.installSealed("budget-8", sqlite("kept"), key, "info").close()
+        reader.join()
+
+        assertTrue(waited)
+        assertEquals("info", seen)
+    }
+
+    @Test
     fun keepsEncryptedBudgetsSealedThroughInstallBackupAndRetire() {
         assertTrue(files.canSeal)
         val installed = files.installSealed("budget-1", sqlite("first"), key, "info")
@@ -77,10 +126,13 @@ class SealedAndroidBudgetFilesTest {
         files.retire("budget-1", "reset-1")
         assertNull(files.sealedKeyInfo("budget-1"))
         assertTrue(backup("budget-1-reset-1.sqlite.key").isFile)
-        files.installSealed("budget-1", sqlite("second"), key, "info").close()
-        files.retire("budget-1", "reset-2")
+        listOf("reset-2", "reset-3", "reset-4").forEach {
+            files.installSealed("budget-1", sqlite("second"), key, "info").close()
+            files.retire("budget-1", it)
+        }
         assertFalse(backup("budget-1-reset-1.sqlite.key").exists())
-        val setAside = files.setAsideCopies("budget-1").single()
+        assertEquals(3, files.setAsideCopies("budget-1").size)
+        val setAside = files.setAsideCopies("budget-1").first()
         assertEquals("info", setAside.keyInfo)
         setAside.open(key).run {
             assertEquals("second", first("SELECT v FROM t")!!["v"])
@@ -88,7 +140,7 @@ class SealedAndroidBudgetFilesTest {
         }
         files.remove("budget-1")
         assertTrue(files.setAsideCopies("budget-1").isEmpty())
-        assertFalse(backup("budget-1-reset-2.sqlite").exists())
+        assertFalse(backup("budget-1-reset-4.sqlite").exists())
     }
 
     @Test

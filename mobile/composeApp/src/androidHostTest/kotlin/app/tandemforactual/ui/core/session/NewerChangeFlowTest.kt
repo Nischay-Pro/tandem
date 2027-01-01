@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import android.database.SQLException
 import androidx.compose.runtime.snapshots.Snapshot
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
@@ -16,6 +17,7 @@ import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SpoiledCopies
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.beginBudgetMutation
@@ -135,6 +137,26 @@ class NewerChangeFlowTest {
                 session.budgetQueue.budgetReorderQueue.statuses.values
                     .none { it.message != null },
             )
+        }
+
+    @Test
+    fun aChangeWaitingWhileTheCopyIsSetAsideIsSentOnceFromTheNewCopy() =
+        withBudget {
+            copies.damage()
+            val waiting = assign(food, 120)
+            val stored = server.messageCount()
+            send { status(waiting) == "committed" && queueEmpty() }
+            assertEquals(1, copies.setAside)
+            val sent = server.messageCount() - stored
+            assertEquals(120L, assigned(food))
+            assertTrue(sent > 0)
+            val again = server.messageCount()
+            // The sender never returns by itself, so it gets a moment and is stopped.
+            send {
+                delay(500)
+                true
+            }
+            assertEquals(again, server.messageCount())
         }
 
     @Test
@@ -388,6 +410,7 @@ class NewerChangeFlowTest {
         val rent: String,
         val group: String,
         val server: PlainActualServer,
+        val copies: FilesOnDisk,
         private val setTime: (Long) -> Unit,
     ) {
         var time = 0L
@@ -468,9 +491,10 @@ class NewerChangeFlowTest {
                 val preferences = AppPreferencesStore(database)
                 seedCachedBudget(repository, preferences, withPendingWrite = false, saveOwner = false)
                 preferences.putValue(AppPreferencesStore.ACTIVE_SERVER_KEY, firstOwner)
+                val copies = FilesOnDisk()
                 val session =
                     TandemMobileSession(
-                        TandemApiClient(http = server.http, budgetFiles = FilesOnDisk(), now = { now }),
+                        TandemApiClient(http = server.http, budgetFiles = copies, now = { now }),
                         database,
                         { now },
                         memoryCredentialStore(storedSession(FIRST_SERVER, FIRST_PRINCIPAL)),
@@ -479,7 +503,7 @@ class NewerChangeFlowTest {
                 assertTrue(session.isAuthenticated)
                 session.loadBudgets()
                 assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
-                Rig(session, tablet, repository, food, rent, group, server) { now = it }.also { it.time = start }.block()
+                Rig(session, tablet, repository, food, rent, group, server, copies) { now = it }.also { it.time = start }.block()
                 session.stopWork()
             } finally {
                 database.close()
@@ -561,8 +585,37 @@ class NewerChangeFlowTest {
 
     private class FilesOnDisk : ActualBudgetFiles {
         private var file: File? = null
+        private var damaged = false
+        var setAside = 0
 
-        override fun open(budgetId: String): ActualDatabase? = file?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }
+        /** Leaves a copy that SQLite would call damaged, until it's set aside. */
+        fun damage() {
+            file = File.createTempFile("copy", ".sqlite")
+            damaged = true
+        }
+
+        override val spoiled =
+            object : SpoiledCopies {
+                override fun setAside(
+                    budgetId: String,
+                    label: String,
+                ) {
+                    file = null
+                    damaged = false
+                    this@FilesOnDisk.setAside += 1
+                }
+
+                override fun discard(budgetId: String) = Unit
+
+                override val notices: Set<String> get() = emptySet()
+
+                override fun forgetNotice(budgetId: String) = Unit
+            }
+
+        override fun open(budgetId: String): ActualDatabase? {
+            if (damaged) throw SQLException("file is not a database")
+            return file?.let { ActualDatabase(AndroidSQLiteDriver().open(it.path)) }
+        }
 
         override fun install(
             budgetId: String,

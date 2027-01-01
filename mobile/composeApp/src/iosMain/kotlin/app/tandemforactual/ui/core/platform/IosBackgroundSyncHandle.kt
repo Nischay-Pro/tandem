@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.session.CardDueReminders
 import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
+import app.tandemforactual.ui.core.session.budget.holdingLostWithCopy
 import app.tandemforactual.ui.core.session.expectedResult
 import app.tandemforactual.ui.core.session.planning.BackgroundPlanningBudget
 import app.tandemforactual.ui.core.session.planning.BackgroundPlanningSync
@@ -265,7 +266,12 @@ private suspend fun syncWithBanks(
 ): BudgetSyncSummary {
     val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(client), client.signedInErasures)
     if (password != null) client.openAheadOfSync(budgetId, password, repository)
-    val summary = client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+    val sync: suspend () -> BudgetSyncSummary = {
+        repository.holdingLostWithCopy(client, budgetId, password) {
+            client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+        }
+    }
+    val summary = sync()
     if (!client.claimDueBankSync(budgetId, password, AppPreferencesStore(database), Clock.System.now().toEpochMilliseconds())) {
         return summary
     }
@@ -274,7 +280,7 @@ private suspend fun syncWithBanks(
         client.runBudgetBankSync(budgetId, password, BankSyncSignFlips.read(budgetDatabase, keys, budgetId))
     } catch (_: TandemApiException) {
     }
-    return client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+    return sync()
 }
 
 private suspend fun postOtherDeviceChanges(

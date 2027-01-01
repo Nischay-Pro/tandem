@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import android.database.SQLException
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
@@ -12,6 +13,7 @@ import app.tandemforactual.data.actual.SyncResponse
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.SealedKey
+import app.tandemforactual.data.database.SpoiledCopies
 import app.tandemforactual.ui.core.EMPTY_BUDGET
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -151,9 +153,31 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     /** While set, the copy can't be opened, until a download replaces it. */
     @Volatile var unreadable = false
 
+    /** While set, SQLite calls the copy damaged, until a download replaces it. */
+    @Volatile var damaged = false
+
+    @Volatile var setAsideAsDamaged = 0
+
+    override val spoiled =
+        object : SpoiledCopies {
+            override fun discard(budgetId: String) = error("No copy here is half made")
+
+            override fun setAside(
+                budgetId: String,
+                label: String,
+            ) {
+                retire(budgetId, label)
+                setAsideAsDamaged += 1
+            }
+
+            override val notices: Set<String> get() = emptySet()
+
+            override fun forgetNotice(budgetId: String) = Unit
+        }
+
     override fun sealedKeyInfo(budgetId: String): String? = keyInfo[budgetId]
 
-    override fun open(budgetId: String): ActualDatabase? = files[budgetId]?.takeIf { budgetId !in keyInfo }?.let(::database)
+    override fun open(budgetId: String): ActualDatabase? = files[budgetId]?.takeIf { budgetId !in keyInfo }?.let(::readable)
 
     /** A copy set aside is no longer the budget's, so the next open downloads it again. */
     override fun retire(
@@ -167,7 +191,7 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
     override fun openSealed(
         budgetId: String,
         key: ByteArray,
-    ): ActualDatabase? = files[budgetId]?.takeUnless { unreadable }?.let(::database)
+    ): ActualDatabase? = files[budgetId]?.takeUnless { unreadable }?.let(::readable)
 
     override fun installSealed(
         budgetId: String,
@@ -176,6 +200,7 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
         keyInfo: String,
     ): ActualDatabase {
         unreadable = false
+        damaged = false
         files[budgetId] = File.createTempFile("sealed", ".sqlite").apply { writeBytes(bytes) }
         this.keyInfo[budgetId] = keyInfo
         return checkNotNull(openSealed(budgetId, key))
@@ -189,10 +214,14 @@ internal class SealedFilesOnDisk : ActualBudgetFiles by SealedCopy {
         val bytes = File(path).readBytes()
         File(path).delete()
         if (sealed != null) return installSealed(budgetId, bytes, sealed.key, sealed.keyInfo)
+        damaged = false
         keyInfo -= budgetId
         files[budgetId] = File.createTempFile("plain", ".sqlite").apply { writeBytes(bytes) }
         return checkNotNull(open(budgetId))
     }
 
-    private fun database(file: File) = ActualDatabase(AndroidSQLiteDriver().open(file.path))
+    private fun readable(file: File): ActualDatabase {
+        if (damaged) throw SQLException("file is not a database")
+        return ActualDatabase(AndroidSQLiteDriver().open(file.path))
+    }
 }

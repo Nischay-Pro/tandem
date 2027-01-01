@@ -1,7 +1,6 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualBudgetKey
-import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
 import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.store.budgetErasures
@@ -87,10 +86,15 @@ private suspend fun TandemApiClient.reopenSealed(
     stored: String,
     unlock: (ActualKeyInfo) -> ActualBudgetKey,
 ): ActualDirectBudget? {
-    val info = ActualDirectBudget.decodeKeyInfo(stored) ?: return null
+    val info = ActualDirectBudget.decodeKeyInfo(stored)
+    if (info == null) {
+        setAsideUnreadable(files, budgetId, TandemApiException("encrypted_budget"))
+        return null
+    }
+    // A wrong password stops here, before the copy is touched.
     val key = unlock(info)
-    val sealed = runCatching { files.openSealed(budgetId, ActualDirectBudget.copyKey(key, budgetId)) }.getOrNull()
-    return sealed?.let(::readableOrClosed)?.let { reopen(client, files, it, budgetId, key) }
+    val copy = storedCopy(files, budgetId) { files.openSealed(budgetId, ActualDirectBudget.copyKey(key, budgetId)) }
+    return copy?.let { reopen(client, it, budgetId, key) }
 }
 
 private suspend fun TandemApiClient.reopenPlain(
@@ -99,33 +103,15 @@ private suspend fun TandemApiClient.reopenPlain(
     budgetId: String,
     unlock: (ActualKeyInfo) -> ActualBudgetKey,
 ): ActualDirectBudget? {
-    val existing = files.open(budgetId) ?: return null
-    val info = ActualDirectBudget.storedKeyInfo(existing)
-    val key = info?.let { runCatching { unlock(it) }.onFailure { existing.close() }.getOrThrow() }
-    return reopen(client, files, existing, budgetId, key)
+    val copy = storedCopy(files, budgetId) { files.open(budgetId) } ?: return null
+    val info = ActualDirectBudget.storedKeyInfo(copy.db)
+    val key = info?.let { runCatching { unlock(it) }.onFailure { copy.db.close() }.getOrThrow() }
+    return reopen(client, copy, budgetId, key)
 }
 
 private suspend fun TandemApiClient.reopen(
     client: ActualServerClient,
-    files: ActualBudgetFiles,
-    db: ActualDatabase,
+    copy: StoredCopy,
     budgetId: String,
     key: ActualBudgetKey?,
-): ActualDirectBudget? {
-    val fileId = ActualDirectBudget.storedFileId(db)
-    if (fileId == null) {
-        db.close()
-        files.remove(budgetId)
-        return null
-    }
-    return ActualDirectBudget.reopen(db, client, fileId, budgetId, now, newId, key)
-}
-
-/** The device copy's database when it can still be read, otherwise closed and null. */
-private fun readableOrClosed(db: ActualDatabase): ActualDatabase? =
-    if (runCatching { db.first("SELECT count(*) AS tables FROM sqlite_master") }.isFailure) {
-        runCatching { db.close() }
-        null
-    } else {
-        db
-    }
+): ActualDirectBudget = ActualDirectBudget.reopen(copy.db, client, copy.fileId, budgetId, now, newId, key)

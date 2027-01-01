@@ -1,19 +1,30 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.CopyEdit
+import app.tandemforactual.api.client.DirectBudgetSyncRemote
+import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.budgetCopyEdit
 import app.tandemforactual.api.client.retireBudget
+import app.tandemforactual.api.client.signInWithPassword
+import app.tandemforactual.api.client.withExclusiveSession
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.storeHeldForReview
+import app.tandemforactual.ui.core.session.budget.holdingAfter
+import app.tandemforactual.ui.core.session.budget.holdingLostWithCopy
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.io.IOException
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
@@ -102,6 +113,94 @@ internal class HeldDoneChangeTest : HeldChangeFixtures() {
 
             assertHeldOrSent(change, done)
         }
+
+    @Test
+    fun aDamagedCopySetAsideHoldsADoneChangeForReview() = eachChange { change -> setAsideAsDamaged(change) }
+
+    @Test
+    fun aDamagedUnencryptedCopySetAsideHoldsADoneChangeForReview() = eachChange(encrypted = false) { change -> setAsideAsDamaged(change) }
+
+    @Test
+    fun aDamagedCopySetAsideSendsAWaitingChangeOnce() = eachChange { change -> setAsideWhileWaiting(change) }
+
+    @Test
+    fun aDamagedUnencryptedCopySetAsideSendsAWaitingChangeOnce() = eachChange(encrypted = false) { change -> setAsideWhileWaiting(change) }
+
+    @Test
+    fun aBackgroundSyncThatReplacesADamagedCopyHoldsADoneChange() =
+        eachChange { change ->
+            val done = onlyInCopy(change).filter { isDone(it) }
+            session.stopWork()
+            files.damaged = true
+            server.syncFails = false
+            syncInBackground()
+            startAgain()
+
+            assertEquals(1, files.setAsideAsDamaged, change.name)
+            assertHeldOrSent(change, done)
+        }
+
+    @Test
+    fun aSyncThatFailsPartwayStillHoldsADoneChange() =
+        withBudget {
+            val done = onlyInCopy(move)
+            server.syncFails = false
+            server.down = true
+            queueExpense()
+            server.down = false
+            files.damaged = true
+            session.stopWork()
+            restart()
+            unlock()
+            // The fresh copy's refresh goes through and moves the time on, then the waiting entry can't go out.
+            server.uploadsFail = true
+            syncWhileUploadsFail()
+            server.uploadsFail = false
+            startAgain()
+
+            assertEquals(1, files.setAsideAsDamaged)
+            assertHeld(done, "after a sync that failed partway")
+        }
+
+    @Test
+    fun aFailedSyncIsSeenRatherThanAFailureToHold() =
+        runBlocking<Unit> {
+            val failure = IOException("The sync failed")
+
+            val seen = assertFailsWith<IOException> { holdingAfter({ error("Holding failed") }) { throw failure } }
+
+            assertSame(failure, seen)
+            assertFailsWith<IllegalStateException> { holdingAfter({ error("Holding failed") }) {} }
+        }
+
+    /** As the platforms' background sync does it, with its own client and no session. */
+    private suspend fun Rig.syncInBackground() {
+        val client = TandemApiClient(http = server.http, budgetFiles = files)
+        client.signInWithPassword(FIRST_SERVER, "test", "Phone")
+        val coordinator = BudgetSyncCoordinator(repository(), DirectBudgetSyncRemote(client), client.signedInErasures)
+        repository().holdingLostWithCopy(client, BUDGET, SEALED_COPY_PASSWORD) {
+            client.withExclusiveSession { coordinator.synchronize(BUDGET, SEALED_COPY_PASSWORD) }
+        }
+    }
+
+    private suspend fun Rig.setAsideAsDamaged(change: Change) {
+        val done = onlyInCopy(change).filter { isDone(it) }
+        files.damaged = true
+        server.syncFails = false
+        startAgain()
+
+        assertEquals(1, files.setAsideAsDamaged, change.name)
+        assertHeldOrSent(change, done)
+    }
+
+    private suspend fun Rig.setAsideWhileWaiting(change: Change) {
+        cutOff(change)
+        files.damaged = true
+        startAgain()
+
+        assertEquals(1, files.setAsideAsDamaged, change.name)
+        assertMadeOnce(change)
+    }
 
     @Test
     fun downloadingAgainBeforeANewCopyHasSyncedKeepsItForReview() =

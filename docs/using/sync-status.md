@@ -45,4 +45,14 @@ confirms them. If this device goes offline, keep the item and reconnect before
 trying again. Do not clear app data, uninstall, or sign out while changes are
 pending, need review, or have an unknown status.
 
+If Tandem finds that the budget saved on this device is damaged, it sets that
+copy aside, downloads the budget again and says **Copy set aside**. Changes only
+in that copy aren't in Actual. If Tandem can't read the copy for another reason,
+such as a full device, it leaves the copy as it is. Free some space and try again.
+
+Tandem keeps up to three copies it set aside for a budget. Once it has three,
+**Download again** deletes only the oldest of them. A damaged copy isn't set
+aside on its own then: it stays where it is, and Sync Center says Tandem can't
+read it until you tap **Download again**.
+
 See [Offline and conflicts](offline-sync-and-conflicts.md) for the full flow.

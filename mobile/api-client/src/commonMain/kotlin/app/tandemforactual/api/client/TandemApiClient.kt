@@ -68,6 +68,10 @@ class TandemApiClient(
     internal val openBudgets = mutableMapOf<String, ActualDirectBudget>()
     internal val keyedBudgets = MutableStateFlow<Set<String>>(emptySet())
     internal val budgetRules = MutableStateFlow<Map<String, ShortMonths?>>(emptyMap())
+    internal val setAsideNotices = MutableStateFlow<Set<String>>(emptySet())
+
+    /** Budgets whose unreadable copy was set aside and nobody has been told yet. */
+    val unreadableCopyNotices: StateFlow<Set<String>> = setAsideNotices.asStateFlow()
 
     /** What each open budget's server does in a month too short for a date; null until that budget's release is known. */
     val shortMonthsByBudget: StateFlow<Map<String, ShortMonths?>> = budgetRules.asStateFlow()

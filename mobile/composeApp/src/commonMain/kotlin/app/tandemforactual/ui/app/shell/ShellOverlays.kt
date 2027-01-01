@@ -22,6 +22,7 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
 import app.tandemforactual.ui.feature.onboarding.EarlierCopyDialog
+import app.tandemforactual.ui.feature.onboarding.UnreadableCopyDialog
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transaction_discard_amount_at_payee
@@ -66,6 +67,7 @@ internal fun ShellOverlays(
         SignInQuestionDialog(state, ctx.mobileSession, ctx.navigation, ctx.route, ctx.coroutineScope)
         if (!state.biometricLockEnabled || shell.appLockState.unlocked) {
             EarlierCopyDialog(ctx.mobileSession, quietScreen = onQuietScreen(ctx))
+            UnreadableCopyDialog(ctx.mobileSession, quietScreen = onQuietScreen(ctx))
         }
     }
     BudgetSwitchSplash(

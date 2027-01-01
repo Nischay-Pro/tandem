@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
+import app.tandemforactual.api.client.DEVICE_COPY_UNREADABLE_ERROR
 import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
@@ -49,6 +50,7 @@ import app.tandemforactual.ui.generated.resources.session_api_budget_sync_failed
 import app.tandemforactual.ui.generated.resources.session_api_budget_too_large
 import app.tandemforactual.ui.generated.resources.session_api_budget_unavailable
 import app.tandemforactual.ui.generated.resources.session_api_certificate_untrusted
+import app.tandemforactual.ui.generated.resources.session_api_device_copy_unreadable
 import app.tandemforactual.ui.generated.resources.session_api_device_offline
 import app.tandemforactual.ui.generated.resources.session_api_duplicate_imported_id
 import app.tandemforactual.ui.generated.resources.session_api_file_has_new_key
@@ -158,6 +160,7 @@ private val fixedFailureMessages: Map<String, StringResource> =
         OPERATION_UNCERTAIN_ERROR_CODE to Res.string.session_api_operation_uncertain,
         OPERATION_IN_PROGRESS_ERROR_CODE to Res.string.session_api_operation_in_progress,
         OPERATION_NOT_FOUND_ERROR_CODE to Res.string.session_api_operation_not_found,
+        DEVICE_COPY_UNREADABLE_ERROR to Res.string.session_api_device_copy_unreadable,
         FILE_HAS_RESET_ERROR_CODE to Res.string.session_api_sync_history_reset,
         OUT_OF_SYNC_ERROR_CODE to Res.string.session_api_sync_history_reset,
         FILE_HAS_NEW_KEY_ERROR_CODE to Res.string.session_api_file_has_new_key,
@@ -251,7 +254,7 @@ internal fun syncRecovery(
             SyncRecovery.CHOOSE_BUDGET
         }
 
-        FILE_HAS_RESET_ERROR_CODE, FILE_HAS_NEW_KEY_ERROR_CODE, OUT_OF_SYNC_ERROR_CODE -> {
+        FILE_HAS_RESET_ERROR_CODE, FILE_HAS_NEW_KEY_ERROR_CODE, OUT_OF_SYNC_ERROR_CODE, DEVICE_COPY_UNREADABLE_ERROR -> {
             SyncRecovery.DOWNLOAD_AGAIN
         }
 

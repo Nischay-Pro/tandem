@@ -1,7 +1,9 @@
 package app.tandemforactual.api.client
 
+import androidx.sqlite.SQLiteException
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.database.SetAsideCopy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.sync.withLock
@@ -45,9 +47,17 @@ private fun ActualBudgetFiles.copyOf(
     runCatching {
         if (sealedKeyInfo(budgetId) != null) return null
         val current = open(budgetId)?.holds(fileId)
-        val held = current ?: setAsideCopies(budgetId).any { it.keyInfo == null && it.open(null).holds(fileId) }
+        val held = current ?: setAsideCopies(budgetId).any { it.keyInfo == null && it.holds(fileId) }
         EarlierBudgetCopy(budgetId, current != null, nowEncrypted).takeIf { held }
     }.getOrNull()
+
+/** False for a damaged one, which mustn't hide the other copies. */
+private fun SetAsideCopy.holds(fileId: String): Boolean =
+    try {
+        open(null).holds(fileId)
+    } catch (_: SQLiteException) {
+        false
+    }
 
 /** Whether this copy, closed afterwards, is one of [fileId]. */
 private fun ActualDatabase.holds(fileId: String): Boolean =

@@ -33,6 +33,8 @@ class AndroidActualBudgetFiles(
 
     override val canSeal: Boolean get() = sealedDriver != null
 
+    override val spoiled: SpoiledCopies = AndroidSpoiledCopies(paths)
+
     override fun open(budgetId: String): ActualDatabase? =
         paths
             .file(budgetId)
@@ -75,8 +77,17 @@ class AndroidActualBudgetFiles(
             }
         }
 
+    // Empty for an encrypted copy that lost its key details, which is then set aside like damaged ones.
     override fun sealedKeyInfo(budgetId: String): String? =
-        paths.keyInfoFile(budgetId).takeIf { it.isFile && paths.sealedFile(budgetId).isFile }?.readText()
+        synchronized(lock) {
+            paths.sealedFile(budgetId).takeIf { it.isFile }?.let {
+                paths
+                    .keyInfoFile(budgetId)
+                    .takeIf(File::isFile)
+                    ?.readText()
+                    .orEmpty()
+            }
+        }
 
     override fun openSealed(
         budgetId: String,
@@ -120,12 +131,21 @@ class AndroidActualBudgetFiles(
         synchronized(lock) {
             paths.removeCopies(budgetId)
             paths.retiredCopies(budgetId).forEach(paths::deleteRetired)
+            spoiled.forgetNotice(budgetId)
         }
 
     override fun retire(
         budgetId: String,
         label: String,
-    ) = synchronized(lock) { paths.retire(budgetId, label) }
+    ) = synchronized(lock) {
+        val made = paths.retire(budgetId, label)
+        // The copy just made goes last, whatever the clock put in its name.
+        paths
+            .retiredCopies(budgetId)
+            .sortedWith(compareBy({ it == made }, { it.name }))
+            .dropLast(MAX_SET_ASIDE_COPIES)
+            .forEach(paths::deleteRetired)
+    }
 
     override fun setAsideCopies(budgetId: String): List<SetAsideCopy> =
         paths.retiredCopies(budgetId).map { copy ->
@@ -134,6 +154,28 @@ class AndroidActualBudgetFiles(
                 ActualDatabase(from.open(copy.absolutePath))
             }
         }
+}
+
+private class AndroidSpoiledCopies(
+    private val paths: AndroidBudgetPaths,
+) : SpoiledCopies {
+    override fun discard(budgetId: String) = synchronized(lock) { paths.removeCopies(budgetId) }
+
+    override fun setAside(
+        budgetId: String,
+        label: String,
+    ) = synchronized(lock) {
+        paths.retire(budgetId, label)
+        notice(budgetId).writeText("")
+    }
+
+    override val notices: Set<String> get() = synchronized(lock) { unreadableNoticesOf(paths.backups.names()) }
+
+    override fun forgetNotice(budgetId: String) {
+        synchronized(lock) { notice(budgetId).delete() }
+    }
+
+    private fun notice(budgetId: String): File = paths.backups.resolve(unreadableNoticeName(budgetId))
 }
 
 private class AndroidBudgetPaths(
@@ -158,22 +200,20 @@ private class AndroidBudgetPaths(
     fun retire(
         budgetId: String,
         label: String,
-    ) {
-        val previous = retiredCopies(budgetId)
+    ): File {
         val backup = backups.apply { mkdirs() }.resolve("$budgetId-${budgetFileName(label)}")
         val sealed = sealedFile(budgetId).isFile
         val source = if (sealed) sealedFile(budgetId) else file(budgetId)
-        if (!source.isFile) return
+        if (!source.isFile) return backup
+        val info = keyInfoFile(budgetId)
+        // Copied first, so a stop at any point leaves the key details with whichever place has the copy.
+        if (sealed && info.isFile) info.copyTo(File(backup.path + ".key"), overwrite = true)
         sidecarSuffixes.forEach { suffix ->
             val from = File(source.path + suffix)
             if (from.exists()) check(from.renameTo(File(backup.path + suffix))) { "Could not keep a backup of this budget." }
         }
-        val info = keyInfoFile(budgetId)
-        if (sealed && info.isFile) {
-            check(info.renameTo(File(backup.path + ".key"))) { "Could not keep a backup of this budget." }
-        }
         removeCopies(budgetId)
-        previous.filter { it.path != backup.path }.forEach(::deleteRetired)
+        return backup
     }
 
     fun removeCopies(budgetId: String) {
@@ -205,7 +245,9 @@ private class AndroidBudgetPaths(
     }
 }
 
-private fun AndroidBudgetPaths.budgetIds(): Set<String> = budgetIdsOf(root.list().orEmpty().toList(), backups.list().orEmpty().toList())
+private fun File.names(): List<String> = list().orEmpty().toList()
+
+private fun AndroidBudgetPaths.budgetIds(): Set<String> = budgetIdsOf(root.names(), backups.names())
 
 private fun AndroidBudgetPaths.removeNewCopies(budgetId: String) {
     deleteWithSidecars(file(budgetId))

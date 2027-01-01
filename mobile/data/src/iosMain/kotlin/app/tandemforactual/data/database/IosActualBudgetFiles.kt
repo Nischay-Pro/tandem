@@ -44,6 +44,8 @@ class IosActualBudgetFiles(
 
     override val canSeal: Boolean get() = true
 
+    override val spoiled: SpoiledCopies = IosSpoiledCopies(paths)
+
     override fun open(budgetId: String): ActualDatabase? =
         paths.path(budgetId).takeIf { files.fileExistsAtPath(it) }?.let { ActualDatabase(driver.open(it)) }
 
@@ -66,10 +68,19 @@ class IosActualBudgetFiles(
         }
     }
 
-    override fun sealedKeyInfo(budgetId: String): String? {
-        if (!files.fileExistsAtPath(paths.sealedPath(budgetId))) return null
-        return readFile(paths.keyInfoPath(budgetId))?.decodeToString()
-    }
+    override fun sealedKeyInfo(budgetId: String): String? =
+        locked {
+            val info = paths.keyInfoPath(budgetId)
+            when {
+                !files.fileExistsAtPath(paths.sealedPath(budgetId)) -> null
+
+                // Empty for an encrypted copy that lost its key details, which is then set aside like damaged ones.
+                !files.fileExistsAtPath(info) -> ""
+
+                // Taken for unsealed, a copy whose key details can't be read would be replaced.
+                else -> readFile(info)?.decodeToString() ?: throw IOException("Could not read the budget's key details.")
+            }
+        }
 
     override fun openSealed(
         budgetId: String,
@@ -134,7 +145,15 @@ class IosActualBudgetFiles(
     override fun retire(
         budgetId: String,
         label: String,
-    ) = locked { paths.retire(budgetId, label) }
+    ) = locked {
+        val made = paths.retire(budgetId, label)
+        // The copy just made goes last, whatever the clock put in its name.
+        paths
+            .retiredCopies(budgetId)
+            .sortedWith(compareBy({ it == made }, { it }))
+            .dropLast(MAX_SET_ASIDE_COPIES)
+            .forEach(paths::deleteRetired)
+    }
 
     override fun snapshot(
         budgetId: String,
@@ -157,6 +176,7 @@ class IosActualBudgetFiles(
         locked {
             paths.removeCopies(budgetId)
             paths.retiredCopies(budgetId).forEach(paths::deleteRetired)
+            spoiled.forgetNotice(budgetId)
         }
 
     override fun setAsideCopies(budgetId: String): List<SetAsideCopy> =
@@ -166,6 +186,28 @@ class IosActualBudgetFiles(
                 ActualDatabase(from.open(copy))
             }
         }
+}
+
+@OptIn(ExperimentalForeignApi::class)
+private class IosSpoiledCopies(
+    private val paths: IosBudgetPaths,
+) : SpoiledCopies {
+    override fun discard(budgetId: String) = locked { paths.removeCopies(budgetId) }
+
+    override fun setAside(
+        budgetId: String,
+        label: String,
+    ) = locked {
+        paths.retire(budgetId, label)
+        writeSynced(notice(budgetId), ByteArray(0), "Could not note the unreadable budget copy.")
+    }
+
+    override val notices: Set<String> get() = locked { unreadableNoticesOf(namesIn(paths.backups)) }
+
+    // Not locked: remove() calls it while holding the lock, which can't be taken twice.
+    override fun forgetNotice(budgetId: String) = delete(notice(budgetId))
+
+    private fun notice(budgetId: String) = "${paths.backups}/${unreadableNoticeName(budgetId)}"
 }
 
 @OptIn(ExperimentalForeignApi::class)
@@ -196,23 +238,25 @@ private class IosBudgetPaths {
     fun retire(
         budgetId: String,
         label: String,
-    ) {
-        val previous = retiredCopies(budgetId)
+    ): String {
         files.createDirectoryAtPath(backups, true, null, null)
         val backup = "$backups/$budgetId-${budgetFileName(label)}"
         val sealed = files.fileExistsAtPath(sealedPath(budgetId))
         val source = if (sealed) sealedPath(budgetId) else path(budgetId)
-        if (!files.fileExistsAtPath(source)) return
+        if (!files.fileExistsAtPath(source)) return backup
+        // Copied first, so a stop at any point leaves the key details with whichever place has the copy.
+        if (sealed && files.fileExistsAtPath(keyInfoPath(budgetId))) {
+            delete("$backup.key")
+            val copied = files.copyItemAtPath(keyInfoPath(budgetId), toPath = "$backup.key", error = null)
+            check(copied) { "Could not keep a backup of this budget." }
+        }
         SIDECARS.forEach { suffix ->
             if (files.fileExistsAtPath(source + suffix)) {
                 check(rename(source + suffix, backup + suffix) == 0) { "Could not keep a backup of this budget." }
             }
         }
-        if (sealed && files.fileExistsAtPath(keyInfoPath(budgetId))) {
-            check(rename(keyInfoPath(budgetId), "$backup.key") == 0) { "Could not keep a backup of this budget." }
-        }
         removeCopies(budgetId)
-        previous.filter { it != backup }.forEach(::deleteRetired)
+        return backup
     }
 
     fun removeCopies(budgetId: String) {

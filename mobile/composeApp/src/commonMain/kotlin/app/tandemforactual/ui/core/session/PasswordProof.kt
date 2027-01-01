@@ -5,7 +5,7 @@ import app.tandemforactual.api.client.BUDGET_KEY_UNSUPPORTED_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.opensDeviceCopy
 import app.tandemforactual.api.client.opensServerCopy
-import app.tandemforactual.api.client.retireBudget
+import app.tandemforactual.api.client.retireUnusableBudget
 import app.tandemforactual.ui.core.ADDRESS_UNREACHABLE_ERROR_CODE
 import app.tandemforactual.ui.core.INVALID_DEVICE_CREDENTIAL_ERROR_CODE
 import app.tandemforactual.ui.core.SERVER_TIMEOUT_ERROR_CODE
@@ -53,7 +53,7 @@ private suspend fun TandemMobileSession.opensBudget(
     if (opensHere != null || (!damaged && !vault.hasStore(budgetId))) return opensHere
     val opensThere = apiClient.opensServerCopy(budgetId, password)
     // A copy whose key details are damaged can't open again, so it's set aside and downloaded anew.
-    if (damaged && opensThere == true) apiClient.retireBudget(budgetId)
+    if (damaged && opensThere == true) apiClient.retireUnusableBudget(budgetId)
     return opensThere
 }
 

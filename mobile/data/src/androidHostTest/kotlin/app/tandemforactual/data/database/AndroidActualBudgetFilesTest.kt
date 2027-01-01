@@ -39,6 +39,59 @@ class AndroidActualBudgetFilesTest {
     }
 
     @Test
+    fun anUnreadableCopyIsSetAsideBesideTheEarlierOnesAndNoted() {
+        val files = AndroidActualBudgetFiles(RuntimeEnvironment.getApplication(), AndroidSQLiteDriver())
+        files.install("rainy-day", sqlite(1)).close()
+        files.retire("rainy-day", "reset-1000")
+        files.install("rainy-day", sqlite(2)).close()
+
+        files.spoiled.setAside("rainy-day", "reset-2000")
+
+        assertEquals(2, files.setAsideCopies("rainy-day").size)
+        assertEquals(null, files.open("rainy-day"))
+        assertEquals(setOf("rainy-day"), files.spoiled.notices)
+        assertEquals(setOf("rainy-day"), files.budgetIds)
+
+        files.install("rainy-day", sqlite(3)).close()
+        files.spoiled.discard("rainy-day")
+        assertEquals(null, files.open("rainy-day"))
+        assertEquals(2, files.setAsideCopies("rainy-day").size)
+
+        files.install("rainy-day", sqlite(5)).close()
+        files.retire("rainy-day", "reset-2500")
+        files.install("rainy-day", sqlite(6)).close()
+        files.retire("rainy-day", "reset-2600")
+        assertEquals(3, files.setAsideCopies("rainy-day").size)
+
+        files.spoiled.forgetNotice("rainy-day")
+        assertEquals(emptySet(), files.spoiled.notices)
+        files.install("rainy-day", sqlite(4)).close()
+        files.spoiled.setAside("rainy-day", "reset-3000")
+        files.remove("rainy-day")
+        assertEquals(emptySet(), files.spoiled.notices)
+        assertEquals(emptySet(), files.budgetIds)
+    }
+
+    @Test
+    fun theCopyJustSetAsideStaysEvenWithTheClockSetBack() {
+        val files = AndroidActualBudgetFiles(RuntimeEnvironment.getApplication(), AndroidSQLiteDriver())
+        listOf("reset-5000", "reset-6000", "reset-7000", "reset-1000").forEach {
+            files.install("clock", sqlite(1)).close()
+            files.retire("clock", it)
+        }
+
+        val kept = RuntimeEnvironment.getApplication().noBackupFilesDir.resolve("actual/backups")
+        assertEquals(
+            listOf("clock-reset-1000.sqlite", "clock-reset-6000.sqlite", "clock-reset-7000.sqlite"),
+            kept
+                .list()
+                .orEmpty()
+                .filter { it.startsWith("clock-") }
+                .sorted(),
+        )
+    }
+
+    @Test
     fun movesAStagedFileIntoPlaceAsTheBudgetsCopy() {
         val context = RuntimeEnvironment.getApplication()
         val files = AndroidActualBudgetFiles(context, AndroidSQLiteDriver())
@@ -230,12 +283,13 @@ class AndroidActualBudgetFilesTest {
         restored.close()
         assertFailsWith<IllegalStateException> { files.snapshot("budget-5") { error("disk full") } }
 
-        files.install("budget-7", sqlite(7)).close()
-        files.retire("budget-7", "reset-1")
-        files.install("budget-7", sqlite(8)).close()
-        files.retire("budget-7", "reset-2")
+        (1L..4L).forEach {
+            files.install("budget-7", sqlite(it)).close()
+            files.retire("budget-7", "reset-$it")
+        }
         assertEquals(false, java.io.File(context.noBackupFilesDir, "actual/backups/budget-7-reset-1.sqlite").exists())
         assertTrue(java.io.File(context.noBackupFilesDir, "actual/backups/budget-7-reset-2.sqlite").isFile)
+        assertEquals(3, files.setAsideCopies("budget-7").size)
         files.remove("budget-7")
         assertEquals(false, java.io.File(context.noBackupFilesDir, "actual/backups/budget-7-reset-2.sqlite").exists())
         assertEquals(false, files.canSeal)
