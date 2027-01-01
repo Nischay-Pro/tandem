@@ -140,7 +140,10 @@ private fun strandedChangeTitle(
     liveSchedules: List<LiveScheduleSummary>,
 ): String =
     if (operation.recordType == SCHEDULE_ACTION_RECORD) {
-        scheduleActionTitle(operation.action, liveSchedules.firstOrNull { it.id == operation.recordId }?.name)
+        scheduleActionTitle(
+            operation.action,
+            liveSchedules.firstOrNull { it.id == operation.recordId }?.name ?: savedScheduleName(operation),
+        )
     } else {
         liveTransactions.firstOrNull { it.recordId == operation.recordId }?.let { removalSubject(it.payee, it.dateLabel) }
             ?: stringResource(Res.string.sync_transaction_fallback)

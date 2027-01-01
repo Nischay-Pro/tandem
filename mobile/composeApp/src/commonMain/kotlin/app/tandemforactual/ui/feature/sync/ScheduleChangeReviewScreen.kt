@@ -54,7 +54,10 @@ internal fun ScheduleChangeReviewScreen(
             budgetMutationOutcomeExplanation(operation, null, replaced),
             isRejected = rejected,
         )
-        BudgetMutationChangeDetails(scheduleActionTitle(operation.action, name), detail = null)
+        BudgetMutationChangeDetails(
+            scheduleActionTitle(operation.action, name),
+            detail = savedScheduleDetail(operation, state, mobileSession),
+        )
         BudgetMutationReasonCard(
             title = stringResource(if (rejected) Res.string.sync_rejected_why else Res.string.sync_mutation_what_happened),
             explanation = budgetMutationReason(operation, null, name ?: fallback, replaced, mobileSession),
@@ -102,5 +105,5 @@ private fun scheduleName(
     mobileSession: TandemMobileSession,
 ): String? {
     val schedule = mobileSession.scheduleRecords.firstOrNull { it.recordId == operation.recordId }
-    return schedule?.recordName()?.let { maskedName(it) }
+    return (schedule?.recordName() ?: savedScheduleName(operation))?.let { maskedName(it) }
 }
