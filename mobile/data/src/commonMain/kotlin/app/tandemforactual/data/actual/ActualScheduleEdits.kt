@@ -117,7 +117,9 @@ class ActualScheduleEdits(
                 "cleared" to false,
             )
         transactionId?.let { transaction["id"] = it }
-        return transactions.addTransactions(account, listOf(transaction), runTransfers = true).first()
+        return writer.rowIds.from(transactionId?.let(::entrySource)) {
+            transactions.addTransactions(account, listOf(transaction), runTransfers = true).first()
+        }
     }
 
     fun delete(id: String) =

@@ -17,6 +17,7 @@ import app.tandemforactual.data.actual.ShortMonths
 import app.tandemforactual.data.actual.ZipArchive
 import app.tandemforactual.data.actual.ZipFormatException
 import app.tandemforactual.data.actual.loggedAfter
+import app.tandemforactual.data.actual.sentAs
 import app.tandemforactual.data.database.SealedKey
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.PlanningKeys
@@ -171,7 +172,8 @@ class ActualDirectBudget private constructor(
             synchronize()
             runSchedules(today)
             val made = currentCoroutineContext()[EditMadeAt]?.let { arrivals.momentOf(it.epochMillis) }
-            val result = editLog.applyOnce(once, made) { block(ActualBudgetEdits(writer, { today }, release = { releaseForEdits })) }
+            val edits = ActualBudgetEdits(writer, { today }, release = { releaseForEdits })
+            val result = editLog.applyOnce(once, made) { writer.sentAs(once?.operationId) { block(edits) } }
             runSchedulesLocally(today)
             syncWhenPossible(failIfReplaced = once != null)
             result

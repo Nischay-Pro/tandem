@@ -18,7 +18,7 @@ fun ActualBudgetEdits.createPayee(name: String): String =
         ) {
             fail("A payee with this name already exists")
         }
-        insertPayee(linkedMapOf("name" to name))
+        insertPayee(linkedMapOf("id" to writer.rowIds.payee(name.trim()), "name" to name))
     }
 
 internal fun ActualBudgetEdits.regularPayee(id: String) = payees().firstOrNull { it["id"] == id && it["transfer_acct"] == null }

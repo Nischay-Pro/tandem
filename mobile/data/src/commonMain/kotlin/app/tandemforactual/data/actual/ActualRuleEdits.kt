@@ -36,6 +36,7 @@ internal fun ActualBudgetEdits.insertRule(
     return writer.insert(
         "rules",
         linkedMapOf(
+            "id" to writer.rowIds.created("$stage $conditionsOp $conditions $actions", "rules"),
             "stage" to stage,
             "conditions_op" to conditionsOp,
             "conditions" to internal(conditions),

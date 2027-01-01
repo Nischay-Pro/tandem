@@ -87,11 +87,14 @@ class ActualTransactionOperations(
             val result = OperationResult(operationId, transactionId)
             val before = if (learnCategories) learning.categoriesBefore(ids.rowId(transactionId)) else emptyMap()
             val after = writer.clock.clock.timestamp
+            val source = if (action == "create") entrySource(ids.rowId(transactionId)) else editSource(operationId)
             val outcome =
-                when (action) {
-                    "create" -> create(result, patch)
-                    "update", "delete" -> change(result, action, patch, baseSnapshot ?: invalidRequest("baseSnapshot is required"))
-                    else -> invalidRequest("Unsupported action $action")
+                writer.rowIds.from(source) {
+                    when (action) {
+                        "create" -> create(result, patch)
+                        "update", "delete" -> change(result, action, patch, baseSnapshot ?: invalidRequest("baseSnapshot is required"))
+                        else -> invalidRequest("Unsupported action $action")
+                    }
                 }
             if (action == "update") writer.recordOperationWrites(operationId, ids.rowId(transactionId), after)
             if (learnCategories && outcome.status == OperationStatus.COMMITTED) learnFrom(transactionId, sent, before)

@@ -31,7 +31,8 @@ class ActualTransactions(
         }
     }
 
-    private fun rulePayee(name: String): String = if (previewing) writer.uuid().also { rules.payeeAdded(name, it) } else insertPayee(name)
+    private fun rulePayee(name: String): String =
+        if (previewing) writer.uuid().also { rules.payeeAdded(name, it) } else insertPayee(name, writer.rowIds.payee(name))
 
     /** `db.insertPayee`: a payee and the mapping row that points it at itself. */
     fun insertPayee(
@@ -124,7 +125,7 @@ class ActualTransactions(
             final["cleared"] = ruled["cleared"] ?: true
             if (!truthy(final["cleared"])) final.remove("reconciled")
             @Suppress("UNCHECKED_CAST")
-            val ruledSplit = final.remove("subtransactions") as List<Map<String, Any?>>?
+            val ruledSplit = (final.remove("subtransactions") as List<Map<String, Any?>>?)?.map { it - "id" }
             val subtransactions = given?.takeIf { it.isNotEmpty() } ?: ruledSplit
             if (!subtransactions.isNullOrEmpty()) added += makeSplit(final, subtransactions) else added += final
         }
@@ -132,7 +133,7 @@ class ActualTransactions(
         private fun payeeId(name: String): String =
             payeesToCreate[name.lowercase()]?.first
                 ?: rules.payeeByName(name)
-                ?: writer.uuid().also { payeesToCreate[name.lowercase()] = it to name }
+                ?: writer.rowIds.payee(name).also { payeesToCreate[name.lowercase()] = it to name }
     }
 
     internal fun makeSplit(
@@ -146,7 +147,7 @@ class ActualTransactions(
                     this["sort_order"] = -index.toLong()
                     this["category"] = if (data.containsKey("category")) data["category"] else parent["category"]
                     this["payee"] = if (data.containsKey("payee")) data["payee"] else parent["payee"]
-                    this["id"] = data["id"] ?: writer.uuid()
+                    this["id"] = data["id"] ?: writer.rowIds.next(RowRole.LINE, "${parent["id"]}:$index")
                     this["account"] = parent["account"]
                     this["date"] = parent["date"]
                     this["cleared"] = parent["cleared"]

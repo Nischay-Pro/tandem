@@ -79,6 +79,7 @@ internal fun ActualScheduleEdits.insertSchedule(
         writer.insert(
             "rules",
             linkedMapOf(
+                "id" to writer.rowIds.created(id, "rules"),
                 "stage" to null,
                 "conditions_op" to "and",
                 "conditions" to stringifyJson(JsonArray(conditions.map { withInternalField(it) })),
@@ -90,6 +91,7 @@ internal fun ActualScheduleEdits.insertSchedule(
     writer.insert(
         "schedules_next_date",
         linkedMapOf(
+            "id" to writer.rowIds.created(id, "schedules_next_date"),
             "schedule_id" to id,
             "local_next_date" to next,
             "local_next_date_ts" to now,

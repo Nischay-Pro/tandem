@@ -8,6 +8,7 @@ class ActualWriter(
     private val newId: () -> String,
 ) {
     val db: ActualDatabase get() = store.db
+    internal val rowIds = NewRowIds(this)
 
     private var moment: Long? = null
     private var batchDepth = 0

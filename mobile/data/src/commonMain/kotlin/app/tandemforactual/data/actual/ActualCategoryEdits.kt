@@ -22,6 +22,7 @@ fun ActualBudgetEdits.createCategory(
             writer.insert(
                 "categories",
                 linkedMapOf(
+                    "id" to writer.rowIds.created("$groupId:${name.trim()}", "categories"),
                     "name" to name.trim(),
                     "cat_group" to groupId,
                     "is_income" to (if (truthy(group["is_income"])) 1L else 0L),
@@ -61,6 +62,7 @@ fun ActualBudgetEdits.createCategoryGroup(
         writer.insert(
             "category_groups",
             linkedMapOf(
+                "id" to writer.rowIds.created(clean, "category_groups"),
                 "name" to clean,
                 "is_income" to (if (isIncome) 1L else 0L),
                 "hidden" to 0L,

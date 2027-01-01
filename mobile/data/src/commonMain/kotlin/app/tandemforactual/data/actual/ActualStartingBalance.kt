@@ -12,6 +12,7 @@ internal fun ActualBudgetEdits.addStartingBalance(
     val (payee, category) = startingBalancePayee(writer)
     transactions.insert(
         linkedMapOf(
+            "id" to writer.rowIds.created(accountId, "transactions"),
             "account" to accountId,
             "amount" to balance,
             "category" to if (offBudget) null else category,
@@ -37,6 +38,6 @@ internal fun startingBalancePayee(writer: ActualWriter): Pair<String, String?> {
         db
             .first("SELECT id FROM payees WHERE LOWER(name) = ? AND tombstone = 0", STARTING_BALANCE_PAYEE.lowercase())
             ?.get("id") as String?
-            ?: ActualTransactions(writer).insertPayee(STARTING_BALANCE_PAYEE)
+            ?: ActualTransactions(writer).insertPayee(STARTING_BALANCE_PAYEE, writer.rowIds.payee(STARTING_BALANCE_PAYEE))
     return payee to category
 }
