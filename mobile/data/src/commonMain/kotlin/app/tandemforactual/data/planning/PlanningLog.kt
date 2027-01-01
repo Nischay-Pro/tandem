@@ -91,10 +91,10 @@ internal class PlanningLog(
         held: List<PlanningMessageEntity>,
     ) {
         val (clock, saved) = cells.clock()
-        val at = now()
+        val replaced = changes.mapNotNull { change -> held.firstOrNull { it.field == change.field && it.shared == change.shared } }
+        val at = clock.raiseAbove(replaced.map { it.timestamp }, now(), changes.size)
         for (field in changes) {
-            val replaced = held.firstOrNull { it.field == field.field && it.shared == field.shared }
-            val timestamp = clock.sendAfter(replaced?.timestamp, at).toString()
+            val timestamp = clock.send(at).toString()
             val change = PlanningChange(recordType, recordId, field.field, field.value)
             if (field.stored) cells.store(cipher, timestamp, change, field.shared)
             if (recordType !in UNTRACKED) dao.insertHistory(cipher.sealHistory(budgetId, timestamp, change, field.before, field.shared))
@@ -185,19 +185,21 @@ internal class PlanningLog(
 }
 
 /**
- * Stamps a local edit after [held], the message it replaces, so it wins even over a clock far ahead. A clock ahead of
- * [physicalMillis], as after this device's was set back, carries on from where it is rather than failing.
+ * Raises the clock above all the [held] timestamps a save replaces, so the save wins even over a clock far ahead, and
+ * returns the time to stamp its [count] changes with: one millisecond for all, as history and undo group by it. A clock
+ * ahead of [physicalMillis], as after this device's was set back, carries on from where it is rather than failing.
  */
-private fun HybridLogicalClock.sendAfter(
-    held: String?,
+private fun HybridLogicalClock.raiseAbove(
+    held: List<String>,
     physicalMillis: Long,
-): ActualTimestamp {
-    val other = held?.let(ActualTimestamp::parse)
-    if (other != null && compareValuesBy(other, timestamp, { it.millis }, { it.counter }) > 0) {
-        timestamp = timestamp.copy(millis = other.millis, counter = other.counter)
+    count: Int,
+): Long {
+    val highest = held.mapNotNull(ActualTimestamp::parse).maxOrNull()
+    if (highest != null && compareValuesBy(highest, timestamp, { it.millis }, { it.counter }) > 0) {
+        timestamp = timestamp.copy(millis = highest.millis, counter = highest.counter)
     }
-    val full = timestamp.counter >= ActualTimestamp.MAX_COUNTER
-    return send(maxOf(physicalMillis, if (full) timestamp.millis + 1 else timestamp.millis))
+    val full = timestamp.counter + count > ActualTimestamp.MAX_COUNTER
+    return maxOf(physicalMillis, if (full) timestamp.millis + 1 else timestamp.millis)
 }
 
 private class FieldChange(

@@ -68,6 +68,36 @@ class PlanningClockSkewTest {
         }
 
     @Test
+    fun undoTakesBackAWholeSaveThatReplacedOneFieldStampedFarAhead() =
+        devices(2) { _, (ahead, phone) ->
+            phone.time = YEAR
+            phone.store.save(goal("First"))
+            phone.sync()
+            ahead.time = 2 * YEAR
+            ahead.sync()
+            ahead.store.save(goal("Ahead"))
+            ahead.sync()
+            phone.sync()
+
+            phone.time = YEAR + 1_000
+            phone.store.save(SavingsGoal("g", "Mine", 3_000, "USD"))
+            val saved =
+                phone.store
+                    .history(10)
+                    .changes
+                    .first()
+            assertEquals(
+                2,
+                saved.rows
+                    .single()
+                    .fields.size,
+            )
+            phone.store.undo(saved.id)
+
+            assertEquals(listOf(goal("Ahead")), phone.goals())
+        }
+
+    @Test
     fun aFullCounterMovesOnToTheNextMillisecond() =
         devices(1) { _, (phone) ->
             val node = "0123456789abcdef"
