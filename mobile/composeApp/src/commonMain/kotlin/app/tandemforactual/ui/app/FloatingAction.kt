@@ -72,14 +72,19 @@ internal fun floatingActionsDocked(buttonsShown: Boolean = true): Boolean =
 /** The page's content, held above the floating buttons' strip while they are [docked]. */
 internal fun Modifier.aboveDockedActions(docked: Boolean): Modifier = if (docked) padding(bottom = FloatingActionClearance) else this
 
-/** A page with floating buttons: its foot clears them, or ends above their strip while they are docked and shown. */
+/**
+ * A page with floating buttons: its foot clears them, or ends above their strip while they are docked and shown.
+ * With [noButtons] the window never shows them, so the foot keeps no room.
+ */
 @Composable
 internal fun PageAboveFloatingActions(
     buttonsShown: Boolean,
+    noButtons: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val docked = floatingActionsDocked(buttonsShown)
-    val clearance = if (docked || (isTightWidth() && !buttonsShown)) 0.dp else FloatingActionClearance
+    val unused = noButtons || (isTightWidth() && !buttonsShown)
+    val clearance = if (docked || unused) 0.dp else FloatingActionClearance
     CompositionLocalProvider(LocalFloatingActionClearance provides clearance) {
         Box(Modifier.fillMaxSize().aboveDockedActions(docked)) { content() }
     }

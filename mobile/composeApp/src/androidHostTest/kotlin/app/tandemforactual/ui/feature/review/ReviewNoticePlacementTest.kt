@@ -119,6 +119,8 @@ class ReviewNoticePlacementTest {
         composeTestRule.onNodeWithText("2 to go").assertIsDisplayed()
         button("Skip for now").performClick()
         composeTestRule.onNodeWithText("1 to go").assertIsDisplayed()
+        // Past a double tap's length, within which the card that arrived can't be accepted.
+        composeTestRule.mainClock.advanceTimeBy(LATER_MILLIS)
         button("Categorize").performClick()
         composeTestRule.onNodeWithText("Choose category").assertIsDisplayed()
     }
@@ -182,6 +184,7 @@ class ReviewNoticePlacementTest {
 
     private companion object {
         const val NOTICE = "notice"
+        const val LATER_MILLIS = 500L
         const val ACTIONS = "actions"
     }
 }
