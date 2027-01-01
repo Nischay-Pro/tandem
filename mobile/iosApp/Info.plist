@@ -20,6 +20,8 @@
         <string>app.tandemforactual.ofx</string>
         <string>app.tandemforactual.qfx</string>
         <string>app.tandemforactual.qif</string>
+        <string>org.openxmlformats.spreadsheetml.sheet</string>
+        <string>public.xml</string>
       </array>
     </dict>
   </array>

@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.INTUIT_QFX_MIME_TYPE
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
 import app.tandemforactual.ui.core.OFX_MIME_TYPE
 import app.tandemforactual.ui.core.QFX_MIME_TYPE
+import app.tandemforactual.ui.core.XLSX_MIME_TYPE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
@@ -58,6 +59,8 @@ internal fun pickableMimeTypes(binary: Boolean): Array<String> =
             OFX_MIME_TYPE,
             QFX_MIME_TYPE,
             INTUIT_QFX_MIME_TYPE,
+            XLSX_MIME_TYPE,
+            "application/xml",
         )
     }
 
