@@ -111,7 +111,8 @@ private suspend fun BudgetEditQueue.confirmWithActual(
     // Sending it again only returns the outcome this device saved, unless the copy is replaced in between.
     val settles =
         sendMutex.withLock {
-            editSavedOnDevice(operation) == true && requeue(localRepository, request.copy(operationId = operation.operationId))
+            editSavedOnDevice(operation) == true &&
+                requeue(localRepository, request.copy(operationId = operation.operationId), savedOnDevice = true)
         }
     if (settles) {
         host.refreshPendingWrites(localRepository, operation.budgetId)
@@ -184,8 +185,10 @@ private suspend fun BudgetEditQueue.resumeAfterReview(
 internal suspend fun BudgetEditQueue.requeue(
     localRepository: LocalBudgetRepository,
     request: QueuedBudgetReorder,
+    savedOnDevice: Boolean = false,
 ): Boolean {
-    if (runCatching { localRepository.retryBudgetMutationAfterReview(request.operationId) }.isFailure) return false
+    val queued = runCatching { localRepository.retryBudgetMutationAfterReview(request.operationId, savedOnDevice) }
+    if (queued.isFailure) return false
     updateBudgetReorderQueue { queue ->
         when {
             // The queue of storage opened meanwhile; [request] stays queued where it was read from.

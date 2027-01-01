@@ -152,6 +152,8 @@ private suspend fun retryUnsentWork(ctx: ShellContext) {
         if (ctx.state.syncNetwork.allows(ctx.env.currentNetwork.value)) {
             val budgetId = ctx.state.selectedBudgetId
             val password = ctx.state.encryptedPassword.takeIf { it.isNotBlank() }
+            // One try per wait for what is queued, whether or not the sync goes through.
+            ctx.mobileSession.budgetQueue.retryQueuedBudgetReorders()
             ctx.coroutineScope.launch { ctx.mobileSession.synchronize(budgetId, password, background = true) }.join()
         }
     }

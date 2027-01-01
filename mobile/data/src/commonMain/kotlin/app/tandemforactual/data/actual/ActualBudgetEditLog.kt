@@ -18,6 +18,7 @@ class ActualBudgetEditLog(
 
     init {
         db.execute("CREATE TABLE IF NOT EXISTS tandem_budget_edits (operation_id TEXT PRIMARY KEY, outcome TEXT NOT NULL)")
+        db.createEditPositions()
     }
 
     /** The outcome saved for [operationId], or null when no edit was applied with it. */
@@ -45,20 +46,38 @@ class ActualBudgetEditLog(
                     once.operationId,
                     once.encode(result),
                 )
+                db.saveEditPosition(once.operationId)
             }
             result
         }
 }
 
-/** Which of [operationIds] this copy has applied, as a transaction write or a budget edit. */
+/** A table of its own, so a copy saved without positions still opens. */
+internal fun ActualDatabase.createEditPositions() =
+    execute("CREATE TABLE IF NOT EXISTS tandem_edit_positions (operation_id TEXT PRIMARY KEY, logged INTEGER NOT NULL)")
+
+/** Remembers the last row of the message log once [operationId] is applied; call it inside the edit's transaction. */
+internal fun ActualDatabase.saveEditPosition(operationId: String) =
+    execute(
+        "INSERT OR REPLACE INTO tandem_edit_positions SELECT ?, coalesce(max(id), 0) FROM messages_crdt",
+        operationId,
+    )
+
+/** The last row of the message log [operationId] added, or null when its position wasn't saved. */
+fun ActualDatabase.editPosition(operationId: String): Long? {
+    if (first("SELECT 1 AS found FROM sqlite_master WHERE name = 'tandem_edit_positions'") == null) return null
+    return first("SELECT logged FROM tandem_edit_positions WHERE operation_id = ?", operationId)?.get("logged") as Long?
+}
+
+/** Which of [operationIds] this copy has applied, as a committed transaction write or a budget edit. */
 fun ActualDatabase.appliedOperations(operationIds: Collection<String>): Set<String> {
     val tables =
-        listOf("tandem_operations", "tandem_budget_edits")
-            .filter { first("SELECT 1 AS found FROM sqlite_master WHERE name = ?", it) != null }
+        mapOf("tandem_operations" to " AND status = 'COMMITTED'", "tandem_budget_edits" to "")
+            .filterKeys { first("SELECT 1 AS found FROM sqlite_master WHERE name = ?", it) != null }
     val applied = mutableSetOf<String>()
     operationIds.chunked(LOOKUP_BATCH).forEach { ids ->
-        tables.forEach { table ->
-            query("SELECT operation_id FROM $table WHERE operation_id IN (${ids.joinToString { "?" }})", *ids.toTypedArray())
+        tables.forEach { (table, only) ->
+            query("SELECT operation_id FROM $table WHERE operation_id IN (${ids.joinToString { "?" }})$only", *ids.toTypedArray())
                 .forEach { applied += it["operation_id"] as String }
         }
     }

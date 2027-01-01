@@ -164,7 +164,8 @@ class ActualDirectBudget private constructor(
             writeLock.requireWritable(groupId)
             val applied = once?.let { editLog.find(it.operationId) }
             if (once != null && applied != null) {
-                syncWhenPossible(failIfReplaced = true)
+                // Actual having it already needs no sync, which a budget replaced since then would refuse.
+                if (copyEdit(once.operationId, Long.MAX_VALUE) != CopyEdit.CONFIRMED) syncWhenPossible(failIfReplaced = true)
                 return@locked once.decode(applied)
             }
             synchronize()
@@ -174,22 +175,6 @@ class ActualDirectBudget private constructor(
             runSchedulesLocally(today)
             syncWhenPossible(failIfReplaced = once != null)
             result
-        }
-
-    /**
-     * Whether this copy applied the budget edit sent as [operationId] at [sentAt]. Null when it doesn't have it but was
-     * downloaded since, as the copy that sent it may have.
-     */
-    internal suspend fun editApplied(
-        operationId: String,
-        sentAt: Long,
-    ): Boolean? =
-        locked {
-            when {
-                editLog.find(operationId) != null -> true
-                db.downloadedAt() >= sentAt -> null
-                else -> false
-            }
         }
 
     /**
@@ -428,5 +413,5 @@ private fun ActualDatabase.saveDownloadedAt(at: Long) {
     execute("INSERT OR REPLACE INTO tandem_prefs (id, value) VALUES ('downloadedAt', ?)", at.toString())
 }
 
-private fun ActualDatabase.downloadedAt(): Long =
+internal fun ActualDatabase.downloadedAt(): Long =
     (first("SELECT value FROM tandem_prefs WHERE id = 'downloadedAt'")?.get("value") as String?)?.toLong() ?: 0L

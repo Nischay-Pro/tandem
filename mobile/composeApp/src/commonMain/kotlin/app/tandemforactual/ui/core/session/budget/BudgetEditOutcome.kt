@@ -168,13 +168,15 @@ private suspend fun BudgetEditQueue.storeOutcome(
     } else if (isRefreshOnlyRequest) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, "refresh-unavailable")
     } else if (isSignInFailureStatus(actionOutcome.httpStatus)) {
-        host.repository?.returnBudgetMutationToQueue(request.operationId, "sign-in-required")
+        host.repository?.returnBudgetMutationToQueue(request.operationId, "sign-in-required", keepsCutOffMark = true)
     } else if (actionOutcome.errorCode == OPERATION_REJECTED_ERROR_CODE) {
         host.repository?.markBudgetMutationRejected(request.operationId, OPERATION_REJECTED_ERROR_CODE)
     } else if (actionOutcome.httpStatus == HttpStatus.CONFLICT) {
         host.repository?.markBudgetMutationConflict(request.operationId, actionOutcome.errorCode ?: "http-409")
     } else if (actionOutcome.shouldRetry || host.replacedBudgets.report(request.budgetId, actionOutcome.errorCode)) {
-        host.repository?.returnBudgetMutationToQueue(request.operationId, actionOutcome.errorCode ?: "retry-later")
+        // A replaced budget keeps its code: downloading it again asks the old copy.
+        val code = actionOutcome.errorCode ?: "retry-later"
+        host.repository?.returnBudgetMutationToQueue(request.operationId, code, keepsCutOffMark = actionOutcome.shouldRetry)
     } else {
         host.repository?.markBudgetMutationRejected(
             request.operationId,

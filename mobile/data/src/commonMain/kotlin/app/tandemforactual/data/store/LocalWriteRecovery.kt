@@ -29,10 +29,12 @@ suspend fun LocalBudgetRepository.recoverInterruptedBudgetMutations(saved: suspe
     database
         .outboxDao()
         .findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
-        .filter { it.status == "sending" && saved(it) != null }
-        .forEach { returnBudgetMutationToQueue(it.operationId, SEND_INTERRUPTED) }
+        .filter { it.status == "sending" }
+        .forEach { write ->
+            saved(write)?.let { returnBudgetMutationToQueue(write.operationId, if (it) SEND_INTERRUPTED else SEND_NOT_APPLIED) }
+        }
     return database.withWriteTransaction {
-        database.outboxDao().markInterruptedSendsUncertainForRecordTypes(listOf(BUDGET_MUTATION_RECORD_TYPE), now())
+        database.outboxDao().markInterruptedSendsUncertainForRecordTypes(listOf(BUDGET_MUTATION_RECORD_TYPE))
     }
 }
 
@@ -49,3 +51,21 @@ suspend fun LocalBudgetRepository.recoverInterruptedScheduleActions(): Int =
             .onEach { returnScheduleActionToQueue(it.operationId, SEND_INTERRUPTED) }
             .size
     }
+
+/** Actual has [operationId], as the device's copy shows, so nothing sends it again. */
+suspend fun LocalBudgetRepository.completeConfirmedWrite(operationId: String) {
+    database.withWriteTransaction {
+        val outbox = database.outboxDao()
+        outbox.find(operationId)?.takeIf { it.status in UNSETTLED_WRITE_STATUSES }?.let { write ->
+            outbox.put(
+                write.copy(
+                    status = LocalWriteStatus.COMMITTED.name.lowercase(),
+                    lastErrorCode = null,
+                    updatedAtEpochMs = now(),
+                ),
+            )
+        }
+    }
+}
+
+private const val SEND_NOT_APPLIED = "send-not-applied"

@@ -87,4 +87,17 @@ suspend fun TandemApiClient.budgetEditSaved(
     operationId: String,
     password: String?,
     sentAt: Long,
-): Boolean? = call { budget(budgetId, password, download = false).editApplied(operationId, sentAt) }
+): Boolean? =
+    when (budgetCopyEdit(budgetId, operationId, password, sentAt)) {
+        CopyEdit.NOT_SAVED -> false
+        CopyEdit.UNKNOWN -> null
+        CopyEdit.UNSENT, CopyEdit.CONFIRMED -> true
+    }
+
+/** What the device's copy says about the edit sent as [operationId] at [sentAt]. */
+suspend fun TandemApiClient.budgetCopyEdit(
+    budgetId: String,
+    operationId: String,
+    password: String?,
+    sentAt: Long = Long.MAX_VALUE,
+): CopyEdit = call { budget(budgetId, password, download = false).copyEdit(operationId, sentAt) }

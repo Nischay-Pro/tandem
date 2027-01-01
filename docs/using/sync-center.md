@@ -130,9 +130,11 @@ If this device's copy stays out of step with Actual, tap **Reset sync state** un
 1. Tandem asks **Download this budget again?** and says whether any changes aren't in Actual yet.
 2. Tap **Download again**, or **Keep this copy** to stop.
 
-Tandem sets this device's copy aside as a backup, downloads a fresh one, and returns to the budget. An encrypted budget asks for its password first. Changes waiting to sync are sent again after the download. Changes that need review or were rejected keep their status. A budget or schedule change the old copy already applied is never sent again, so it never counts twice: once Actual has it, it is finished. If Tandem can’t tell, the change waits for review. Check your budget, then decide what to do with it.
+Tandem sets this device's copy aside as a backup, downloads a fresh one, and returns to the budget. An encrypted budget asks for its password first. Changes waiting to sync are sent again after the download. Changes that need review or were rejected keep their status. A budget or schedule change the old copy already applied is never sent again, so it never counts twice: once Actual has it, it is finished. If only the old copy has it, or Tandem can’t tell, the change waits for review. Check your budget, then decide what to do with it.
 
 If this device's copy holds changes it saved but couldn't upload yet, the dialog says how many. After an update it may not know until the next sync, and then says that some changes may be saved only here. It says the same when it can't read the copy. Tandem tries to send them first. Any it can't send stay only in the copy it sets aside. Tandem keeps only the newest copy it set aside, and removes it with the budget. If one that goes may hold changes Actual never got, Tandem says so first.
+
+If the copy still has changes that Actual can take later, and they can't be sent right now, nothing is downloaded. Only a copy that can never upload again, for example after a sync reset or a new password in Actual, is replaced anyway. If the server answers and just doesn't take the changes, Tandem asks **Download anyway?** **Download anyway** leaves those changes in the old copy, so they may be missing from Actual. Of those Tandem can name, budget and schedule changes wait for review, and entries are sent again automatically. When the server can't be reached at all, Tandem only says so.
 
 Plans in an encrypted budget, such as goals and debts, make Tandem keep them in its copy on this device, and it needs the budget unlocked for that too.
 

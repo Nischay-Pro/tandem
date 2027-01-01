@@ -18,10 +18,12 @@ import app.tandemforactual.ui.core.QUEUED_STATUS
 import app.tandemforactual.ui.core.REJECTED_STATUS
 import app.tandemforactual.ui.core.SCHEDULE_ACTION_RECORD
 import app.tandemforactual.ui.core.UNCERTAIN_STATUS
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.activityTransaction
+import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -160,6 +162,40 @@ class BudgetMutationRejectionWordingTest {
         )
         assertEquals("Saved on this device", stranded.first)
         assertTrue(stranded.second.startsWith("This change’s budget is gone from this server"), stranded.second)
+    }
+
+    @Test
+    fun aChangeStoppedAfterAnUnsureResendSaysActualMayHaveIt() {
+        var wording = "" to ""
+        composeTestRule.setContent {
+            val operation = rejected(CHANGED_ON_ANOTHER_DEVICE).copy(serverOperationId = "sent")
+            wording = budgetMutationWording(operation, budgetReplaced = false)
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            "This may already be in Actual. Sending it again applies it once more." to
+                "The figures have changed since you made it. Check them first.",
+            wording,
+        )
+    }
+
+    @Test
+    fun anUnsureResendRefusedForAnotherReasonKeepsThatReason() {
+        val kinds =
+            listOf(BudgetReorderKind.RENAME_PAYEE, BudgetReorderKind.CREATE_ACCOUNT, BudgetReorderKind.CATEGORY)
+        var reasons = emptyList<Pair<String, String>>()
+        composeTestRule.setContent {
+            reasons =
+                kinds.map { kind ->
+                    val refused = rejected(OPERATION_REJECTED_ERROR_CODE).copy(action = kind.name, serverOperationId = "sent")
+                    budgetMutationReason(refused, move.copy(kind = kind), "Utilities", false, noSession) to
+                        budgetMutationFailureMessage(OPERATION_REJECTED_ERROR_CODE, kind, "Utilities").resolve()
+                }
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(reasons.map { it.second }, reasons.map { it.first })
     }
 
     @Test

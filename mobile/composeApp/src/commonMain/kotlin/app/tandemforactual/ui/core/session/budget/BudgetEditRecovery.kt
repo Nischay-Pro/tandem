@@ -34,19 +34,41 @@ internal fun BudgetEditQueue.retryQueuedBudgetReorders(
         return
     }
     host.sessionScope.launch {
-        updateBudgetReorderQueue { queue ->
-            queue.copy(
-                moves =
-                    queue.moves.map { move ->
-                        if (move.budgetId == budgetId && move.requiresEncryptionPassword) {
-                            move.copy(encryptionPassword = encryptionPassword)
-                        } else {
-                            move
-                        }
-                    },
-            )
-        }
+        handOverPassword(budgetId, encryptionPassword)
         budgetReorderRetrySignal += 1
+    }
+}
+
+/**
+ * Readies the queue before a sync. A [background] one never sends what waits to try again, as a waiting change runs one
+ * itself and its failure would set off the next. The others are asked for, so waiting changes are tried once even when
+ * the sync fails.
+ */
+internal suspend fun BudgetEditQueue.prepareForSync(
+    budgetId: String,
+    encryptionPassword: String?,
+    background: Boolean,
+) {
+    if (!encryptionPassword.isNullOrBlank()) handOverPassword(budgetId, encryptionPassword)
+    if (!background) retryQueuedBudgetReorders()
+}
+
+/** Gives the waiting changes of [budgetId] its password, leaving the ones waiting to try again as they are. */
+private suspend fun BudgetEditQueue.handOverPassword(
+    budgetId: String,
+    encryptionPassword: String,
+) {
+    updateBudgetReorderQueue { queue ->
+        queue.copy(
+            moves =
+                queue.moves.map { move ->
+                    if (move.budgetId == budgetId && move.requiresEncryptionPassword) {
+                        move.copy(encryptionPassword = encryptionPassword)
+                    } else {
+                        move
+                    }
+                },
+        )
     }
 }
 

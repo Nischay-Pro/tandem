@@ -293,6 +293,8 @@ private suspend fun commitStagedPages(
         afterSeq = page.last().seq
     }
     val allocations = ynab4?.let { rows.commitYnab4Budgets(it) } ?: AllocationCommitStats(0, 0)
+    // A later edit would notice a budget replaced on the server; nothing follows the last one.
+    target.syncWhenPossible(failIfReplaced = true)
     return MigrationCommitResult(
         source = MigrationSource.MINT,
         accountsCreated = rows.accountsCreated,

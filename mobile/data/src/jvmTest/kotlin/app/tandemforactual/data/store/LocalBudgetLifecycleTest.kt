@@ -1,6 +1,7 @@
 package app.tandemforactual.data.store
 
 import app.tandemforactual.data.database.AppPreferenceEntity
+import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.DraftPhotoEntity
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.planning.PlanningCipher
@@ -129,7 +130,8 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 val notApplied = applied.copy(operationId = "n", idempotencyKey = "n-key")
                 val untried = edit.copy(operationId = "q", idempotencyKey = "q-key")
                 val edits = listOf(edit.copy(status = "uncertain"), applied, notApplied, untried)
-                val stored = listOf(waiting, uncertain, sending, conflict, rejected) + edits
+                val cutOff = notApplied.copy(operationId = "k", idempotencyKey = "k-key", lastErrorCode = "process-restarted-during-send")
+                val stored = listOf(waiting, uncertain, sending, conflict, rejected, cutOff) + edits
                 stored.forEach { outbox.put(it) }
                 outbox.put(queued.copy(operationId = "sent", idempotencyKey = "sent-key", status = "committed"))
 
@@ -140,8 +142,8 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                             asked += it.operationId
                             it.operationId == "a"
                         }.associateBy { it.operationId }
-                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a", "n", "q"), replay.keys)
-                assertEquals(setOf("a", "n"), asked.toSet(), "only a tried budget or schedule change can have been applied")
+                assertEquals(setOf("replay-1", "u", "s", "c", "r", "b", "a", "n", "q", "k"), replay.keys)
+                assertEquals(setOf("replay-1", "a", "n", "k"), asked.toSet(), "only a tried change can have been applied")
                 assertEquals(waiting.copy(updatedAtEpochMs = 500L), replay["replay-1"])
                 assertEquals(uncertain.copy(updatedAtEpochMs = 500L), replay["u"])
                 assertEquals(
@@ -157,6 +159,7 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                 )
                 assertEquals(notApplied.copy(updatedAtEpochMs = 500L), replay["n"])
                 assertEquals(untried.copy(updatedAtEpochMs = 500L), replay["q"])
+                assertEquals(cutOff.copy(lastErrorCode = null, updatedAtEpochMs = 500L), replay["k"])
                 assertEquals("queued", repository.unsentWrites(BUDGET).single { it.operationId == "a" }.status)
             } finally {
                 database.close()
@@ -223,6 +226,32 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
     }
 
     @Test
+    fun aDoneChangeOnlyTheOldCopyHoldsIsHeldForReviewAndItsRefreshDropped() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 5_000L }
+                repository.enqueueWrite(createRequest(operationId = "done", idempotencyKey = "key-done", recordId = "txn-done"))
+                val queued = assertNotNull(database.outboxDao().find("done"))
+                database.outboxDao().put(queued.copy(status = "committed", updatedAtEpochMs = 2_000L))
+                val budgetId = queued.budgetId
+
+                assertEquals(emptyList(), repository.unsentWrites(budgetId))
+                assertEquals(listOf("uncertain"), repository.unsentWrites(budgetId, { true }).map { it.status })
+                assertEquals(0, repository.holdDoneWrites(budgetId, 2_000L) { true })
+                assertEquals(1, repository.holdDoneWrites(budgetId, 1_000L) { true })
+                repository.dropHeldRefresh("done")
+                assertEquals("uncertain", database.outboxDao().find("done")?.status)
+
+                database.outboxDao().put(queued.copy(attemptCount = 2))
+                repository.dropHeldRefresh("done")
+                assertNull(database.outboxDao().find("done"))
+            } finally {
+                database.closeDatabase()
+            }
+        }
+
+    @Test
     fun terminalWriteRetentionPrunesOnlyExpiredHistoryAndKeepsUnresolvedWrites() =
         runBlocking {
             val database = newDatabase()
@@ -263,10 +292,15 @@ class LocalBudgetLifecycleTest : LocalBudgetRepositoryFixtures() {
                     )
                 }
                 repository.replaceBudgetMutationQueue(emptyList(), "{\"sequence\":9}")
+                // A finished change is only history once a sync after it went through.
+                val budgetId = assertNotNull(database.outboxDao().find("queued")).budgetId
+                assertEquals(2, repository.pruneTerminalWrites(nowEpochMs))
+                assertNotNull(database.outboxDao().find("expired-committed"))
+                database.budgetSyncStateDao().put(BudgetSyncStateEntity(budgetId, "generation-1", null, "idle", null, cutoff, null))
                 val metadata = database.outboxDao().findByRecordType("budget-mutation-metadata").single()
                 database.outboxDao().put(metadata.copy(updatedAtEpochMs = cutoff - 1L))
 
-                assertEquals(3, repository.pruneTerminalWrites(nowEpochMs))
+                assertEquals(1, repository.pruneTerminalWrites(nowEpochMs))
                 for ((id, _) in expiredTerminalStatuses) {
                     assertNull(database.outboxDao().find(id), "$id should be pruned")
                 }

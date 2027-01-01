@@ -140,6 +140,7 @@ private fun OutboxOperationEntity.sentBeforeAs(previous: OutboxOperationEntity):
         attemptCount = previous.attemptCount,
         serverOperationId = previous.serverOperationId,
         lastErrorCode = previous.lastErrorCode,
+        updatedAtEpochMs = if (previous.lastErrorCode == SEND_INTERRUPTED) previous.updatedAtEpochMs else updatedAtEpochMs,
     )
 
 private fun LocalBudgetRepository.queuedBudgetMutationOperation(item: LocalBudgetMutationOutboxItem): OutboxOperationEntity =

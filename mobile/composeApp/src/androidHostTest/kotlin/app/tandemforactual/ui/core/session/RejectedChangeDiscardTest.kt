@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -33,6 +34,14 @@ class RejectedChangeDiscardTest {
                 database.close()
             }
         }
+
+    /** A queue save finishing late would delete the row the next round writes straight into the database. */
+    private suspend fun TandemMobileSession.discardAndAwaitQueueSave(operationId: String) {
+        val job = sessionScope.coroutineContext.job
+        val running = job.children.toSet()
+        conflicts.discardWrite("budget-1", operationId)
+        (job.children.toSet() - running).forEach { it.join() }
+    }
 
     private fun schedule(
         id: String,
@@ -86,7 +95,7 @@ class RejectedChangeDiscardTest {
                             repository.markBudgetMutationRejected(id, "invalid_request")
                         }
 
-                        session.conflicts.discardWrite("budget-1", id)
+                        session.discardAndAwaitQueueSave(id)
 
                         assertEquals("discarded", repository.findWrite(id)?.status, "$kind $status")
                     }

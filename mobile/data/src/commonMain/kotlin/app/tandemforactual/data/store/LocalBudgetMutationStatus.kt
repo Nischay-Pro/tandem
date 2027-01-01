@@ -73,23 +73,41 @@ suspend fun LocalBudgetRepository.markBudgetMutationRejected(
         errorCode = errorCode,
     )
 
+/** With [keepsCutOffMark], a send cut off earlier stays marked: failing again doesn't show it never left. */
 suspend fun LocalBudgetRepository.returnBudgetMutationToQueue(
     operationId: String,
     errorCode: String,
+    keepsCutOffMark: Boolean = false,
 ): OutboxOperationEntity =
     updateBudgetMutationStatus(
         operationId = operationId,
         fromStatuses = setOf("sending"),
         status = LocalWriteStatus.QUEUED,
         errorCode = errorCode,
+        keepsCutOffMark = keepsCutOffMark,
     )
 
-suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(operationId: String): OutboxOperationEntity {
+/** Marks an edit queued again although no copy can say whether Actual has it, so a refusal of it can say that. */
+suspend fun LocalBudgetRepository.markSentAgainUnsure(operationId: String) {
+    database.withWriteTransaction {
+        val outbox = database.outboxDao()
+        outbox.find(operationId)?.takeIf { it.status == "queued" }?.let {
+            outbox.put(it.copy(lastErrorCode = SENT_AGAIN_UNSURE))
+        }
+    }
+}
+
+/** With [savedOnDevice], the device's copy has the edit, so it stays marked as one Actual may have. */
+suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(
+    operationId: String,
+    savedOnDevice: Boolean = false,
+): OutboxOperationEntity {
     requireWritableOperation(operationId)
     return updateBudgetMutationStatus(
         operationId = operationId,
         fromStatuses = setOf("uncertain", "conflict"),
         status = LocalWriteStatus.QUEUED,
+        errorCode = SEND_INTERRUPTED.takeIf { savedOnDevice },
     )
 }
 
@@ -98,6 +116,7 @@ private suspend fun LocalBudgetRepository.updateBudgetMutationStatus(
     fromStatuses: Set<String>,
     status: LocalWriteStatus,
     errorCode: String? = null,
+    keepsCutOffMark: Boolean = false,
 ): OutboxOperationEntity =
     database.withWriteTransaction {
         requireIdentifier(operationId, "operationId")
@@ -107,13 +126,23 @@ private suspend fun LocalBudgetRepository.updateBudgetMutationStatus(
         if (operation.recordType != BUDGET_MUTATION_RECORD_TYPE || operation.status !in fromStatuses) {
             throw InvalidLocalWriteException("This budget mutation cannot move to the requested state")
         }
+        val code = operation.lastErrorCode.takeIf { keepsCutOffMark && it in KEPT_MARKS } ?: errorCode
+        // Refused after it was sent again unsure: a server operation on a refused edit says Actual may already have it.
+        val refusedUnsure = status in REFUSED && operation.lastErrorCode == SENT_AGAIN_UNSURE
+        val inActual = status == LocalWriteStatus.COMMITTED || refusedUnsure
         val updated =
             operation.copy(
                 status = status.name.lowercase(),
-                serverOperationId = if (status == LocalWriteStatus.COMMITTED) operation.operationId else operation.serverOperationId,
-                lastErrorCode = errorCode,
-                updatedAtEpochMs = now(),
+                serverOperationId = if (inActual) operation.operationId else operation.serverOperationId,
+                lastErrorCode = code,
+                updatedAtEpochMs = if (code == SEND_INTERRUPTED) operation.updatedAtEpochMs else now(),
             )
         outbox.put(updated)
         updated
     }
+
+private const val SENT_AGAIN_UNSURE = "sent-again-unsure"
+
+private val KEPT_MARKS = setOf(SEND_INTERRUPTED, SENT_AGAIN_UNSURE)
+
+private val REFUSED = setOf(LocalWriteStatus.REJECTED, LocalWriteStatus.CONFLICT)

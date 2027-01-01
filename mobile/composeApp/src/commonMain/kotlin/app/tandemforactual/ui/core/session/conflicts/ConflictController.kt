@@ -188,6 +188,10 @@ internal class ConflictController(
                 host.reportTransactionWriteMessage(uiText(Res.string.session_sync_other_account))
             }
 
+            operation != null && host.discardTakesSavedChange(operation) -> {
+                host.keepSavedChange(budgetId)
+            }
+
             operation != null && uncertain && operation.recordType == TRANSACTION_RECORD -> {
                 discardUncertainTransactionWrite(budgetId, operationId, encryptionPassword, localRepository, operation)
             }

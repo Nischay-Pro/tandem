@@ -547,6 +547,19 @@ class ActualTransactionOperationsTest {
         assertEquals(values, scalar(values))
     }
 
+    @Test
+    fun onlyACommittedOperationCountsAsApplied() =
+        withBudget {
+            val id = id()
+            assertEquals(OperationStatus.COMMITTED, submit(id, "create", create, operationId = "created").status)
+            val stale = JsonObject(checkNotNull(reader.transaction(id)) + ("notes" to JsonPrimitive("before")))
+            val mine = buildJsonObject { put("notes", "mine") }
+            assertEquals(OperationStatus.CONFLICT, submit(id, "update", mine, stale, "refused").status)
+
+            assertEquals(setOf("created"), db.appliedOperations(listOf("created", "refused", "never")))
+            assertNull(db.editPosition("never"))
+        }
+
     private fun splitLine(
         amount: Long,
         category: String?,

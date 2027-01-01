@@ -47,4 +47,87 @@ class BudgetMutationSentBeforeTest : LocalBudgetRepositoryFixtures() {
                 database.close()
             }
         }
+
+    @Test
+    fun onlyARefusalAfterAnUnsureResendSaysActualMayHaveIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.replaceBudgetMutationQueue(listOf(delete), "{}")
+                repository.markSentAgainUnsure(delete.operationId)
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.returnBudgetMutationToQueue(delete.operationId, "retry-later", keepsCutOffMark = true)
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.markBudgetMutationRejected(delete.operationId, "operation-rejected")
+
+                assertEquals(delete.operationId, database.outboxDao().find(delete.operationId)?.serverOperationId)
+                // Only a waiting change can be marked.
+                repository.markSentAgainUnsure(delete.operationId)
+                assertEquals("operation-rejected", database.outboxDao().find(delete.operationId)?.lastErrorCode)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aChangeActualHasIsSettledWhateverStateItWaitsIn() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 200L }
+                repository.replaceBudgetMutationQueue(listOf(delete), "{}")
+
+                repository.completeConfirmedWrite(delete.operationId)
+                repository.completeConfirmedWrite("never-stored")
+
+                assertEquals("committed", database.outboxDao().find(delete.operationId)?.status)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aCutOffSendKeepsWhenItWentUntilItIsKnownNotToHaveLeft() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                var clock = 200L
+                val repository = LocalBudgetRepository(database) { clock }
+
+                suspend fun stored() = database.outboxDao().find(delete.operationId)?.run { lastErrorCode to updatedAtEpochMs }
+                repository.replaceBudgetMutationQueue(listOf(delete), "{}")
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                clock = 300L
+                assertEquals(1, repository.recoverInterruptedBudgetMutations())
+                assertEquals("process-restarted-during-send" to 200L, stored())
+
+                repository.retryBudgetMutationAfterReview(delete.operationId, savedOnDevice = true)
+                repository.replaceBudgetMutationQueue(listOf(delete), "{}")
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                assertEquals("process-restarted-during-send" to 200L, stored())
+                assertEquals(0, repository.recoverInterruptedBudgetMutations { true })
+                assertEquals("process-restarted-during-send" to 200L, stored())
+
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.returnBudgetMutationToQueue(delete.operationId, "retry-later", keepsCutOffMark = true)
+                assertEquals("process-restarted-during-send" to 200L, stored())
+
+                clock = 400L
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                assertEquals(0, repository.recoverInterruptedBudgetMutations { false })
+                assertEquals("send-not-applied" to 400L, stored())
+
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.returnBudgetMutationToQueue(delete.operationId, "retry-later", keepsCutOffMark = true)
+                assertEquals("retry-later" to 400L, stored())
+
+                assertTrue(repository.beginBudgetMutation(delete.operationId))
+                repository.markBudgetMutationUncertain(delete.operationId, "operation_uncertain")
+                repository.retryBudgetMutationAfterReview(delete.operationId)
+                assertEquals(null to 400L, stored())
+            } finally {
+                database.close()
+            }
+        }
 }

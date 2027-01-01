@@ -131,7 +131,7 @@ A transaction edit marked **Status unknown** was sent, but Tandem didn't get a f
    - **Status unknown**: Actual still couldn't confirm it. Check your budget in Actual, then **Try again** or **Remove edit**.
    - **Couldn't check this change**: the check failed. Tap **Check again**.
 
-A budget change that was being sent when Tandem closed is looked at again after each sync. If this device had already saved it, it goes back to **Waiting to sync** and finishes with the saved result instead of being applied again. Any other stays here for you, since Actual may already have it: **Check Actual** looks the same way. When it can't tell, it says so. Check your budget, then choose **Check Actual** again, **Discard change**, or, if the change is missing, **Send again**. **Send again** only appears after such a check and goes away when you leave the page.
+A budget change that was being sent when Tandem closed is looked at again after each sync. If this device had already saved it, it goes back to **Waiting to sync** and finishes with the saved result instead of being applied again. If the budget is downloaded again before that, so this device can no longer tell, it waits here for you instead. Entries are different: they are sent again automatically, under the same id. Any other stays here for you, since Actual may already have it: **Check Actual** looks the same way. When it can't tell, it says so. Check your budget, then choose **Check Actual** again, **Discard change**, or, if the change is missing, **Send again**. **Send again** only appears after such a check and goes away when you leave the page.
 
 **Remove edit** asks first. It removes the edit from this device only. If Actual already saved it, removing it here doesn't undo it there.
 
@@ -186,6 +186,8 @@ The confirmation lists every change that will be discarded. Afterwards the budge
 In a copy whose budget [is no longer on the server](#after-signing-in-again-or-when-a-budget-was-reset), a change can be discarded even after Tandem has tried to send it. The confirmation then says Actual may already have it.
 
 Otherwise **Discard change** is turned off, with a note that says why, when Actual may already have the change: while it's **Syncing**, after Tandem has tried to send it, and while Tandem waits to refresh a change Actual already made. It's also off while another waiting change uses a category, group, payee or account the change adds, such as a waiting transaction in a new category, and while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
+
+**Discard change** and **Remove edit** are also refused, after you tap them, for a change this device already saved in the budget: it goes to Actual with the next sync, or is already there. The message says which. Undo it by making the opposite change. If this copy of the budget can no longer upload it, for example after a sync reset or a new password in Actual, use [Download again](sync-center.md) first.
 
 A new category group can't be discarded while something outside it depends on it: a waiting transaction in one of its categories, money moved between one of its categories and a category outside the group, or a category moved into or out of it. Moving other groups around together with the new one keeps it too.
 

@@ -1,23 +1,22 @@
 package app.tandemforactual.data.database
 
 import androidx.room3.Query
+import app.tandemforactual.data.store.SEND_INTERRUPTED
 
 interface OutboxRecovery {
     @Query(
-        "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = 'process-restarted-during-send', updatedAtEpochMs = :updatedAtEpochMs WHERE status = 'sending'",
+        "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = '$SEND_INTERRUPTED', updatedAtEpochMs = :updatedAtEpochMs WHERE status = 'sending'",
     )
     suspend fun markInterruptedSendsUncertain(updatedAtEpochMs: Long): Int
 
+    /** Keeps when each was sent, which tells whether a copy downloaded since could know of it. */
     @Query(
-        "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = 'process-restarted-during-send', updatedAtEpochMs = :updatedAtEpochMs WHERE status = 'sending' AND recordType IN (:recordTypes)",
+        "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = '$SEND_INTERRUPTED' WHERE status = 'sending' AND recordType IN (:recordTypes)",
     )
-    suspend fun markInterruptedSendsUncertainForRecordTypes(
-        recordTypes: List<String>,
-        updatedAtEpochMs: Long,
-    ): Int
+    suspend fun markInterruptedSendsUncertainForRecordTypes(recordTypes: List<String>): Int
 
     @Query(
-        "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = 'process-restarted-during-send', updatedAtEpochMs = :updatedAtEpochMs WHERE status = 'sending' AND recordType NOT IN (:recordTypes)",
+        "UPDATE sync_outbox SET status = 'uncertain', lastErrorCode = '$SEND_INTERRUPTED', updatedAtEpochMs = :updatedAtEpochMs WHERE status = 'sending' AND recordType NOT IN (:recordTypes)",
     )
     suspend fun markInterruptedSendsUncertainExceptRecordTypes(
         recordTypes: List<String>,

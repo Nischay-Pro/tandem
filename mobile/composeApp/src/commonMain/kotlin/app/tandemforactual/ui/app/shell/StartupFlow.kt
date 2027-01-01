@@ -188,7 +188,8 @@ private fun leaveStartupRoute(
 }
 
 /**
- * Opens the chosen budget's saved copy, or another one when it's gone. An encrypted budget with no copy yet, as after
+ * Opens the chosen budget's saved copy, or another one when it's gone. One the server still lists stays chosen with only
+ * part of a copy, and says it couldn't be loaded. An encrypted budget with no copy yet, as after
  * closing the app while it downloaded, asks for its password instead: another copy can be its old unencrypted one.
  */
 private fun openSavedBudget(
@@ -198,11 +199,8 @@ private fun openSavedBudget(
     mobileSession: TandemMobileSession,
     hasEncryptedStore: Boolean,
 ) {
-    val saved =
-        cachedBudgetsWithLocalSnapshots(
-            decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson),
-            mobileSession.cachedBudgets,
-        )
+    val listed = decodeCachedBudgetCatalog(state.cachedBudgetCatalogJson)
+    val saved = cachedBudgetsWithLocalSnapshots(listed, mobileSession.cachedBudgets)
     val chosen = saved.firstOrNull { it.budgetId == state.selectedBudgetId }
     if (hasEncryptedStore) {
         state.selectedBudgetEncrypted = true
@@ -215,11 +213,11 @@ private fun openSavedBudget(
         shell.backStack.add(navigator.newRouteEntry(AppRoute.BUDGET_UNLOCK))
         return
     }
-    val opened = chosen ?: saved.firstOrNull() ?: return
+    val opened = chosen ?: listed.firstOrNull { it.budgetId == state.selectedBudgetId } ?: saved.firstOrNull() ?: return
     state.selectedBudget = cachedBudgetName(state.selectedBudgetId, state.selectedBudget, opened)
     state.selectedBudgetId = opened.budgetId
     state.selectedBudgetEncrypted = opened.isEncrypted
-    if (setupUnfinished(state)) {
+    if (setupUnfinished(state) || saved.none { it.budgetId == opened.budgetId }) {
         state.connectionsAsked = true
         shell.backStack.clear()
         shell.backStack.add(navigator.newRouteEntry(AppRoute.FIRST_SYNC))

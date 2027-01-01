@@ -85,6 +85,29 @@ class BudgetEditOnceTest {
         }
 
     @Test
+    fun aCopyTellsAnUploadedEditFromOneItOnlySaved(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = signedIn(server, TempBudgetFiles())
+            val groceries = client.id("category", "Groceries")
+
+            suspend fun told(operationId: String) = client.budgetCopyEdit("group", operationId, null)
+            server.failUploads = true
+            client.setBudgetCategoryAmount("group", groceries, "2026-11", 100_000, null, "op-amount")
+            assertEquals(CopyEdit.UNSENT, told("op-amount"))
+            assertEquals(CopyEdit.NOT_SAVED, told("op-never"))
+            assertEquals(CopyEdit.UNKNOWN, client.budgetCopyEdit("group", "op-never", null, 0L))
+
+            server.failUploads = false
+            assertTrue(client.budgetCopyReachedActual("group", null))
+            assertEquals(CopyEdit.CONFIRMED, told("op-amount"))
+
+            // Actual having it already, sending it again needs no sync, which a budget reset since then would refuse.
+            server.syncFailure = FILE_HAS_RESET
+            client.setBudgetCategoryAmount("group", groceries, "2026-11", 100_000, null, "op-amount")
+        }
+
+    @Test
     fun aMoveSentAgainAfterTandemClosedMidSendIsAppliedOnce(): Unit =
         runBlocking {
             val server = FakeActualServer()
