@@ -379,7 +379,7 @@ A number shows as money in the budget's currency. The card keeps the title setti
 
 When a card can't show a result, it says why:
 
-- "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date or finance functions.
+- "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date, finance or `REGEX` functions.
 - "This card uses a filter Tandem can’t apply yet. See it in Actual." when a query it reads has a filter Tandem doesn't know, such as one a newer Actual added.
 - "Formula error: ..." when the formula can't be worked out.
 - "Formula must start with =" when it doesn't.
