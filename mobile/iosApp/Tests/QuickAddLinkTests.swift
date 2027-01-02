@@ -44,8 +44,11 @@ final class QuickAddLinkTests: XCTestCase {
     func testOnlyStatementFilesAreTakenFromADrop() {
         XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/March.OFX")))
         XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/bank.csv")))
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/bank.tsv")))
         XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/card.qfx")))
         XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/old.qif")))
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/statement.xlsx")))
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/camt.XML")))
         XCTAssertFalse(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/photo.jpg")))
         XCTAssertFalse(StatementDrop.accepts(URL(string: "https://example.com/bank.csv")!))
     }

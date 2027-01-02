@@ -155,4 +155,11 @@ class StatementCamtImportTest {
 
         assertFailsWith<StatementImportParseException> { parse(entry(details = details)) }
     }
+
+    @Test
+    fun aUtf8BomCamtFileIsDetectedAsCamt() {
+        val bomXml = "\uFEFF" + camt(entry(info = "Coffee"))
+
+        assertEquals(StatementFormat.CAMT, detectStatementFormat(bomXml, "statement.xml"))
+    }
 }

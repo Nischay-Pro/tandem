@@ -38,7 +38,7 @@ struct TandemApp: App {
 
 /// Statement files dropped on the window on a Mac or iPad, or opened from Files and Mail, go to statement import.
 enum StatementDrop {
-    static let extensions: Set<String> = ["csv", "ofx", "qfx", "qif"]
+    static let extensions: Set<String> = ["csv", "tsv", "ofx", "qfx", "qif", "xlsx", "xml"]
 
     static func accepts(_ url: URL) -> Bool {
         url.isFileURL && extensions.contains(url.pathExtension.lowercased())

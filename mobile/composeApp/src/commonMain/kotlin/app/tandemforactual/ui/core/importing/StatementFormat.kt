@@ -25,7 +25,7 @@ internal fun detectStatementFormat(
 ): StatementFormat {
     // A sheet's cells are only ever columns, whatever text they hold.
     if (spreadsheet) return StatementFormat.DELIMITED
-    val content = contents.removePrefix("").trimStart()
+    val content = contents.removePrefix("\uFEFF").trimStart()
     if (content.startsWith("%PDF")) {
         throw StatementImportParseException(Res.string.accounts_import_pdf)
     }

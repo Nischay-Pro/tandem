@@ -32,7 +32,10 @@ internal data class StatementImportDraft(
     val hashId: String,
     val bankId: String? = null,
     val rowNumber: Int = 0,
-    /** What Actual saves as this row's `imported_id`: the FITID of an OFX or QFX row, and nothing for other files. */
+    /**
+     * What Actual saves as this row's `imported_id`: the FITID of an OFX or QFX row,
+     * the `AcctSvcrRef` of a whole CAMT row, and nothing for other files.
+     */
     val savedId: String? = null,
     /** The amount as the file wrote it, which reversing the statement's signs keeps. */
     val fileAmountMinor: Long = amountMinor,
