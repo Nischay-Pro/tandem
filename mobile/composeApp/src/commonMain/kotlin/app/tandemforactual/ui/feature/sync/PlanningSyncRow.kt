@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.session.planning.PlanningSyncBackend
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.ui.planningFolderMessage
 import app.tandemforactual.ui.core.ui.planningSyncDetail
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -26,10 +27,6 @@ import app.tandemforactual.ui.generated.resources.sync_center_extension_turned_o
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting_folder
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting_webdav
-import app.tandemforactual.ui.generated.resources.sync_center_folder_access_lost
-import app.tandemforactual.ui.generated.resources.sync_center_folder_full
-import app.tandemforactual.ui.generated.resources.sync_center_folder_missing
-import app.tandemforactual.ui.generated.resources.sync_center_folder_rejected
 import app.tandemforactual.ui.generated.resources.sync_needs_attention
 import app.tandemforactual.ui.generated.resources.sync_synced
 import org.jetbrains.compose.resources.StringResource
@@ -39,30 +36,33 @@ import org.jetbrains.compose.resources.stringResource
 internal fun planningSyncRowTitle(
     status: PlanningSyncStatus,
     backend: PlanningSyncBackend,
-): StringResource {
-    val folderAccessLost = status == PlanningSyncStatus.FOLDER_ACCESS_LOST
-    return when (status) {
+): StringResource =
+    when (status) {
         PlanningSyncStatus.OFF -> planningSyncOffTitle(backend)
-        PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
-        PlanningSyncStatus.WAITING -> planningSyncWaitingTitle(backend)
-        PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
-        PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
-        PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
-        PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
-        PlanningSyncStatus.FOLDER_FULL -> Res.string.sync_center_folder_full
-        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
-        PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
-        PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.sync_center_extension_needs_key_move
-        PlanningSyncStatus.FOLDER_REJECTED -> Res.string.sync_center_folder_rejected
-        PlanningSyncStatus.FOLDER_ACCESS_LOST, PlanningSyncStatus.FOLDER_MISSING -> planningSyncFolderProblemTitle(folderAccessLost)
-    }
-}
 
-private fun planningSyncFolderProblemTitle(accessLost: Boolean): StringResource =
-    if (accessLost) {
-        Res.string.sync_center_folder_access_lost
-    } else {
-        Res.string.sync_center_folder_missing
+        PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
+
+        PlanningSyncStatus.WAITING -> planningSyncWaitingTitle(backend)
+
+        PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
+
+        PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
+
+        PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
+
+        PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
+
+        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
+
+        PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
+
+        PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.sync_center_extension_needs_key_move
+
+        PlanningSyncStatus.FOLDER_FULL,
+        PlanningSyncStatus.FOLDER_REJECTED,
+        PlanningSyncStatus.FOLDER_ACCESS_LOST,
+        PlanningSyncStatus.FOLDER_MISSING,
+        -> planningFolderMessage(status).title
     }
 
 /** Synced, nothing for off, or needs attention for anything else. */

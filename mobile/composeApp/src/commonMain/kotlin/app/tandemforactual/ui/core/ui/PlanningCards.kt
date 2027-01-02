@@ -60,6 +60,10 @@ import app.tandemforactual.ui.generated.resources.planning_sync_storage_full_det
 import app.tandemforactual.ui.generated.resources.planning_sync_synced_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_waiting_detail
 import app.tandemforactual.ui.generated.resources.session_undo_change_failed
+import app.tandemforactual.ui.generated.resources.sync_center_folder_access_lost
+import app.tandemforactual.ui.generated.resources.sync_center_folder_full
+import app.tandemforactual.ui.generated.resources.sync_center_folder_missing
+import app.tandemforactual.ui.generated.resources.sync_center_folder_rejected
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -294,30 +298,73 @@ internal class PlanningEditors {
 }
 
 /** What the planning sync status means for the person, or null when planning sync is off. */
-internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? {
-    val folderAccessLost = status == PlanningSyncStatus.FOLDER_ACCESS_LOST
-    return when (status) {
+internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
+    when (status) {
         PlanningSyncStatus.OFF -> null
-        PlanningSyncStatus.SYNCED -> Res.string.planning_sync_synced_detail
-        PlanningSyncStatus.WAITING -> Res.string.planning_sync_waiting_detail
-        PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.planning_sync_sign_in_expired_detail
-        PlanningSyncStatus.NO_ACCESS -> Res.string.planning_sync_no_access_detail
-        PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
-        PlanningSyncStatus.STORAGE_FULL -> Res.string.planning_sync_storage_full_detail
-        PlanningSyncStatus.FOLDER_FULL -> Res.string.planning_sync_folder_full_detail
-        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
-        PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.planning_sync_budget_password_detail
-        PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.planning_sync_key_move_detail
-        PlanningSyncStatus.FOLDER_REJECTED -> Res.string.planning_sync_folder_rejected_detail
-        PlanningSyncStatus.FOLDER_ACCESS_LOST, PlanningSyncStatus.FOLDER_MISSING -> planningSyncFolderProblemDetail(folderAccessLost)
-    }
-}
 
-private fun planningSyncFolderProblemDetail(accessLost: Boolean): StringResource =
-    if (accessLost) {
-        Res.string.planning_sync_folder_access_lost_detail
-    } else {
-        Res.string.planning_sync_folder_missing_detail
+        PlanningSyncStatus.SYNCED -> Res.string.planning_sync_synced_detail
+
+        PlanningSyncStatus.WAITING -> Res.string.planning_sync_waiting_detail
+
+        PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.planning_sync_sign_in_expired_detail
+
+        PlanningSyncStatus.NO_ACCESS -> Res.string.planning_sync_no_access_detail
+
+        PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
+
+        PlanningSyncStatus.STORAGE_FULL -> Res.string.planning_sync_storage_full_detail
+
+        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
+
+        PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.planning_sync_budget_password_detail
+
+        PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.planning_sync_key_move_detail
+
+        PlanningSyncStatus.FOLDER_FULL,
+        PlanningSyncStatus.FOLDER_REJECTED,
+        PlanningSyncStatus.FOLDER_ACCESS_LOST,
+        PlanningSyncStatus.FOLDER_MISSING,
+        -> planningFolderMessage(status).detail
+    }
+
+internal data class PlanningFolderMessage(
+    val title: StringResource,
+    val detail: StringResource,
+)
+
+internal fun planningFolderMessage(status: PlanningSyncStatus): PlanningFolderMessage =
+    when (status) {
+        PlanningSyncStatus.FOLDER_FULL -> {
+            PlanningFolderMessage(
+                title = Res.string.sync_center_folder_full,
+                detail = Res.string.planning_sync_folder_full_detail,
+            )
+        }
+
+        PlanningSyncStatus.FOLDER_REJECTED -> {
+            PlanningFolderMessage(
+                title = Res.string.sync_center_folder_rejected,
+                detail = Res.string.planning_sync_folder_rejected_detail,
+            )
+        }
+
+        PlanningSyncStatus.FOLDER_ACCESS_LOST -> {
+            PlanningFolderMessage(
+                title = Res.string.sync_center_folder_access_lost,
+                detail = Res.string.planning_sync_folder_access_lost_detail,
+            )
+        }
+
+        PlanningSyncStatus.FOLDER_MISSING -> {
+            PlanningFolderMessage(
+                title = Res.string.sync_center_folder_missing,
+                detail = Res.string.planning_sync_folder_missing_detail,
+            )
+        }
+
+        else -> {
+            error("Not a folder planning sync status: $status")
+        }
     }
 
 /** Notes the accounts left out of a total because their currency has no exchange rate. */
