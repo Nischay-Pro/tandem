@@ -32,6 +32,7 @@ internal class PlanningExchange(
         return uploaded
     }
 
+    @Suppress("TooGenericExceptionCaught")
     private suspend fun send(batch: List<PlanningMessageEntity>): Boolean {
         try {
             transport.send(batch.map { it.sealed() })

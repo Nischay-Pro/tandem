@@ -91,20 +91,7 @@ internal class PlanningLog(
     suspend fun momentFor(recordIds: Collection<String>): Long {
         dao.replacement()?.let { return PlanningLog(it, budgetId, historyLimit, now).momentFor(recordIds) }
         val held = recordIds.flatMap { dao.messagesFor(budgetId, it) }
-        return momentAfter(cells.clock().first, held)
-    }
-
-    /**
-     * After the clock's last millisecond, so no two saves share one, and after every timestamp in [held], so the save wins
-     * even over a clock far ahead. A clock ahead of [now], as after this device's was set back, carries on from where it
-     * is, a millisecond a save.
-     */
-    private fun momentAfter(
-        clock: HybridLogicalClock,
-        held: List<PlanningMessageEntity>,
-    ): Long {
-        val replaced = held.maxOfOrNull { ActualTimestamp.parse(it.timestamp)?.millis ?: 0L } ?: 0L
-        return maxOf(now(), maxOf(clock.timestamp.millis, replaced) + 1)
+        return momentAfter(cells.clock().first, held, now)
     }
 
     private suspend fun send(
@@ -117,7 +104,7 @@ internal class PlanningLog(
     ) {
         val (clock, saved) = cells.clock()
         val replaced = changes.mapNotNull { change -> held.firstOrNull { it.field == change.field && it.shared == change.shared } }
-        val moment = shared ?: momentAfter(clock, replaced)
+        val moment = shared ?: momentAfter(clock, replaced, now)
         val stamps =
             changes.map {
                 val next = if (clock.timestamp.counter >= ActualTimestamp.MAX_COUNTER) clock.timestamp.millis + 1 else 0L
@@ -212,6 +199,20 @@ internal class PlanningLog(
             if (saved == null) cells.saveClock(clock, 0)
             clock.timestamp
         }
+}
+
+/**
+ * After the clock's last millisecond, so no two saves share one, and after every timestamp in [held], so the save wins
+ * even over a clock far ahead. A clock ahead of [now], as after this device's was set back, carries on from where it
+ * is, a millisecond a save.
+ */
+private fun momentAfter(
+    clock: HybridLogicalClock,
+    held: List<PlanningMessageEntity>,
+    now: () -> Long,
+): Long {
+    val replaced = held.maxOfOrNull { ActualTimestamp.parse(it.timestamp)?.millis ?: 0L } ?: 0L
+    return maxOf(now(), maxOf(clock.timestamp.millis, replaced) + 1)
 }
 
 private class FieldChange(
