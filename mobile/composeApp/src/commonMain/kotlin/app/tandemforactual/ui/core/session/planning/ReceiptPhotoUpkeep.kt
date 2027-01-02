@@ -119,9 +119,11 @@ internal suspend fun SessionHost.removeWaitingReceiptPhotos(
 
 /** Turns the age and storage limits off, so no photo is removed. */
 internal suspend fun SessionHost.keepAllReceiptPhotos(budgetId: String): Boolean {
+    if (refuseWriteInReadOnlyMode()) return false
     val settings = receiptPhotoSettings(budgetId).first()
+    if (!saveReceiptPhotoSettings(budgetId, settings.copy(keepMonths = 0, limitMegabytes = 0))) return false
     preferencesStore?.remove(receiptPhotoRemovalKey(budgetId))
-    return saveReceiptPhotoSettings(budgetId, settings.copy(keepMonths = 0, limitMegabytes = 0))
+    return true
 }
 
 /**

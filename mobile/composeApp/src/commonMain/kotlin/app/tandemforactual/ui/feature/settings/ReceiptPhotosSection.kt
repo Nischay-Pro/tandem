@@ -1,5 +1,3 @@
-@file:Suppress("ktlint:standard:function-naming")
-
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.foundation.layout.Column
@@ -57,14 +55,6 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_d
 import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_message
 import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_title
 import app.tandemforactual.ui.generated.resources.settings_receipts_detail
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_between
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_detail
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_keep
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_keep_detail
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_on
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_remove
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_remove_detail
-import app.tandemforactual.ui.generated.resources.settings_receipts_due_title
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep_detail
 import app.tandemforactual.ui.generated.resources.settings_receipts_keeping

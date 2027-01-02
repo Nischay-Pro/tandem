@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.receiptPhotoOrphans
+import app.tandemforactual.ui.core.session.receiptPhotoRemovalAllowed
 import app.tandemforactual.ui.core.session.receiptPhotoRemovalKey
 import app.tandemforactual.ui.core.session.receiptPhotoRemovalMessage
 import app.tandemforactual.ui.core.session.saveReceiptPhotoOrphans
@@ -208,6 +209,33 @@ class ReceiptPhotoActionsTest {
                 val offline = TandemMobileSession(TandemApiClient(), null, { now })
                 assertNull(offline.receiptPhotosWaiting("b1").first())
                 assertFalse(offline.removeWaitingReceiptPhotos("b1", setOf("t1")))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun keepAllLeavesLocalConsentAndLimitsUntouchedInReadOnlyMode(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val store = checkNotNull(session.preferencesStore)
+                assertTrue(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings(keep = true, keepMonths = 12, limitMegabytes = 250)))
+                store.putValue(receiptPhotoRemovalKey("b1"), "true")
+                session.setReadOnlyMode(true)
+
+                assertFalse(session.keepAllReceiptPhotos("b1"))
+                assertTrue(store.receiptPhotoRemovalAllowed("b1"))
+                assertEquals(12 to 250, session.receiptPhotoSettings("b1").first().let { it.keepMonths to it.limitMegabytes })
+
+                val offline = TandemMobileSession(TandemApiClient(), null, { 1_000L })
+                assertFalse(offline.keepAllReceiptPhotos("b1"))
+
+                session.setReadOnlyMode(false)
+                assertTrue(session.keepAllReceiptPhotos("b1"))
+                assertFalse(store.receiptPhotoRemovalAllowed("b1"))
+                assertEquals(0 to 0, session.receiptPhotoSettings("b1").first().let { it.keepMonths to it.limitMegabytes })
             } finally {
                 database.close()
             }
