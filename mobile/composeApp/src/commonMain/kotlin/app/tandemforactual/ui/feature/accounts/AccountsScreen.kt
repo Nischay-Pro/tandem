@@ -19,9 +19,9 @@ import app.tandemforactual.ui.core.format.formatCounted
 import app.tandemforactual.ui.core.format.groupNameResource
 import app.tandemforactual.ui.core.format.missingRateCurrencies
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.SignCheckState
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -94,7 +94,7 @@ internal fun AccountsScreen(
         onRefresh = runBankSync.takeIf { canPullToSync(state, mobileSession) },
     ) {
         mobileSession.budgetActionMessage?.let {
-            item(key = "account-action-message") { budgetActionFeedbackMessage(mobileSession) }
+            item(key = "account-action-message") { BudgetActionFeedbackMessage(mobileSession) }
         }
         if (!closedOnly) signCheckResultItem(state, mobileSession, signChecks, navigation, detailInPane)
         if (!closedOnly) pendingStatementItem(state)

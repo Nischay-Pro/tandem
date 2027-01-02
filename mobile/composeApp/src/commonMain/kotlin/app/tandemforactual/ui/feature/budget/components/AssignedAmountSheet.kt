@@ -17,9 +17,9 @@ import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetMonthBody
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
@@ -135,7 +135,7 @@ internal fun AssignedAmountSheet(
                         sheets.assignedAmountDraft = state.formatAmount(it)
                     }
                     toBudgetMinor?.let { ToBudgetLeft(state, toBudgetLeft(it, category.assignedMinor, parsedAmount)) }
-                    budgetActionFeedbackMessage(mobileSession)
+                    BudgetActionFeedbackMessage(mobileSession)
                 }
             }
         }

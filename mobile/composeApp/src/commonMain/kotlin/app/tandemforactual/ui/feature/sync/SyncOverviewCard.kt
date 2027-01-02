@@ -190,7 +190,7 @@ private fun unreachableTitle(connection: SyncConnection): String =
     }
 
 @Composable
-private fun sampleStatusPresentation() =
+private fun sampleStatusPresentation(): SyncStatusPresentation =
     SyncStatusPresentation(
         title = stringResource(Res.string.sync_saved_on_this_device),
         detail = null,

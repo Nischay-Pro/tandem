@@ -19,11 +19,11 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.MONTH_LENGTH
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budget.queuedMonthHistory
 import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.AutoAssignChange
 import app.tandemforactual.ui.core.state.AutoAssignRule
@@ -124,7 +124,7 @@ internal fun AutoAssignSheet(
             WrappingFilterPills(AutoAssignRule.entries.map { it to stringResource(it.label) }, rule, { rule = it })
             Text(stringResource(rule.detail), color = tandemPalette.muted, fontSize = TandemTypography.label)
             AutoAssignPreview(state, changes)
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         }
     }
 }

@@ -16,7 +16,7 @@ import app.tandemforactual.ui.generated.resources.session_pending_device_change_
 internal fun pendingDeviceChangeNotice(): UiText = uiText(Res.string.session_pending_device_change_notice)
 
 @Composable
-internal fun budgetActionFeedbackMessage(mobileSession: TandemMobileSession) {
+internal fun BudgetActionFeedbackMessage(mobileSession: TandemMobileSession) {
     val message = mobileSession.budgetActionMessage ?: return
     val actionLabel = mobileSession.feedback.budgetActionMessageActionLabel
     InlineMessage(

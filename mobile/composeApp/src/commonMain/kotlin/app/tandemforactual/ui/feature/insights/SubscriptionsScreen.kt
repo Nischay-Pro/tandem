@@ -208,7 +208,7 @@ internal fun priceRiseDetail(
 }
 
 @Composable
-private fun cadenceLabel(cadence: Cadence) =
+private fun cadenceLabel(cadence: Cadence): String =
     when (cadence) {
         Cadence.WEEKLY -> stringResource(Res.string.backup_interval_weekly)
         Cadence.MONTHLY -> stringResource(Res.string.shared_bills_every_month)

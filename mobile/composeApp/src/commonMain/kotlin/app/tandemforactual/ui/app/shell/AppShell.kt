@@ -15,15 +15,15 @@ import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.format.ProvideTodayIsoDate
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.TandemHaptics
-import app.tandemforactual.ui.design.theme.SystemReduceMotionEnabled
 import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.systemReduceMotionEnabled
 import app.tandemforactual.ui.feature.auth.LockOnReturn
 
 /** The app shell: shell state, the start-up, session and sync effects, then the themed chrome and overlays. */
 @Composable
 internal fun AppShell(env: ShellEnvironment) {
     val shell = rememberAppShellState()
-    val systemReduceMotion = SystemReduceMotionEnabled()
+    val systemReduceMotion = systemReduceMotionEnabled()
     val state = rememberSaveable(saver = AppState.Saver) { AppState() }
     val saveableStateHolder = rememberSaveableStateHolder()
     val budgetScoped = remember(state.selectedBudgetId) { BudgetScopedShellState() }

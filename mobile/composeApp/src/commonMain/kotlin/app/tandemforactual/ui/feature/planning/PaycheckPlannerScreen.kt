@@ -16,9 +16,9 @@ import app.tandemforactual.data.planning.PaycheckPlanner
 import app.tandemforactual.data.planning.PlannedSchedule
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -147,7 +147,7 @@ private fun PaycheckPlanContent(
                     assignMinor = assignments.sumOf { it.second }.takeIf { canAssign && it > 0 },
                     working = mobileSession.isPerformingBudgetAction,
                 ),
-                feedback = { budgetActionFeedbackMessage(mobileSession) },
+                feedback = { BudgetActionFeedbackMessage(mobileSession) },
             ) {
                 scope.launch {
                     val assigned = categories.associate { it.id to it.assignedMinor }

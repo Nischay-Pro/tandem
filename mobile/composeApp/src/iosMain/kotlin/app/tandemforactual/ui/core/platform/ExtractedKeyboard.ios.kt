@@ -5,4 +5,4 @@ package app.tandemforactual.ui.core.platform
 import androidx.compose.runtime.Composable
 
 @Composable
-internal actual fun WithoutExtractedKeyboard(content: @Composable () -> Unit) = content()
+internal actual fun WithoutExtractedKeyboard(content: @Composable () -> Unit): Unit = content()

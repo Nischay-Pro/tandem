@@ -3,9 +3,9 @@
 package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.renameBudgetAccount
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -81,7 +81,7 @@ internal fun RenameAccountSheet(
                     onValueChange,
                     TextFieldOptions(placeholder = placeholder, autoFocus = true),
                 )
-                budgetActionFeedbackMessage(mobileSession)
+                BudgetActionFeedbackMessage(mobileSession)
             }
         }
     }

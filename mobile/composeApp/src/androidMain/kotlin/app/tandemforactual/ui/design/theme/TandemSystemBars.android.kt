@@ -66,7 +66,7 @@ internal actual fun TandemBackHandler(
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal actual fun SystemReduceMotionEnabled(): Boolean {
+internal actual fun systemReduceMotionEnabled(): Boolean {
     val resolver = LocalContext.current.contentResolver
 
     fun animationsOff() = Settings.Global.getFloat(resolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f

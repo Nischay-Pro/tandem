@@ -5,4 +5,4 @@ package app.tandemforactual.ui.core.platform
 import androidx.compose.runtime.Composable
 
 @Composable
-internal actual fun ReportFullyDrawnWhen(ready: () -> Boolean) = Unit
+internal actual fun ReportFullyDrawnWhen(ready: () -> Boolean): Unit = Unit

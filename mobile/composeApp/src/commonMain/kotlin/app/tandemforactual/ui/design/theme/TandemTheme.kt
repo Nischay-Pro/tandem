@@ -678,7 +678,7 @@ internal expect fun TandemBackHandler(
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal expect fun SystemReduceMotionEnabled(): Boolean
+internal expect fun systemReduceMotionEnabled(): Boolean
 
 internal expect fun Modifier.tandemEdgeBackGesture(
     enabled: Boolean,

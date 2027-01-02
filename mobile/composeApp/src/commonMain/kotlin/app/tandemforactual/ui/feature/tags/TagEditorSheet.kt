@@ -20,11 +20,11 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ACTUAL_TAG_COLORS
 import app.tandemforactual.data.store.BudgetTag
 import app.tandemforactual.data.store.noteTagName
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetTag
 import app.tandemforactual.ui.core.session.budget.deleteBudgetTag
 import app.tandemforactual.ui.core.session.budget.saveBudgetTag
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.tags.tagColor
@@ -117,7 +117,7 @@ internal fun TagEditorSheet(
             },
         ) {
             TagEditorFields(editor, shownIsNew, name, taken, shownTarget)
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         }
     }
     editor.deleting?.let { tag ->

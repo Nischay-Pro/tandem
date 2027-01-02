@@ -17,13 +17,13 @@ import app.tandemforactual.ui.core.format.hundredthsText
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.toHundredths
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.disableAutoHold
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
 import app.tandemforactual.ui.core.session.budget.undoEdit
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -117,7 +117,7 @@ internal fun HoldForNextMonthSheet(
                 } else {
                     InlineMessage(stringResource(Res.string.budget_hold_automatic_detail), InlineMessageKind.INFO)
                 }
-                budgetActionFeedbackMessage(mobileSession)
+                BudgetActionFeedbackMessage(mobileSession)
             }
         }
     }

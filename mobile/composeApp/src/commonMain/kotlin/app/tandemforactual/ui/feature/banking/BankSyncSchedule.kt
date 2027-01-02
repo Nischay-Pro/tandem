@@ -200,12 +200,13 @@ private fun IntervalRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-) = ListRow(
-    label,
-    leading = RowLeading.Icon(Lucide.Check.takeIf { selected } ?: Lucide.Clock),
-    options = ListRowOptions(showChevron = false),
-    onClick = onClick,
-)
+): Unit =
+    ListRow(
+        label,
+        leading = RowLeading.Icon(Lucide.Check.takeIf { selected } ?: Lucide.Clock),
+        options = ListRowOptions(showChevron = false),
+        onClick = onClick,
+    )
 
 @Composable
 private fun CustomInterval(

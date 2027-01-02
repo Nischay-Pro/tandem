@@ -13,9 +13,9 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
 import app.tandemforactual.data.planning.currencyInfo
 import app.tandemforactual.ui.core.format.flagCode
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.reopenBudgetAccount
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -172,7 +172,7 @@ internal fun AccountOpenCloseActions(
             onClick = onCloseAccount,
         )
     }
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
 }
 
 /** A card's or loan's APR, minimum payment and due day, set here as well as from debt payoff. */

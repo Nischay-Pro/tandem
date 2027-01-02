@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
@@ -11,12 +12,12 @@ import app.tandemforactual.data.queued.queuedBudgetRows
 import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.ui.core.BUDGET_MONTH_RECORD
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.copiedBudgets
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
 import app.tandemforactual.ui.core.session.budget.countedMutationsFor
 import app.tandemforactual.ui.core.session.budget.queuedMonthSummary
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -125,7 +126,7 @@ private fun CopyLastMonthBody(
         Text(copyPreviewText(it, state), color = tandemPalette.text, fontSize = TandemTypography.body, style = tabularTextStyle)
     }
     InlineMessage(stringResource(Res.string.budget_copy_undo_hint), InlineMessageKind.INFO)
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
 }
 
 /** How many categories Copy last month changes, and the month's budgeted total before and after. */
@@ -182,10 +183,11 @@ private fun rememberCopyLastMonthPreview(
     state: AppState,
     mobileSession: TandemMobileSession,
     open: Boolean,
-) = produceState<CopyLastMonthPreview?>(null, open, state.selectedBudgetId, state.selectedMonthId) {
-    if (!open) return@produceState
-    value = mobileSession.queuedMonthCopy(state)?.let { copyLastMonthPreview(it.thisMonth, it.budgets, it.tracking) }
-}
+): State<CopyLastMonthPreview?> =
+    produceState<CopyLastMonthPreview?>(null, open, state.selectedBudgetId, state.selectedMonthId) {
+        if (!open) return@produceState
+        value = mobileSession.queuedMonthCopy(state)?.let { copyLastMonthPreview(it.thisMonth, it.budgets, it.tracking) }
+    }
 
 /** What Copy last month writes if it's queued now; null when the device's copy can't be read. */
 private suspend fun TandemMobileSession.queuedMonthCopy(state: AppState): QueuedMonthCopy? {

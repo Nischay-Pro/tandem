@@ -71,7 +71,7 @@ internal fun changeTitle(
 }
 
 @Composable
-private fun undoneText(undone: Undone) =
+private fun undoneText(undone: Undone): String =
     stringResource(if (undone == Undone.WHOLE) Res.string.sync_history_undone else Res.string.sync_history_partly_undone)
 
 /** Read as one sentence once a change is undone, with that said right after what the change was. */

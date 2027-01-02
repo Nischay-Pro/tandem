@@ -126,7 +126,7 @@ internal class ChangeDescriber(
         if (row.dataset in BUDGET_TABLES) null else listOfNotNull(noun(row.dataset), subject(row)).joinToString(" ")
 
     @Composable
-    private fun verb(rows: List<RowChange>) =
+    private fun verb(rows: List<RowChange>): String =
         stringResource(
             when {
                 rows.all { it.created } -> Res.string.sync_history_verb_added

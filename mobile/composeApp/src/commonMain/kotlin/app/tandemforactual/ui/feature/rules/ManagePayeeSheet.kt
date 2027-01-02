@@ -24,9 +24,9 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NamedItem
@@ -213,7 +213,7 @@ private fun RenamePayeeSection(
     if (sameName != null) {
         InlineMessage(stringResource(Res.string.rules_payee_name_taken_merge, sameName.name), InlineMessageKind.INFO)
     }
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
     PayeeSheetActions(
         saveLabel =
             stringResource(
@@ -276,7 +276,7 @@ private fun MergePayeeSection(
     mobileSession: TandemMobileSession,
 ) {
     Text(stringResource(Res.string.rules_choose_payee_to_keep), color = tandemPalette.muted, fontSize = TandemTypography.body)
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
     var query by rememberSaveable { mutableStateOf("") }
     val targets = remember(payees, selectedPayee.first) { payees.filterNot { it.first == selectedPayee.first } }
     if (targets.size > PICKER_SEARCH_THRESHOLD) {
@@ -315,7 +315,7 @@ private fun ManagePayeeMenu(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
     SurfaceCard {
         WhereUsedRow { payee.mode = "usage" }
     }

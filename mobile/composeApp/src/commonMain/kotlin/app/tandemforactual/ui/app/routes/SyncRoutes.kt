@@ -133,7 +133,7 @@ internal val syncScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
 private val reviewedScheduleStatuses = setOf(REJECTED_STATUS, UNCERTAIN_STATUS)
 
 @Composable
-private fun ScreenContext.ReplacedBudgetWrite(operation: OutboxOperationEntity) =
+private fun ScreenContext.ReplacedBudgetWrite(operation: OutboxOperationEntity): Unit =
     ReplacedBudgetWriteScreen(operation, state, mobileSession, navigation, liveTransactions, liveSchedules, onDiscardWrite)
 
 /** This feature's entries in the full-screen menu. */

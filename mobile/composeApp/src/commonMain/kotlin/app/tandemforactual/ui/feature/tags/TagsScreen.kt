@@ -33,9 +33,9 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.discoverBudgetTags
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -126,7 +126,7 @@ internal fun TagsScreen(
                 }
             }
         }
-        if (editor.target == null) item(key = "tags-feedback") { budgetActionFeedbackMessage(mobileSession) }
+        if (editor.target == null) item(key = "tags-feedback") { BudgetActionFeedbackMessage(mobileSession) }
         when {
             tags.isEmpty() -> {
                 item(key = "tags-empty") {

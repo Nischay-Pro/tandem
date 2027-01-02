@@ -22,8 +22,8 @@ import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.isApplying
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.schedules.undoScheduleCompletion
@@ -295,7 +295,7 @@ internal fun ScheduleActionMenu(
     val pending = schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id)
     val blocked = pending.size > 1 || pending.any { !schedules.scheduleActionCanBeReplaced(it, schedule.nextDate) }
     val busy = mobileSession.isPerformingBudgetAction
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
     ScheduleLeftToActualNotice(schedule)
     pending.forEach { operation ->
         val actionLabel = schedules.scheduleActionStatusActionLabel(operation)
