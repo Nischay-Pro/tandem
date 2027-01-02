@@ -266,12 +266,12 @@
     <string name="accounts_import_column_debit">Debit</string>
     <string name="accounts_import_comparing">Comparing with this account…</string>
     <string name="accounts_import_connection_required">Connect to Tandem to check for duplicates and import this statement.</string>
-    <string name="accounts_import_csv_amount_column">The CSV needs an Amount, Debit, or Credit column.</string>
-    <string name="accounts_import_csv_columns">CSV columns</string>
+    <string name="accounts_import_csv_amount_column">This file needs an Amount, Debit, or Credit column.</string>
+    <string name="accounts_import_csv_columns">File columns</string>
     <string name="accounts_import_csv_date_column">Choose the column that contains each transaction date.</string>
-    <string name="accounts_import_csv_no_header">The CSV has no header row.</string>
-    <string name="accounts_import_csv_unfinished_quote">The CSV contains an unfinished quoted value.</string>
-    <string name="accounts_import_csv_unreadable">Couldn’t read this CSV.</string>
+    <string name="accounts_import_csv_no_header">This file has no header row.</string>
+    <string name="accounts_import_csv_unfinished_quote">This file contains an unfinished quoted value.</string>
+    <string name="accounts_import_csv_unreadable">Couldn’t read this file.</string>
     <string name="accounts_import_currency_unsupported">This budget’s currency format isn’t supported for statement imports.</string>
     <string name="accounts_import_damaged">Couldn’t read this file. It may be damaged. Export it from your bank again.</string>
     <string name="accounts_import_date_format">Date format</string>

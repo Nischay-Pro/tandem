@@ -41,11 +41,11 @@ For a shared or dropped file, Tandem opens Accounts and says "Choose the account
 
 Importing isn't available for a closed account or in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
 
-## CSV columns and date format
+## Column mapping and date format
 
 For a CSV, TSV or Excel file, Tandem guesses each column from its name, in English and some German, Dutch, Spanish and French bank formats, or from the values when a name doesn't say. If it can't find a date and an amount, it opens the column editor.
 
-1. Tap **CSV columns** → **Change** to open the editor (**Done** closes it).
+1. Tap **File columns** → **Change** to open the editor (**Done** closes it).
 2. Pick the column for each field, or **Not used**:
    - **Date** (required).
    - **Amount** for one signed amount column, or **Debit** and **Credit** for separate money-out and money-in columns.
