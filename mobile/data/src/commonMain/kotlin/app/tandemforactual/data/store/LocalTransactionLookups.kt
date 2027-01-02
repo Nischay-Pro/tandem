@@ -57,3 +57,13 @@ suspend fun LocalBudgetRepository.knownTransactionKeys(
     val dao = database.budgetRecordDao()
     return keys.distinct().chunked(QUERY_ID_CHUNK).flatMapTo(mutableSetOf()) { dao.findKnownTransactionKeys(budgetId, it) }
 }
+
+/** The [keys] of transactions this copy has seen deleted; one it simply doesn't hold isn't among them. */
+suspend fun LocalBudgetRepository.deletedTransactionKeys(
+    budgetId: String,
+    keys: Collection<String>,
+): Set<String> {
+    requireIdentifier(budgetId, "budgetId")
+    val dao = database.budgetRecordDao()
+    return keys.distinct().chunked(QUERY_ID_CHUNK).flatMapTo(mutableSetOf()) { dao.findDeletedTransactionKeys(budgetId, it) }
+}

@@ -28,8 +28,8 @@ data class ReceiptPhotoSettings(
     val keep: Boolean = false,
     val quality: ReceiptPhotoQuality = ReceiptPhotoQuality.STANDARD,
     val colour: Boolean = false,
-    val keepMonths: Int = 12,
-    val limitMegabytes: Int = 250,
+    val keepMonths: Int = 0,
+    val limitMegabytes: Int = 0,
     val includeInBackups: Boolean = true,
 ) {
     fun toJson(): JsonObject =

@@ -205,33 +205,60 @@ class ReceiptPhotosTest {
 
             listOf("no-version", "no-parts", "too-big", "too-many", "no-date").forEach { assertNull(photos.load(it), it) }
             assertEquals(emptyMap(), photos.attached().first())
-            assertEquals(0, photos.removeOrphans(0) { emptySet() })
+            assertEquals(0, photos.removeOrphans(0, emptyMap(), { emptySet() }, { it }).removed)
         }
 
     @Test
-    fun removesPhotosOfTransactionsThatHaveBeenGoneForTheGracePeriod() =
+    fun removesPhotosOfDeletedTransactionsAfterTheGracePeriodFromThisDevicesFirstSight() =
         photosTest {
-            assertEquals(0, photos.removeOrphans(100) { error("not asked without photos") })
+            val untouched = photos.removeOrphans(100, mapOf("old" to 1L), { error("not asked") }, { error("not asked") })
+            assertEquals(0 to emptyMap<String, Long>(), untouched.removed to untouched.firstSeen)
             photos.save("kept", bytes(3))
             photos.save("gone", bytes(3))
-            photos.save("tandem:old", bytes(3))
+            photos.save("missing", bytes(3))
             clock = 1_100
             var asked = emptySet<String>()
 
             val first =
-                photos.removeOrphans(100) { keys ->
-                    asked = keys
-                    setOf("kept")
-                }
+                photos.removeOrphans(
+                    100,
+                    emptyMap(),
+                    { keys ->
+                        asked = keys
+                        setOf("kept")
+                    },
+                    { setOf("gone", "kept") },
+                )
 
-            assertEquals(setOf("kept", "gone", "tandem:old"), asked)
-            assertEquals(0, first)
-            assertEquals(setOf("kept", "gone", "tandem:old"), photos.attached().first().keys)
+            assertEquals(setOf("kept", "gone", "missing"), asked)
+            assertEquals(0, first.removed)
+            assertEquals(mapOf("gone" to 1_100L), first.firstSeen)
             clock = 1_150
-            assertEquals(0, photos.removeOrphans(100) { setOf("kept") })
+            val second = photos.removeOrphans(100, first.firstSeen, { setOf("kept") }, { setOf("gone") })
+            assertEquals(0 to first.firstSeen, second.removed to second.firstSeen)
             clock = 1_200
-            assertEquals(2, photos.removeOrphans(100) { setOf("kept") })
-            assertEquals(setOf("kept"), photos.attached().first().keys)
+            val third = photos.removeOrphans(100, second.firstSeen, { setOf("kept") }, { setOf("gone") })
+            assertEquals(1 to emptyMap<String, Long>(), third.removed to third.firstSeen)
+            assertEquals(setOf("kept", "missing"), photos.attached().first().keys)
+        }
+
+    @Test
+    fun anotherDevicesOldMarkAloneRemovesNothing() =
+        photosTest {
+            photos.save("txn", bytes(3))
+            // Marked by a device whose clock is far behind this one.
+            store.put(
+                "txn",
+                ReceiptPhotos.TYPE,
+                JsonObject(checkNotNull(store.find("txn")) + ("orphanedAt" to JsonPrimitive(1L))),
+            )
+            clock = 1_000_000
+
+            assertEquals(0, photos.removeOrphans(100, emptyMap(), { emptySet() }, { emptySet() }).removed)
+            val seen = photos.removeOrphans(100, emptyMap(), { emptySet() }, { setOf("txn") })
+
+            assertEquals(0, seen.removed)
+            assertEquals(mapOf("txn" to 1_000_000L), seen.firstSeen)
         }
 
     @Test
@@ -239,13 +266,46 @@ class ReceiptPhotosTest {
         photosTest {
             photos.save("txn", bytes(3))
             clock = 1_100
-            assertEquals(0, photos.removeOrphans(100) { emptySet() })
-            clock = 1_150
-            assertEquals(0, photos.removeOrphans(100) { setOf("txn") })
+            val gone = photos.removeOrphans(100, emptyMap(), { emptySet() }, { setOf("txn") })
             clock = 1_300
-            assertEquals(0, photos.removeOrphans(100) { setOf("txn") })
-            assertEquals(setOf("txn"), photos.attached().first().keys)
+            val back = photos.removeOrphans(100, gone.firstSeen, { setOf("txn") }, { emptySet() })
+
+            assertEquals(0 to emptyMap<String, Long>(), back.removed to back.firstSeen)
+            assertNull(checkNotNull(store.find("txn"))["orphanedAt"])
             assertEquals(3, photos.load("txn")?.size)
+        }
+
+    @Test
+    fun saysWhichPhotosAreDueWithoutRemovingThem() =
+        photosTest {
+            assertNull(photos.due(addedBefore = Long.MAX_VALUE, limitBytes = 0))
+            repeat(4) {
+                clock = 1_000L + it
+                photos.save("t$it", bytes(10))
+            }
+
+            assertNull(photos.due(null, null))
+            assertNull(photos.due(1_000, 40))
+            val one = checkNotNull(photos.due(1_001, null))
+            assertEquals(setOf("t0"), one.byAge)
+            assertTrue(!one.unusuallyMany)
+            val both = checkNotNull(photos.due(1_001, 25))
+            assertEquals(setOf("t0") to setOf("t1"), both.byAge to both.bySize)
+            assertEquals(1_000L to 1_001L, both.firstAddedAt to both.lastAddedAt)
+            assertTrue(both.unusuallyMany)
+            assertEquals(4, photos.attached().first().size)
+        }
+
+    @Test
+    fun moreThanTwentyAtOnceIsUnusualHoweverManyThereAre() =
+        photosTest {
+            repeat(100) {
+                clock = 1_000L + it
+                photos.save("t$it", bytes(1))
+            }
+
+            assertTrue(!checkNotNull(photos.due(1_020, null)).unusuallyMany)
+            assertTrue(checkNotNull(photos.due(1_021, null)).unusuallyMany)
         }
 
     @Test
@@ -303,17 +363,16 @@ class ReceiptPhotosTest {
         }
 
     @Test
-    fun aStorageLimitRemovesTheOldestPhotosFirst() =
+    fun aStorageLimitCountsTheOldestPhotosFirst() =
         photosTest {
             photos.save("b-first", bytes(100))
             photos.save("a-first", bytes(100))
             clock = 2_000
             photos.save("newest", bytes(100))
 
-            assertEquals(0, photos.removeOldestBeyond(300))
-            assertEquals(1, photos.removeOldestBeyond(250))
-            assertEquals(setOf("b-first", "newest"), photos.attached().first().keys)
-            assertEquals(2, photos.removeOldestBeyond(0))
+            assertNull(photos.due(null, 300))
+            assertEquals(setOf("a-first"), photos.due(null, 250)?.bySize)
+            assertEquals(setOf("a-first", "b-first", "newest"), photos.due(null, 0)?.bySize)
         }
 
     @Test
@@ -326,9 +385,8 @@ class ReceiptPhotosTest {
             store.put("damaged", ReceiptPhotos.TYPE, JsonObject(emptyMap()))
 
             assertEquals(ReceiptPhotoUsage(2, ReceiptPhotos.PART_BYTES + 15L), photos.usage().first())
-            assertEquals(1, photos.removeAddedBefore(2_000))
-            assertEquals(setOf("new"), photos.attached().first().keys)
-            assertEquals(1, photos.deleteAll())
+            assertEquals(setOf("old"), photos.due(2_000, null)?.byAge)
+            assertEquals(2, photos.deleteAll())
             assertEquals(0, photos.deleteAll())
             assertEquals(ReceiptPhotoUsage(0, 0), photos.usage().first())
             assertEquals(listOf("damaged"), live())
@@ -360,7 +418,7 @@ class ReceiptPhotosTest {
             assertEquals(setOf("actual-a", "actual-c", "actual-1", b), photos.attached().first().keys)
             assertContentEquals(bytes(5), photos.load("actual-a"))
             assertContentEquals(bytes(8), photos.load("actual-c"))
-            assertEquals(4, photos.removeAddedBefore(1_001))
+            assertEquals(4, photos.due(1_001, null)?.byAge?.size)
         }
 
     private fun index(

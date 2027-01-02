@@ -62,6 +62,10 @@ class KnownTransactionKeysTest {
                     repository.knownTransactionKeys("budget", keys),
                 )
                 assertEquals(emptySet(), repository.knownTransactionKeys("budget", emptyList()))
+                // Only a deletion this copy has seen counts, not a key it simply doesn't hold.
+                assertEquals(setOf("gone"), repository.deletedTransactionKeys("budget", keys))
+                assertEquals(emptySet(), repository.deletedTransactionKeys("budget", emptyList()))
+                assertFailsWith<InvalidLocalWriteException> { repository.deletedTransactionKeys("", keys) }
                 assertFailsWith<InvalidLocalWriteException> { repository.knownTransactionKeys("", keys) }
             } finally {
                 database.close()

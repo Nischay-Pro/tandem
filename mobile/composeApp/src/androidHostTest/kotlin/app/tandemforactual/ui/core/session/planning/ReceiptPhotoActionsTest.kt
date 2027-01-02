@@ -6,11 +6,15 @@ import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.store.AlertKind
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.MemoryCredentialStore
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.receiptPhotoOrphans
+import app.tandemforactual.ui.core.session.receiptPhotoRemovalKey
 import app.tandemforactual.ui.core.session.receiptPhotoRemovalMessage
+import app.tandemforactual.ui.core.session.saveReceiptPhotoOrphans
 import app.tandemforactual.ui.core.session.setReadOnlyMode
 import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
@@ -98,16 +102,23 @@ class ReceiptPhotoActionsTest {
                 val session = TandemMobileSession(TandemApiClient(), database, { now })
                 assertEquals(ReceiptPhotoSettings(), session.receiptPhotoSettings("b1").first())
                 assertTrue(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings(keep = true, keepMonths = 3, limitMegabytes = 1)))
+                // As someone who already said yes to removal on this device.
+                session.preferencesStore?.putValue(receiptPhotoRemovalKey("b1"), "true")
                 session.saveReceiptPhoto("b1", listOf("old"), ByteArray(400_000))
                 now = 2_000
                 session.saveReceiptPhoto("b1", listOf("mid"), ByteArray(400_000))
                 now = 3_000
                 session.saveReceiptPhoto("b1", listOf("new"), ByteArray(400_000))
+                assertTrue(session.removeWaitingReceiptPhotos("b1", setOf("old")))
                 assertEquals(setOf("mid", "new"), session.receiptPhotoVersions("b1").first().keys)
                 assertEquals(ReceiptPhotoUsage(2, 800_000), session.receiptPhotoUsage("b1").first())
 
                 now += 4 * 2_629_800_000L
-                assertEquals(ReceiptPhotoRemoval(byAge = 2, bySize = 0), session.tidyReceiptPhotos("b1", readOnly = false))
+                // Both at once is unusual, so it asks again before removing them.
+                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = false).total)
+                val due = checkNotNull(session.receiptPhotosWaiting("b1").first())
+                assertEquals(setOf("mid", "new"), due.byAge)
+                assertTrue(session.removeWaitingReceiptPhotos("b1", due.keys))
                 assertEquals(ReceiptPhotoUsage(0, 0), session.receiptPhotoUsage("b1").first())
 
                 session.saveReceiptPhoto("b1", listOf("t1"), byteArrayOf(1))
@@ -130,26 +141,92 @@ class ReceiptPhotoActionsTest {
         }
 
     @Test
-    fun backgroundSyncRemovesOldPhotosAndSaysHowMany(): Unit =
+    fun backgroundSyncRemovesOldPhotosOnlyOnceAllowedAndSaysHowMany(): Unit =
         runBlocking {
             val database = newPlanningTestDatabase()
             try {
                 val keys = MemoryCredentialStore()
                 assertNull(ReceiptPhotoReminders.alert(database, database, keys, "b1", 1_000))
                 val keyring = PlanningKeyring(keys)
-                val photos = ReceiptPhotos(PlanningStore(database.planningRecordDao(), "b1", keyring.cipherFor("b1")) { 1_000 }, { 1_000 })
+                var added = 1_000L
+                val photos = ReceiptPhotos(PlanningStore(database.planningRecordDao(), "b1", keyring.cipherFor("b1")) { added }, { added })
                 photos.save(ReceiptPhotoSettings(keep = true, keepMonths = 3))
                 photos.save("t1", byteArrayOf(1))
                 photos.save("t2", byteArrayOf(2))
-                assertNull(ReceiptPhotoReminders.alert(database, database, keys, "b1", 2_000))
+                added = 4 * MONTH
+                (3..10).forEach { photos.save("t$it", byteArrayOf(3)) }
+                val later = 4 * MONTH + 1_000
 
-                val alert = ReceiptPhotoReminders.alert(database, database, keys, "b1", 4 * 2_629_800_000L)
+                assertNull(ReceiptPhotoReminders.alert(database, database, keys, "b1", later))
+                assertEquals(10, photos.attached().first().size)
+
+                AppPreferencesStore(database).putValue(receiptPhotoRemovalKey("b1"), "true")
+                val alert = ReceiptPhotoReminders.alert(database, database, keys, "b1", later)
                 assertEquals(AlertKind.RECEIPT_PHOTOS, alert?.kind)
                 assertTrue(alert?.message.orEmpty().startsWith("Deleted 2 old receipt photos"))
-                assertEquals(emptyMap(), photos.attached().first())
+
+                // A clock a year ahead makes every photo look old, which is never removed without asking.
+                assertNull(ReceiptPhotoReminders.alert(database, database, keys, "b1", later + 12 * MONTH))
+                assertEquals(8, photos.attached().first().size)
                 assertNull(receiptPhotoRemovalMessage(ReceiptPhotoRemoval(0, 0)))
             } finally {
                 database.close()
             }
         }
+
+    @Test
+    fun settingsSavedByAnEarlierVersionRemoveNothingUntilAnswered(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                var now = 1_000L
+                val session = TandemMobileSession(TandemApiClient(), database, { now })
+                // What an earlier version saved on turning photos on: its defaults, written out.
+                assertTrue(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings(keep = true, keepMonths = 12, limitMegabytes = 250)))
+                session.saveReceiptPhoto("b1", listOf("t1"), byteArrayOf(1))
+                assertNull(session.receiptPhotosWaiting("b1").first())
+                now += 13 * MONTH
+
+                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = false).total)
+                assertEquals(setOf("t1"), session.receiptPhotosWaiting("b1").first()?.byAge)
+                session.setReadOnlyMode(true)
+                assertFalse(session.removeWaitingReceiptPhotos("b1", setOf("t1")))
+                session.setReadOnlyMode(false)
+                // Only what was shown goes.
+                assertTrue(session.removeWaitingReceiptPhotos("b1", emptySet()))
+                assertEquals(setOf("t1"), session.receiptPhotoVersions("b1").first().keys)
+
+                assertTrue(session.keepAllReceiptPhotos("b1"))
+                val kept = session.receiptPhotoSettings("b1").first()
+                assertEquals(0 to 0, kept.keepMonths to kept.limitMegabytes)
+                assertNull(session.receiptPhotosWaiting("b1").first())
+                assertEquals(setOf("t1"), session.receiptPhotoVersions("b1").first().keys)
+                // Turning a limit on again asks again.
+                assertTrue(session.saveReceiptPhotoSettings("b1", kept.copy(keepMonths = 3)))
+                assertEquals(setOf("t1"), session.receiptPhotosWaiting("b1").first()?.byAge)
+
+                val offline = TandemMobileSession(TandemApiClient(), null, { now })
+                assertNull(offline.receiptPhotosWaiting("b1").first())
+                assertFalse(offline.removeWaitingReceiptPhotos("b1", setOf("t1")))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun whenThisDeviceFirstSawEachDeletionIsKeptHere(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                val store = AppPreferencesStore(database)
+                assertEquals(emptyMap(), store.receiptPhotoOrphans("b1"))
+                store.saveReceiptPhotoOrphans("b1", mapOf("t1" to 5L))
+                assertEquals(mapOf("t1" to 5L), store.receiptPhotoOrphans("b1"))
+                assertEquals(emptyMap(), store.receiptPhotoOrphans("b2"))
+            } finally {
+                database.close()
+            }
+        }
 }
+
+private const val MONTH = 2_629_800_000L

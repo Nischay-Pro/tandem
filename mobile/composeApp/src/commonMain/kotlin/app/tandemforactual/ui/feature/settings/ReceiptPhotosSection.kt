@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.session.planning.deleteAllReceiptPhotos
 import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
 import app.tandemforactual.ui.core.session.planning.receiptPhotoTargetBytes
 import app.tandemforactual.ui.core.session.planning.receiptPhotoUsage
+import app.tandemforactual.ui.core.session.planning.receiptPhotosWaiting
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -56,6 +57,14 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_d
 import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_message
 import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_title
 import app.tandemforactual.ui.generated.resources.settings_receipts_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_between
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_keep
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_keep_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_on
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_remove
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_remove_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_due_title
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep
 import app.tandemforactual.ui.generated.resources.settings_receipts_keep_detail
 import app.tandemforactual.ui.generated.resources.settings_receipts_keeping
@@ -120,8 +129,13 @@ internal fun ReceiptPhotosScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
+    val budgetId = state.selectedBudgetId
+    val due by remember(budgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotosWaiting(budgetId)
+    }.collectAsState(null)
     PageColumn {
-        if (receiptPhotosAvailable(state.selectedBudgetId)) {
+        if (receiptPhotosAvailable(budgetId)) {
+            due?.let { ReceiptPhotosWaitingSection(state, budgetId, mobileSession, it) }
             ReceiptPhotosSection(state, mobileSession)
         } else {
             EmptyStateCard(

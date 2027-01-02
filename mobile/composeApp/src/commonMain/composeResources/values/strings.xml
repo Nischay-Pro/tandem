@@ -5897,7 +5897,18 @@
     <string name="settings_receipts_delete_all_detail">Transactions stay as they are</string>
     <string name="settings_receipts_delete_all_message">Every receipt photo in this budget is deleted on every device. Transactions stay as they are.</string>
     <string name="settings_receipts_delete_all_title">Delete all receipt photos?</string>
-    <string name="settings_receipts_detail">Photos are encrypted and never sent to Actual. The oldest go first once they pass their age or the limit, and transactions stay.</string>
+    <string name="settings_receipts_detail">Photos are encrypted and never sent to Actual. With an age or storage limit, Tandem asks before it first deletes any, and transactions stay.</string>
+    <string name="settings_receipts_due_between">between %1$s and %2$s</string>
+    <plurals name="settings_receipts_due_detail">
+        <item quantity="one">%1$s photo, added %2$s, is past your age or storage limit. Nothing is deleted until you choose.</item>
+        <item quantity="other">%1$s photos, added %2$s, are past your age or storage limit. Nothing is deleted until you choose.</item>
+    </plurals>
+    <string name="settings_receipts_due_keep">Keep all</string>
+    <string name="settings_receipts_due_keep_detail">Turns off the age and storage limits</string>
+    <string name="settings_receipts_due_on">on %1$s</string>
+    <string name="settings_receipts_due_remove">Remove</string>
+    <string name="settings_receipts_due_remove_detail">Deletes them on every device. Transactions stay.</string>
+    <string name="settings_receipts_due_title">Waiting for your OK</string>
     <string name="settings_receipts_keep">Keep receipt photos</string>
     <string name="settings_receipts_keep_detail">Save the photo with its transaction. When off, a scanned receipt is read and the photo is dropped.</string>
     <string name="settings_receipts_keeping">What Tandem keeps</string>
@@ -7073,9 +7084,15 @@
     <string name="sync_pending_title_pending">Pending changes.</string>
     <string name="sync_pending_unreadable">Couldn’t read the changes on this device.</string>
     <string name="sync_pending_waiting_count">%1$d waiting to sync</string>
-    <string name="sync_receipts_almost_full_detail">%1$s of %2$s used. The oldest photos are deleted once the limit is reached.</string>
+    <string name="sync_receipts_almost_full_detail">%1$s of %2$s used. Past the limit, Tandem asks before it starts deleting the oldest photos.</string>
     <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
+    <plurals name="sync_receipts_due_detail">
+        <item quantity="one">%1$s photo is past your age or storage limit.</item>
+        <item quantity="other">%1$s photos are past your age or storage limit.</item>
+    </plurals>
+    <string name="sync_receipts_due_title">Receipt photos waiting for your OK</string>
     <string name="sync_receipts_manage">Manage</string>
+    <string name="sync_receipts_review">Review</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
     <string name="sync_rejected_edit">Edit</string>
     <string name="sync_rejected_gone_account">This account was deleted in Actual.</string>

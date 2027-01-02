@@ -18,7 +18,8 @@ From top to bottom:
 - **Pending changes**: how many edits are saved on this device and not yet in Actual, apart from those under **Needs review**, or **No changes waiting to upload**. Tap it to open [Pending changes](offline-sync-and-conflicts.md#pending-changes), where a budget change that hasn't synced yet can be [discarded](offline-sync-and-conflicts.md#discard-a-waiting-budget-change).
 - **Needs review**: how many changes need your decision, or **Nothing needs a decision**. Tap it to open the first one.
 - The main button. See [Sync now](#sync-now).
-- **Receipt photos almost full**: when receipt photos use 90% or more of their storage limit. The oldest photos are deleted once the limit is reached. **Manage** opens the **Receipt photos** page in Settings. See [Receipt scanning](bank-sync/receipt-scanning.md#receipt-photos).
+- **Receipt photos waiting for your OK**: photos are past your age or storage limit and this device hasn’t deleted them. **Review** opens the **Receipt photos** page to keep or remove them. See [Receipt scanning](bank-sync/receipt-scanning.md#receipt-photos).
+- **Receipt photos almost full**: when receipt photos use 90% or more of their storage limit. Past the limit the oldest photos are deleted, after you agree the first time. **Manage** opens the **Receipt photos** page in Settings. See [Receipt scanning](bank-sync/receipt-scanning.md#receipt-photos).
 - **Needs review** list and **Fix sync problems**, when something needs attention. See [Fix sync problems](#fix-sync-problems).
 - **Budgets**: when your server has more than one budget. See [Other budgets](#other-budgets).
 - **Bank links**: each linked account. See [Bank links](#bank-links).

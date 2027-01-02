@@ -101,7 +101,7 @@ class ReceiptPhotosPageTest {
         show(AppRoute.SETTINGS, keptPhotos())
 
         receiptRow().performScrollTo()
-        waitForText("Greyscale · Deleted after 12 months · 1 photo, ")
+        waitForText("Greyscale · Kept until you delete them · 1 photo, ")
         composeTestRule.onAllNodesWithText("Keep receipt photos").assertCountEquals(0)
 
         receiptRow().performClick()

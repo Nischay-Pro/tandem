@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.planning.keyFor
 import app.tandemforactual.ui.core.session.SessionHost
+import app.tandemforactual.ui.core.session.receiptPhotoRemovalAllowed
 import app.tandemforactual.ui.core.session.recoverExpected
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -30,9 +31,10 @@ internal fun SessionHost.receiptPhotoVersions(budgetId: String): Flow<Map<String
     receiptPhotos(budgetId)?.attached() ?: emptyFlow()
 
 internal suspend fun SessionHost.removeExpired(
+    budgetId: String,
     photos: ReceiptPhotos,
     settings: ReceiptPhotoSettings,
-): ReceiptPhotoRemoval = photos.removePast(settings, nowEpochMillis())
+): ReceiptPhotoRemoval = photos.removePast(settings, nowEpochMillis(), preferencesStore?.receiptPhotoRemovalAllowed(budgetId) == true)
 
 /** The photo kept with the transaction known by [keys], or null when it has none or it can't be read. */
 internal suspend fun SessionHost.loadReceiptPhoto(
@@ -54,7 +56,7 @@ internal suspend fun SessionHost.saveReceiptPhoto(
     return receiptPhotoAction(false) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction false
         photos.save(photos.keyFor(keys) ?: keys.first(), jpeg)
-        removeExpired(photos, photos.settings().first())
+        removeExpired(budgetId, photos, photos.settings().first())
         true
     }
 }

@@ -66,12 +66,19 @@ Open **Settings → Receipt photos**, under **Your data**, to choose what Tandem
 - **Keep receipt photos**: save the photo with its transaction. Off by default. When it's off, a scanned receipt is read and the photo is dropped.
 - **Photo size**: **Small, about 60 KB**, **Standard, about 100 KB** (the default) or **High, about 250 KB**.
 - **Colour**: **Greyscale** (the default) or **Full colour**.
-- **Delete photos older than**: **Never**, or 3, 6, 12 (the default) or 24 months.
-- **Storage limit**: 100 MB, 250 MB (the default), 500 MB, 1 GB or **No limit**.
+- **Delete photos older than**: **Never** (the default), or 3, 6, 12 or 24 months.
+- **Storage limit**: 100 MB, 250 MB, 500 MB, 1 GB or **No limit** (the default).
 - **Include in backups**: put photos in Tandem backups. On by default. Extension sync always carries them, encrypted.
 - **Delete all receipt photos**: deletes every receipt photo in this budget, on every device. Transactions stay as they are.
 
-Photos past their age or over the limit are deleted automatically, oldest first. Their transactions stay. Photos are encrypted with your planning details and never sent to Actual.
+Tandem keeps every photo unless you choose an age or a storage limit. Then, before a device first deletes any, the **Receipt photos** page shows **Waiting for your OK** with how many photos are past the limits and when they were added, and Sync Center says so too:
+
+- **Keep all** turns both limits off.
+- **Remove** deletes those photos on every device. From then on this device deletes photos past the limits by itself, oldest first.
+
+Each device asks for itself, and background sync deletes nothing on a device that hasn't been answered. Tandem asks again when more than 20 photos, or more than a quarter of them, would go at once, as a wrong clock could cause. Transactions stay. Limits set in an earlier version stay as they are and are asked about the same way. A device still on an earlier version deletes without asking.
+
+A photo also goes 14 days after this device sees that its transaction was deleted. A transaction that's only missing from this device, as after a fresh download, keeps its photo. Photos are encrypted with your planning details and never sent to Actual.
 
 If you use a Tandem extension sync server and the limit you choose is more than it has room for, a warning says about how much room the server has for this budget. Photos beyond that won't sync to your other devices, so choose a lower limit to keep them all in sync.
 

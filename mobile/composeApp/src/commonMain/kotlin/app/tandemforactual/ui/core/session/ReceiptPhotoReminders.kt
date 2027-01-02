@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.store.AlertKind
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.isLocked
@@ -41,7 +42,9 @@ object ReceiptPhotoReminders {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
         val store = PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = lock) { now }
         val photos = ReceiptPhotos(store, { now })
-        val message = receiptPhotoRemovalMessage(photos.removePast(photos.settings().first(), now))?.load(maskNames = false) ?: return null
+        val allowed = AppPreferencesStore(database).receiptPhotoRemovalAllowed(budgetId)
+        val removal = photos.removePast(photos.settings().first(), now, allowed)
+        val message = receiptPhotoRemovalMessage(removal)?.load(maskNames = false) ?: return null
         return LocalAlert(AlertKind.RECEIPT_PHOTOS, getString(Res.string.session_receipts_removed_title), message)
     }
 }

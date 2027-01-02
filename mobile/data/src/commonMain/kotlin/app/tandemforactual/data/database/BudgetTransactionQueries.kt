@@ -134,6 +134,15 @@ interface BudgetTransactionQueries {
     ): List<String>
 
     @Query(
+        "SELECT recordId FROM budget_records WHERE budgetId = :budgetId AND recordType = 'transaction' " +
+            "AND recordId IN (:keys) AND remoteDeleted = 1 AND localJson IS NULL",
+    )
+    suspend fun findDeletedTransactionKeys(
+        budgetId: String,
+        keys: List<String>,
+    ): List<String>
+
+    @Query(
         """
     SELECT * FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND COALESCE(localJson, remoteJson) LIKE :pattern

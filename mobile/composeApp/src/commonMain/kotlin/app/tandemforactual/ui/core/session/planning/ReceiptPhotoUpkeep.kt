@@ -4,19 +4,24 @@ import app.tandemforactual.api.client.addedTransactionIds
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.planning.ReceiptPhotos
+import app.tandemforactual.data.planning.ReceiptPhotosDue
 import app.tandemforactual.data.planning.adoptActualIds
 import app.tandemforactual.data.planning.deleteAll
-import app.tandemforactual.data.planning.removeAddedBefore
-import app.tandemforactual.data.planning.removeOldestBeyond
+import app.tandemforactual.data.planning.due
 import app.tandemforactual.data.planning.removeOrphans
 import app.tandemforactual.data.store.countVisibleRecords
+import app.tandemforactual.data.store.deletedTransactionKeys
 import app.tandemforactual.data.store.knownTransactionKeys
 import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.BYTES_PER_MEGABYTE
 import app.tandemforactual.ui.core.MILLIS_PER_DAY
 import app.tandemforactual.ui.core.TRANSACTION_RECORD
 import app.tandemforactual.ui.core.session.SessionHost
+import app.tandemforactual.ui.core.session.receiptPhotoOrphans
+import app.tandemforactual.ui.core.session.receiptPhotoRemovalKey
+import app.tandemforactual.ui.core.session.saveReceiptPhotoOrphans
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 
@@ -43,7 +48,7 @@ internal suspend fun SessionHost.saveReceiptPhotoSettings(
     return receiptPhotoAction(false) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction false
         photos.save(settings)
-        removeExpired(photos, settings)
+        removeExpired(budgetId, photos, settings)
         true
     }
 }
@@ -62,15 +67,62 @@ internal data class ReceiptPhotoRemoval(
     val total get() = byAge + bySize
 }
 
-/** Removes photos past the time [settings] keep them, then the oldest beyond the storage limit. */
+/** The photos past the time or storage [settings] keep them for at [now], or null when there are none. */
+internal suspend fun ReceiptPhotos.due(
+    settings: ReceiptPhotoSettings,
+    now: Long,
+): ReceiptPhotosDue? =
+    due(
+        addedBefore = (now - settings.keepMonths * MONTH_MILLIS).takeIf { settings.keepMonths > 0 },
+        limitBytes = (settings.limitMegabytes * BYTES_PER_MEGABYTE).takeIf { settings.limitMegabytes > 0 },
+    )
+
+/**
+ * Removes photos past the time [settings] keep them, then the oldest beyond the storage limit. Nothing goes until the
+ * person [allowed] it on this device, nor when so many would go at once that they are asked again.
+ */
 internal suspend fun ReceiptPhotos.removePast(
     settings: ReceiptPhotoSettings,
     now: Long,
-): ReceiptPhotoRemoval =
-    ReceiptPhotoRemoval(
-        byAge = if (settings.keepMonths > 0) removeAddedBefore(now - settings.keepMonths * MONTH_MILLIS) else 0,
-        bySize = if (settings.limitMegabytes > 0) removeOldestBeyond(settings.limitMegabytes * BYTES_PER_MEGABYTE) else 0,
-    )
+    allowed: Boolean,
+): ReceiptPhotoRemoval {
+    val due = due(settings, now)?.takeIf { allowed && !it.unusuallyMany } ?: return ReceiptPhotoRemoval(0, 0)
+    due.keys.forEach { delete(it) }
+    return ReceiptPhotoRemoval(due.byAge.size, due.bySize.size)
+}
+
+/** The photos waiting for the person to keep or remove them, or null when none are. */
+internal fun SessionHost.receiptPhotosWaiting(budgetId: String): Flow<ReceiptPhotosDue?> {
+    val photos = receiptPhotos(budgetId) ?: return flowOf(null)
+    val store = preferencesStore ?: return flowOf(null)
+    val key = receiptPhotoRemovalKey(budgetId)
+    return combine(photos.settings(), photos.attached(), store.observe(listOf(key))) { settings, _, saved ->
+        photos.due(settings, nowEpochMillis())?.takeIf { key !in saved || it.unusuallyMany }
+    }
+}
+
+/** Removes the [shown] photos that are still due, and from now on lets later ones go as the settings say. */
+internal suspend fun SessionHost.removeWaitingReceiptPhotos(
+    budgetId: String,
+    shown: Set<String>,
+): Boolean {
+    if (refuseWriteInReadOnlyMode()) return false
+    return receiptPhotoAction(false) {
+        val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction false
+        val store = preferencesStore ?: return@receiptPhotoAction false
+        val due = photos.due(photos.settings().first(), nowEpochMillis())
+        due?.keys?.filter { it in shown }?.forEach { photos.delete(it) }
+        store.putValue(receiptPhotoRemovalKey(budgetId), "true")
+        true
+    }
+}
+
+/** Turns the age and storage limits off, so no photo is removed. */
+internal suspend fun SessionHost.keepAllReceiptPhotos(budgetId: String): Boolean {
+    val settings = receiptPhotoSettings(budgetId).first()
+    preferencesStore?.remove(receiptPhotoRemovalKey(budgetId))
+    return saveReceiptPhotoSettings(budgetId, settings.copy(keepMonths = 0, limitMegabytes = 0))
+}
 
 /**
  * Removes photos past the time or storage the budget keeps them for, and photos whose transaction was deleted here or on another
@@ -87,11 +139,20 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
     if (readOnly || writeLock.reasonFor(budgetId) != null) return none
     return receiptPhotoAction(none) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
-        val expired = removeExpired(photos, photos.settings().first())
+        val expired = removeExpired(budgetId, photos, photos.settings().first())
         if (repository.countVisibleRecords(budgetId, TRANSACTION_RECORD) == 0L) return@receiptPhotoAction expired
         var earlierIds = emptySet<String>()
         photos.adoptActualIds { keys -> apiClient.addedTransactionIds(budgetId, keys).also { earlierIds = it.keys } }
-        photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) + earlierIds }
+        preferencesStore?.let { store ->
+            val orphans =
+                photos.removeOrphans(
+                    RECEIPT_PHOTO_GRACE_MILLIS,
+                    store.receiptPhotoOrphans(budgetId),
+                    knownKeys = { repository.knownTransactionKeys(budgetId, it) + earlierIds },
+                    deletedKeys = { repository.deletedTransactionKeys(budgetId, it) },
+                )
+            store.saveReceiptPhotoOrphans(budgetId, orphans.firstSeen)
+        }
         expired
     }
 }
