@@ -69,6 +69,8 @@ class StatementSheetImportTest {
                 workbook(
                     listOf("Date", "Payee", "Amount"),
                     listOf(46027, "Fuel", -1.005001),
+                    listOf(46027, "Rounded", 1.2350000001),
+                    listOf(46027, "Rounded debit", -1.2350000001),
                     listOf(46027, "Rate", 13.756),
                     listOf(46027, "Tax", -13.7549),
                     listOf(46027, "Text", "1.234,56"),
@@ -78,7 +80,7 @@ class StatementSheetImportTest {
         val result = parse(file, DOT_COMMA_NUMBER_FORMAT)
 
         // Four decimals and more round as Actual rounds them; three could mean thousands, so the row is left out.
-        assertEquals(listOf(-101L, -1_375L, 123_456L), result.transactions.map { it.amountMinor })
+        assertEquals(listOf(-101L, 124L, -124L, -1_375L, 123_456L), result.transactions.map { it.amountMinor })
         assertEquals(2, result.skippedRows)
     }
 

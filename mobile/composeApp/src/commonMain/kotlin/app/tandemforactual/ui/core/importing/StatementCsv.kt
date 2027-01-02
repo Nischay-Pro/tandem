@@ -97,12 +97,14 @@ internal fun parseCsv(
     return StatementParseResult(transactions, skipped, firstSkippedReason, fileDateOrder)
 }
 
-private val longFraction = Regex("""^-?\d+\.\d{4,9}$""")
+private val longFraction = Regex("""^-?\d+\.\d{4,}$""")
 
 /** A number cell with four or more decimals, such as a formula's result, rounded to the hundredths Actual stores. */
 private fun spreadsheetAmountText(cell: String): String {
     if (!longFraction.matches(cell)) return cell
-    val hundredths = floor(cell.toDouble() * HUNDREDTHS + ROUND_HALF).toLong()
+    val scaled = cell.toDoubleOrNull()?.times(HUNDREDTHS) ?: return cell
+    if (!scaled.isFinite() || abs(scaled) >= Long.MAX_VALUE.toDouble()) return cell
+    val hundredths = floor(scaled + ROUND_HALF).toLong()
     val size = abs(hundredths).toString().padStart(3, '0')
     return (if (hundredths < 0) "-" else "") + size.dropLast(2) + "." + size.takeLast(2)
 }

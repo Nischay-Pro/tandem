@@ -148,4 +148,11 @@ class StatementCamtImportTest {
 
         assertFailsWith<StatementImportParseException> { parse(entries) }
     }
+
+    @Test
+    fun stopsAtMorePaymentsThanAnImportTakes() {
+        val details = (0..MAX_STATEMENT_IMPORT_ROWS + 5).joinToString("") { payment("Payee $it", "1.00") }
+
+        assertFailsWith<StatementImportParseException> { parse(entry(details = details)) }
+    }
 }

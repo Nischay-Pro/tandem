@@ -67,7 +67,10 @@ private fun camtRows(content: String): List<CamtRow> {
         while (rows.size <= MAX_STATEMENT_IMPORT_ROWS) {
             val event = reader.next()
             if (event == XmlReader.Event.DONE) break
-            if (event == XmlReader.Event.START && reader.name == "Ntry") rows += entryRows(XmlNode.read(reader))
+            if (event == XmlReader.Event.START && reader.name == "Ntry") {
+                val remaining = MAX_STATEMENT_IMPORT_ROWS + 1 - rows.size
+                rows += entryRows(XmlNode.read(reader), remaining)
+            }
         }
     } catch (_: XmlFormatException) {
         throw StatementImportParseException(Res.string.accounts_import_damaged)
@@ -75,7 +78,10 @@ private fun camtRows(content: String): List<CamtRow> {
     return rows
 }
 
-private fun entryRows(entry: XmlNode): List<CamtRow> {
+private fun entryRows(
+    entry: XmlNode,
+    maxRows: Int,
+): List<CamtRow> {
     val debit = entry.value("CdtDbtInd") == "DBIT"
     val date = entry.first("ValDt")?.let(::camtDate) ?: entry.first("BookgDt")?.let(::camtDate)
     // Actual sees no payments in an entry that has its details in several blocks.
@@ -89,7 +95,7 @@ private fun entryRows(entry: XmlNode): List<CamtRow> {
     val batch = details.size > 1
     val sign = if (debit) -1 else 1
     return if (batch && details.all { detailAmount(it) != null }) {
-        details.map { CamtRow(date, detailAmount(it)?.times(sign), partyName(it, debit), remittance(it)) }
+        details.take(maxRows).map { CamtRow(date, detailAmount(it)?.times(sign), partyName(it, debit), remittance(it)) }
     } else {
         listOf(wholeEntry(entry, details.singleOrNull(), debit, date))
     }
