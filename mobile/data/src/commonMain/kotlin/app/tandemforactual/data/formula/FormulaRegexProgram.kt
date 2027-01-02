@@ -1,45 +1,51 @@
 package app.tandemforactual.data.formula
 
 internal sealed interface RegexStep {
+    sealed interface Action : RegexStep
+
+    sealed interface Control : Action
+
+    sealed interface Slot : Action
+
     class Read(
         val set: RegexCharSet,
-    ) : RegexStep
+    ) : Action
 
     /** Tries [first], and [second] if that fails. */
     class Fork(
         var first: Int = 0,
         var second: Int = 0,
-    ) : RegexStep
+    ) : Control
 
     class Jump(
         var to: Int = 0,
-    ) : RegexStep
+    ) : Control
 
     class Store(
         val slot: Int,
-    ) : RegexStep
+    ) : Slot
 
     class Clear(
         val slots: IntRange,
-    ) : RegexStep
+    ) : Slot
 
     /** Fails when nothing was read since the position was stored in [slot]. */
     class Moved(
         val slot: Int,
-    ) : RegexStep
+    ) : Action
 
     class Reference(
         val group: Int,
-    ) : RegexStep
+    ) : Action
 
     class Assert(
         val kind: RegexAssert,
-    ) : RegexStep
+    ) : Action
 
     class Look(
         val negative: Boolean,
         var end: Int = 0,
-    ) : RegexStep
+    ) : Action
 
     data object Done : RegexStep
 }

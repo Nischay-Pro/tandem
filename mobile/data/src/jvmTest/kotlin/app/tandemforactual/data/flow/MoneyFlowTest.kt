@@ -70,6 +70,19 @@ class MoneyFlowTest {
     }
 
     @Test
+    fun severalLinksTogetherOpenTheTransactionsBehindThem() {
+        val whole = flow.withLinkEntries()
+        val spent = listOf(FlowLink("hub", "home", 60), FlowLink("hub", "saved", 30))
+
+        val drill = whole.drill(spent, 90)
+        assertEquals(listOf("hub>home", "hub>saved"), drill?.ids)
+        assertEquals("", drill?.name)
+        assertEquals("Spending", whole.drill(spent, 90, name = "Spending")?.name)
+        assertEquals(listOf("hub>home", "hub>saved"), whole.drill(spent, 90, side = FlowEntries::received)?.ids)
+        assertNull(whole.drill(spent, 89))
+    }
+
+    @Test
     fun aTransactionWithoutAnIdOpensNothing() {
         val graph = FlowGraph()
         graph.link(graph.add(pay), graph.add(bank), 5, listOf(FlowEntry(null, 2), FlowEntry("t", 3)))

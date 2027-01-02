@@ -66,14 +66,14 @@ internal class RegexMatcher(
         }
 
         /** Runs [step], moving on to the next one, or says that this way of matching failed. */
-        fun take(step: RegexStep): Boolean {
+        fun take(step: RegexStep.Action): Boolean {
             val next = nextStep(step)
             if (!takeStep(step)) return false
             this.step = next
             return true
         }
 
-        private fun nextStep(step: RegexStep): Int =
+        private fun nextStep(step: RegexStep.Action): Int =
             when (step) {
                 is RegexStep.Fork -> step.first
                 is RegexStep.Jump -> step.to
@@ -81,30 +81,27 @@ internal class RegexMatcher(
                 else -> this.step + 1
             }
 
-        private fun takeStep(step: RegexStep): Boolean =
+        private fun takeStep(step: RegexStep.Action): Boolean =
             when (step) {
                 is RegexStep.Read -> read(step.set)
-                is RegexStep.Fork, is RegexStep.Jump -> controlStep(step)
-                is RegexStep.Store, is RegexStep.Clear -> slotStep(step)
+                is RegexStep.Control -> controlStep(step)
+                is RegexStep.Slot -> slotStep(step)
                 is RegexStep.Moved -> slots[step.slot] != position
                 is RegexStep.Reference -> reference(step.group)
                 is RegexStep.Assert -> holds(step.kind, position)
                 is RegexStep.Look -> look(step)
-                RegexStep.Done -> true
             }
 
-        private fun controlStep(step: RegexStep): Boolean =
+        private fun controlStep(step: RegexStep.Control): Boolean =
             when (step) {
                 is RegexStep.Fork -> true.also { fork(step.second) }
                 is RegexStep.Jump -> true
-                else -> error("Not a control-flow step")
             }
 
-        private fun slotStep(step: RegexStep): Boolean =
+        private fun slotStep(step: RegexStep.Slot): Boolean =
             when (step) {
                 is RegexStep.Store -> true.also { store(step.slot, position) }
                 is RegexStep.Clear -> true.also { step.slots.forEach { store(it, -1) } }
-                else -> error("Not a slot step")
             }
     }
 
@@ -116,9 +113,10 @@ internal class RegexMatcher(
         val attempt = Attempt(from, start, slots)
         while (true) {
             spend(1)
-            val step = program.steps[attempt.step]
-            if (step is RegexStep.Done) return true
-            if (!attempt.take(step) && !attempt.backtrack()) return false
+            when (val step = program.steps[attempt.step]) {
+                is RegexStep.Action -> if (!attempt.take(step) && !attempt.backtrack()) return false
+                RegexStep.Done -> return true
+            }
         }
     }
 
@@ -149,8 +147,7 @@ internal class RegexMatcher(
         a: Char,
         b: Char,
     ): Boolean {
-        if (a == b) return true
-        if (!foldsAlike(a..a) && a.code >= ASCII) throw RegexUnsupportedException()
+        if (a.code >= ASCII && !foldsAlike(a..a)) throw RegexUnsupportedException()
         return RegexCharSet.sameLetter(a, b)
     }
 

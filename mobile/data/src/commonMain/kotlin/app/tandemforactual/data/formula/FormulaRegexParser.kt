@@ -74,8 +74,8 @@ internal class RegexParser(
         if (state.text.length > MAX_PATTERN) state.unsupported()
         val alternatives = alternatives()
         if (state.pos < state.text.length) state.invalid()
-        // A number past the last group is an octal escape in JavaScript, and `\k` without named groups is a letter.
-        if (state.references.any { it > state.groups } || (state.namedReference && state.names.isEmpty())) state.unsupported()
+        // Decimal escapes without a group use legacy meanings this matcher leaves out.
+        if (state.references.any { it > state.groups }) state.unsupported()
         return RegexPattern(alternatives, state.groups, state.names)
     }
 
@@ -152,7 +152,6 @@ private class RegexParserState(
     var groups = 0
     val names = mutableMapOf<String, Int>()
     val references = mutableListOf<Int>()
-    var namedReference = false
 
     fun take(char: Char): Boolean {
         val found = pos < text.length && text[pos] == char
@@ -257,8 +256,7 @@ private class RegexEscapeParser(
         state.pos++
         val match = GROUP_NAME.matchAt(state.text, state.pos) ?: state.unsupported()
         state.pos += match.value.length
-        state.namedReference = true
-        // A reference may come before its group; that is rare enough to leave out.
+        // A reference before its group or without named groups is left out.
         return RegexNode.Backref(state.names[match.groupValues[1]] ?: state.unsupported())
     }
 }
