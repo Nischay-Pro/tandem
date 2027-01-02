@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.ActualTimestamp
 import app.tandemforactual.data.actual.CrdtValue
+import app.tandemforactual.data.actual.HybridLogicalClock
 import app.tandemforactual.data.actual.MerkleTrie
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -68,10 +69,11 @@ internal class PlanningLog(
         recordId: String,
         body: JsonObject,
         deleted: Boolean,
+        moment: Long? = null,
     ) {
         dao.replacement()?.let { replacedBy ->
             val log = PlanningLog(replacedBy, budgetId, historyLimit, now)
-            return log.writeLocked(cipher, recordType, recordId, body, deleted)
+            return log.writeLocked(cipher, recordType, recordId, body, deleted, moment)
         }
         val rows = dao.messagesFor(budgetId, recordId)
         val shared = cells.values(cipher, rows.filter { it.shared })
@@ -79,7 +81,17 @@ internal class PlanningLog(
         if ((deleted || !isPrivate(body)) && local.isNotEmpty()) dao.forgetLocalMessages(budgetId, recordId)
         val changes = fieldChanges(shared, local, body, deleted)
         if (changes.isEmpty() && local.isEmpty()) return
-        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes)
+        send(cipher, recordType, recordId, if (deleted && changes.isEmpty()) forgottenFields(local) else changes, rows, moment)
+    }
+
+    /**
+     * The millisecond for one save of [recordIds], to pass to each of its writes: history and Undo take what shares a
+     * millisecond as one change.
+     */
+    suspend fun momentFor(recordIds: Collection<String>): Long {
+        dao.replacement()?.let { return PlanningLog(it, budgetId, historyLimit, now).momentFor(recordIds) }
+        val held = recordIds.flatMap { dao.messagesFor(budgetId, it) }
+        return momentAfter(cells.clock().first, held, now)
     }
 
     private suspend fun send(
@@ -87,16 +99,24 @@ internal class PlanningLog(
         recordType: String,
         recordId: String,
         changes: List<FieldChange>,
+        held: List<PlanningMessageEntity>,
+        shared: Long?,
     ) {
         val (clock, saved) = cells.clock()
-        val at = now()
-        for (field in changes) {
-            val timestamp = clock.send(at).toString()
+        val replaced = changes.mapNotNull { change -> held.firstOrNull { it.field == change.field && it.shared == change.shared } }
+        val moment = shared ?: momentAfter(clock, replaced, now)
+        val stamps =
+            changes.map {
+                val next = if (clock.timestamp.counter >= ActualTimestamp.MAX_COUNTER) clock.timestamp.millis + 1 else 0L
+                clock.send(maxOf(moment, next)).toString()
+            }
+        // Saved before anything is stored, so a save cut short never lends its millisecond to the next.
+        cells.saveClock(clock, saved?.cursor ?: 0)
+        for ((field, timestamp) in changes.zip(stamps)) {
             val change = PlanningChange(recordType, recordId, field.field, field.value)
             if (field.stored) cells.store(cipher, timestamp, change, field.shared)
             if (recordType !in UNTRACKED) dao.insertHistory(cipher.sealHistory(budgetId, timestamp, change, field.before, field.shared))
         }
-        cells.saveClock(clock, saved?.cursor ?: 0)
         dao.trimHistory(budgetId, historyLimit)
         cells.rebuild(cipher, recordId)
     }
@@ -179,6 +199,20 @@ internal class PlanningLog(
             if (saved == null) cells.saveClock(clock, 0)
             clock.timestamp
         }
+}
+
+/**
+ * After the clock's last millisecond, so no two saves share one, and after every timestamp in [held], so the save wins
+ * even over a clock far ahead. A clock ahead of [now], as after this device's was set back, carries on from where it
+ * is, a millisecond a save.
+ */
+private fun momentAfter(
+    clock: HybridLogicalClock,
+    held: List<PlanningMessageEntity>,
+    now: () -> Long,
+): Long {
+    val replaced = held.maxOfOrNull { ActualTimestamp.parse(it.timestamp)?.millis ?: 0L } ?: 0L
+    return maxOf(now(), maxOf(clock.timestamp.millis, replaced) + 1)
 }
 
 private class FieldChange(

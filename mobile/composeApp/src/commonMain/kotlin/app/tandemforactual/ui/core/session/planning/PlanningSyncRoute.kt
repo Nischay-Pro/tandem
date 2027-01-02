@@ -172,6 +172,7 @@ internal fun folderFailureStatus(error: Exception): PlanningSyncStatus? =
                 error.problem == WebDavProblem.SIGN_IN_REJECTED -> PlanningSyncStatus.FOLDER_REJECTED
                 error.status == HttpStatus.FORBIDDEN -> PlanningSyncStatus.FOLDER_ACCESS_LOST
                 error.status == HttpStatus.NOT_FOUND -> PlanningSyncStatus.FOLDER_MISSING
+                error.status == HttpStatus.INSUFFICIENT_STORAGE -> PlanningSyncStatus.FOLDER_FULL
                 else -> PlanningSyncStatus.WAITING
             }
         }

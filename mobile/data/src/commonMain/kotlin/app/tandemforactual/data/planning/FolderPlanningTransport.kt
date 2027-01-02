@@ -89,7 +89,8 @@ class FolderPlanningTransport(
 
     /**
      * Reads every file other devices added since this device's last read, or the whole folder after a restart or when
-     * this device's own newest file went missing. A file that can't be read yet is skipped and read again next time.
+     * this device's own newest file went missing. A file that can't be read yet, or that arrives after a higher-numbered
+     * one, is read once it can be.
      */
     override suspend fun messages(after: Long): PlanningMessagePage =
         folderLock.withLock {
@@ -102,15 +103,17 @@ class FolderPlanningTransport(
             val own = current.filter { it.device == saved.device }
             val lost = saved.written > 0 && own.none { it.seq == saved.written }
             val fresh = after != saved.cursor || lost
-            val read = if (fresh) mutableMapOf<String, Long>() else saved.read.toMutableMap()
+            val applied = if (fresh) mutableMapOf<String, Set<Long>>() else saved.applied.toMutableMap()
             val cells = if (fresh) mutableMapOf<String, String>() else saved.cells.toMutableMap()
             val messages = mutableListOf<SealedPlanningMessage>()
             for ((device, deviceFiles) in current.groupBy { it.device }) {
-                if (fresh || device != saved.device) read[device] = readDevice(cipher, deviceFiles, read[device] ?: 0L, messages)
+                if (fresh || device != saved.device) {
+                    applied[device] = readDevice(cipher, deviceFiles, applied[device].orEmpty(), messages)
+                }
             }
             messages.forEach { cells.keepNewest(it) }
             val cursor = after + 1
-            val state = saved.copy(written = if (lost) 0 else saved.written, cursor = cursor, read = read, cells = cells)
+            val state = saved.copy(written = if (lost) 0 else saved.written, cursor = cursor, applied = applied, cells = cells)
             save(compact(cipher, state, own))
             val hash = MerkleTrie().insertAll(cells.values.mapNotNull(ActualTimestamp::parse)).hash
             PlanningMessagePage(messages, cursor, hasMore = false, hash = hash)
@@ -130,23 +133,22 @@ class FolderPlanningTransport(
             save(saved.copy(seq = seq, written = seq, cells = cells))
         }
 
-    /** Reads one device's files from its newest snapshot past [from]; returns the number read up to without a gap. */
+    /**
+     * Reads the files of one device not applied yet, snapshots first, and returns the numbers of the listed ones applied
+     * by now. A highest number alone would pass over a file the folder delivers late.
+     */
     private suspend fun readDevice(
         cipher: PlanningCipher,
         deviceFiles: List<FolderFile>,
-        from: Long,
+        applied: Set<Long>,
         into: MutableList<SealedPlanningMessage>,
-    ): Long {
-        val snapshot = deviceFiles.filter { it.snapshot && it.seq > from }.maxByOrNull { it.seq }
-        val start = snapshot?.seq ?: from
-        var reached = from
-        var complete = true
-        for (file in listOfNotNull(snapshot) + deviceFiles.filter { !it.snapshot && it.seq > start }.sortedBy { it.seq }) {
-            val batch = files.open(cipher, file)
-            if (batch == null) complete = false else into += batch
-            if (complete) reached = file.seq
+    ): Set<Long> {
+        val done = mutableSetOf<Long>()
+        for (file in deviceFiles.sortedWith(compareByDescending<FolderFile> { it.snapshot }.thenBy { it.seq })) {
+            if (file.seq !in applied) into += files.open(cipher, file) ?: continue
+            done += file.seq
         }
-        return reached
+        return done
     }
 
     /**
@@ -203,8 +205,8 @@ private data class FolderFile(
 )
 
 /**
- * This device's place in one folder: its own id and newest file number, the read [cursor] it handed out, how far it has
- * read each other device, and each cell's newest timestamp there.
+ * This device's place in one folder: its own id and newest file number, the read [cursor] it handed out, which of each
+ * device's files it has applied, and each cell's newest timestamp there.
  */
 private data class FolderState(
     val device: String,
@@ -212,7 +214,7 @@ private data class FolderState(
     val seq: Long = 0,
     val written: Long = 0,
     val cursor: Long = -1,
-    val read: Map<String, Long> = emptyMap(),
+    val applied: Map<String, Set<Long>> = emptyMap(),
     val cells: Map<String, String> = emptyMap(),
 ) {
     fun encode(): String =
@@ -222,7 +224,9 @@ private data class FolderState(
             put("seq", seq)
             put("written", written)
             put("cursor", cursor)
-            put("read", JsonObject(read.mapValues { JsonPrimitive(it.value) }))
+            // Earlier versions need "read", and start over as a new device without it.
+            put("read", JsonObject(emptyMap()))
+            put("applied", JsonObject(applied.mapValues { entry -> JsonArray(entry.value.map { JsonPrimitive(it) }) }))
             put("cells", JsonObject(cells.mapValues { JsonPrimitive(it.value) }))
         }.toString()
 }
@@ -235,7 +239,14 @@ private fun decodeState(text: String): FolderState {
         body.getValue("seq").jsonPrimitive.long,
         body.getValue("written").jsonPrimitive.long,
         body.getValue("cursor").jsonPrimitive.long,
-        body.getValue("read").jsonObject.mapValues { it.value.jsonPrimitive.long },
+        // State from an earlier version has none, so the listed files are read once more.
+        body["applied"]
+            ?.jsonObject
+            ?.mapValues { entry ->
+                entry.value.jsonArray
+                    .map { it.jsonPrimitive.long }
+                    .toSet()
+            }.orEmpty(),
         body.getValue("cells").jsonObject.mapValues { it.value.jsonPrimitive.content },
     )
 }

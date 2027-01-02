@@ -65,6 +65,8 @@ class PlanningResetUnsupportedException : IllegalStateException("This server can
 data class PlanningSyncResult(
     val uploaded: Int,
     val downloaded: Int,
+    /** Why a change is still waiting to go up, when sending it failed. */
+    val refused: Exception? = null,
 )
 
 /**
@@ -227,6 +229,7 @@ class PlanningSync(
 
     suspend fun sync(cipher: PlanningCipher): PlanningSyncResult {
         val sending = writeLock.reasonFor(budgetId) == null
+        exchange.refused = null
         var uploaded = if (sending) exchange.upload(cipher) else 0
         val (received, hash) = exchange.download(cipher)
         var downloaded = received
@@ -235,7 +238,7 @@ class PlanningSync(
             uploaded += exchange.upload(cipher)
             downloaded += exchange.download(cipher).first
         }
-        return PlanningSyncResult(uploaded, downloaded)
+        return PlanningSyncResult(uploaded, downloaded, exchange.refused)
     }
 }
 

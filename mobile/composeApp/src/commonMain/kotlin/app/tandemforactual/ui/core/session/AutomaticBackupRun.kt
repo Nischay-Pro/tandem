@@ -323,7 +323,7 @@ internal suspend fun deliver(
                             delete(name)
                             throw BackupProblemException(BackupProblem.CHECK)
                         }
-                        AutomaticBackups.toDelete(names(), budget.id, settings.keep).forEach(::delete)
+                        AutomaticBackups.toDelete(names(), budget.id, settings.keep, name).forEach(::delete)
                     }
                     platform.progress(PROGRESS_SAVED)
                 }

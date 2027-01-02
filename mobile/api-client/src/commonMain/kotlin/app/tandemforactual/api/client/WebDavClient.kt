@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.planning.PlanningFolder
+import app.tandemforactual.data.planning.PlanningTransportException
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.HttpRequestBuilder
@@ -39,7 +40,7 @@ enum class WebDavProblem {
 class WebDavException(
     val status: Int?,
     val problem: WebDavProblem,
-) : IllegalStateException("WebDAV ${problem.name.lowercase()} failed" + (status?.let { " with HTTP $it" } ?: ""))
+) : PlanningTransportException("WebDAV ${problem.name.lowercase()} failed" + (status?.let { " with HTTP $it" } ?: ""))
 
 /**
  * A folder on a WebDAV server, such as Nextcloud, ownCloud or a NAS, where automatic backups are copied and planning

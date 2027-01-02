@@ -10,6 +10,10 @@ import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
 
 /** A shared folder in memory, which can list files that are gone and let another device write right after this one. */
 internal class MemoryFolder : PlanningFolder {
@@ -341,5 +345,69 @@ class FolderPlanningSyncTest {
             // Next sync must not create another snapshot when old batches couldn't be deleted.
             sync.sync(PlanningCipher(phone.key))
             assertEquals(1, folder.named(".snapshot").size)
+        }
+
+    @Test
+    fun aBatchDeliveredAfterALaterOneIsStillRead() =
+        folderDevices(2) { folder, (phone, tablet) ->
+            phone.store.save(SavingsGoal("a", "Car", 1_000, "USD"))
+            phone.sync()
+            val first = folder.named(".batch").single()
+            val held = folder.files.getValue(first)
+            phone.store.save(SavingsGoal("b", "Bike", 500, "USD"))
+            phone.sync()
+            folder.files.remove(first)
+
+            tablet.sync()
+            assertEquals(listOf("b"), tablet.goals().map { it.id })
+            folder.files[first] = held
+            tablet.sync()
+            assertEquals(listOf("a", "b"), tablet.goals().map { it.id })
+        }
+
+    @Test
+    fun aSnapshotDeliveredAfterALaterBatchIsStillRead() =
+        folderDevices(2) { folder, (phone, tablet) ->
+            repeat(9) { round ->
+                phone.store.save(SavingsGoal("g$round", "Goal", 1_000, "USD"))
+                phone.sync()
+            }
+            val snapshot = folder.named(".snapshot").single()
+            val held = folder.files.remove(snapshot)!!
+
+            tablet.sync()
+            assertEquals(listOf("g8"), tablet.goals().map { it.id })
+            folder.files[snapshot] = held
+            tablet.sync()
+            assertEquals((0..8).map { "g$it" }, tablet.goals().map { it.id })
+        }
+
+    @Test
+    fun stateSavedByAnEarlierVersionKeepsTheDeviceAndReadsWhatWasPassedOver() =
+        folderDevices(2) { folder, (phone, tablet) ->
+            phone.store.save(SavingsGoal("a", "Car", 1_000, "USD"))
+            phone.sync()
+            val first = folder.named(".batch").single()
+            phone.store.save(SavingsGoal("b", "Bike", 500, "USD"))
+            phone.sync()
+            val held = folder.files.remove(first)!!
+            tablet.sync()
+            folder.files[first] = held
+
+            // As an earlier version left it: only the highest number read from each device.
+            val saved = Json.parseToJsonElement(tablet.memory.value!!).jsonObject
+            val phoneId =
+                saved
+                    .getValue("applied")
+                    .jsonObject.keys
+                    .single()
+            val earlier = JsonObject(saved - "applied" + ("read" to JsonObject(mapOf(phoneId to JsonPrimitive(2)))))
+            tablet.memory.value = earlier.toString()
+            tablet.sync()
+
+            assertEquals(listOf("a", "b"), tablet.goals().map { it.id })
+            val now = Json.parseToJsonElement(tablet.memory.value!!).jsonObject
+            assertEquals(saved.getValue("device"), now.getValue("device"))
+            assertEquals(JsonObject(emptyMap()), now.getValue("read"))
         }
 }

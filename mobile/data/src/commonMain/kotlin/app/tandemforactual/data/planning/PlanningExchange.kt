@@ -1,7 +1,5 @@
 package app.tandemforactual.data.planning
 
-import kotlinx.coroutines.CancellationException
-
 private const val MAX_PAGES = 10_000
 private const val MAX_BATCH = 200
 private const val MAX_BATCH_BYTES = 120_000
@@ -12,6 +10,9 @@ internal class PlanningExchange(
     private val transport: PlanningTransport,
     private val log: PlanningLog,
 ) {
+    /** Why a message sent on its own didn't go, so one still waiting is never reported as synced. */
+    var refused: Exception? = null
+
     /**
      * Sends pending messages in batches. A batch the service refuses goes one message at a time, so one it won't take
      * stays queued for next time without holding back the rest.
@@ -35,9 +36,8 @@ internal class PlanningExchange(
     private suspend fun send(batch: List<PlanningMessageEntity>): Boolean {
         try {
             transport.send(batch.map { it.sealed() })
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
+        } catch (error: PlanningTransportException) {
+            if (batch.size == 1) refused = error
             return false
         }
         batch.forEach { dao.markSent(budgetId, it.cell, it.timestamp) }

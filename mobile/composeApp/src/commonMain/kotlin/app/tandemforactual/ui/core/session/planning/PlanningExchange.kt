@@ -51,7 +51,7 @@ internal suspend fun exchangePlanning(
     val shared = agreeOnKey(keyring, sync, budgetId, local, budgetSecret, server)
     if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
     keepSharedKeyWrapped(keyring, sync, budgetId, shared, budgetSecret, server)
-    sync.sync(PlanningCipher(shared))
+    sync.sync(PlanningCipher(shared)).refused?.let { throw it }
 }
 
 /** The server's answer, asked for at most once in an exchange and only when it matters. */

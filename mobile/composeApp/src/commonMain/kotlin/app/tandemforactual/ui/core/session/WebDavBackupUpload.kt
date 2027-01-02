@@ -96,7 +96,7 @@ private suspend fun uploadTo(
             client().use { dav ->
                 dav.check()
                 AutomaticBackups.saveCompletely(upload.name, { dav.upload(it, bytes) }, dav::move, dav::delete)
-                AutomaticBackups.toDelete(dav.list(), upload.budgetId, keep).forEach { dav.delete(it) }
+                AutomaticBackups.toDelete(dav.list(), upload.budgetId, keep, upload.name).forEach { dav.delete(it) }
             }
             null
         }) { BackupProblem.WEBDAV }

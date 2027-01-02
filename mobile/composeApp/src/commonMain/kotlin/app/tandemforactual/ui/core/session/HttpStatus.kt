@@ -11,6 +11,7 @@ internal object HttpStatus {
     const val UNPROCESSABLE_CONTENT = 422
     const val TOO_EARLY = 425
     const val TOO_MANY_REQUESTS = 429
+    const val INSUFFICIENT_STORAGE = 507
     val SUCCESS_OR_REDIRECT = 200..399
     val SERVER_ERROR = 500..599
 }

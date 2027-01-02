@@ -151,12 +151,13 @@ suspend fun PlanningStore.putAll(
         // A replaced copy would pass the writes on to another database, from inside this one's write.
         dao.requireNotReplaced()
         database.inOneWrite {
+            val moment = log.momentFor(records.map { it.first })
             records.forEachIndexed { index, (recordId, recordType, body) ->
                 val photo = photoFiles[recordId].takeIf { recordType == ReceiptPhotos.TYPE }
                 if (photo != null) {
-                    writePhoto(recordId, body, photo)
+                    writePhoto(recordId, body, photo, moment)
                 } else {
-                    log.writeLocked(cipher, recordType, recordId, body, deleted = false)
+                    log.writeLocked(cipher, recordType, recordId, body, deleted = false, moment)
                 }
                 saved(index + 1)
             }
@@ -169,10 +170,11 @@ private suspend fun PlanningStore.writePhoto(
     recordId: String,
     body: JsonObject,
     path: String,
+    moment: Long,
 ) {
     val jpeg = restoredPhoto(path) ?: return
     ReceiptPhotos.partsOf(recordId, body, jpeg).forEach { (id, part) ->
-        log.writeLocked(cipher, ReceiptPhotos.PART_TYPE, id, part, deleted = false)
+        log.writeLocked(cipher, ReceiptPhotos.PART_TYPE, id, part, deleted = false, moment)
     }
-    log.writeLocked(cipher, ReceiptPhotos.TYPE, recordId, body, deleted = false)
+    log.writeLocked(cipher, ReceiptPhotos.TYPE, recordId, body, deleted = false, moment)
 }

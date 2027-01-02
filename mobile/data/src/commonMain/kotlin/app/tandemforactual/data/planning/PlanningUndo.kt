@@ -67,7 +67,9 @@ internal class PlanningUndo(
         entries: List<PlanningHistoryEntity>,
     ): UndoResult {
         var result = UndoResult(0, 0)
-        for ((recordId, written) in entries.mapNotNull(cipher::openHistory).groupBy { it.entry.recordId }) {
+        val undone = entries.mapNotNull(cipher::openHistory).groupBy { it.entry.recordId }
+        val moment = log.momentFor(undone.keys)
+        for ((recordId, written) in undone) {
             val rows = dao.messagesFor(budgetId, recordId)
             val now = cells.values(cipher, rows.filter { !it.shared }.ifEmpty { rows })
             if (!isLive(now) && written.none { it.entry.field == TOMBSTONE }) {
@@ -80,7 +82,7 @@ internal class PlanningUndo(
             val kept = groups.filter { writes -> forgotten || writes.last().entry.isNewestIn(rows) }
             kept.forEach { writes -> restore[writes.last().entry.field] = writes.first().before }
             result = result.copy(reverted = result.reverted + kept.size, skipped = result.skipped + groups.size - kept.size)
-            if (restore.isNotEmpty()) write(cipher, written.first().entry.recordType, recordId, now + restore)
+            if (restore.isNotEmpty()) write(cipher, written.first().entry.recordType, recordId, now + restore, moment)
         }
         return result
     }
@@ -93,10 +95,11 @@ internal class PlanningUndo(
         recordType: String,
         recordId: String,
         fields: Map<String, CrdtValue>,
+        moment: Long,
     ) {
         val body = cells.recordBody(fields)
         val tombstone = fields[TOMBSTONE]
         val deleted = body.isEmpty() || tombstone == CrdtValue.Null || tombstone == CrdtValue.Number(1.0)
-        log.writeLocked(cipher, recordType, recordId, body, deleted)
+        log.writeLocked(cipher, recordType, recordId, body, deleted, moment)
     }
 }
