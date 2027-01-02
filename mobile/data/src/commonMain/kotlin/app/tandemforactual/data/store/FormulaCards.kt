@@ -15,7 +15,6 @@ import app.tandemforactual.data.queued.IS_PARENT_FIELD
 import app.tandemforactual.data.queued.WaitingEdits
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -24,8 +23,6 @@ import kotlinx.serialization.json.doubleOrNull
 
 internal const val FORMULA_CARD = "formula-card"
 private const val DEFAULT_FONT_SIZE = 32.0
-private const val MIN_FONT_SIZE = 8.0
-private const val MAX_FONT_SIZE = 128.0
 
 private val FORMULA_RECORD_TYPES = listOf("category", "category-group", "payee", "account", ACCOUNT_GROUP_RECORD)
 
@@ -48,20 +45,21 @@ data class FormulaCardResult(
 internal fun formulaCardMeta(meta: JsonObject?): FormulaCardMeta {
     fun text(key: String) = (meta?.get(key) as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)
 
-    val static = text("fontSizeMode") == "static"
     return FormulaCardMeta(
         name = text("name").orEmpty(),
         formula = text("formula") ?: "=SUM(1, 2, 3)",
         colorFormula = text("colorFormula").orEmpty(),
         showTitle = (meta?.get("showTitle") as? JsonPrimitive)?.booleanOrNull ?: true,
-        staticFontSize = if (static) staticFontSize(meta?.get("staticFontSize")) else null,
+        staticFontSize = staticFontSize(meta),
         queries = meta?.get("queries") as? JsonObject,
     )
 }
 
-private fun staticFontSize(saved: JsonElement?): Double {
-    val size = (saved as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 } ?: return DEFAULT_FONT_SIZE
-    return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
+/** The number size a card fixes, or null when it leaves the size to fit. */
+internal fun staticFontSize(meta: JsonObject?): Double? {
+    if ((meta?.get("fontSizeMode") as? JsonPrimitive)?.contentOrNull != "static") return null
+    val size = (meta["staticFontSize"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 } ?: return DEFAULT_FONT_SIZE
+    return size
 }
 
 /** [formulaBudget], read off the main thread. */

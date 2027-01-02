@@ -82,7 +82,7 @@ internal val reportsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
                             state.selectedReportKindName = kind.name
                             navigation.open(AppRoute.REPORT_DETAIL)
                         },
-                        onOpenActivity = { filters, window -> openReportFlowActivity(state, navigation, filters, window) },
+                        onOpenActivity = { drill -> openReportFlowActivity(state, navigation, drill) },
                     )
                 }
             },
@@ -92,7 +92,7 @@ internal val reportsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
                     MoneyFlowScreen(
                         state,
                         mobileSession,
-                        onOpenActivity = { filters, window -> openReportFlowActivity(state, navigation, filters, window) },
+                        onOpenActivity = { drill -> openReportFlowActivity(state, navigation, drill) },
                         onChooseBudget = { navigation.open(AppRoute.SWITCH_BUDGET) },
                     )
                 }

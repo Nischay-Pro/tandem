@@ -14,6 +14,15 @@ class FormulaCardDraftsTest {
     private fun meta(json: String) = formulaCardMeta(Json.parseToJsonElement(json) as JsonObject)
 
     @Test
+    fun aLiveRangeIsEditedAsTheDaysItCoversToday() {
+        val saved = newFormulaQuery("food", "2026-01-10").withDates("2026-01-15", "2026-03-02")
+
+        assertEquals("2027-01-01" to "2027-03-31", saved.datesOn("2027-03-05"))
+        assertEquals("2026-01-15" to "2026-03-02", saved.withMode(FormulaTimeFrameMode.STATIC, "2027-03-05").datesOn("2027-03-05"))
+        assertEquals(null to null, FormulaQuery("bare", JsonObject(emptyMap())).datesOn("2027-03-05"))
+    }
+
+    @Test
     fun newQueriesMatchActualsQueryManager() {
         val query = newFormulaQuery(" food ", "2026-11-21")
         assertEquals("food", query.name)

@@ -201,15 +201,23 @@ internal class ReportNames(
     private val tags: Map<String, String> = emptyMap(),
 ) {
     /** What [kind] can pick from, by id, in name order. */
-    fun options(kind: ReportFilterKind): List<Pair<String, String>> =
-        when (kind) {
-            ReportFilterKind.ACCOUNTS -> records.accounts
-            ReportFilterKind.CATEGORIES -> records.categories
-            ReportFilterKind.PAYEES -> records.payees
-            ReportFilterKind.TAGS -> tags.mapValues { "#${it.value}" }
-        }.entries
-            .sortedBy { it.value.lowercase() }
-            .map { it.key to it.value }
+    fun options(
+        kind: ReportFilterKind,
+        selected: List<String> = emptyList(),
+    ): List<Pair<String, String>> {
+        val existing =
+            when (kind) {
+                ReportFilterKind.ACCOUNTS -> records.accounts
+                ReportFilterKind.CATEGORIES -> records.categories
+                ReportFilterKind.PAYEES -> records.payees
+                ReportFilterKind.TAGS -> tags.mapValues { "#${it.value}" }
+            }
+        // Picks whose record was deleted are listed too, as in Actual 27.1, so they can be seen and removed.
+        // A tag missing here may only be hidden, and has no name to show.
+        val gone = if (kind == ReportFilterKind.TAGS) emptyList() else selected.distinct().filterNot { it in existing }
+        val deleted = gone.map { it to picked(kind, it) }
+        return existing.entries.sortedBy { it.value.lowercase() }.map { it.key to it.value } + deleted
+    }
 
     /** The name of [id], one of [kind]'s picks. */
     fun picked(

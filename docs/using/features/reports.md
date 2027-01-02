@@ -131,14 +131,13 @@ It counts money the same way as the built-in reports (see [What the built-in rep
 
 Every node shows its name and amount. Labels for the first column sit to the left of the chart, labels for the last column to the right, and the rest sit above their nodes, so no label covers a band.
 
-Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. **Other** lists what it includes. Tap **View transactions** to open the matching transactions for the same period in Activity:
+Tap a node or a band to see its amount and its share of the total. Tap it again to clear it. **Other** lists what it includes. Tap **View transactions** to open exactly the transactions that add up to that amount in Activity, including the parts of split transactions:
 
-- A payee, category, category group or account opens its transactions. A category group includes every category in it, and the parts of split transactions.
-- **Other** opens the transactions of everything it includes, when they are all payees, categories, groups or accounts. An **Other** that holds **No payee** or **Uncategorized** has no list to open.
-- **Income** opens your income for the period: money in income categories plus uncategorized deposits that aren't transfers.
-- A band opens the transactions that match both of its ends.
+- A payee, category or group opens the transactions the chart counted for it. **Other** opens those of everything it includes.
+- **Income** opens your income for the period. When you spent more than you earned, its node also holds **Overspent**, so use **Income** above the chart.
+- A band opens the transactions it carries.
 
-Tap **Income** or **Spent** in the totals above the chart to open those transactions too. **Spent** opens every transaction in your spending categories, refunds included. **Saved** and **Overspent** aren't transactions, so they have nothing to open.
+Tap **Income** or **Spent** in the totals above the chart to open those transactions too. **Saved** and **Overspent** aren't transactions, so they have nothing to open. With several currencies, the chart adds up converted amounts, while Activity shows each transaction in its account's currency.
 
 The chart fits the width of the screen. With very large text it can be wider than the screen, so swipe sideways to see all of it. Every node and band can also be read and picked with a screen reader. With [Privacy Mode](../security/privacy-mode.md) on, amounts are hidden, and **Hide names too** hides payee and category names.
 
@@ -163,6 +162,7 @@ The custom reports builder has these controls. They match the options of Actual'
 - **Interval**: **Daily**, **Weekly**, **Monthly**, **Quarterly** or **Yearly**. In **Time** mode, and grouped by **Interval**, the report splits each group's total into one period for each interval. Each interval offers the periods Actual pairs it with, and picking one moves a period it doesn't offer to Actual's default for it. **Quarterly** needs Actual 26.12 or later, so it isn't offered on Actual 26.11. A saved quarterly report opened on Actual 26.11 shows no figures, as Actual 26.11 can't run it, and asks you to pick another interval.
 - **Sort by**: **Descending** (the default, largest first), **Ascending**, **Name** or **Budget**, which keeps the budget's own order of categories and groups. As in Actual, it's hidden for the **Area**, **Stacked bar** and **Line** graphs, and grouped by **Interval** for every graph but **Table**. **Table** in **Total** mode starts on **Budget**.
 - **Accounts**, **Categories** and **Payees**: tap one to pick which ones the report includes. With none picked, the row says **All accounts**, **All categories** or **All payees**, and everything is included. **Budgeted** shows only **Categories**, and keeps your account and payee picks for later. Grouped by tag, **Tags** picks which tags make up the rows.
+- A saved report can pick an account, category or payee that has since been deleted. The filter lists it as deleted, so you can untick it.
 - **Match**: shown once two kinds of filter are set, counting the account and payee filters **Budgeted** keeps while it hides them. **All filters** counts money that matches every filter, **Any filter** money that matches at least one.
 - **Show empty rows** (off by default) lists groups with nothing in the period too.
 - **Show off-budget accounts** (off by default), **Show hidden categories** (on by default) and **Show uncategorized** (on by default) work as in Actual.
@@ -263,14 +263,14 @@ Sankey cards come from Actual's dashboards. Create and edit them in Actual. Tand
 - Under the title, the card shows its months and whether it shows spending or budgeting.
 - Like Actual, the card counts whole months, even when its period starts or ends partway through one. The months stay within the ones that have transactions: a period after your latest transaction shows that transaction's month, and one before your first transaction shows the first one. **All time** runs to your latest transaction's month when that's after this one.
 - **Spent** cards leave out uncategorized transactions, as Actual does. From Actual 27.1 they also leave out off-budget accounts; before it they count every account. Tandem follows the Actual release your server runs. From Actual 26.12, spending and refunds are added up per payee, so a refund from another payee shows as its own band, and grouped accounts net each category and payee across accounts. On Actual 26.11, each category is added up per account, refunds netted, and grouped accounts keep each account's own total.
-- With **Show transfers** on and accounts kept apart, transfers between on-budget accounts show as bands from one account to the next, as in Actual. An account that money is transferred into sits in a column after the account it came from. On Actual 26.11, transfers are netted between each pair of accounts. From Actual 26.12, transfers that go round in a circle cancel out first. Tapping a transfer band shows its amount but has no **View transactions**.
+- With **Show transfers** on and accounts kept apart, transfers between on-budget accounts show as bands from one account to the next, as in Actual. An account that money is transferred into sits in a column after the account it came from. On Actual 26.11, transfers are netted between each pair of accounts. From Actual 26.12, transfers that go round in a circle cancel out first. A transfer band has **View transactions** when the transfers between its two accounts add up to it, which they don't when a circle of three or more accounts was cancelled out.
 - On Actual 26.11, a card whose transfers go round in a circle, such as from Checking to Savings to Card and back to Checking, can't be drawn in Actual. Tandem draws the rest of the card without those transfers and says so on the card.
 - A reversed income takes the name of its payee, or of its category when it has none. On Actual 26.11, a category's refunds are named after a payee in the same way. When several payees could give the name, Tandem picks the one Actual's query returns first: the earliest, and on the same day the one entered first. From Actual 27.1, a reversed income with several such names takes its category's name, and income without a payee is drawn as coming from **(No payee)**.
 - From Actual 27.1, a card groups nodes under its **Group below** share of their column, 1% unless the card says otherwise, into one **Other** per column when there are two or more; accounts are never grouped by share. A card saved with **No percentage grouping**, or with Actual 26.12's **Show up to: All**, groups none this way. A column with more than eight nodes then gives up its smallest, and **Other** sits at the bottom of its column. Each version of Actual keeps reading its own setting, so a card saved on 26.12 and one saved on 27.1 work on both.
 - Before Actual 27.1, a column keeps the card's **Show up to** number of nodes, at most eight, and Tandem also groups very thin ones into **Other** on the dashboard.
 - With percentages on, each node shows its share of its column, worked out as Actual does before the card leaves out any columns. A node in the first column counts what flows out of it, and any other node what flows into it. From Actual 26.12, a node nothing flows into counts what flows out of it instead, and accounts share one total even when transfers put them in different columns. On Actual 26.11, a node nothing flows into outside the first column shows 0%, as it does in Actual. From Actual 27.1, an income category counts what it pays into accounts and an account the larger of what flows in and out.
 
-Tap a node or band to see its amount and share, and **View transactions** for its payee, category, category group, account or **Other**, as in [Money flow](#money-flow). From Actual 27.1, an **Other** that includes **(No payee)** opens the other payees' transactions, as in Actual. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
+Tap a node or band to see its amount and share, and **View transactions** for the transactions that add up to it, as in [Money flow](#money-flow). An account shows its money **In**, **Out** and **Net**, as in Actual 27.1, also counting the columns the card leaves out. Tap **In** or **Out** to open those transactions. A **Budgeted** card only has transactions for the money received. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual."
 
 Before Actual 27.1, Tandem, like Actual, shows Sankey cards only while the **Sankey report** feature is on. See [Experimental cards](#experimental-cards).
 
@@ -284,7 +284,7 @@ Summary cards come from Actual's dashboards. Create and edit them in Actual. Tan
 - **Average per transaction** divides it by the number of matching transactions.
 - **Percentage** divides it by the total of the card's second set of filters, over the same period or over all time.
 
-Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too.
+Under the title, the card shows its months. The number shows without a sign: green when it's positive, red when it's negative and grey when it's zero. When amounts are hidden, the number is hidden too. If you gave the card a fixed number size in Actual, Tandem uses it and only makes the number smaller when it wouldn't fit on one line. Otherwise all summary numbers have the same size.
 
 Amounts in accounts with another currency are converted at the rate on each transaction's date. Amounts without a rate are left out, and the card says which currencies need one. A card with a filter Tandem can't apply yet says "This card uses a filter Tandem can’t apply yet. See it in Actual." A percentage with nothing to divide by says **No data for this period**.
 
@@ -363,7 +363,7 @@ Formula cards come from Actual's dashboards. Tandem works out each result on you
 3. Give the card a **Name**, or leave it empty for Actual's default title.
 4. Write the **Formula**. It starts with `=`, like a spreadsheet formula. Tap a function under it, such as `SUM` or `QUERY`, to add it where the cursor is.
 5. **Preview** shows the result as the card will, and updates as you type.
-6. Under **Queries**, add the named queries the formula reads. Type a name and tap **Add query**. Each query starts with no filters and a **Live range** from the first of this month to today, as in Actual. Pick its time frame: **Live range**, **Fixed dates**, **All time**, **Last month**, **Last year**, **Year to date**, **Last year to date**, **This quarter** or **Last quarter**. For a live range or fixed dates, choose the **Start** and **End**. Tap `QUERY("name")` or `QUERY_COUNT("name")` under a query to use it in the formula.
+6. Under **Queries**, add the named queries the formula reads. Type a name and tap **Add query**. Each query starts with no filters and a **Live range** from the first of this month to today, as in Actual. Pick its time frame: **Live range**, **Fixed dates**, **All time**, **Last month**, **Last year**, **Year to date**, **Last year to date**, **This quarter** or **Last quarter**. For a live range or fixed dates, choose the **Start** and **End**. A live range shows the dates it covers today. Tap `QUERY("name")` or `QUERY_COUNT("name")` under a query to use it in the formula.
 7. Tap **Save**.
 
 Tandem saves the card in Actual's own format, so Actual shows the same card. A new card goes after the last card on the dashboard, 4 columns wide and 2 rows high, where Actual puts a card you add there. Settings Tandem doesn't edit stay as they were, such as the colour formula, text size and title setting. A query's filters are set in Actual. Tandem keeps them and shows how many there are, and you can choose whether a query with more than one filter must **Match all filters** or **Match any filter**.
@@ -374,12 +374,13 @@ Tandem can calculate:
 
 - The card's named queries with `QUERY`, `QUERY_COUNT` and `BALANCE_OF`, plus `BUDGET_QUERY`, `QUERY_EXTRACT_TIMEFRAME_START`, `QUERY_EXTRACT_TIMEFRAME_END`, `QUERY_EXTRACT_CATEGORIES` and `INTEGER_TO_AMOUNT`. As in Actual, `BUDGET_QUERY` reads an income category's spent amount as what it received, and counts its budgeted amount, balance and goal as 0, in tracking budgets too. Its `goal` adds up the goal that each category's templates set for each month.
 - Common spreadsheet functions: `SUM`, `PRODUCT`, `MIN`, `MAX`, `AVERAGE`, `ABS`, `SQRT`, `POWER`, `MOD`, `SIGN`, `INT`, `PI`, `ROUND`, `ROUNDUP`, `ROUNDDOWN`, `TRUNC`, `IF`, `IFERROR`, `AND`, `OR`, `NOT`, `TRUE`, `FALSE`, `CONCATENATE`, `LEN`, `UPPER`, `LOWER`, `TRIM`, `LEFT`, `RIGHT`, `FIXED`, `FORMATNUMBER` and `FORMATCURRENCY`.
+- `REGEXMATCH`, `REGEXEXTRACT` and `REGEXREPLACE`, with a server on Actual 27.1 or newer. Tandem leaves the result to Actual rather than guess when a pattern uses something it doesn't support, such as look-behind or the `u` flag, takes too long, or when `REGEXEXTRACT` finds a list that goes anywhere but `CONCATENATE`.
 
 A number shows as money in the budget's currency. The card keeps the title setting, text size and colour chosen in Actual.
 
 When a card can't show a result, it says why:
 
-- "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date, finance or `REGEX` functions.
+- "This formula uses ..., which Tandem can’t calculate yet. See the result in Actual." for a function Tandem doesn't support, such as date or finance functions.
 - "This card uses a filter Tandem can’t apply yet. See it in Actual." when a query it reads has a filter Tandem doesn't know, such as one a newer Actual added.
 - "Formula error: ..." when the formula can't be worked out.
 - "Formula must start with =" when it doesn't.

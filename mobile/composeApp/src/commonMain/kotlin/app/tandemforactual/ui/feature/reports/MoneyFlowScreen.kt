@@ -29,8 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.flow.CashFlowSource
-import app.tandemforactual.data.flow.FlowFilter
-import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.flow.FlowDrill
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowNodeKind
 import app.tandemforactual.data.flow.MoneyFlow
@@ -91,7 +90,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun MoneyFlowScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
-    onOpenActivity: (List<FlowFilter>, ReportWindow) -> Unit,
+    onOpenActivity: (FlowDrill) -> Unit,
     onChooseBudget: () -> Unit,
 ) {
     val periodMode = ReportPeriodMode.entries.firstOrNull { it.name == state.reportsPeriodMode } ?: ReportPeriodMode.MONTH
@@ -125,7 +124,7 @@ internal fun MoneyFlowScreen(
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) {
         item(key = "money-flow-period") { ReportsPeriodItem(state, mobileSession.budgetMonthIds, periodMode, rangePreset) }
         item(key = "money-flow-chart") {
-            MoneyFlowCard(state, mobileSession, window, source, { source = it }) { filters -> onOpenActivity(filters, window) }
+            MoneyFlowCard(state, mobileSession, window, source, { source = it }, onOpenActivity)
         }
     }
 }
@@ -137,7 +136,7 @@ private fun MoneyFlowCard(
     window: ReportWindow,
     source: CashFlowSource,
     onSource: (CashFlowSource) -> Unit,
-    onOpen: (List<FlowFilter>) -> Unit,
+    onOpen: (FlowDrill) -> Unit,
 ) {
     SurfaceCard {
         BoxWithConstraints(Modifier.padding(TandemSpacing.large)) {
@@ -201,7 +200,7 @@ private fun rememberCashFlow(
 private fun MoneyFlowContent(
     flow: MoneyFlow,
     format: MoneyFlowFormat,
-    onOpen: (List<FlowFilter>) -> Unit,
+    onOpen: (FlowDrill) -> Unit,
 ) {
     val shown = remember(flow) { foldThinNodes(flow, THIN_NODE_SHARE, perGroup = true) }
     var selection by remember(shown) { mutableStateOf<FlowHit?>(null) }
@@ -218,13 +217,17 @@ private fun MoneyFlowContent(
 internal fun MoneyFlowTotals(
     flow: MoneyFlow,
     format: MoneyFlowFormat,
-    onOpen: (List<FlowFilter>) -> Unit,
+    onOpen: (FlowDrill) -> Unit,
 ) {
     val hub = flow.nodes.firstOrNull { it.kind == FlowNodeKind.INCOME }?.id
     val overspent = flow.links.filter { flow.node(it.from)?.kind == FlowNodeKind.OVERSPENT }.sumOf { it.amount }
     val saved = flow.links.filter { flow.node(it.to)?.kind == FlowNodeKind.SAVED }.sumOf { it.amount }
-    val income = flow.links.filter { it.to == hub }.sumOf { it.amount } - overspent
-    val spent = flow.links.filter { it.from == hub }.sumOf { it.amount } - saved
+    val earnedLinks = flow.links.filter { it.to == hub && flow.node(it.from)?.kind != FlowNodeKind.OVERSPENT }
+    val spentLinks = flow.links.filter { it.from == hub && flow.node(it.to)?.kind != FlowNodeKind.SAVED }
+    val income = earnedLinks.sumOf { it.amount }
+    val spent = spentLinks.sumOf { it.amount }
+    val earnedDrill = flow.drill(earnedLinks, income)
+    val spentDrill = flow.drill(spentLinks, spent)
     val palette = tandemPalette
     val short = overspent > 0L
     val incomeLabel = stringResource(Res.string.money_flow_node_income)
@@ -233,14 +236,10 @@ internal fun MoneyFlowTotals(
     SideBySideOrStacked(
         listOf(
             { box ->
-                MoneyFlowTotal(incomeLabel, income, format, palette.text, box) {
-                    onOpen(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")))
-                }
+                MoneyFlowTotal(incomeLabel, income, format, palette.text, box, earnedDrill?.let { { onOpen(it) } })
             },
             { box ->
-                MoneyFlowTotal(spentLabel, spent, format, palette.text, box) {
-                    onOpen(listOf(FlowFilter(FlowFilterField.SPENDING, emptyList(), "")))
-                }
+                MoneyFlowTotal(spentLabel, spent, format, palette.text, box, spentDrill?.let { { onOpen(it) } })
             },
             { box ->
                 MoneyFlowTotal(
@@ -257,7 +256,7 @@ internal fun MoneyFlowTotals(
 }
 
 @Composable
-private fun MoneyFlowTotal(
+internal fun MoneyFlowTotal(
     label: String,
     amount: Long,
     format: MoneyFlowFormat,

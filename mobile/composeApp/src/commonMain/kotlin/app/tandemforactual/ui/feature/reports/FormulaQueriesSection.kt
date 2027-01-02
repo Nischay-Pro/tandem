@@ -158,8 +158,9 @@ private fun QueryDates(
     query: FormulaQuery,
     onChange: (FormulaQuery) -> Unit,
 ) {
-    val start = query.start?.asDay()
-    val end = query.end?.asDay()
+    val dates = query.datesOn(platformTodayIsoDate())
+    val start = dates.first?.asDay()
+    val end = dates.second?.asDay()
     val empty = stringResource(Res.string.reports_formula_query_choose_date)
     DateField(stringResource(Res.string.reports_formula_query_start), start, empty) { picked ->
         picked?.let { onChange(query.withDates(it, end ?: it)) }

@@ -1,6 +1,8 @@
 package app.tandemforactual.data.flow
 
 import app.tandemforactual.data.formula.FormulaBudget
+import kotlin.math.abs
+import kotlin.test.assertEquals
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 
@@ -122,3 +124,35 @@ internal fun testNode(
 internal fun MoneyFlow.linkText(): Set<String> = links.map { "${it.from}>${it.to}=${it.amount}" }.toSet()
 
 internal fun MoneyFlow.column(layer: FlowLayer): List<String> = nodes.filter { it.layer == layer }.map { it.id }
+
+/** Each link of [this] given one transaction of its whole amount, named after its two ends. */
+internal fun MoneyFlow.withLinkEntries(): MoneyFlow {
+    val graph = FlowGraph()
+    nodes.forEach(graph::add)
+    links.forEach { graph.link(it.from, it.to, it.amount, listOf(FlowEntry("${it.from}>${it.to}", it.amount))) }
+    return graph.toFlow()
+}
+
+/** Every amount [flow] offers transactions for is exactly what those transactions of [budget] add up to. */
+internal fun assertDrillsAddUp(
+    flow: MoneyFlow,
+    budget: FormulaBudget,
+) {
+    val amounts = budget.transactions.associate { it.id to it.amount }
+
+    fun check(
+        drill: FlowDrill?,
+        amount: Long,
+        what: String,
+    ) {
+        if (drill == null) return
+        assertEquals(drill.ids.size, drill.ids.toSet().size, "$what lists a transaction twice")
+        assertEquals(amount, abs(drill.ids.sumOf { amounts.getValue(it) }), what)
+    }
+    flow.nodes.forEach { check(flow.drill(it), flow.value(it.id), it.id) }
+    flow.links.forEach { check(flow.drill(it), it.amount, "${it.from}>${it.to}") }
+    flow.sides.forEach { (id, side) ->
+        check(side.intoDrill, side.into, "$id in")
+        check(side.outDrill, side.out, "$id out")
+    }
+}

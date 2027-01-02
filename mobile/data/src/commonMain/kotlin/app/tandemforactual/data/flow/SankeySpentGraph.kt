@@ -9,14 +9,17 @@ import kotlin.math.abs
 /**
  * One row of Actual's spent query: a category's total in one account, from one payee where the query groups by payee.
  * [first] is the row SQLite takes the payee name and the row's place in the results from: its earliest transaction, and
- * on the same day the one made first, which Actual's creation-time sort order stands in for.
+ * on the same day the one made first, which Actual's creation-time sort order stands in for. [entries] are the
+ * transactions it adds up.
  */
 private class SpentRow(
     val category: FlowCategory,
     var first: ReportTransaction,
     val payee: String?,
     var amount: Long,
-)
+) {
+    val entries = mutableListOf<FlowEntry>()
+}
 
 /**
  * Spent view: payee to income category to account, then account to group to category, like Actual's transaction graph,
@@ -35,7 +38,9 @@ internal fun spentGraph(
     }
     val transfers = sankeyTransfers(meta, transactions, release)
     transfers.bands.forEach { band ->
-        graph.link(graph.add(accountNode(band.from, grouped = false)), graph.add(accountNode(band.to, grouped = false)), band.amount)
+        val from = graph.add(accountNode(band.from, grouped = false))
+        val to = graph.add(accountNode(band.to, grouped = false))
+        graph.link(from, to, band.amount, band.sent, band.received)
     }
     return graph to transfers.leftOut
 }
@@ -71,6 +76,7 @@ private fun spentRows(
         val payee = transaction.payee?.takeIf { transaction.names["payee"] != null }?.takeIf { byPayee || category.income }
         val row = rows.getOrPut(Triple(category.id, account, payee)) { SpentRow(category, transaction, payee, 0L) }
         row.amount += transaction.amount
+        row.entries += FlowEntry(transaction.id, transaction.amount)
         if (compareValuesBy(transaction, row.first, { it.date }, { it.sortOrder }) < 0) row.first = transaction
     }
     val order = (budgetOrder(budget).map { it.removePrefix(CATEGORY_PREFIX) } + categories.keys).distinct()
@@ -90,7 +96,9 @@ private val QUERY_ORDER =
 private fun netAcrossAccounts(rows: List<SpentRow>): List<SpentRow> {
     val netted = LinkedHashMap<Pair<String, String?>, SpentRow>()
     rows.forEach { row ->
-        netted.getOrPut(row.category.id to row.payee) { SpentRow(row.category, row.first, row.payee, 0L) }.amount += row.amount
+        val sum = netted.getOrPut(row.category.id to row.payee) { SpentRow(row.category, row.first, row.payee, 0L) }
+        sum.amount += row.amount
+        sum.entries += row.entries
     }
     return netted.values.filter { it.amount != 0L }
 }
@@ -131,32 +139,32 @@ private fun addSpentEntry(
             val id = graph.add(reversed)
             // From 27.1, rows that would name it differently leave it with the category's name.
             if (release.sankeyGroupsByShare) graph.rename(id, label, category.name)
-            graph.link(account, id, value)
+            graph.link(account, id, value, row.entries)
         }
 
         category.income -> {
             val node = graph.add(incomeCategoryNode(category))
             graph.add(accountNode)
-            graph.link(node, account, value)
+            graph.link(node, account, value, row.entries)
             // From 27.1, income without a payee comes from "(No payee)".
             if (payee != null || release.sankeyGroupsByShare) {
-                graph.link(graph.add(payeeNode(payee, category.noPayeeId)), node, value)
+                graph.link(graph.add(payeeNode(payee, category.noPayeeId)), node, value, row.entries)
             }
         }
 
         row.amount < 0L -> {
             graph.add(accountNode)
             val group = graph.add(groupNode(category))
-            graph.link(account, group, value)
-            graph.link(group, graph.add(categoryNode(category)), value)
+            graph.link(account, group, value, row.entries)
+            graph.link(group, graph.add(categoryNode(category)), value, row.entries)
         }
 
         else -> {
             val name = if (byPayee) category.name else label
             val refund = graph.add(flowNode(category.negativeId, FlowNodeKind.CATEGORY, FlowLayer.INCOME_CATEGORY, name, category.id))
             graph.add(accountNode)
-            graph.link(refund, account, value)
-            if (byPayee) graph.link(graph.add(payeeNode(payee, category.noPayeeId)), refund, value)
+            graph.link(refund, account, value, row.entries)
+            if (byPayee) graph.link(graph.add(payeeNode(payee, category.noPayeeId)), refund, value, row.entries)
         }
     }
 }

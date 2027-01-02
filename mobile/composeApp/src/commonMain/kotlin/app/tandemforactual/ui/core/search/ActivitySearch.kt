@@ -27,6 +27,7 @@ internal enum class ActivitySearchField {
     CATEGORY_GROUP_IN,
     PAYEE_IN,
     ACCOUNT_IN,
+    RECORD_IN,
     CATEGORY_NOT_IN,
     ACCOUNT_NOT_IN,
     INCOME,
@@ -81,6 +82,7 @@ private val SET_FIELDS =
         ActivitySearchField.CATEGORY_GROUP_IN,
         ActivitySearchField.PAYEE_IN,
         ActivitySearchField.ACCOUNT_IN,
+        ActivitySearchField.RECORD_IN,
         ActivitySearchField.CATEGORY_NOT_IN,
         ActivitySearchField.ACCOUNT_NOT_IN,
     )

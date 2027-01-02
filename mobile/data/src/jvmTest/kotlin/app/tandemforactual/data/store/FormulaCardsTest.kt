@@ -43,15 +43,15 @@ class FormulaCardsTest {
     }
 
     @Test
-    fun staticFontSizesStayFiniteAndReadable() {
+    fun staticFontSizesKeepActualsPositiveValues() {
         fun size(saved: String) = meta("""{"fontSizeMode":"static","staticFontSize":$saved}""").staticFontSize
 
         assertEquals(32.0, size("-12"))
         assertEquals(32.0, size("\"NaN\""))
         assertEquals(32.0, size("\"Infinity\""))
         assertEquals(32.0, size("\"big\""))
-        assertEquals(8.0, size("0.5"))
-        assertEquals(128.0, size("1e9"))
+        assertEquals(0.5, size("0.5"))
+        assertEquals(1e9, size("1e9"))
     }
 
     @Test

@@ -522,10 +522,11 @@
     <string name="activity_search_date_is">Date is: %1$s</string>
     <string name="activity_search_delete_saved">Delete saved search %1$s</string>
     <string name="activity_search_has_receipt">Has receipt</string>
-    <string name="activity_search_income">Income</string>
     <string name="activity_search_income_at_least">Income at least: %1$s</string>
     <string name="activity_search_income_at_most">Income at most: %1$s</string>
     <string name="activity_search_income_is">Income is: %1$s</string>
+    <string name="activity_search_money_flow">Money flow: %1$s</string>
+    <string name="activity_search_money_flow_total">Money flow total</string>
     <string name="activity_search_no_matches">No matching transactions</string>
     <string name="activity_search_no_receipt">No receipt</string>
     <string name="activity_search_notes_contain">Notes contain: %1$s</string>
@@ -538,7 +539,6 @@
     <string name="activity_search_results">Results</string>
     <string name="activity_search_saved_deleted">Saved search %1$s deleted</string>
     <string name="activity_search_searching">Searching…</string>
-    <string name="activity_search_spending">Spending</string>
     <string name="activity_search_spending_at_least">Spending at least: %1$s</string>
     <string name="activity_search_spending_at_most">Spending at most: %1$s</string>
     <string name="activity_search_spending_is">Spending is: %1$s</string>
@@ -3053,7 +3053,9 @@
     <string name="money_flow_for">For %1$s</string>
     <string name="money_flow_from">From %1$s</string>
     <string name="money_flow_hint">Tap a node or a band to see its amount and share</string>
+    <string name="money_flow_in">In</string>
     <string name="money_flow_includes">Includes %1$s</string>
+    <string name="money_flow_net">Net</string>
     <string name="money_flow_node_available">Available funds</string>
     <string name="money_flow_node_budgeted">Budgeted</string>
     <string name="money_flow_node_description">%1$s: %2$s, %3$s of the total</string>
@@ -3066,6 +3068,7 @@
     <string name="money_flow_node_saved">Saved</string>
     <string name="money_flow_node_to_budget">To budget</string>
     <string name="money_flow_node_uncategorized">Uncategorized</string>
+    <string name="money_flow_out">Out</string>
     <string name="money_flow_share">%1$s of the total</string>
     <string name="money_flow_source_categories">Income categories</string>
     <string name="money_flow_source_payees">Payees</string>

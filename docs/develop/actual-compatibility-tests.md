@@ -82,6 +82,15 @@ node scripts/actual-fixtures/generate-sankey.mjs
 pnpm exec prettier --write "mobile/data/src/jvmTest/resources/actual/sankey/*.json"
 ```
 
+The formula cards' REGEX functions are recorded from Actual's spreadsheet plugin,
+read from its repository and checked against its hash in the same way. Point the
+script at a folder where `npm install hyperformula@3.5.0` was run.
+
+```sh title="Re-record the REGEX fixture"
+node scripts/actual-fixtures/generate-formula-regex.mjs /tmp/hyperformula
+pnpm exec prettier --write "mobile/data/src/jvmTest/resources/actual/formula-regex/*.json"
+```
+
 The balance forecast fixtures are recorded separately, because the card's chart
 is worked out in Actual's desktop client, which isn't published to npm. The
 script reads those files from Actual's repository, so it needs network access. It

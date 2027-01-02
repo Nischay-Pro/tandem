@@ -137,6 +137,8 @@ internal fun ActivitySearchSuggestion(
 
                     ActivitySearchField.TRANSFER -> Lucide.Zap
 
+                    ActivitySearchField.RECORD_IN -> Lucide.ReceiptText
+
                     ActivitySearchField.HAS_RECEIPT, ActivitySearchField.NO_RECEIPT -> Lucide.ReceiptText
 
                     ActivitySearchField.CLEARED,

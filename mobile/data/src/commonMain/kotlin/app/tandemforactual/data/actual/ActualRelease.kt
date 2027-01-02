@@ -76,6 +76,9 @@ enum class ActualRelease(
     /** See [ActualLegacyRules.roundingNoiseIgnored]. */
     val roundingNoiseIgnored get() = legacy?.roundingNoiseIgnored != false
 
+    /** See [ActualLegacyRules.formulaRegex]. */
+    val formulaRegex get() = legacy?.formulaRegex != false
+
     /** See [ActualLegacyRules.sankeyGroupsByShare]. */
     val sankeyGroupsByShare get() = legacy?.sankeyGroupsByShare != false
 

@@ -72,19 +72,15 @@ class CashFlowSankeyTest {
             listOf(FlowPart(FlowNodeKind.NO_PAYEE, "", 7000, null), FlowPart(FlowNodeKind.PAYEE, "Side gig", 50000, "p_side")),
             payees.parts,
         )
-        assertNull(flow.filters(payees))
+        assertEquals(setOf("t2", "t8"), flow.drill(payees)?.ids?.toSet())
         assertEquals(57000L, flow.value("payee__other"))
         assertEquals(listOf("category:c_rent", "group:g_every__other"), flow.column(FlowLayer.CATEGORY))
         assertEquals(listOf("Fun", "Food"), flow.node("group:g_every__other")!!.parts.map { it.name })
-        assertEquals(
-            listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("c_fun", "c_food"), "Fun, Food")),
-            flow.filters(flow.node("group:g_every__other")!!),
-        )
-        assertEquals(
-            listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("g_every"), "Everyday")),
-            flow.filters(flow.node("group:g_every")!!),
-        )
-        assertEquals(listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")), flow.filters(flow.node("income")!!))
+        val everyday = setOf("t4", "t5", "t6")
+        assertEquals(everyday, flow.drill(flow.node("group:g_every__other")!!)?.ids?.toSet())
+        assertEquals(everyday, flow.drill(flow.node("group:g_every")!!)?.ids?.toSet())
+        assertNull(flow.drill(flow.node("saved")!!))
+        assertDrillsAddUp(flow, flowBudget(MARCH))
         assertTrue("group:g_every>group:g_every__other=18000" in flow.linkText())
         assertEquals(FlowTone.OTHER, flow.tone(payees))
     }

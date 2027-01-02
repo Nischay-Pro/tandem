@@ -1,5 +1,7 @@
 package app.tandemforactual.data.flow
 
+import kotlin.math.abs
+
 /** The columns a money flow can have, left to right, as Actual's Sankey report names its layers. */
 enum class FlowLayer(
     val key: String,
@@ -79,20 +81,30 @@ data class FlowLink(
     val amount: Long,
 )
 
-enum class FlowFilterField {
-    PAYEE,
-    CATEGORY,
-    ACCOUNT,
-    CATEGORY_GROUP,
-    INCOME,
-    SPENDING,
-}
-
-/** One filter that finds the transactions behind a node or band: any of [ids], or none for the income and spending totals. */
-data class FlowFilter(
-    val field: FlowFilterField,
+/** The transactions that add up to an amount of a flow, [name] naming what they're for; empty for a total. */
+data class FlowDrill(
     val ids: List<String>,
     val name: String,
+)
+
+/** A transaction counted in a link and the [amount] it adds there. */
+class FlowEntry(
+    val id: String?,
+    val amount: Long,
+)
+
+/** The transactions behind a link, as they read where the money leaves and where it arrives. */
+class FlowEntries(
+    val sent: List<FlowEntry>,
+    val received: List<FlowEntry>,
+)
+
+/** An account's money in and out, and the transactions behind each when they add up to it. */
+class FlowSides(
+    val into: Long,
+    val out: Long,
+    val intoDrill: FlowDrill?,
+    val outDrill: FlowDrill?,
 )
 
 /** A finished money flow: its nodes in column order, the links between them, and any node shares worked out beforehand. */
@@ -100,7 +112,9 @@ class MoneyFlow(
     val nodes: List<FlowNode>,
     val links: List<FlowLink>,
     val shares: Map<String, Double> = emptyMap(),
-    private val filtersSkipNoPayee: Boolean = false,
+    private val entries: Map<Pair<String, String>, FlowEntries> = emptyMap(),
+    /** Each account node's money in and out, which Actual 27.1 shows beside it. */
+    val sides: Map<String, FlowSides> = emptyMap(),
 ) {
     private val byId = nodes.associateBy { it.id }
     private val incoming = links.groupBy { it.to }.mapValues { (_, links) -> links.sumOf { it.amount } }
@@ -140,48 +154,64 @@ class MoneyFlow(
     /** Which of the chart's series colours a node uses, by the order its group or account first appears. */
     fun colorIndex(node: FlowNode): Int = node.colorKey?.let(colorKeys::get) ?: 0
 
-    /** The filters that find a node's transactions, or null when it isn't a record, an Other of records or the income total. */
-    fun filters(node: FlowNode): List<FlowFilter>? {
-        if (node.kind == FlowNodeKind.INCOME) return listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), ""))
-        if (node.kind == FlowNodeKind.OTHER) {
-            val parts = node.parts.filterNot { filtersSkipNoPayee && it.kind == FlowNodeKind.NO_PAYEE }
-            val field =
-                parts
-                    .map { recordField(it.kind) }
-                    .distinct()
-                    .singleOrNull() ?: return null
-            val ids = parts.map { it.recordId ?: return null }
-            return listOf(FlowFilter(field, ids, parts.joinToString { it.name }))
-        }
-        val id = node.recordId ?: return null
-        val field = recordField(node.kind) ?: return null
-        return listOf(FlowFilter(field, listOf(id), node.name))
+    fun entries(link: FlowLink): FlowEntries? = entries[link.from to link.to]
+
+    /** The transactions that add up to a node's amount, or null when it isn't made of transactions alone. */
+    fun drill(node: FlowNode): FlowDrill? {
+        val amount = value(node.id)
+        val name = node.name.ifEmpty { node.parts.joinToString { it.name } }
+        val into = links.filter { it.to == node.id }
+        val out = links.filter { it.from == node.id }
+        return drill(into, amount, name, FlowEntries::received) ?: drill(out, amount, name, FlowEntries::sent)
     }
 
-    /**
-     * A band's transactions: both ends' filters, when each end is either a record or a total every transaction passes,
-     * and the two ends are different kinds of record, so a transfer between accounts has none.
-     */
-    fun filters(link: FlowLink): List<FlowFilter>? {
-        val ends = listOf(byId.getValue(link.from), byId.getValue(link.to)).filter { it.kind !in HUB_KINDS }
-        val filters = ends.map { filters(it) ?: return null }.flatten()
-        return filters.takeIf { it.map(FlowFilter::field).distinct().size == it.size }?.ifEmpty { null }
+    /** The transactions that add up to a band's amount. */
+    fun drill(link: FlowLink): FlowDrill? {
+        val names = listOf(link.from, link.to).mapNotNull { byId[it]?.name?.ifEmpty { null } }
+        return drill(listOf(link), link.amount, names.joinToString(), FlowEntries::sent)
     }
+
+    /** The transactions that add up to [amount] of money carried by [through], or null when they don't. */
+    fun drill(
+        through: List<FlowLink>,
+        amount: Long,
+        name: String = "",
+        side: (FlowEntries) -> List<FlowEntry> = FlowEntries::sent,
+    ): FlowDrill? {
+        val found = through.flatMap { link -> entries[link.from to link.to]?.let(side).orEmpty() }
+        val ids = found.mapNotNull { it.id }
+        val whole = ids.isNotEmpty() && ids.size == found.size && abs(found.sumOf { it.amount }) == amount
+        return FlowDrill(ids, name).takeIf { whole }
+    }
+
+    /** This flow with each account node's money in and out. */
+    fun withAccountSides(): MoneyFlow {
+        val accounts =
+            nodes.filter { it.layer == FlowLayer.ACCOUNT && it.kind in ACCOUNT_KINDS }.associate { node ->
+                val into = links.filter { it.to == node.id }
+                val out = links.filter { it.from == node.id }
+                val received = into.sumOf { it.amount }
+                val sent = out.sumOf { it.amount }
+                node.id to
+                    FlowSides(
+                        received,
+                        sent,
+                        drill(into, received, node.name, FlowEntries::received),
+                        drill(out, sent, node.name, FlowEntries::sent),
+                    )
+            }
+        return MoneyFlow(nodes, links, shares, entries, accounts)
+    }
+
+    /** This flow keeping [accounts] worked out before columns or small nodes were dropped. */
+    fun keeping(accounts: Map<String, FlowSides>): MoneyFlow = MoneyFlow(nodes, links, shares, entries, accounts)
 }
 
-private fun recordField(kind: FlowNodeKind): FlowFilterField? =
-    when (kind) {
-        FlowNodeKind.PAYEE -> FlowFilterField.PAYEE
-        FlowNodeKind.INCOME_CATEGORY, FlowNodeKind.CATEGORY, FlowNodeKind.FROM_CATEGORY -> FlowFilterField.CATEGORY
-        FlowNodeKind.ACCOUNT -> FlowFilterField.ACCOUNT
-        FlowNodeKind.CATEGORY_GROUP -> FlowFilterField.CATEGORY_GROUP
-        else -> null
-    }
-
 private val HUB_KINDS = setOf(FlowNodeKind.INCOME, FlowNodeKind.ALL_ACCOUNTS, FlowNodeKind.AVAILABLE_FUNDS, FlowNodeKind.BUDGETED)
+private val ACCOUNT_KINDS = setOf(FlowNodeKind.ACCOUNT, FlowNodeKind.ALL_ACCOUNTS, FlowNodeKind.OTHER)
 private val SAVED_KINDS = setOf(FlowNodeKind.SAVED, FlowNodeKind.TO_BUDGET, FlowNodeKind.FOR_MONTH)
 private val NEGATIVE_KINDS = setOf(FlowNodeKind.OVERSPENT, FlowNodeKind.OVERBUDGETED)
-private val GROUPABLE_KINDS =
+internal val GROUPABLE_KINDS =
     setOf(
         FlowNodeKind.PAYEE,
         FlowNodeKind.NO_PAYEE,
@@ -191,204 +221,3 @@ private val GROUPABLE_KINDS =
         FlowNodeKind.CATEGORY_GROUP,
         FlowNodeKind.CATEGORY,
     )
-private const val OTHER_SUFFIX = "__other"
-
-/** The id of the Other node that [name], a column or a group, folds into. */
-internal fun otherId(name: String): String = name + OTHER_SUFFIX
-
-internal val FlowNode.groupable get() = kind in GROUPABLE_KINDS && !negative
-
-/** A node with nothing but its identity: totals, accounts and the like. */
-internal fun flowNode(
-    id: String,
-    kind: FlowNodeKind,
-    layer: FlowLayer,
-    name: String,
-    recordId: String?,
-): FlowNode = FlowNode(id, kind, layer, name, recordId, negative = false, colorKey = null, parts = emptyList())
-
-/** A money flow being built: nodes in the order they were added and links summed by their two ends. */
-internal class FlowGraph {
-    private val nodes = LinkedHashMap<String, FlowNode>()
-    private val links = LinkedHashMap<Pair<String, String>, Long>()
-
-    /** Node shares worked out for the flow, which an Other adds up from the nodes folded into it. */
-    val shares = HashMap<String, Double>()
-
-    fun add(node: FlowNode): String = nodes.getOrPut(node.id) { node }.id
-
-    /** Gives [id] the name [name] unless it already goes by [label]. */
-    fun rename(
-        id: String,
-        label: String,
-        name: String,
-    ) {
-        nodes[id]?.takeIf { it.name != label }?.let { nodes[id] = it.copy(name = name) }
-    }
-
-    fun link(
-        from: String,
-        to: String,
-        amount: Long,
-    ) {
-        links[from to to] = (links[from to to] ?: 0L) + amount
-    }
-
-    private fun value(id: String): Long {
-        var into = 0L
-        var out = 0L
-        links.forEach { (key, amount) ->
-            if (key.second == id) into += amount
-            if (key.first == id) out += amount
-        }
-        return maxOf(into, out)
-    }
-
-    /**
-     * Drops empty links, negative ones too unless [keepDeficits], and the nodes they leave unconnected. Actual 27.1 counts
-     * a budget view's negative links until it draws them.
-     */
-    fun clean(keepDeficits: Boolean = false) {
-        links.entries.removeAll { it.value == 0L || (!keepDeficits && it.value < 0L) }
-        val used = links.keys.flatMap { listOf(it.first, it.second) }.toSet()
-        nodes.keys.retainAll(used)
-    }
-
-    /**
-     * Folds the smallest nodes of each column into Other until no column has more than [topN] ordinary and Other nodes,
-     * and folds nodes worth less than [minValue] when they share their Other with another such node or an existing one.
-     */
-    fun groupOther(
-        topN: Int,
-        perGroup: Boolean,
-        minValue: Long = 0L,
-    ) {
-        fun otherOf(node: FlowNode) = otherId((if (perGroup) anchor(node) else null) ?: node.layer.key)
-
-        FlowLayer.entries.forEach { layer ->
-            while (true) {
-                val column = nodes.values.filter { it.layer == layer }
-                val ordinary = column.filter { it.groupable }
-                val bySize = ordinary.sortedBy { value(it.id) }
-                val thin = bySize.filter { value(it.id) < minValue }
-                val crowded = ordinary.size + column.count { it.kind == FlowNodeKind.OTHER } > topN
-                val next =
-                    if (crowded) {
-                        bySize.firstOrNull()
-                    } else {
-                        thin.firstOrNull { node ->
-                            val other = otherOf(node)
-                            other in nodes || thin.any { it != node && otherOf(it) == other }
-                        }
-                    }
-                next ?: break
-                moveToOther(next, otherOf(next), inPlace = true)
-            }
-        }
-    }
-
-    /**
-     * Folds [node] into the Other node [otherId]. A new one takes the node's place when [inPlace], and otherwise goes
-     * last, as in Actual 27.1, whose height limit works through the columns in the order their nodes were added.
-     */
-    fun moveToOther(
-        node: FlowNode,
-        otherId: String,
-        inPlace: Boolean,
-    ) {
-        val amount = value(node.id)
-        val other = nodes[otherId] ?: flowNode(otherId, FlowNodeKind.OTHER, node.layer, "", null)
-        val touching = links.entries.filter { it.key.first == node.id || it.key.second == node.id }.map { it.key to it.value }
-        touching.forEach { links.remove(it.first) }
-        val grouped = other.copy(parts = other.parts + FlowPart(node.kind, node.name, amount, node.recordId))
-        shares.remove(node.id)?.let { shares[otherId] = (shares[otherId] ?: 0.0) + it }
-        val place = if (inPlace && otherId !in nodes) node.id else otherId
-        val order = nodes.values.map { if (it.id == place) grouped else it }.filter { it.id != node.id }
-        nodes.clear()
-        order.forEach { nodes[it.id] = it }
-        nodes[otherId] = grouped
-        touching.forEach { (key, value) ->
-            val from = key.first.takeIf { it != node.id } ?: otherId
-            val to = key.second.takeIf { it != node.id } ?: otherId
-            if (from != to) link(from, to, value)
-        }
-    }
-
-    /** The group a category sits under, or the income category a payee pays into, which per-group sorting keeps it beside. */
-    private fun anchor(node: FlowNode): String? =
-        when (node.layer) {
-            FlowLayer.CATEGORY -> {
-                links.keys
-                    .firstOrNull { it.second == node.id && nodes[it.first]?.layer == FlowLayer.CATEGORY_GROUP }
-                    ?.first
-            }
-
-            FlowLayer.PAYEE -> {
-                links.keys
-                    .firstOrNull { it.first == node.id && nodes[it.second]?.layer == FlowLayer.INCOME_CATEGORY }
-                    ?.second
-            }
-
-            else -> {
-                null
-            }
-        }
-
-    /**
-     * Orders each column: negative nodes first, then by [sort], Other after its siblings and the leftover totals last.
-     * With [othersLast], Other goes below everything, the leftover totals too.
-     */
-    fun sort(
-        sort: FlowSort,
-        budgetOrder: List<String>,
-        othersLast: Boolean = false,
-    ) {
-        val values = nodes.keys.associateWith(::value)
-        val byValue =
-            nodes.values
-                .sortedByDescending { values.getValue(it.id) }
-                .withIndex()
-                .associate { it.value.id to it.index }
-        val positions = budgetOrder.withIndex().associate { it.value to it.index }
-        val anchors = nodes.values.associate { it.id to anchor(it) }
-
-        fun rank(id: String): Int =
-            if (sort == FlowSort.BUDGET_ORDER) positions[id] ?: (budgetOrder.size + (byValue[id] ?: 0)) else byValue[id] ?: 0
-
-        val sorted =
-            nodes.values.sortedWith(
-                compareBy<FlowNode>(
-                    { othersLast && it.kind == FlowNodeKind.OTHER },
-                    { pin(it) },
-                    { node -> if (sort == FlowSort.GLOBAL) 0 else anchors[node.id]?.let(::rank) ?: Int.MAX_VALUE },
-                    { it.kind == FlowNodeKind.OTHER },
-                    { rank(it.id) },
-                ),
-            )
-        nodes.clear()
-        sorted.forEach { nodes[it.id] = it }
-    }
-
-    /** Keeps the columns from [from] to [to] and the links between them. */
-    fun keepLayers(
-        from: FlowLayer,
-        to: FlowLayer,
-    ) {
-        nodes.values.removeAll { it.layer < from || it.layer > to }
-        links.keys.removeAll { it.first !in nodes || it.second !in nodes }
-        clean()
-    }
-
-    fun toFlow(): MoneyFlow =
-        MoneyFlow(nodes.values.toList(), links.map { (key, amount) -> FlowLink(key.first, key.second, amount) }, shares.toMap())
-}
-
-private val PINNED_LAST =
-    listOf(
-        setOf(FlowNodeKind.TO_BUDGET, FlowNodeKind.SAVED),
-        setOf(FlowNodeKind.OVERSPENT),
-        setOf(FlowNodeKind.FOR_MONTH),
-        setOf(FlowNodeKind.FROM_MONTH),
-    )
-
-private fun pin(node: FlowNode): Int = if (node.negative) -1 else PINNED_LAST.indexOfFirst { node.kind in it } + 1

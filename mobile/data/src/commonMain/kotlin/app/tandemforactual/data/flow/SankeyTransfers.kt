@@ -4,11 +4,16 @@ import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.formula.ReportTransaction
 import kotlin.math.abs
 
-/** A band Actual draws from one account to another for the transfers between them: [from] and [to] are a leg in each. */
+/**
+ * A band Actual draws from one account to another for the transfers between them: [from] and [to] are a leg in each,
+ * [sent] every leg the first account has with the other, and [received] the other's.
+ */
 internal class TransferBand(
     val from: ReportTransaction,
     val to: ReportTransaction,
     val amount: Long,
+    val sent: List<FlowEntry>,
+    val received: List<FlowEntry>,
 )
 
 /** A card's transfer bands, and whether Actual would show transfers that it can't draw because they go round in a circle. */
@@ -42,7 +47,18 @@ internal fun sankeyTransfers(
     if (!release.sankeyPayeePaths && TransferCycles(edges.toGraph()).find() != null) {
         return SankeyTransfers(emptyList(), meta.layerFrom <= FlowLayer.ACCOUNT && meta.layerTo >= FlowLayer.ACCOUNT)
     }
-    return SankeyTransfers(edges.map { (from, to, amount) -> TransferBand(sample.getValue(from), sample.getValue(to), amount) }, false)
+    val between = legs.groupBy { it.account.orEmpty() to byId[it.transferId]?.account.orEmpty() }
+
+    fun entries(
+        account: String,
+        other: String,
+    ) = between[account to other].orEmpty().map { FlowEntry(it.id, it.amount) }
+
+    val bands =
+        edges.map { (from, to, amount) ->
+            TransferBand(sample.getValue(from), sample.getValue(to), amount, entries(from, to), entries(to, from))
+        }
+    return SankeyTransfers(bands, false)
 }
 
 /** Actual 26.12's `aggregateTransferPairs`: money moved from each account to each other one, cycles cancelled, in id order. */

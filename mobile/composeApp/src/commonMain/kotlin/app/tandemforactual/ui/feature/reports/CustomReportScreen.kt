@@ -256,7 +256,7 @@ private fun ReportFilterChoiceSheet(
     onDismiss: () -> Unit,
     onDraftChange: (CustomReport) -> Unit,
 ) {
-    val options = names.options(kind)
+    val options = names.options(kind, kind.selected(draft))
     ChoiceSheet(
         stringResource(kind.title),
         options,

@@ -92,4 +92,7 @@ internal interface ActualLegacyRules {
         balance: Long,
         fromLastMonth: Long,
     ): Long
+
+    /** Formulas have the REGEXEXTRACT, REGEXMATCH and REGEXREPLACE functions. */
+    val formulaRegex: Boolean
 }

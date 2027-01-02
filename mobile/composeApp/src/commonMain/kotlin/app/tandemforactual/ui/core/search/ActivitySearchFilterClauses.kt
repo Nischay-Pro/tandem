@@ -60,6 +60,7 @@ private fun idOrTextClause(
         ActivitySearchField.CATEGORY_IN -> ids(ActivityIdColumn.CATEGORY, filter.values)
         ActivitySearchField.PAYEE_IN -> ids(ActivityIdColumn.PAYEE, filter.values)
         ActivitySearchField.ACCOUNT_IN -> ids(ActivityIdColumn.ACCOUNT, filter.values)
+        ActivitySearchField.RECORD_IN -> ids(ActivityIdColumn.RECORD, filter.values)
         ActivitySearchField.CATEGORY_NOT_IN -> ids(ActivityIdColumn.CATEGORY, filter.values, negate = true)
         ActivitySearchField.ACCOUNT_NOT_IN -> ids(ActivityIdColumn.ACCOUNT, filter.values, negate = true)
         else -> textClause(filter, names)

@@ -21,10 +21,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.data.flow.FlowFilter
+import app.tandemforactual.data.flow.FlowDrill
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowNode
 import app.tandemforactual.data.flow.FlowNodeKind
+import app.tandemforactual.data.flow.FlowSides
 import app.tandemforactual.data.flow.FlowTone
 import app.tandemforactual.data.flow.MoneyFlow
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.rows.SideBySideOrStacked
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
@@ -50,7 +52,9 @@ import app.tandemforactual.ui.generated.resources.money_flow_band_description
 import app.tandemforactual.ui.generated.resources.money_flow_for
 import app.tandemforactual.ui.generated.resources.money_flow_from
 import app.tandemforactual.ui.generated.resources.money_flow_hint
+import app.tandemforactual.ui.generated.resources.money_flow_in
 import app.tandemforactual.ui.generated.resources.money_flow_includes
+import app.tandemforactual.ui.generated.resources.money_flow_net
 import app.tandemforactual.ui.generated.resources.money_flow_node_available
 import app.tandemforactual.ui.generated.resources.money_flow_node_budgeted
 import app.tandemforactual.ui.generated.resources.money_flow_node_description
@@ -63,6 +67,7 @@ import app.tandemforactual.ui.generated.resources.money_flow_node_overspent
 import app.tandemforactual.ui.generated.resources.money_flow_node_saved
 import app.tandemforactual.ui.generated.resources.money_flow_node_to_budget
 import app.tandemforactual.ui.generated.resources.money_flow_node_uncategorized
+import app.tandemforactual.ui.generated.resources.money_flow_out
 import app.tandemforactual.ui.generated.resources.money_flow_share
 import app.tandemforactual.ui.generated.resources.privacy_amount_hidden
 import app.tandemforactual.ui.generated.resources.report_view_transactions
@@ -206,8 +211,9 @@ internal fun flowColor(
 private class FlowPick(
     val title: String,
     val amount: Long,
-    val filters: List<FlowFilter>?,
+    val drill: FlowDrill?,
     val parts: List<String>,
+    val sides: FlowSides? = null,
 )
 
 @Composable
@@ -219,14 +225,20 @@ private fun flowPick(
     when (selection) {
         is FlowHit.Node -> {
             flow.node(selection.id)?.let { node ->
-                FlowPick(words.names.getValue(node.id), flow.value(node.id), flow.filters(node), words.parts.getValue(node.id))
+                FlowPick(
+                    words.names.getValue(node.id),
+                    flow.value(node.id),
+                    flow.drill(node),
+                    words.parts.getValue(node.id),
+                    flow.sides[node.id],
+                )
             }
         }
 
         is FlowHit.Link -> {
             flow.links.getOrNull(selection.index)?.let { link ->
                 val title = stringResource(Res.string.money_flow_band, words.names.getValue(link.from), words.names.getValue(link.to))
-                FlowPick(title, link.amount, flow.filters(link), emptyList())
+                FlowPick(title, link.amount, flow.drill(link), emptyList())
             }
         }
     }
@@ -238,7 +250,7 @@ internal fun MoneyFlowSelection(
     words: MoneyFlowWords,
     selection: FlowHit?,
     format: MoneyFlowFormat,
-    onOpen: ((List<FlowFilter>) -> Unit)?,
+    onOpen: ((FlowDrill) -> Unit)?,
     modifier: Modifier = Modifier,
 ) {
     val palette = tandemPalette
@@ -252,19 +264,7 @@ internal fun MoneyFlowSelection(
             return@Column
         }
         Text(pick.title, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            PrivacyAmountText(
-                format.money(pick.amount),
-                format.hideAmounts,
-                fontSize = TandemTypography.cardTitle,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                stringResource(Res.string.money_flow_share, format.share(pick.amount, flow.total)),
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-            )
-        }
+        if (pick.sides == null) FlowAmount(pick, flow.total, format) else AccountSides(pick.sides, format, onOpen)
         if (pick.parts.isNotEmpty()) {
             Text(
                 stringResource(Res.string.money_flow_includes, pick.parts.joinToString()),
@@ -272,9 +272,51 @@ internal fun MoneyFlowSelection(
                 fontSize = TandemTypography.label,
             )
         }
-        val filters = pick.filters
-        if (filters != null && onOpen != null) ViewTransactionsLink { onOpen(filters) }
+        val drill = pick.drill
+        if (pick.sides == null && drill != null && onOpen != null) ViewTransactionsLink { onOpen(drill) }
     }
+}
+
+@Composable
+private fun FlowAmount(
+    pick: FlowPick,
+    total: Long,
+    format: MoneyFlowFormat,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        PrivacyAmountText(
+            format.money(pick.amount),
+            format.hideAmounts,
+            fontSize = TandemTypography.cardTitle,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            stringResource(Res.string.money_flow_share, format.share(pick.amount, total)),
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.label,
+        )
+    }
+}
+
+/** An account's money in, out and what's left of it, as Actual 27.1 shows them; in and out open their transactions. */
+@Composable
+private fun AccountSides(
+    sides: FlowSides,
+    format: MoneyFlowFormat,
+    onOpen: ((FlowDrill) -> Unit)?,
+) {
+    val palette = tandemPalette
+    val open = { drill: FlowDrill? -> if (drill != null && onOpen != null) ({ onOpen(drill) }) else null }
+    val inLabel = stringResource(Res.string.money_flow_in)
+    val outLabel = stringResource(Res.string.money_flow_out)
+    val netLabel = stringResource(Res.string.money_flow_net)
+    SideBySideOrStacked(
+        listOf(
+            { box -> MoneyFlowTotal(inLabel, sides.into, format, palette.positive, box, open(sides.intoDrill)) },
+            { box -> MoneyFlowTotal(outLabel, -sides.out, format, palette.negative, box, open(sides.outDrill)) },
+            { box -> MoneyFlowTotal(netLabel, sides.into - sides.out, format, palette.text, box, null) },
+        ),
+    )
 }
 
 @Composable

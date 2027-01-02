@@ -106,14 +106,28 @@ private class CashFlowTally(
     val sources = LinkedHashMap<String, Pair<FlowNode, Long>>()
     val spending = LinkedHashMap<FlowCategory, Long>()
 
+    /** The transactions behind each source node's id and each spending category's. */
+    val entries = HashMap<String, MutableList<FlowEntry>>()
+
+    private fun counted(
+        key: String,
+        row: CountedRow,
+    ) {
+        entries.getOrPut(key) { mutableListOf() } += FlowEntry(row.transaction.id, row.amountMinor)
+    }
+
     fun add(row: CountedRow) {
         if (row.kind == FlowKind.UNCATEGORIZED_OUT) return
         val category = row.transaction.categoryId?.let(categories::get)
         if (row.kind == FlowKind.SPENDING) {
-            category?.let { spending[it] = (spending[it] ?: 0L) - row.amountMinor }
+            category?.let {
+                spending[it] = (spending[it] ?: 0L) - row.amountMinor
+                counted(it.id, row)
+            }
         } else {
             val node = sourceNode(row.transaction.payeeId, payeeNames, category, source)
             sources[node.id] = node to (sources[node.id]?.second ?: 0L) + row.amountMinor
+            counted(node.id, row)
         }
     }
 }
@@ -127,11 +141,12 @@ private fun cashFlowGraph(
     val hub = graph.add(flowNode("income", FlowNodeKind.INCOME, FlowLayer.BUDGET, "", null))
     val earned = tally.sources.values.filter { it.second > 0L }
     val spent = tally.spending.filterValues { it > 0L }
-    earned.forEach { (node, amount) -> graph.link(graph.add(node), hub, amount) }
+    earned.forEach { (node, amount) -> graph.link(graph.add(node), hub, amount, tally.entries[node.id].orEmpty()) }
     spent.forEach { (category, amount) ->
         val group = graph.add(groupNode(category))
-        graph.link(hub, group, amount)
-        graph.link(group, graph.add(categoryNode(category)), amount)
+        val entries = tally.entries[category.id].orEmpty()
+        graph.link(hub, group, amount, entries)
+        graph.link(group, graph.add(categoryNode(category)), amount, entries)
     }
     val balance = earned.sumOf { it.second } - spent.values.sum()
     if (balance > 0L) graph.link(hub, graph.add(flowNode("saved", FlowNodeKind.SAVED, FlowLayer.CATEGORY_GROUP, "", null)), balance)

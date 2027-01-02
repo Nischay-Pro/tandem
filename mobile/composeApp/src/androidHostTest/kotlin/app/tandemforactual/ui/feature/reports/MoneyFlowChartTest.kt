@@ -20,8 +20,9 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.data.flow.FlowFilter
-import app.tandemforactual.data.flow.FlowFilterField
+import app.tandemforactual.data.flow.FlowDrill
+import app.tandemforactual.data.flow.FlowEntries
+import app.tandemforactual.data.flow.FlowEntry
 import app.tandemforactual.data.flow.FlowHit
 import app.tandemforactual.data.flow.FlowLayer
 import app.tandemforactual.data.flow.FlowLink
@@ -79,12 +80,23 @@ class MoneyFlowChartTest {
                 FlowLink("income", "saved", 200_000L),
                 FlowLink("group:bills", "category:rent", 100_000L),
             ),
+            entries =
+                mapOf(
+                    ("payee:salary" to "income") to entries("pay", 300_000L),
+                    ("income" to "group:bills") to entries("rent", -100_000L),
+                    ("group:bills" to "category:rent") to entries("rent", -100_000L),
+                ),
         )
+
+    private fun entries(
+        id: String,
+        amount: Long,
+    ) = listOf(FlowEntry(id, amount)).let { FlowEntries(it, it) }
 
     private fun show(
         hideAmounts: Boolean = false,
         maskNames: Boolean = false,
-        onOpen: (List<FlowFilter>) -> Unit = {},
+        onOpen: (FlowDrill) -> Unit = {},
     ) {
         val format = MoneyFlowFormat(usd, hideAmounts, showPercentages = false)
         composeTestRule.setContent {
@@ -166,14 +178,14 @@ class MoneyFlowChartTest {
 
     @Test
     fun selectingANodeShowsItsShareAndOpensItsTransactions() {
-        val opened = mutableListOf<List<FlowFilter>>()
+        val opened = mutableListOf<FlowDrill>()
         show(onOpen = { opened += it })
 
         composeTestRule.onNode(describedAs("Rent:")).performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("$1,000.00").assertExists()
         composeTestRule.onNodeWithText("View transactions").performClick()
 
-        assertEquals(listOf(listOf(FlowFilter(FlowFilterField.CATEGORY, listOf("rent"), "Rent"))), opened)
+        assertEquals(listOf(listOf("rent") to "Rent"), opened.map { it.ids to it.name })
     }
 
     @Test
@@ -192,7 +204,7 @@ class MoneyFlowChartTest {
 
     @Test
     fun groupsAndTheIncomeHubOpenTheirTransactions() {
-        val opened = mutableListOf<List<FlowFilter>>()
+        val opened = mutableListOf<FlowDrill>()
         show(onOpen = { opened += it })
 
         composeTestRule.onNode(describedAs("Bills:")).performSemanticsAction(SemanticsActions.OnClick)
@@ -200,18 +212,12 @@ class MoneyFlowChartTest {
         composeTestRule.onNode(describedAs("Income:")).performSemanticsAction(SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("View transactions").performClick()
 
-        assertEquals(
-            listOf(
-                listOf(FlowFilter(FlowFilterField.CATEGORY_GROUP, listOf("bills"), "Bills")),
-                listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")),
-            ),
-            opened,
-        )
+        assertEquals(listOf(listOf("rent") to "Bills", listOf("pay") to ""), opened.map { it.ids to it.name })
     }
 
     @Test
     fun incomeAndSpendingTotalsOpenTheirTransactions() {
-        val opened = mutableListOf<List<FlowFilter>>()
+        val opened = mutableListOf<FlowDrill>()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 MoneyFlowTotals(flow, MoneyFlowFormat(usd, false, showPercentages = false)) { opened += it }
@@ -222,13 +228,41 @@ class MoneyFlowChartTest {
         composeTestRule.onNodeWithText("Spent").assertHasClickAction().performClick()
         composeTestRule.onNodeWithText("Saved").assertHasNoClickAction()
 
-        assertEquals(
-            listOf(
-                listOf(FlowFilter(FlowFilterField.INCOME, emptyList(), "")),
-                listOf(FlowFilter(FlowFilterField.SPENDING, emptyList(), "")),
-            ),
-            opened,
-        )
+        assertEquals(listOf(listOf("pay"), listOf("rent")), opened.map { it.ids })
+    }
+
+    @Test
+    fun anAccountShowsItsMoneyInOutAndNetAndOpensEachSide() {
+        val opened = mutableListOf<FlowDrill>()
+        val accounts =
+            MoneyFlow(
+                listOf(
+                    node("payee:salary", FlowNodeKind.PAYEE, FlowLayer.PAYEE, "Salary Co", "salary"),
+                    node("account:a", FlowNodeKind.ACCOUNT, FlowLayer.ACCOUNT, "Checking", "a"),
+                    node("group:bills", FlowNodeKind.CATEGORY_GROUP, FlowLayer.CATEGORY_GROUP, "Bills", "bills"),
+                ),
+                listOf(FlowLink("payee:salary", "account:a", 300_000L), FlowLink("account:a", "group:bills", 100_000L)),
+                entries =
+                    mapOf(
+                        ("payee:salary" to "account:a") to entries("pay", 300_000L),
+                        ("account:a" to "group:bills") to entries("rent", -100_000L),
+                    ),
+            ).withAccountSides()
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                val format = MoneyFlowFormat(usd, false, showPercentages = false)
+                val words = moneyFlowWords(accounts, format)
+                MoneyFlowSelection(accounts, words, FlowHit.Node("account:a"), format, { opened += it })
+            }
+        }
+
+        composeTestRule.onNodeWithText("$2,000.00").assertExists()
+        composeTestRule.onNodeWithText("Net").assertHasNoClickAction()
+        composeTestRule.onNodeWithText("View transactions").assertDoesNotExist()
+        composeTestRule.onNodeWithText("In").assertHasClickAction().performClick()
+        composeTestRule.onNodeWithText("Out").assertHasClickAction().performClick()
+
+        assertEquals(listOf(listOf("pay"), listOf("rent")), opened.map { it.ids })
     }
 
     @Test
@@ -263,13 +297,12 @@ class MoneyFlowChartTest {
         val shown = mutableStateOf(drawn)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                SankeyCardView(card, shown.value, usd, hideAmounts = false) { _, _ -> }
+                SankeyCardView(card, shown.value, usd, hideAmounts = false) {}
             }
         }
 
         composeTestRule.onNodeWithText("Where it went").assertExists()
         composeTestRule.onNode(describedAs("Rent:")).assertExists()
-        assertEquals(listOf("2026-01", "2026-02", "2026-03"), sankeyCardWindow(drawn).monthIds)
         composeTestRule.onNodeWithText("transfers between your accounts", substring = true).assertDoesNotExist()
 
         composeTestRule.runOnIdle { shown.value = drawn.copy(transfersLeftOut = true) }

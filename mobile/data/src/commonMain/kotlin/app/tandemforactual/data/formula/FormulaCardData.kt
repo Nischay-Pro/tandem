@@ -13,6 +13,8 @@ internal class FormulaCardData(
     private val budget: FormulaBudget,
     private val queries: JsonObject,
 ) : FormulaData {
+    override val regexFunctions get() = budget.release.formulaRegex
+
     private val frames = ReportTimeFrame(budget.today)
     private val month = budget.today.take(CivilCalendar.MONTH_TEXT_LENGTH)
     private val categorySelection = FormulaCategorySelection(budget)

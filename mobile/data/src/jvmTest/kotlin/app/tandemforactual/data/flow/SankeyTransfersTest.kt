@@ -47,8 +47,8 @@ class SankeyTransfersTest {
                 .map(flow.columns::getValue),
         )
         assertEquals(7, flow.columnCount)
-        assertNull(flow.filters(flow.links.first { it.from == "account:a1" && it.to == "account:a2" }))
-        assertEquals(2, flow.filters(flow.links.first { it.from == "category:c_salary" })?.size)
+        assertNull(flow.drill(flow.links.first { it.from == "account:a1" && it.to == "account:a2" }))
+        assertDrillsAddUp(flow, chainBudget)
     }
 
     @Test
