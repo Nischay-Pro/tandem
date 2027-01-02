@@ -294,8 +294,9 @@ internal class PlanningEditors {
 }
 
 /** What the planning sync status means for the person, or null when planning sync is off. */
-internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
-    when (status) {
+internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? {
+    val folderAccessLost = status == PlanningSyncStatus.FOLDER_ACCESS_LOST
+    return when (status) {
         PlanningSyncStatus.OFF -> null
         PlanningSyncStatus.SYNCED -> Res.string.planning_sync_synced_detail
         PlanningSyncStatus.WAITING -> Res.string.planning_sync_waiting_detail
@@ -308,8 +309,15 @@ internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
         PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.planning_sync_budget_password_detail
         PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.planning_sync_key_move_detail
         PlanningSyncStatus.FOLDER_REJECTED -> Res.string.planning_sync_folder_rejected_detail
-        PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.planning_sync_folder_access_lost_detail
-        PlanningSyncStatus.FOLDER_MISSING -> Res.string.planning_sync_folder_missing_detail
+        PlanningSyncStatus.FOLDER_ACCESS_LOST, PlanningSyncStatus.FOLDER_MISSING -> planningSyncFolderProblemDetail(folderAccessLost)
+    }
+}
+
+private fun planningSyncFolderProblemDetail(accessLost: Boolean): StringResource =
+    if (accessLost) {
+        Res.string.planning_sync_folder_access_lost_detail
+    } else {
+        Res.string.planning_sync_folder_missing_detail
     }
 
 /** Notes the accounts left out of a total because their currency has no exchange rate. */

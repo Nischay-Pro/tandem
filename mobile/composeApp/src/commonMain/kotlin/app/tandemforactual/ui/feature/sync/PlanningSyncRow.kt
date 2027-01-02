@@ -39,8 +39,9 @@ import org.jetbrains.compose.resources.stringResource
 internal fun planningSyncRowTitle(
     status: PlanningSyncStatus,
     backend: PlanningSyncBackend,
-): StringResource =
-    when (status) {
+): StringResource {
+    val folderAccessLost = status == PlanningSyncStatus.FOLDER_ACCESS_LOST
+    return when (status) {
         PlanningSyncStatus.OFF -> planningSyncOffTitle(backend)
         PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
         PlanningSyncStatus.WAITING -> planningSyncWaitingTitle(backend)
@@ -53,8 +54,15 @@ internal fun planningSyncRowTitle(
         PlanningSyncStatus.NEEDS_BUDGET_PASSWORD -> Res.string.sync_center_extension_needs_budget_password
         PlanningSyncStatus.NEEDS_KEY_MOVE -> Res.string.sync_center_extension_needs_key_move
         PlanningSyncStatus.FOLDER_REJECTED -> Res.string.sync_center_folder_rejected
-        PlanningSyncStatus.FOLDER_ACCESS_LOST -> Res.string.sync_center_folder_access_lost
-        PlanningSyncStatus.FOLDER_MISSING -> Res.string.sync_center_folder_missing
+        PlanningSyncStatus.FOLDER_ACCESS_LOST, PlanningSyncStatus.FOLDER_MISSING -> planningSyncFolderProblemTitle(folderAccessLost)
+    }
+}
+
+private fun planningSyncFolderProblemTitle(accessLost: Boolean): StringResource =
+    if (accessLost) {
+        Res.string.sync_center_folder_access_lost
+    } else {
+        Res.string.sync_center_folder_missing
     }
 
 /** Synced, nothing for off, or needs attention for anything else. */
