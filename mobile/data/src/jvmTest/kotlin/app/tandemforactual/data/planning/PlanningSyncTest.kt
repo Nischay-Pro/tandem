@@ -91,7 +91,7 @@ internal class FakeServer {
             override suspend fun send(messages: List<SealedPlanningMessage>) {
                 onSend?.invoke()
                 sends++
-                if (messages.any { it.cell in refused }) throw IllegalStateException("413 Payload Too Large")
+                if (messages.any { it.cell in refused }) throw PlanningTransportException("413 Payload Too Large")
                 for (message in messages.sortedBy { it.timestamp }) {
                     val held = cells[message.cell]
                     if (held == null || held.message.timestamp < message.timestamp) cells[message.cell] = Stored(message, ++seq)

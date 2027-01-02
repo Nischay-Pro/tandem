@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.PlanningResetUnsupportedException
 import app.tandemforactual.data.planning.PlanningStartOverRefusal
 import app.tandemforactual.data.planning.PlanningStartOverRefused
 import app.tandemforactual.data.planning.PlanningTransport
+import app.tandemforactual.data.planning.PlanningTransportException
 import app.tandemforactual.data.planning.SealedPlanningMessage
 import app.tandemforactual.data.planning.WrappedPlanningKey
 import io.ktor.client.HttpClient
@@ -49,7 +50,7 @@ import kotlinx.serialization.json.putJsonArray
 class ExtensionSyncException(
     val status: Int?,
     val code: String? = null,
-) : IllegalStateException(status?.let { "Extension sync answered HTTP $it" } ?: "Extension sync is unreachable")
+) : PlanningTransportException(status?.let { "Extension sync answered HTTP $it" } ?: "Extension sync is unreachable")
 
 /**
  * What a server's extension sync offers; [budgetBytes] is how much it stores per budget, or null when it doesn't say, and

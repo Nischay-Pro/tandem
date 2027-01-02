@@ -1,7 +1,5 @@
 package app.tandemforactual.data.planning
 
-import kotlinx.coroutines.CancellationException
-
 private const val MAX_PAGES = 10_000
 private const val MAX_BATCH = 200
 private const val MAX_BATCH_BYTES = 120_000
@@ -32,13 +30,10 @@ internal class PlanningExchange(
         return uploaded
     }
 
-    @Suppress("TooGenericExceptionCaught")
     private suspend fun send(batch: List<PlanningMessageEntity>): Boolean {
         try {
             transport.send(batch.map { it.sealed() })
-        } catch (error: CancellationException) {
-            throw error
-        } catch (error: Exception) {
+        } catch (error: PlanningTransportException) {
             if (batch.size == 1) refused = error
             return false
         }

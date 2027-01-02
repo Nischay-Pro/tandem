@@ -11,12 +11,12 @@ enum class PlanningFolderProblem {
 
 class PlanningFolderException(
     val problem: PlanningFolderProblem,
-) : IllegalStateException("The planning folder is ${problem.name.lowercase()}")
+) : PlanningTransportException("The planning folder is ${problem.name.lowercase()}")
 
 /** A file the folder lists but hasn't downloaded to this device yet; it's on its way for a later sync. */
 class PlanningFileNotReadyException(
     name: String,
-) : IllegalStateException("$name isn't downloaded yet")
+) : PlanningTransportException("$name isn't downloaded yet")
 
 /** The file operations a folder on this device offers, such as one in iCloud Drive, Files or an Android document tree. */
 interface DeviceFolderFiles {
