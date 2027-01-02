@@ -257,6 +257,14 @@ class ReportNavigationTest {
             listOf("food" to "Food", "gifts" to "Gifts", "rent" to "Rent", "gone" to "Deleted category"),
             drillNames.options(ReportFilterKind.CATEGORIES, listOf("food", "gone")),
         )
+        assertEquals(
+            listOf("bank" to "Bank", "brokerage" to "Brokerage", "card" to "Card", "gone" to "Deleted account"),
+            drillNames.options(ReportFilterKind.ACCOUNTS, listOf("card", "gone")),
+        )
+        assertEquals(
+            listOf("cafe" to "Cafe", "shop" to "Shop", "gone" to "Deleted payee"),
+            drillNames.options(ReportFilterKind.PAYEES, listOf("shop", "gone")),
+        )
     }
 
     private fun CustomReportDrillSource.copyWith(balance: ReportBalance) =

@@ -56,6 +56,8 @@ class SummaryCardsTest {
 
         assertEquals(48.0, size("""{"fontSizeMode":"static","staticFontSize":48}"""))
         assertEquals(32.0, size("""{"fontSizeMode":"static"}"""))
+        assertEquals(0.5, size("""{"fontSizeMode":"static","staticFontSize":0.5}"""))
+        assertEquals(1e9, size("""{"fontSizeMode":"static","staticFontSize":1e9}"""))
         assertNull(size("""{"fontSizeMode":"matched","staticFontSize":48}"""))
         assertNull(size("""{"fontSizeMode":"dynamic","staticFontSize":48}"""))
         assertNull(size("""{"staticFontSize":48}"""))

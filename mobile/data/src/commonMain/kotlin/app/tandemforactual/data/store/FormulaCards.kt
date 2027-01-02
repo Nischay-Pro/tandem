@@ -24,8 +24,6 @@ import kotlinx.serialization.json.doubleOrNull
 
 internal const val FORMULA_CARD = "formula-card"
 private const val DEFAULT_FONT_SIZE = 32.0
-private const val MIN_FONT_SIZE = 8.0
-private const val MAX_FONT_SIZE = 128.0
 
 private val FORMULA_RECORD_TYPES = listOf("category", "category-group", "payee", "account", ACCOUNT_GROUP_RECORD)
 
@@ -62,7 +60,7 @@ internal fun formulaCardMeta(meta: JsonObject?): FormulaCardMeta {
 internal fun staticFontSize(meta: JsonObject?): Double? {
     if ((meta?.get("fontSizeMode") as? JsonPrimitive)?.contentOrNull != "static") return null
     val size = (meta["staticFontSize"] as? JsonPrimitive)?.doubleOrNull?.takeIf { it.isFinite() && it > 0.0 } ?: return DEFAULT_FONT_SIZE
-    return size.coerceIn(MIN_FONT_SIZE, MAX_FONT_SIZE)
+    return size
 }
 
 /** [formulaBudget], read off the main thread. */

@@ -98,7 +98,7 @@ private fun SummaryValue(
                 privacyModeEnabled = hideAmounts,
                 modifier = Modifier.fillMaxWidth(),
                 color = color,
-                fontSize = TandemTypography.amount,
+                fontSize = fixed ?: TandemTypography.amount,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 revealOnOneLine = true,
