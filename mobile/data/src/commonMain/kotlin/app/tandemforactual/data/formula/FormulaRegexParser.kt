@@ -48,6 +48,10 @@ internal class RegexPattern(
 private const val MAX_PATTERN = 1000
 private const val MAX_NESTING = 40
 private const val MAX_REPEAT = 1000
+private const val DECIMAL_RADIX = 10
+private const val HEX_RADIX = 16
+private const val HEX_BYTE_DIGITS = 2
+private const val HEX_CHAR_DIGITS = 4
 private const val SYNTAX = "^$\\.*+?()[]{}|/-"
 private val QUANTIFIER = Regex("""\{([0-9]{1,6})(,([0-9]{0,6}))?\}""")
 private val GROUP_NAME = Regex("""<([A-Za-z_$][A-Za-z0-9_$]*)>""")
@@ -57,115 +61,170 @@ private val GROUP_NAME = Regex("""<([A-Za-z_$][A-Za-z0-9_$]*)>""")
  * brace or an unknown escape, are left unsupported.
  */
 internal class RegexParser(
-    private val text: String,
-    private val ignoreCase: Boolean,
-    private val dotAll: Boolean,
+    text: String,
+    ignoreCase: Boolean,
+    dotAll: Boolean,
 ) {
-    private var pos = 0
-    private var depth = 0
-    private var groups = 0
-    private val names = mutableMapOf<String, Int>()
-    private val references = mutableListOf<Int>()
-    private var namedReference = false
+    private val state = RegexParserState(text, ignoreCase, dotAll)
+    private val characterClasses = RegexCharacterClassParser(state)
+    private val escapes = RegexEscapeParser(state, characterClasses)
+    private val groups = RegexGroupParser(state, ::alternatives)
 
     fun parse(): RegexPattern {
-        if (text.length > MAX_PATTERN) unsupported()
+        if (state.text.length > MAX_PATTERN) state.unsupported()
         val alternatives = alternatives()
-        if (pos < text.length) invalid()
+        if (state.pos < state.text.length) state.invalid()
         // A number past the last group is an octal escape in JavaScript, and `\k` without named groups is a letter.
-        if (references.any { it > groups } || (namedReference && names.isEmpty())) unsupported()
-        return RegexPattern(alternatives, groups, names)
+        if (state.references.any { it > state.groups } || (state.namedReference && state.names.isEmpty())) state.unsupported()
+        return RegexPattern(alternatives, state.groups, state.names)
     }
 
     private fun alternatives(): List<List<RegexNode>> {
-        if (++depth > MAX_NESTING) unsupported()
+        if (++state.depth > MAX_NESTING) state.unsupported()
         val found = mutableListOf(sequence())
-        while (take('|')) found += sequence()
-        depth--
+        while (state.take('|')) found += sequence()
+        state.depth--
         return found
     }
 
     private fun sequence(): List<RegexNode> {
         val nodes = mutableListOf<RegexNode>()
-        while (pos < text.length && text[pos] != '|' && text[pos] != ')') nodes += quantified(atom())
+        while (state.pos < state.text.length && state.text[state.pos] != '|' && state.text[state.pos] != ')') {
+            nodes += quantified(atom())
+        }
         return nodes
     }
 
     private fun atom(): RegexNode =
-        when (val char = text[pos++]) {
+        when (val char = state.text[state.pos++]) {
             '^' -> RegexNode.Assert(RegexAssert.START)
             '$' -> RegexNode.Assert(RegexAssert.END)
-            '.' -> RegexNode.Chars(if (dotAll) RegexCharSet.ANY else RegexCharSet.DOT)
-            '(' -> group()
-            '[' -> RegexNode.Chars(characterClass())
-            '\\' -> escape()
-            '*', '+', '?' -> invalid()
-            '{', '}' -> unsupported()
-            else -> literal(char)
+            '.' -> RegexNode.Chars(if (state.dotAll) RegexCharSet.ANY else RegexCharSet.DOT)
+            '(' -> groups.group()
+            '[' -> RegexNode.Chars(characterClasses.characterClass())
+            '\\' -> escapes.escape()
+            '*', '+', '?' -> state.invalid()
+            '{', '}' -> state.unsupported()
+            else -> characterClasses.literal(char)
         }
 
     private fun quantified(node: RegexNode): RegexNode {
         val (min, max) = quantifier() ?: return node
-        if (node is RegexNode.Assert) invalid()
-        if (node is RegexNode.Look) unsupported()
-        val greedy = !take('?')
-        if (pos < text.length && text[pos] in "*+?") invalid()
-        if (pos < text.length && text[pos] == '{') unsupported()
+        if (node is RegexNode.Assert) state.invalid()
+        if (node is RegexNode.Look) state.unsupported()
+        val greedy = !state.take('?')
+        if (state.pos < state.text.length && state.text[state.pos] in "*+?") state.invalid()
+        if (state.pos < state.text.length && state.text[state.pos] == '{') state.unsupported()
         return RegexNode.Repeat(node, min, max, greedy)
     }
 
     private fun quantifier(): Pair<Int, Int?>? =
         when {
-            take('*') -> 0 to null
-            take('+') -> 1 to null
-            take('?') -> 0 to 1
-            pos < text.length && text[pos] == '{' -> counted()
+            state.take('*') -> 0 to null
+            state.take('+') -> 1 to null
+            state.take('?') -> 0 to 1
+            state.pos < state.text.length && state.text[state.pos] == '{' -> counted()
             else -> null
         }
 
     private fun counted(): Pair<Int, Int?> {
-        val match = QUANTIFIER.matchAt(text, pos) ?: unsupported()
-        pos += match.value.length
+        val match = QUANTIFIER.matchAt(state.text, state.pos) ?: state.unsupported()
+        state.pos += match.value.length
         val min = match.groupValues[1].toInt()
         val max =
             when {
                 match.groupValues[2].isEmpty() -> min
                 else -> match.groupValues[3].toIntOrNull()
             }
-        if (max != null && max < min) invalid()
-        if (min > MAX_REPEAT || (max ?: 0) > MAX_REPEAT) unsupported()
+        if (max != null && max < min) state.invalid()
+        if (min > MAX_REPEAT || (max ?: 0) > MAX_REPEAT) state.unsupported()
         return min to max
     }
+}
 
-    private fun group(): RegexNode {
-        if (!take('?')) return closed(++groups) { RegexNode.Group(it, alternatives()) }
+private class RegexParserState(
+    val text: String,
+    val ignoreCase: Boolean,
+    val dotAll: Boolean,
+) {
+    var pos = 0
+    var depth = 0
+    var groups = 0
+    val names = mutableMapOf<String, Int>()
+    val references = mutableListOf<Int>()
+    var namedReference = false
+
+    fun take(char: Char): Boolean {
+        val found = pos < text.length && text[pos] == char
+        if (found) pos++
+        return found
+    }
+
+    fun invalid(): Nothing = throw RegexInvalidException()
+
+    fun unsupported(): Nothing = throw RegexUnsupportedException()
+
+    fun characterEscape(): Char {
+        val char = text[pos++]
+        return when (char) {
+            'n' -> '\n'
+            'r' -> '\r'
+            't' -> '\t'
+            'f' -> '\u000C'
+            'v' -> '\u000B'
+            '0' -> if (pos < text.length && text[pos] in '0'..'9') unsupported() else '\u0000'
+            'x' -> hex(HEX_BYTE_DIGITS)
+            'u' -> hex(HEX_CHAR_DIGITS)
+            else -> if (char in SYNTAX) char else unsupported()
+        }
+    }
+
+    private fun hex(length: Int): Char {
+        val digits = text.substring(pos, minOf(pos + length, text.length))
+        if (digits.length < length || digits.any { it.digitToIntOrNull(HEX_RADIX) == null }) unsupported()
+        pos += length
+        return digits.toInt(HEX_RADIX).toChar()
+    }
+}
+
+private class RegexGroupParser(
+    private val state: RegexParserState,
+    private val alternatives: () -> List<List<RegexNode>>,
+) {
+    fun group(): RegexNode {
+        if (!state.take('?')) return closed(++state.groups) { RegexNode.Group(it, alternatives()) }
         return when {
-            take(':') -> closed(null) { RegexNode.Group(null, alternatives()) }
-            take('=') -> closed(null) { RegexNode.Look(false, alternatives()) }
-            take('!') -> closed(null) { RegexNode.Look(true, alternatives()) }
+            state.take(':') -> closed(null) { RegexNode.Group(it, alternatives()) }
+            state.take('=') -> closed(null) { RegexNode.Look(false, alternatives()) }
+            state.take('!') -> closed(null) { RegexNode.Look(true, alternatives()) }
             else -> named()
         }
     }
 
     private fun named(): RegexNode {
-        val match = GROUP_NAME.matchAt(text, pos) ?: unsupported()
-        pos += match.value.length
-        val index = ++groups
-        if (names.put(match.groupValues[1], index) != null) unsupported()
+        val match = GROUP_NAME.matchAt(state.text, state.pos) ?: state.unsupported()
+        state.pos += match.value.length
+        val index = ++state.groups
+        if (state.names.put(match.groupValues[1], index) != null) state.unsupported()
         return closed(index) { RegexNode.Group(it, alternatives()) }
     }
 
     private fun <T : Int?> closed(
         index: T,
         body: (T) -> RegexNode,
-    ): RegexNode = body(index).also { if (!take(')')) invalid() }
+    ): RegexNode = body(index).also { if (!state.take(')')) state.invalid() }
+}
 
-    private fun escape(): RegexNode {
-        if (pos >= text.length) invalid()
-        val char = text[pos]
+private class RegexEscapeParser(
+    private val state: RegexParserState,
+    private val characterClasses: RegexCharacterClassParser,
+) {
+    fun escape(): RegexNode {
+        if (state.pos >= state.text.length) state.invalid()
+        val char = state.text[state.pos]
         return when {
             char == 'b' || char == 'B' -> {
-                pos++
+                state.pos++
                 RegexNode.Assert(if (char == 'b') RegexAssert.BOUNDARY else RegexAssert.NOT_BOUNDARY)
             }
 
@@ -178,33 +237,38 @@ internal class RegexParser(
             }
 
             else -> {
-                classEscape()?.let { RegexNode.Chars(it) } ?: literal(characterEscape())
+                characterClasses.classEscape()?.let { RegexNode.Chars(it) }
+                    ?: characterClasses.literal(state.characterEscape())
             }
         }
     }
 
     private fun numberedReference(): RegexNode {
         var number = 0
-        while (pos < text.length && text[pos] in '0'..'9') {
-            number = number * 10 + (text[pos++] - '0')
-            if (number > MAX_REPEAT) unsupported()
+        while (state.pos < state.text.length && state.text[state.pos] in '0'..'9') {
+            number = number * DECIMAL_RADIX + (state.text[state.pos++] - '0')
+            if (number > MAX_REPEAT) state.unsupported()
         }
-        references += number
+        state.references += number
         return RegexNode.Backref(number)
     }
 
     private fun namedBackReference(): RegexNode {
-        pos++
-        val match = GROUP_NAME.matchAt(text, pos) ?: unsupported()
-        pos += match.value.length
-        namedReference = true
+        state.pos++
+        val match = GROUP_NAME.matchAt(state.text, state.pos) ?: state.unsupported()
+        state.pos += match.value.length
+        state.namedReference = true
         // A reference may come before its group; that is rare enough to leave out.
-        return RegexNode.Backref(names[match.groupValues[1]] ?: unsupported())
+        return RegexNode.Backref(state.names[match.groupValues[1]] ?: state.unsupported())
     }
+}
 
-    private fun classEscape(): RegexCharSet? {
+private class RegexCharacterClassParser(
+    private val state: RegexParserState,
+) {
+    fun classEscape(): RegexCharSet? {
         val set =
-            when (text[pos]) {
+            when (state.text[state.pos]) {
                 'd' -> RegexCharSet.DIGIT
                 'D' -> RegexCharSet.DIGIT.inverted()
                 'w' -> RegexCharSet.WORD
@@ -213,79 +277,45 @@ internal class RegexParser(
                 'S' -> RegexCharSet.SPACE.inverted()
                 else -> return null
             }
-        pos++
+        state.pos++
         return set
     }
 
-    private fun characterEscape(): Char {
-        val char = text[pos++]
-        return when (char) {
-            'n' -> '\n'
-            'r' -> '\r'
-            't' -> '\t'
-            'f' -> '\u000C'
-            'v' -> '\u000B'
-            '0' -> if (pos < text.length && text[pos] in '0'..'9') unsupported() else '\u0000'
-            'x' -> hex(2)
-            'u' -> hex(4)
-            else -> if (char in SYNTAX) char else unsupported()
-        }
-    }
+    fun literal(char: Char): RegexNode = RegexNode.Chars(RegexCharSet(listOf(checked(char..char))))
 
-    private fun hex(length: Int): Char {
-        val digits = text.substring(pos, minOf(pos + length, text.length))
-        if (digits.length < length || digits.any { it.digitToIntOrNull(16) == null }) unsupported()
-        pos += length
-        return digits.toInt(16).toChar()
-    }
-
-    private fun literal(char: Char): RegexNode = RegexNode.Chars(RegexCharSet(listOf(checked(char..char))))
-
-    private fun characterClass(): RegexCharSet {
-        val negated = take('^')
+    fun characterClass(): RegexCharSet {
+        val negated = state.take('^')
         val ranges = mutableListOf<CharRange>()
         val sets = mutableListOf<RegexCharSet>()
-        while (!take(']')) {
-            if (pos >= text.length) invalid()
+        while (!state.take(']')) {
+            if (state.pos >= state.text.length) state.invalid()
             val first = classAtom(sets)
-            if (pos + 1 >= text.length || text[pos] != '-' || text[pos + 1] == ']') {
+            if (state.pos + 1 >= state.text.length || state.text[state.pos] != '-' || state.text[state.pos + 1] == ']') {
                 if (first != null) ranges += checked(first..first)
                 continue
             }
-            pos++
+            state.pos++
             val last = classAtom(sets)
-            if (first == null || last == null) unsupported()
-            if (last < first) invalid()
+            if (first == null || last == null) state.unsupported()
+            if (last < first) state.invalid()
             ranges += checked(first..last)
         }
         return RegexCharSet(ranges, sets, negated)
     }
 
-    /** The next character of a class, or null when it was a set such as `\d`, added to [sets]. */
     private fun classAtom(sets: MutableList<RegexCharSet>): Char? {
-        val char = text[pos++]
+        val char = state.text[state.pos++]
         if (char != '\\') return char
-        if (pos >= text.length) invalid()
+        if (state.pos >= state.text.length) state.invalid()
         classEscape()?.let {
             sets += it
             return null
         }
-        return if (take('b')) '\b' else characterEscape()
+        return if (state.take('b')) '\b' else state.characterEscape()
     }
 
-    /** Ignoring case, only characters whose pairs every platform agrees on are matched. */
     private fun checked(range: CharRange): CharRange {
-        if (ignoreCase && range.last.code >= ASCII && !foldsAlike(range)) unsupported()
+        if (state.ignoreCase && range.last.code >= ASCII && !foldsAlike(range)) state.unsupported()
         return range
     }
-
-    private fun take(char: Char): Boolean {
-        val found = pos < text.length && text[pos] == char
-        if (found) pos++
-        return found
-    }
-
-    private fun invalid(): Nothing = throw RegexInvalidException()
-
-    private fun unsupported(): Nothing = throw RegexUnsupportedException()
 }

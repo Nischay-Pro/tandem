@@ -64,6 +64,48 @@ internal class RegexMatcher(
             }
             return false
         }
+
+        /** Runs [step], moving on to the next one, or says that this way of matching failed. */
+        fun take(step: RegexStep): Boolean {
+            val next = nextStep(step)
+            if (!takeStep(step)) return false
+            this.step = next
+            return true
+        }
+
+        private fun nextStep(step: RegexStep): Int =
+            when (step) {
+                is RegexStep.Fork -> step.first
+                is RegexStep.Jump -> step.to
+                is RegexStep.Look -> step.end
+                else -> this.step + 1
+            }
+
+        private fun takeStep(step: RegexStep): Boolean =
+            when (step) {
+                is RegexStep.Read -> read(step.set)
+                is RegexStep.Fork, is RegexStep.Jump -> controlStep(step)
+                is RegexStep.Store, is RegexStep.Clear -> slotStep(step)
+                is RegexStep.Moved -> slots[step.slot] != position
+                is RegexStep.Reference -> reference(step.group)
+                is RegexStep.Assert -> holds(step.kind, position)
+                is RegexStep.Look -> look(step)
+                RegexStep.Done -> true
+            }
+
+        private fun controlStep(step: RegexStep): Boolean =
+            when (step) {
+                is RegexStep.Fork -> true.also { fork(step.second) }
+                is RegexStep.Jump -> true
+                else -> error("Not a control-flow step")
+            }
+
+        private fun slotStep(step: RegexStep): Boolean =
+            when (step) {
+                is RegexStep.Store -> true.also { store(step.slot, position) }
+                is RegexStep.Clear -> true.also { step.slots.forEach { store(it, -1) } }
+                else -> error("Not a slot step")
+            }
     }
 
     private fun run(
@@ -78,26 +120,6 @@ internal class RegexMatcher(
             if (step is RegexStep.Done) return true
             if (!attempt.take(step) && !attempt.backtrack()) return false
         }
-    }
-
-    /** Runs [step], moving on to the next one, or says that this way of matching failed. */
-    private fun Attempt.take(step: RegexStep): Boolean {
-        var next = this.step + 1
-        val went =
-            when (step) {
-                is RegexStep.Read -> read(step.set)
-                is RegexStep.Fork -> true.also { fork(step.second) }.also { next = step.first }
-                is RegexStep.Jump -> true.also { next = step.to }
-                is RegexStep.Store -> true.also { store(step.slot, position) }
-                is RegexStep.Clear -> true.also { step.slots.forEach { store(it, -1) } }
-                is RegexStep.Moved -> slots[step.slot] != position
-                is RegexStep.Reference -> reference(step.group)
-                is RegexStep.Assert -> holds(step.kind, position)
-                is RegexStep.Look -> look(step).also { next = step.end }
-                RegexStep.Done -> true
-            }
-        if (went) this.step = next
-        return went
     }
 
     private fun Attempt.read(set: RegexCharSet): Boolean {

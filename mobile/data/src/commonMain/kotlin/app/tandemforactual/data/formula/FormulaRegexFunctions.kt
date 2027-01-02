@@ -18,7 +18,10 @@ internal class FormulaRegex(
     private val matcher: RegexMatcher
 
     init {
-        if (flags.any { it !in FLAGS } || flags.toSet().size != flags.length || ('u' in flags && 'v' in flags)) {
+        if (flags.any { it !in FLAGS } || flags.toSet().size != flags.length) {
+            throw RegexInvalidException()
+        }
+        if ('u' in flags && 'v' in flags) {
             throw RegexInvalidException()
         }
         // The unicode modes read patterns differently.

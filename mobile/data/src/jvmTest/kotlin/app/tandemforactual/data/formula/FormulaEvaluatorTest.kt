@@ -169,9 +169,9 @@ class FormulaEvaluatorTest {
     fun anUnsupportedPatternIsNotAnErrorIfErrorCanSwallow() {
         val calls =
             mapOf(
-                "REGEXEXTRACT" to "REGEXEXTRACT(\"Rent\",\"(?<=R)e\")",
-                "REGEXMATCH" to "REGEXMATCH(\"Rent\",\"(?<=R)e\")",
-                "REGEXREPLACE" to "REGEXREPLACE(\"Rent\",\"(?<=R)e\",\"a\")",
+                "REGEXEXTRACT" to """REGEXEXTRACT("Rent","(?<=R)e")""",
+                "REGEXMATCH" to """REGEXMATCH("Rent","(?<=R)e")""",
+                "REGEXREPLACE" to """REGEXREPLACE("Rent","(?<=R)e","a")""",
             )
         for ((name, call) in calls) {
             assertEquals(FormulaOutcome.Unsupported(name), evaluate("=$call"))

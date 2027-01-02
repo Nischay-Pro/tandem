@@ -204,16 +204,16 @@ internal class FlowGraph {
             shares.toMap(),
             links.keys.associateWith { key -> entries.getValue(key).let { FlowEntries(it.first.toList(), it.second.toList()) } },
         )
+}
 
-    /** Adds all of [flow], its transactions too. */
-    fun add(flow: MoneyFlow) {
-        flow.nodes.forEach(::add)
-        flow.links.forEach { link ->
-            val held = flow.entries(link)
-            link(link.from, link.to, link.amount, held?.sent.orEmpty(), held?.received.orEmpty())
-        }
-        shares.putAll(flow.shares)
+/** Adds all of [flow], its transactions too. */
+internal fun FlowGraph.add(flow: MoneyFlow) {
+    flow.nodes.forEach(::add)
+    flow.links.forEach { link ->
+        val held = flow.entries(link)
+        link(link.from, link.to, link.amount, held?.sent.orEmpty(), held?.received.orEmpty())
     }
+    shares.putAll(flow.shares)
 }
 
 private val PINNED_LAST =
