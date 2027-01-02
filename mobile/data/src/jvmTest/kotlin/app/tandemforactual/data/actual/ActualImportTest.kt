@@ -82,6 +82,43 @@ class ActualImportTest {
         )
     }
 
+    // Actual's `sync.test.ts` cases for overlapping imports (#9911).
+    @Test
+    fun aSecondPurchaseStaysSeparateAfterAnImportWithoutItsBankId() {
+        val (db, writer) = fixture()
+        val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+        val import = ActualImport(writer)
+        val purchase = ImportRow(date = "2026-04-05", amount = -1_234, payeeName = "Grocer")
+
+        import.reconcile(account, listOf(purchase.copy(importedId = "bank-A")))
+        import.reconcile(account, listOf(purchase))
+        import.reconcile(account, listOf(purchase.copy(importedId = "bank-B")))
+
+        assertEquals(
+            listOf("bank-A", "bank-B"),
+            db
+                .query("SELECT imported_id FROM v_transactions WHERE amount = -1234 AND account = ? ORDER BY imported_id", account)
+                .map { it["imported_id"] },
+        )
+    }
+
+    @Test
+    fun rowsWithDifferentBankIdsAreNeverMerged() {
+        val (db, writer) = fixture()
+        val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+        val import = ActualImport(writer)
+
+        import.reconcile(account, listOf(ImportRow("2026-04-05", -1_239, "Acme Inc.", importedId = "bank-first")))
+        import.reconcile(account, listOf(ImportRow("2026-04-06", -1_239, "Acme Inc.", importedId = "bank-second")))
+
+        assertEquals(
+            listOf("bank-first", "bank-second"),
+            db
+                .query("SELECT imported_id FROM v_transactions WHERE amount = -1239 AND account = ? ORDER BY imported_id", account)
+                .map { it["imported_id"] },
+        )
+    }
+
     @Test
     fun previewingAnImportCreatesNoPayeeARuleNames() {
         val (db, writer) = fixture()

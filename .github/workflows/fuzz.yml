@@ -16,6 +16,7 @@ on:
       - "mobile/gradle/libs.versions.toml"
       - "mobile/watch-protocol/src/**"
       - "mobile/data/src/commonMain/kotlin/app/tandemforactual/data/orders/**"
+      - "mobile/data/src/commonMain/kotlin/app/tandemforactual/data/statement/**"
       - "mobile/api-client/src/commonMain/kotlin/app/tandemforactual/api/client/ServerUrl.kt"
       - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/core/importing/**"
       - "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui/core/platform/StatementFilePicker.kt"

@@ -11,10 +11,16 @@ If you prefer not to link a bank, or your bank is not covered by a sync provider
 - **OFX** (`.ofx`): Open Financial Exchange files.
 - **QFX** (`.qfx`): Quicken Financial Exchange files.
 - **QIF** (`.qif`): Quicken Interchange Format files.
+- **Excel** (`.xlsx`): the sheet that was open when the file was saved, read like a CSV file.
+- **CAMT.053** (`.xml`): the ISO 20022 statement many European banks offer.
+
+Old `.xls` files and password-protected workbooks can't be opened: save them as `.xlsx` without a password. Formulas show the result saved in the file, and date cells are read as dates. A number with three decimals is skipped, since it could also mean thousands.
+
+In a CAMT file, a batch payment is split into its payments only when each one says its own amount. Otherwise it's imported as one transaction with the batch's total.
 
 Tandem reads the format from the file's contents, not its name. If a file with one of these endings isn't readable text, Tandem says it may be damaged or saved in another format. Export it from your bank again.
 
-PDF statements can't be read: "Export a CSV, QIF, OFX, or QFX file from your bank." Other limits:
+PDF statements can't be read: "Export a CSV, Excel, QIF, OFX, QFX, or CAMT file from your bank." Other limits:
 
 - Files up to 10 MB.
 - Up to 1,000 transactions at a time.
@@ -35,11 +41,11 @@ For a shared or dropped file, Tandem opens Accounts and says "Choose the account
 
 Importing isn't available for a closed account or in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
 
-## CSV columns and date format
+## Column mapping and date format
 
-For a CSV or TSV file, Tandem guesses each column from its name, in English and some German, Dutch, Spanish and French bank formats, or from the values when a name doesn't say. If it can't find a date and an amount, it opens the column editor.
+For a CSV, TSV or Excel file, Tandem guesses each column from its name, in English and some German, Dutch, Spanish and French bank formats, or from the values when a name doesn't say. If it can't find a date and an amount, it opens the column editor.
 
-1. Tap **CSV columns** → **Change** to open the editor (**Done** closes it).
+1. Tap **File columns** → **Change** to open the editor (**Done** closes it).
 2. Pick the column for each field, or **Not used**:
    - **Date** (required).
    - **Amount** for one signed amount column, or **Debit** and **Credit** for separate money-out and money-in columns.
@@ -49,7 +55,7 @@ For a CSV or TSV file, Tandem guesses each column from its name, in English and 
 
 Tandem remembers your columns and date format for that account and the same set of column headers, so the next statement from the same bank is read the same way.
 
-QIF files also show **Date format**. OFX and QFX files need no setup.
+QIF files also show **Date format**. OFX, QFX and CAMT files need no setup.
 
 If some rows can't be read, Tandem says "Couldn't read 3 rows. They will be skipped." with the first issue, such as a date that doesn't fit the chosen format or an ambiguous amount.
 
@@ -61,7 +67,7 @@ New payees are written in title case, as Actual's own import writes them, so `AB
 
 ### How rows are matched
 
-- **Already in Actual**: a row imported before, by this or another statement, is recognized and skipped. An OFX or QFX row is recognized by the bank's id with the same amount. A CSV or QIF row has no id, so Tandem uses the date, amount and payee, and counts repeats. The device that imported a row remembers the date, amount and payee its file gave, so the same file is recognized even when you matched its rows to transactions with other dates or corrected an amount later. One case can't be told apart: a second purchase with the same date, amount and payee, when the first one isn't in this file. It is listed under **Skipped**. Tap it, then **New**, to add it. If most of the file was imported before, Tandem says "You've imported this statement before. Rows already in Actual are skipped."
+- **Already in Actual**: a row imported before, by this or another statement, is recognized and skipped. An OFX, QFX or CAMT row with the bank's id is recognized by that id with the same amount. A CSV, Excel or QIF row has no id, so Tandem uses the date, amount and payee, and counts repeats. The device that imported a row remembers the date, amount and payee its file gave, so the same file is recognized even when you matched its rows to transactions with other dates or corrected an amount later. One case can't be told apart: a second purchase with the same date, amount and payee, when the first one isn't in this file. It is listed under **Skipped**. Tap it, then **New**, to add it. If most of the file was imported before, Tandem says "You've imported this statement before. Rows already in Actual are skipped."
 - **Matched**: a row pairs with a transaction in Actual only when the signed amount is exactly the same and the dates are within 7 days of each other. It is matched on its own only when there is exactly one such transaction and no other row could take it. A transaction that may be a different purchase is left for you to pair: the bank gave it another id, it has the bank's id with another amount, or it came from another import and its own row may not be in this file. Similar payee or note words rank the choices but never create a match.
 - **Choose**: when several transactions in Actual fit, the row is left for **Later** until you pick one. When several rows from the same merchant on the same day have the same amount, Tandem asks you to pair each one with its transaction.
 - **Duplicate**: a row that repeats an earlier row in the same file. If both have the same bank reference, it is skipped as a duplicate. If they only look the same, it is left for later: "Looks the same as row 4. Import it only if you made both."
@@ -71,7 +77,7 @@ New payees are written in title case, as Actual's own import writes them, so `AB
 
 Some banks export spending as positive amounts. When at least half of the unmatched rows have the opposite sign of a nearby transaction in Actual, Tandem warns "This statement seems to show spending as positive amounts, so its rows don't match this account." Tap **Reverse signs** to flip every amount and match again. **Undo** flips them back.
 
-For CSV and QIF files, Tandem remembers the choice per account in Actual's own **Flip amount** setting for that file type, the one Actual's import dialog uses. The next CSV or QIF file for the account starts with its signs reversed, here and in Actual's web app. OFX files always keep their signs.
+For CSV, Excel and QIF files, Tandem remembers the choice per account in Actual's own **Flip amount** setting for that file type, the one Actual's import dialog uses. The next file of the same kind for the account (Excel counts as CSV, as in Actual) starts with its signs reversed, here and in Actual's web app. OFX and CAMT files always keep their signs.
 
 If wrong-signed rows were imported anyway, the account screen offers to fix them. See [Amounts with the wrong sign](bank-connections.md#amounts-with-the-wrong-sign).
 
@@ -89,7 +95,7 @@ If wrong-signed rows were imported anyway, the account screen offers to fix them
 
 What Apply does:
 
-- A matched row links to its transaction in Actual. The transaction keeps its payee, category and notes, filling any that are blank from the statement, and saves the bank's id from an OFX or QFX row, as Actual does. CSV and QIF rows have no id to save. Reconciled transactions are never changed, so they never get an id.
+- A matched row links to its transaction in Actual. The transaction keeps its payee, category and notes, filling any that are blank from the statement, and saves the bank's id from an OFX, QFX or CAMT row, as Actual does. CSV, Excel and QIF rows have no id to save. Reconciled transactions are never changed, so they never get an id.
 - A new row is added after running your budget's rules on it, as Actual's import does.
 - Duplicates and rows left for later write nothing.
 

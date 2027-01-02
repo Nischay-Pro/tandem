@@ -10,8 +10,9 @@ import app.tandemforactual.ui.core.OFX_MIME_TYPE
 import app.tandemforactual.ui.core.PLAIN_TEXT_MIME_TYPE
 import app.tandemforactual.ui.core.QFX_MIME_TYPE
 import app.tandemforactual.ui.core.QIF_EXTENSION
+import app.tandemforactual.ui.core.XLSX_MIME_TYPE
 
-private val STATEMENT_EXTENSIONS = setOf(CSV_EXTENSION, "tsv", "ofx", "qfx", QIF_EXTENSION)
+private val STATEMENT_EXTENSIONS = setOf(CSV_EXTENSION, "tsv", "ofx", "qfx", QIF_EXTENSION, "xlsx", "xml")
 private val STATEMENT_MIME_TYPES =
     setOf(
         CSV_MIME_TYPE,
@@ -24,13 +25,16 @@ private val STATEMENT_MIME_TYPES =
         INTUIT_QFX_MIME_TYPE,
         "application/qif",
         "application/x-qif",
+        XLSX_MIME_TYPE,
+        "application/xml",
+        "text/xml",
     )
 private val UNTYPED_MIME_TYPES = setOf(BINARY_MIME_TYPE, PLAIN_TEXT_MIME_TYPE)
 
-/** Whether [name] ends like a statement: CSV, TSV, OFX, QFX or QIF. */
+/** Whether [name] ends like a statement: CSV, TSV, OFX, QFX, QIF, Excel or CAMT XML. */
 internal fun isStatementFileName(name: String): Boolean = name.substringAfterLast('.', "").lowercase() in STATEMENT_EXTENSIONS
 
-/** A photo goes to the receipt reader and a CSV, TSV, OFX, QFX or QIF file to the statement import; anything else is refused. */
+/** A photo goes to the receipt reader and a statement file to the statement import; anything else is refused. */
 internal fun droppedFileKind(
     mimeType: String?,
     name: String?,

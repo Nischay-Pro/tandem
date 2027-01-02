@@ -203,6 +203,48 @@ class MigrationMarkingTest {
             assertEquals("t2|t3", rows[1].transferKey)
         }
 
+    // The case of Actual's `ynab4.test.ts` for income held for next month (#10034).
+    @Test
+    fun ynab4HoldsDeferredIncomeByPaymentMonth() =
+        withStore { store ->
+            fun row(
+                id: String,
+                date: String = "2026-12-19",
+                amount: String = "1000.25",
+                category: String = "Category/__DeferredIncome__",
+                account: String = "checking",
+                extra: String = "",
+            ) = """{"entityId":"$id","accountId":"$account","date":"$date","amount":$amount,"categoryId":"$category"$extra}"""
+
+            val split =
+                listOf(
+                    row("deferred", amount = "30.75"),
+                    row("now", amount = "50", category = "Category/__ImmediateIncome__"),
+                    row("gone-child", extra = ""","isTombstone":true"""),
+                ).joinToString(",", ""","subTransactions":[""", "]")
+            val transactions =
+                listOf(
+                    row("salary"),
+                    row("immediate", amount = "50", category = "Category/__ImmediateIncome__"),
+                    row("split", amount = "80.75", category = "Category/__Split__", extra = split),
+                    row("next", date = "2027-01-19"),
+                    row("deleted", extra = ""","isTombstone":true"""),
+                    row("tracked", account = "tracking"),
+                    row("reversal", date = "2027-02-10", amount = "-50"),
+                ).joinToString(",")
+            val summary =
+                Ynab4Importer.stageBudgetYfull(
+                    """
+                    {"accounts": [{"entityId":"checking","accountName":"checking","onBudget":true},
+                                  {"entityId":"tracking","accountName":"tracking","onBudget":false}],
+                     "transactions": [$transactions]}
+                    """.trimIndent(),
+                    store,
+                )
+            // A month whose total isn't above zero is not held; the budget writer leaves it out, as Actual does.
+            assertEquals(mapOf("2026-12" to 103100L, "2027-01" to 100025L, "2027-02" to -5000L), summary.heldByMonth)
+        }
+
     @Test
     fun ynab4HoldsNextMonthsIncomeAndReadsHowOverspendingRolls() =
         withStore { store ->

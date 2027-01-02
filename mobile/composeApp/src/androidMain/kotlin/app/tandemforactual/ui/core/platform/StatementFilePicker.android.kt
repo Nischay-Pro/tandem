@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.INTUIT_QFX_MIME_TYPE
 import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_BYTES
 import app.tandemforactual.ui.core.OFX_MIME_TYPE
 import app.tandemforactual.ui.core.QFX_MIME_TYPE
+import app.tandemforactual.ui.core.XLSX_MIME_TYPE
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
@@ -58,6 +59,8 @@ internal fun pickableMimeTypes(binary: Boolean): Array<String> =
             OFX_MIME_TYPE,
             QFX_MIME_TYPE,
             INTUIT_QFX_MIME_TYPE,
+            XLSX_MIME_TYPE,
+            "application/xml",
         )
     }
 
@@ -70,7 +73,7 @@ internal fun readStatementFile(
         val bytes =
             resolver.openInputStream(uri)?.use { it.readBoundedStatementBytes(MAX_STATEMENT_IMPORT_BYTES) }
                 ?: return PickedStatementFile(name, null, uiText(Res.string.accounts_import_file_unreadable))
-        PickedStatementFile(name, decodeStatementBytes(bytes))
+        pickedStatement(name, bytes)
     } catch (_: StatementFileTooLargeException) {
         PickedStatementFile(name, null, uiText(Res.string.accounts_import_too_large))
     } catch (error: CancellationException) {

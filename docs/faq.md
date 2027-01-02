@@ -93,7 +93,7 @@ No. Bank sync runs on your Actual server using Actual's built-in providers: **Si
 
 ### Can I import PDF bank statements?
 
-No. Statement imports support **CSV, TSV, OFX, QFX, and QIF** (up to 10 MB / 1,000 transactions per import), parsed 100% on your device. PDF e-receipts and order confirmations are supported through receipt sharing. See [Statement imports](using/bank-sync/statement-imports.md).
+No. Statement imports support **CSV, TSV, Excel (.xlsx), OFX, QFX, QIF, and CAMT.053** (up to 10 MB / 1,000 transactions per import), parsed 100% on your device. PDF e-receipts and order confirmations are supported through receipt sharing. See [Statement imports](using/bank-sync/statement-imports.md).
 
 ### Does receipt scanning send my photos to a server?
 

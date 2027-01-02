@@ -151,7 +151,7 @@ API (`pnpm api:openapi:check`).
 
 [Jazzer](https://github.com/CodeIntelligenceTesting/jazzer) fuzzes the parsers
 that read outside input: watch link frames and envelopes, the watch's Data
-Layer messages, statement files (CSV, OFX and QIF), order history files, server
+Layer messages, statement files (CSV, Excel, OFX, QIF and CAMT), order history files, server
 addresses and recovery key QR codes. Each target is a `*Fuzzer` object with a
 `fuzzerTestOneInput` function in a module's JVM or Android-host tests. A parser
 may fail only with its own documented exception, and where it has an encoder

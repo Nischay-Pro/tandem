@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.platform
 
 import android.content.Intent
 import android.content.IntentFilter
+import app.tandemforactual.ui.core.XLSX_MIME_TYPE
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -19,7 +20,14 @@ class PickableMimeTypesTest {
 
     @Test
     fun aStatementPickOffersStatementsOnly() {
-        listOf("text/csv", "application/json", "application/x-ofx").forEach { type ->
+        listOf(
+            "text/csv",
+            "text/xml",
+            "application/xml",
+            "application/json",
+            "application/x-ofx",
+            XLSX_MIME_TYPE,
+        ).forEach { type ->
             assertTrue(offers(binary = false, type), type)
         }
         assertFalse(offers(binary = false, "application/zip"))

@@ -32,7 +32,10 @@ internal data class StatementImportDraft(
     val hashId: String,
     val bankId: String? = null,
     val rowNumber: Int = 0,
-    /** What Actual saves as this row's `imported_id`: the FITID of an OFX or QFX row, and nothing for other files. */
+    /**
+     * What Actual saves as this row's `imported_id`: the FITID of an OFX or QFX row,
+     * the `AcctSvcrRef` of a whole CAMT row, and nothing for other files.
+     */
     val savedId: String? = null,
     /** The amount as the file wrote it, which reversing the statement's signs keeps. */
     val fileAmountMinor: Long = amountMinor,
@@ -88,16 +91,18 @@ internal fun parseStatementImport(
     currencyFractionDigits: Int = 2,
     numberFormat: String? = null,
     csvMapping: StatementCsvColumnMapping? = null,
+    spreadsheet: Boolean = false,
 ): StatementParseResult {
     if (currencyFractionDigits !in 0..MAX_CURRENCY_FRACTION_DIGITS) {
         throw StatementImportParseException(Res.string.accounts_import_currency_unsupported)
     }
     val content = statementContent(contents)
     val parsed =
-        when (detectStatementFormat(content, filename)) {
+        when (detectStatementFormat(content, filename, spreadsheet)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
             StatementFormat.OFX -> parseOfx(content, currencyFractionDigits)
-            StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping)
+            StatementFormat.CAMT -> parseCamt(content)
+            StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping, spreadsheet)
         }
     if (parsed.transactions.isEmpty()) {
         throw StatementImportParseException(parsed.firstSkippedReason ?: uiText(Res.string.accounts_import_no_usable_rows))

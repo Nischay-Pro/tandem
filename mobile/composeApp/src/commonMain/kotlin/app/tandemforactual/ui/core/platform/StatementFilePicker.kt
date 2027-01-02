@@ -1,15 +1,48 @@
 package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.statement.XlsxException
+import app.tandemforactual.data.statement.XlsxProblem
+import app.tandemforactual.data.statement.XlsxSheet
 import app.tandemforactual.ui.core.BYTE_MASK
+import app.tandemforactual.ui.core.MAX_STATEMENT_IMPORT_CHARS
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_damaged
+import app.tandemforactual.ui.generated.resources.accounts_import_empty
+import app.tandemforactual.ui.generated.resources.accounts_import_not_workbook
+import app.tandemforactual.ui.generated.resources.accounts_import_old_excel
+import app.tandemforactual.ui.generated.resources.accounts_import_too_large
 
 private const val BITS_PER_BYTE = 8
 private const val BOM_HIGH_BYTE = 0xFE
 private const val BOM_LOW_BYTE = 0xFF
 private const val SNIFFED_BYTES = 4
+private const val DECLARATION_BYTES = 200
+
+/** A statement file as the import reads it: text as it is, and an Excel sheet as comma separated text. */
+internal fun pickedStatement(
+    name: String,
+    bytes: ByteArray,
+): PickedStatementFile {
+    if (!XlsxSheet.isSpreadsheet(bytes)) return PickedStatementFile(name, decodeStatementBytes(bytes))
+    return try {
+        PickedStatementFile(name, XlsxSheet.toCsv(bytes, MAX_STATEMENT_IMPORT_CHARS), spreadsheet = true)
+    } catch (error: XlsxException) {
+        val message =
+            when (error.problem) {
+                XlsxProblem.OLD_OR_PROTECTED -> Res.string.accounts_import_old_excel
+                XlsxProblem.NOT_A_WORKBOOK -> Res.string.accounts_import_not_workbook
+                XlsxProblem.DAMAGED -> Res.string.accounts_import_damaged
+                XlsxProblem.TOO_LARGE -> Res.string.accounts_import_too_large
+                XlsxProblem.NO_CELLS -> Res.string.accounts_import_empty
+            }
+        PickedStatementFile(name, null, uiText(message))
+    }
+}
 
 internal fun decodeStatementBytes(bytes: ByteArray): String =
-    decodeUtf16(bytes) ?: runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }
+    decodeUtf16(bytes) ?: decodeLatin9(bytes) ?: runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }
         .getOrElse {
             val windows1252 =
                 mapOf(
@@ -48,6 +81,20 @@ internal fun decodeStatementBytes(bytes: ByteArray): String =
                 }
             }
         }
+
+private val latin9Declaration = Regex("""^\s*<\?xml[^>]*encoding\s*=\s*["']ISO-8859-15["']""", RegexOption.IGNORE_CASE)
+
+/** The eight characters ISO-8859-15, which some banks' XML declares, has in place of Latin-1's. */
+private val latin9 = mapOf(0xA4 to '€', 0xA6 to 'Š', 0xA8 to 'š', 0xB4 to 'Ž', 0xB8 to 'ž', 0xBC to 'Œ', 0xBD to 'œ', 0xBE to 'Ÿ')
+
+private fun decodeLatin9(bytes: ByteArray): String? {
+    val header = CharArray(minOf(bytes.size, DECLARATION_BYTES)) { (bytes[it].toInt() and BYTE_MASK).toChar() }
+    if (!latin9Declaration.containsMatchIn(header.concatToString())) return null
+    return CharArray(bytes.size) { index ->
+        val value = bytes[index].toInt() and BYTE_MASK
+        latin9[value] ?: value.toChar()
+    }.concatToString()
+}
 
 /** Text saved as UTF-16, as spreadsheet apps' “Unicode text” exports are, told apart by its byte-order mark or its zero bytes. */
 private fun decodeUtf16(bytes: ByteArray): String? {

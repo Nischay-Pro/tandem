@@ -53,6 +53,18 @@ class StatementMatchingTest {
         assertEquals(StatementRowAction.Match("near"), only.defaultAction())
     }
 
+    // Actual's overlapping import cases (#9911): a second purchase with its own bank id is not the first one again.
+    @Test
+    fun aPurchaseWithAnotherBankIdIsNeverPairedByItself() {
+        val review =
+            reviewStatement(
+                listOf(row("2026-04-05", -1_234, "Grocer", "bank-B")),
+                listOf(ledger("first", "2026-04-05", -1_234, "Grocer", importedId = "bank-A")),
+            )
+
+        assertFalse(review.rows.single().defaultAction() is StatementRowAction.Match)
+    }
+
     @Test
     fun matchingTextNeverMakesACandidate() {
         val review =

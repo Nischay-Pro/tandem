@@ -101,7 +101,7 @@ private suspend fun loadSavedFlip(
     mobileSession: TandemMobileSession,
     liveAccount: LiveAccountSummary?,
 ) {
-    val type = statementFlipFileType(statementImport.pickedFile?.contents) ?: return
+    val type = statementFlipFileType(statementImport.pickedFile?.contents, statementImport.pickedFile?.spreadsheet == true) ?: return
     val account = liveAccount ?: return
     val password = state.encryptedPassword.takeIf(String::isNotBlank)
     val saved = mobileSession.budgetEdits.fileImportFlip(state.selectedBudgetId, account.id, type, password)

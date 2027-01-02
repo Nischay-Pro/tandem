@@ -19,8 +19,11 @@ internal data class StatementCsvStructure(
         get() = rows.withIndex().toList().subList(dataStart, dataEnd)
 }
 
-internal fun readStatementCsvStructure(content: String): StatementCsvStructure {
-    val delimiter = detectCsvDelimiter(content)
+internal fun readStatementCsvStructure(
+    content: String,
+    spreadsheet: Boolean = false,
+): StatementCsvStructure {
+    val delimiter = if (spreadsheet) ',' else detectCsvDelimiter(content)
     val rows = parseCsvRows(content, delimiter).filter { row -> row.any(String::isNotBlank) }
     if (rows.isEmpty()) throw StatementImportParseException(Res.string.accounts_import_csv_no_header)
     val transactionRows = rows.indices.filter { looksLikeTransactionRow(rows[it]) }

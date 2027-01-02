@@ -8,6 +8,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_amount_column
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_date_column
 import app.tandemforactual.ui.generated.resources.accounts_import_row_zero_skipped
+import kotlin.math.abs
+import kotlin.math.floor
 
 internal fun looksLikeTransactionRow(row: List<String>): Boolean {
     val dateIndex = row.indexOfFirst(::looksLikeStatementDate)
@@ -48,8 +50,9 @@ internal fun parseCsv(
     currencyFractionDigits: Int,
     numberFormat: String?,
     csvMapping: StatementCsvColumnMapping?,
+    spreadsheet: Boolean = false,
 ): StatementParseResult {
-    val structure = readStatementCsvStructure(content)
+    val structure = readStatementCsvStructure(content, spreadsheet)
     val columns = resolveCsvColumns(structure.header, csvMapping ?: suggestedCsvMapping(structure))
     var skipped = 0
     var firstSkippedReason: UiText? = null
@@ -61,7 +64,13 @@ internal fun parseCsv(
             val rowNumber = index + 1
             try {
                 val date = parseStatementDate(row.cell(columns.date), fileDateOrder)
-                val amount = csvRowAmount(row, columns, currencyFractionDigits, numberFormat)
+                val amount =
+                    if (spreadsheet) {
+                        // A number cell always has a decimal point, whatever the budget's number format.
+                        csvRowAmount(row.map(::spreadsheetAmountText), columns, currencyFractionDigits, COMMA_DOT_NUMBER_FORMAT)
+                    } else {
+                        csvRowAmount(row, columns, currencyFractionDigits, numberFormat)
+                    }
                 if (amount == 0L) {
                     skipped++
                     if (firstSkippedReason == null) firstSkippedReason = uiText(Res.string.accounts_import_row_zero_skipped, rowNumber)
@@ -87,6 +96,21 @@ internal fun parseCsv(
     val transactions = if (bankIds.size == bankIds.toSet().size) parsed else parsed.map { it.copy(bankId = null) }
     return StatementParseResult(transactions, skipped, firstSkippedReason, fileDateOrder)
 }
+
+private val longFraction = Regex("""^-?\d+\.\d{4,}$""")
+
+/** A number cell with four or more decimals, such as a formula's result, rounded to the hundredths Actual stores. */
+private fun spreadsheetAmountText(cell: String): String {
+    if (!longFraction.matches(cell)) return cell
+    val scaled = cell.toDoubleOrNull()?.times(HUNDREDTHS) ?: return cell
+    if (!scaled.isFinite() || abs(scaled) >= Long.MAX_VALUE.toDouble()) return cell
+    val hundredths = floor(scaled + ROUND_HALF).toLong()
+    val size = abs(hundredths).toString().padStart(3, '0')
+    return (if (hundredths < 0) "-" else "") + size.dropLast(2) + "." + size.takeLast(2)
+}
+
+private const val HUNDREDTHS = 100
+private const val ROUND_HALF = 0.5
 
 private class CsvColumns(
     val date: Int,

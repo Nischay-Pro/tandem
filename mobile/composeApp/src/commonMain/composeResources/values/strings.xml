@@ -266,12 +266,12 @@
     <string name="accounts_import_column_debit">Debit</string>
     <string name="accounts_import_comparing">Comparing with this account…</string>
     <string name="accounts_import_connection_required">Connect to Tandem to check for duplicates and import this statement.</string>
-    <string name="accounts_import_csv_amount_column">The CSV needs an Amount, Debit, or Credit column.</string>
-    <string name="accounts_import_csv_columns">CSV columns</string>
+    <string name="accounts_import_csv_amount_column">This file needs an Amount, Debit, or Credit column.</string>
+    <string name="accounts_import_csv_columns">File columns</string>
     <string name="accounts_import_csv_date_column">Choose the column that contains each transaction date.</string>
-    <string name="accounts_import_csv_no_header">The CSV has no header row.</string>
-    <string name="accounts_import_csv_unfinished_quote">The CSV contains an unfinished quoted value.</string>
-    <string name="accounts_import_csv_unreadable">Couldn’t read this CSV.</string>
+    <string name="accounts_import_csv_no_header">This file has no header row.</string>
+    <string name="accounts_import_csv_unfinished_quote">This file contains an unfinished quoted value.</string>
+    <string name="accounts_import_csv_unreadable">Couldn’t read this file.</string>
     <string name="accounts_import_currency_unsupported">This budget’s currency format isn’t supported for statement imports.</string>
     <string name="accounts_import_damaged">Couldn’t read this file. It may be damaged. Export it from your bank again.</string>
     <string name="accounts_import_date_format">Date format</string>
@@ -324,8 +324,10 @@
     <string name="accounts_import_no_rows">No rows here.</string>
     <string name="accounts_import_no_usable_rows">No usable transactions were found in this statement.</string>
     <string name="accounts_import_not_used">Not used</string>
+    <string name="accounts_import_not_workbook">This isn’t an Excel workbook. Save your statement as .xlsx or CSV and try again.</string>
     <string name="accounts_import_nothing_to_apply">Nothing to apply</string>
-    <string name="accounts_import_pdf">PDF statements can’t be read. Export a CSV, QIF, OFX, or QFX file from your bank.</string>
+    <string name="accounts_import_old_excel">Tandem can’t open old .xls or password-protected files. Save it as .xlsx without a password.</string>
+    <string name="accounts_import_pdf">PDF statements can’t be read. Export a CSV, Excel, QIF, OFX, QFX, or CAMT file from your bank.</string>
     <string name="accounts_import_pending_choose">Choose the account to import %1$s into.</string>
     <string name="accounts_import_pick_account">Pick an account to import into</string>
     <string name="accounts_import_proven_duplicate">Has the same bank reference as row %1$d.</string>
@@ -370,7 +372,7 @@
         <item quantity="other">Import up to %1$d transactions at a time.</item>
     </plurals>
     <string name="accounts_import_transactions_in_actual">Transactions in Actual</string>
-    <string name="accounts_import_unknown_format">Choose a CSV, TSV, QIF, OFX, or QFX statement.</string>
+    <string name="accounts_import_unknown_format">Choose a CSV, TSV, Excel, QIF, OFX, QFX, or CAMT statement.</string>
     <plurals name="accounts_import_waiting">
         <item quantity="one">%1$d waiting, not in the register yet</item>
         <item quantity="other">%1$d waiting, not in the register yet</item>
@@ -2886,7 +2888,7 @@
     <string name="menu_household">Household</string>
     <string name="menu_household_hint">Share this budget</string>
     <string name="menu_import_a_statement">Import a statement</string>
-    <string name="menu_import_a_statement_hint">CSV, OFX, QIF</string>
+    <string name="menu_import_a_statement_hint">CSV, Excel, OFX, QIF, CAMT</string>
     <string name="menu_monthly_review">Monthly review</string>
     <string name="menu_monthly_review_hint">How this month went</string>
     <string name="menu_needs_review">Needs review</string>
