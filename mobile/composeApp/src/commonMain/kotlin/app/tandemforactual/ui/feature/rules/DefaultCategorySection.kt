@@ -8,9 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.DEFAULT_CATEGORY_ACTION
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
@@ -76,7 +76,7 @@ internal fun DefaultCategorySection(
         },
         onDismiss = { picking = false },
     )
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
     PayeeSheetActions(
         saveLabel = stringResource(if (busy) Res.string.rules_saving else Res.string.rules_save),
         saveEnabled =

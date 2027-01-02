@@ -11,9 +11,9 @@ import app.tandemforactual.data.store.readAccountClosingBalance
 import app.tandemforactual.ui.core.HIDDEN_FIELD
 import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -110,7 +110,7 @@ internal fun CloseAccountDialog(
                 if (needsCategory) {
                     CloseAccountCategoryField(transferCategories, transferCategoryId, onTransferCategoryIdChange)
                 }
-                budgetActionFeedbackMessage(mobileSession)
+                BudgetActionFeedbackMessage(mobileSession)
             }
         },
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onClose() },

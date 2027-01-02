@@ -31,4 +31,4 @@ internal actual fun NoPlatformDialogDim() {
 internal actual fun SecureSheetContent(
     secure: Boolean,
     content: @Composable () -> Unit,
-) = content()
+): Unit = content()

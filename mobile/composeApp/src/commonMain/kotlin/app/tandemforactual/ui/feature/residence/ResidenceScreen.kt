@@ -131,7 +131,7 @@ private fun OverlapMessage(
 }
 
 @Composable
-private fun sectionTitle(kind: PeriodKind) =
+private fun sectionTitle(kind: PeriodKind): String =
     stringResource(
         when (kind) {
             PeriodKind.RESIDENCE -> Res.string.residence_section_lived
@@ -141,7 +141,7 @@ private fun sectionTitle(kind: PeriodKind) =
     )
 
 @Composable
-private fun sectionDetail(kind: PeriodKind) =
+private fun sectionDetail(kind: PeriodKind): String? =
     when (kind) {
         PeriodKind.RESIDENCE -> null
         PeriodKind.EMPLOYMENT -> stringResource(Res.string.residence_section_worked_detail)

@@ -18,8 +18,8 @@ import app.tandemforactual.ui.core.IS_OPERATOR
 import app.tandemforactual.ui.core.NAME_FIELD
 import app.tandemforactual.ui.core.SPENDING
 import app.tandemforactual.ui.core.format.budgetSeparators
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.rememberShortMonths
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
@@ -132,7 +132,7 @@ internal fun ScheduleFormBody(
         checked = draft.postsTransactionDraft,
     ) { draft.postsTransactionDraft = it }
     if (draft.editErrorField != null) InlineMessage(stringResource(Res.string.schedules_error_check_fields), InlineMessageKind.ERROR)
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
 }
 
 /** Cancel on the left and Save on the right, as in the transaction form, under the number keypad. */

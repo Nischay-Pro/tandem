@@ -21,7 +21,7 @@ class SystemReduceMotionTest {
     @Test
     fun turningAnimationsOffInTheSystemTakesEffectWhileAPageIsOpen() {
         var reduced = false
-        composeTestRule.setContent { reduced = SystemReduceMotionEnabled() }
+        composeTestRule.setContent { reduced = systemReduceMotionEnabled() }
         composeTestRule.waitForIdle()
         assertFalse(reduced)
 

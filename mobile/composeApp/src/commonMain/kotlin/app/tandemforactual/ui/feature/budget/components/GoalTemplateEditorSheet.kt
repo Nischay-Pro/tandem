@@ -32,9 +32,9 @@ import app.tandemforactual.ui.core.MONTHS_PER_YEAR
 import app.tandemforactual.ui.core.MONTH_LENGTH
 import app.tandemforactual.ui.core.QUARTER_MONTHS
 import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.forBudget
@@ -187,7 +187,7 @@ private fun GoalTemplateEditorContent(
             )
             GoalTemplateFields(draft, mobileSession) { draft = it }
             TemplateLinePreview(line)
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         }
     }
 }

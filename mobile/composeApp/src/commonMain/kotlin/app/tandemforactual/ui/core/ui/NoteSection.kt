@@ -19,8 +19,8 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.NOTE_FIELD
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.PaneMemory
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.rememberAcrossPanes
@@ -224,7 +224,7 @@ private fun NoteEditSheet(
             if (draft.text.isBlank() && !draft.matches(note)) {
                 Text(stringResource(Res.string.note_empty_removes), color = tandemPalette.muted, fontSize = TandemTypography.caption)
             }
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         }
     }
     if (confirming) {

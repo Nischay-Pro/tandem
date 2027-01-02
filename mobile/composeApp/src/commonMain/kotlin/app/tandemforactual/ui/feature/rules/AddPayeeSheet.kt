@@ -5,9 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.NamedItem
 import app.tandemforactual.ui.core.state.nameClash
@@ -88,7 +88,7 @@ internal fun AddPayeeSheet(
             if (sameName != null) {
                 InlineMessage(stringResource(Res.string.rules_payee_name_taken, sameName.name), InlineMessageKind.INFO)
             }
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         }
     }
 }

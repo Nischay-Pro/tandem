@@ -27,9 +27,9 @@ import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.EditIdentity
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -143,7 +143,7 @@ internal fun MoveMoneySheet(
                     },
                 ) {
                     MoveMoneyFields(state, sheets, choices, balances, amountMinor) { picking = it }
-                    budgetActionFeedbackMessage(mobileSession)
+                    BudgetActionFeedbackMessage(mobileSession)
                 }
                 MoveMoneyPicker(picking, choices, balances, sheets) { picking = null }
             }

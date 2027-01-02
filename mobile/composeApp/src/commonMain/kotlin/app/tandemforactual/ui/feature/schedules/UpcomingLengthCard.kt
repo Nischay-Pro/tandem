@@ -20,8 +20,8 @@ import app.tandemforactual.ui.core.format.platformDeviceSeparators
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.session.schedules.setUpcomingLength
 import app.tandemforactual.ui.core.session.schedules.upcomingLength
@@ -148,7 +148,7 @@ internal fun UpcomingLengthCard(
                 onClick = if (state.readOnlyMode) null else ({ choosing = true }),
             )
         }
-        if (saveFailed) budgetActionFeedbackMessage(mobileSession)
+        if (saveFailed) BudgetActionFeedbackMessage(mobileSession)
     }
     UpcomingLengthDialog(choosing, budgetId, length, onDismiss = { choosing = false }) { picked ->
         choosing = false
@@ -219,12 +219,13 @@ private fun LengthRow(
     label: String,
     selected: Boolean,
     onClick: () -> Unit,
-) = ListRow(
-    label,
-    leading = RowLeading.Icon(Lucide.Check.takeIf { selected } ?: Lucide.CalendarClock),
-    options = ListRowOptions(showChevron = false),
-    onClick = onClick,
-)
+): Unit =
+    ListRow(
+        label,
+        leading = RowLeading.Icon(Lucide.Check.takeIf { selected } ?: Lucide.CalendarClock),
+        options = ListRowOptions(showChevron = false),
+        onClick = onClick,
+    )
 
 /** Actual's Save, enabled once the choice differs from the saved length, beside Cancel. */
 @Composable

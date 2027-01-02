@@ -29,8 +29,8 @@ import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.scheduleRepeatLabel
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.session.rememberShortMonths
 import app.tandemforactual.ui.core.session.scheduleAddingWork
@@ -183,7 +183,7 @@ private fun DiscoveredScheduleList(
             onClick = { discovery.selected = if (selected) discovery.selected - index else discovery.selected + index },
         )
     }
-    budgetActionFeedbackMessage(mobileSession)
+    BudgetActionFeedbackMessage(mobileSession)
     val running by mobileSession.runningWork.keys.collectAsState()
     val busy = mobileSession.isPerformingBudgetAction || scheduleAddingWork(state.selectedBudgetId) in running
     val count = discovery.selected.size

@@ -21,8 +21,8 @@ import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -145,7 +145,7 @@ private fun BankConnectionsContent(
         IntroCard(
             stringResource(Res.string.bank_intro),
         )
-        budgetActionFeedbackMessage(mobileSession)
+        BudgetActionFeedbackMessage(mobileSession)
         SignCheckResultMessage(state, mobileSession, onOpenAccount)
         LinkedAccountsSection(
             state,

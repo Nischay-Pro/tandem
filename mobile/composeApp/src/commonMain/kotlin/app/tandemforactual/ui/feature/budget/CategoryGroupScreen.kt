@@ -19,6 +19,7 @@ import app.tandemforactual.ui.app.PageAboveFloatingActions
 import app.tandemforactual.ui.core.HIDDEN_CATEGORY_SCOPE_SUFFIX
 import app.tandemforactual.ui.core.TRACKING_BUDGET_TYPE
 import app.tandemforactual.ui.core.navigation.openRulesUsing
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetReorderMovesFor
@@ -29,7 +30,6 @@ import app.tandemforactual.ui.core.session.budget.categoryVisibilityOverridesFor
 import app.tandemforactual.ui.core.session.budget.deletedCategoryIdsFor
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupDelete
 import app.tandemforactual.ui.core.session.budget.resolveCategoryGroupId
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetOrderForScreen
 import app.tandemforactual.ui.core.session.shouldShowBudgetCreateAction
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -318,7 +318,7 @@ private fun DeleteCategoryGroupDialog(
             if (needsTransfer) {
                 DeleteDestinationPicker(state, destinations, destinationId, showError) { screen.deleteGroupDestinationId = it }
             }
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         },
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) screen.showDeleteGroupDialog = false },
         onConfirm = {

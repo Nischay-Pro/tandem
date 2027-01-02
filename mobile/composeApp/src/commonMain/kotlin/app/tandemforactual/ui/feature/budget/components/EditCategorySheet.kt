@@ -23,11 +23,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryMoveToGroup
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryRename
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryVisibilityChange
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -135,7 +135,7 @@ internal fun EditCategorySheet(
                             }
                         CategoryGroupPicker(state, destinationGroups, sheets)
                         CategoryIconPicker(state, category, sheets)
-                        budgetActionFeedbackMessage(mobileSession)
+                        BudgetActionFeedbackMessage(mobileSession)
                     }
                     EditCategoryActions(state, mobileSession, liveBudgetMonth, category, selectedGroup, sheets, scope, close, onHidden)
                 }

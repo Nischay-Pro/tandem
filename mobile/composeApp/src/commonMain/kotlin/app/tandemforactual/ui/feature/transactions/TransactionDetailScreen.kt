@@ -130,7 +130,7 @@ internal fun TransactionDetailScreen(
         TransactionUnavailable(state, navigation)
         return
     }
-    if (TransactionGone(state, mobileSession, navigation)) return
+    if (transactionGone(state, mobileSession, navigation)) return
     val merchantIcon = remember(merchantIconMatcher, state.transactionPayee) { merchantIconMatcher?.iconFor(state.transactionPayee) }
     val categoryIcon =
         remember(state.categoryIconOverrides, state.transactionCategory, state.newTransactionCategoryId) {

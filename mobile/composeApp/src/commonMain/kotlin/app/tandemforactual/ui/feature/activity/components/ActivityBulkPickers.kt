@@ -93,7 +93,7 @@ internal data class ActivityBulkNoneLabels(
 )
 
 @Composable
-internal fun activityBulkNoneLabels() =
+internal fun activityBulkNoneLabels(): ActivityBulkNoneLabels =
     ActivityBulkNoneLabels(
         stringResource(Res.string.activity_bulk_no_category),
         stringResource(Res.string.accounts_no_payee),

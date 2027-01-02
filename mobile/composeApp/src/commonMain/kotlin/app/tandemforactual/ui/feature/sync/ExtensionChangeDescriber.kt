@@ -164,7 +164,7 @@ internal class ExtensionChangeDescriber(
     private fun noun(
         recordType: String,
         count: Int = 1,
-    ) = pluralStringResource(extensionNoun(recordType), count)
+    ): String = pluralStringResource(extensionNoun(recordType), count)
 
     /** The record's name, from the record as it is now or, once deleted, from the change itself. */
     private fun subject(row: RowChange): String? {
@@ -247,7 +247,7 @@ internal class ExtensionChangeDescriber(
 }
 
 @Composable
-private fun verb(rows: List<RowChange>) =
+private fun verb(rows: List<RowChange>): String =
     stringResource(
         when {
             rows.all { it.isCreated() } -> Res.string.sync_history_verb_added
@@ -257,10 +257,10 @@ private fun verb(rows: List<RowChange>) =
     )
 
 @Composable
-private fun label(field: String) = extensionFieldLabel(field)?.let { stringResource(it) } ?: extensionFieldWords(field)
+private fun label(field: String): String = extensionFieldLabel(field)?.let { stringResource(it) } ?: extensionFieldWords(field)
 
 @Composable
-private fun yesNo(value: Boolean) = stringResource(if (value) Res.string.sync_history_yes else Res.string.sync_history_no)
+private fun yesNo(value: Boolean): String = stringResource(if (value) Res.string.sync_history_yes else Res.string.sync_history_no)
 
 private fun simple(value: CrdtValue?) =
     (value as? CrdtValue.Text)?.let { runCatching { Json.parseToJsonElement(it.value) is JsonPrimitive }.getOrNull() } == true

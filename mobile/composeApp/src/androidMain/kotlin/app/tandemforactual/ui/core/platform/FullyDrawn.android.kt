@@ -6,4 +6,4 @@ import androidx.activity.compose.ReportDrawnWhen
 import androidx.compose.runtime.Composable
 
 @Composable
-internal actual fun ReportFullyDrawnWhen(ready: () -> Boolean) = ReportDrawnWhen(ready)
+internal actual fun ReportFullyDrawnWhen(ready: () -> Boolean): Unit = ReportDrawnWhen(ready)

@@ -9,11 +9,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.named
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
 import app.tandemforactual.ui.core.session.budget.undoBudgetCategoryDelete
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.resolveCategoryId
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -62,7 +62,7 @@ internal fun DeleteCategoryDialog(
             if (flow.needsTransfer) {
                 DeleteDestinationPicker(state, flow.destinations, destinationId, showError) { sheets.deleteDestinationId = it }
             }
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         },
         onDismissRequest = { sheets.showDeleteDialog = false },
         onConfirm = {

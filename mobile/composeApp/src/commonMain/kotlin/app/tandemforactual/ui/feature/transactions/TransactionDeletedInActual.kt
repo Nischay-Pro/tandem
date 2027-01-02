@@ -63,7 +63,7 @@ internal fun TransactionDeletedInActual(navigation: AppNavigation) {
 
 /** Shows why the transaction can't be shown, and calls it deleted only when Actual says so. */
 @Composable
-internal fun TransactionGone(
+internal fun transactionGone(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,

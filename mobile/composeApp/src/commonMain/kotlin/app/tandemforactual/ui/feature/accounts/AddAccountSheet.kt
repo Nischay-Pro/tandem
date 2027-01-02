@@ -18,9 +18,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.numberSeparators
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetAccount
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishing
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
@@ -111,7 +111,7 @@ internal fun AddAccountSheet(
                     leadingIcon = Lucide.EyeOff,
                     onChange = { sheet.offBudget = it },
                 )
-                budgetActionFeedbackMessage(mobileSession)
+                BudgetActionFeedbackMessage(mobileSession)
             }
         }
     }

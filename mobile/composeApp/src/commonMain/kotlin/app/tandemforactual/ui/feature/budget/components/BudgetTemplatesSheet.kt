@@ -20,9 +20,9 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_ASSIGNMENTS
 import app.tandemforactual.ui.core.MAX_BUDGET_TEMPLATE_NAME_LENGTH
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.categoryCountLabel
@@ -177,7 +177,7 @@ private fun BudgetTemplatesSheetCard(
         if (currentTemplateAssignments.size > MAX_BUDGET_TEMPLATE_ASSIGNMENTS) {
             InlineMessage(stringResource(Res.string.budget_templates_too_many), InlineMessageKind.INFO)
         }
-        budgetActionFeedbackMessage(mobileSession)
+        BudgetActionFeedbackMessage(mobileSession)
         if (currentBudgetTemplates.isEmpty()) {
             Text(stringResource(Res.string.budget_templates_none), color = tandemPalette.muted, fontSize = TandemTypography.body)
         } else {

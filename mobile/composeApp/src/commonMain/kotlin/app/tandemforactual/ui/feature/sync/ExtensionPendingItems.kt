@@ -61,7 +61,7 @@ private fun extensionPendingSummary(change: PendingPlanningChange): String {
 }
 
 @Composable
-private fun kindOf(change: PendingPlanningChange) =
+private fun kindOf(change: PendingPlanningChange): String =
     pluralStringResource(extensionNoun(change.recordType), 1).replaceFirstChar(Char::uppercaseChar)
 
 private fun recordName(change: PendingPlanningChange): String? =

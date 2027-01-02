@@ -71,7 +71,7 @@ private class SplitLineTexts(
     private fun pair(
         first: String,
         second: String,
-    ) = stringResource(Res.string.session_dot_pair, first, second)
+    ): String = stringResource(Res.string.session_dot_pair, first, second)
 
     @Composable
     private fun shown(line: SplitLine): String {

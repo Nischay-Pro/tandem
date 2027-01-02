@@ -41,13 +41,13 @@ import app.tandemforactual.data.store.observeRecords
 import app.tandemforactual.data.store.readDashboards
 import app.tandemforactual.data.store.readFormulaBudget
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.FormulaCardSave
 import app.tandemforactual.ui.core.session.budget.deleteDashboardCard
 import app.tandemforactual.ui.core.session.budget.restoreDashboardCard
 import app.tandemforactual.ui.core.session.budget.saveFormulaCard
 import app.tandemforactual.ui.core.session.budget.undoFormulaCardSave
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.finishingEdit
 import app.tandemforactual.ui.core.session.rememberBudgetRelease
 import app.tandemforactual.ui.core.state.AppState
@@ -178,7 +178,7 @@ private fun rememberFormulaEditorContext(
         busy = mobileSession.isPerformingBudgetAction,
         readOnly = state.readOnlyMode,
         showUndo = { message, undo -> mobileSession.transactions.showUndoNotice(message, budgetId, undo) },
-        feedback = { budgetActionFeedbackMessage(mobileSession) },
+        feedback = { BudgetActionFeedbackMessage(mobileSession) },
     )
 }
 

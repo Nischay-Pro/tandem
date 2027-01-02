@@ -15,8 +15,8 @@ import app.tandemforactual.ui.core.format.numberSeparators
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -102,7 +102,7 @@ internal fun AccountDetailScreen(
                     onImport = entry.importStatement,
                     onUpdateBalance = { balanceUpdate.value = true },
                 )
-                if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
+                if (!statementImport.showDialog) BudgetActionFeedbackMessage(mobileSession)
                 if (!liveAccount.closed) SignCheckNotice(state, mobileSession, liveAccount)
                 ScheduledOccurrencesCard(state, mobileSession, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
                 ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)

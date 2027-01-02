@@ -30,10 +30,10 @@ import app.tandemforactual.ui.core.DELETE_ACTION
 import app.tandemforactual.ui.core.MERGE_ACTION
 import app.tandemforactual.ui.core.RENAME_ACTION
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.maskedName
@@ -131,7 +131,7 @@ internal fun PayeeCleanupSheet(
                 }
             }
             PayeeRuleSuggestionsCard(payees, inRules, enabled, state, mobileSession, scope)
-            budgetActionFeedbackMessage(mobileSession)
+            BudgetActionFeedbackMessage(mobileSession)
         }
     }
     confirmMerge?.let { chosen ->

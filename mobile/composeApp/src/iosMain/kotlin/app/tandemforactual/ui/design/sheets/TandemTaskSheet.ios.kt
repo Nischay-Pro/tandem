@@ -44,7 +44,7 @@ internal actual fun edgeToEdgeDialogProperties(
 )
 
 @Composable
-internal actual fun NoPlatformDialogDim() = Unit
+internal actual fun NoPlatformDialogDim(): Unit = Unit
 
 /** iOS can't keep a view out of recordings or mirroring, so a secure sheet is covered for as long as the screen is captured. */
 @Composable

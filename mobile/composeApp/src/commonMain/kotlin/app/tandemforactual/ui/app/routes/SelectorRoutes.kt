@@ -26,10 +26,10 @@ import app.tandemforactual.ui.core.INCOME
 import app.tandemforactual.ui.core.TOMBSTONE_FIELD
 import app.tandemforactual.ui.core.TRANSFER
 import app.tandemforactual.ui.core.TRANSFER_ACCT_COLUMN
+import app.tandemforactual.ui.core.session.BudgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budget.createBudgetPayee
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
-import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.recentPayeeIds
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -203,7 +203,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                     modifier = Modifier.padding(TandemSpacing.large),
                                                 )
                                             }
-                                            budgetActionFeedbackMessage(mobileSession)
+                                            BudgetActionFeedbackMessage(mobileSession)
                                         }
                                     }
                                 }
@@ -374,7 +374,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                             }
                                                         }
                                                     }
-                                                    budgetActionFeedbackMessage(mobileSession)
+                                                    BudgetActionFeedbackMessage(mobileSession)
                                                     TandemActionButton(
                                                         stringResource(Res.string.selector_create_named, newName),
                                                         TandemActionButtonTone.PRIMARY,

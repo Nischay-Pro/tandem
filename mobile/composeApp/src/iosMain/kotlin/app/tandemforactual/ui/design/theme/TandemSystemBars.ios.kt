@@ -27,7 +27,7 @@ import platform.UIKit.UIAccessibilityReduceMotionStatusDidChangeNotification
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal actual fun TandemSystemBars(isDark: Boolean) = Unit
+internal actual fun TandemSystemBars(isDark: Boolean): Unit = Unit
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
@@ -47,7 +47,7 @@ internal actual fun TandemBackHandler(
 
 @Composable
 @Suppress("ktlint:standard:function-naming")
-internal actual fun SystemReduceMotionEnabled(): Boolean = IosReduceMotion.enabled
+internal actual fun systemReduceMotionEnabled(): Boolean = IosReduceMotion.enabled
 
 private object IosReduceMotion {
     var enabled by mutableStateOf(UIAccessibilityIsReduceMotionEnabled())

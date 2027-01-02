@@ -158,19 +158,19 @@ internal class ChangeTexts(
     private val extension: ExtensionChangeDescriber,
 ) {
     @Composable
-    fun title(set: ChangeSet) = if (set.extension) extension.title(set) else budget.title(set)
+    fun title(set: ChangeSet): String = if (set.extension) extension.title(set) else budget.title(set)
 
     @Composable
     fun details(
         set: ChangeSet,
         row: RowChange,
-    ) = if (set.extension) extension.details(row) else budget.details(row, severalRows = set.rows.size > 1)
+    ): List<Pair<String, String>> = if (set.extension) extension.details(row) else budget.details(row, severalRows = set.rows.size > 1)
 
     @Composable
     fun rowName(
         set: ChangeSet,
         row: RowChange,
-    ) = if (set.extension || set.rows.size == 1) null else budget.rowName(row)
+    ): String? = if (set.extension || set.rows.size == 1) null else budget.rowName(row)
 }
 
 /** Undoes [set], marks it undone and says how it went in the notice. */
